@@ -1,0 +1,16 @@
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	16	GND,VDD_3V3	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	1	/I2C_SCL,/U2_SDO	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	2	VDD_3V3,/I2C_SDA	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	3	VDD_3V3,GND	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	4	VDD_3V3,/U1_VCAP1,/SWCLK	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	5	GND,VDD_3V3,/I2C_SCL	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	6	VDD_3V3,/U2_SDO	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	7	VDD_3V3,/CONSOLE_RX,GND	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	8	GND,VDD_3V3	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	10	/SPI_SCK	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	11	/SPI_MOSI	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	12	/I2C_SDA	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	13	/I2C_SCL	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	14	VDD_3V3	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	15	GND	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	zone	9	/CONSOLE_RX	ok

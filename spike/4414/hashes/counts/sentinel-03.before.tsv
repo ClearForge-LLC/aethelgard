@@ -1,0 +1,16 @@
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	work=291784804	ripups=384
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 1 }	work=82046352	ripups=84
+Rung { bounded_via_cost: 24, bounded_first: true, pour_step: 0 }	work=187437584	ripups=229
+Rung { bounded_via_cost: 24, bounded_first: true, pour_step: 1 }	work=189373687	ripups=229
+Rung { bounded_via_cost: 320, bounded_first: false, pour_step: 0 }	work=85723929	ripups=106
+Rung { bounded_via_cost: 320, bounded_first: false, pour_step: 1 }	work=354553579	ripups=463
+Rung { bounded_via_cost: 320, bounded_first: true, pour_step: 0 }	work=110310329	ripups=123
+Rung { bounded_via_cost: 320, bounded_first: true, pour_step: 1 }	work=213587503	ripups=286
+Rung { bounded_via_cost: 48, bounded_first: false, pour_step: 0 }	work=200969392	ripups=249
+Rung { bounded_via_cost: 48, bounded_first: false, pour_step: 1 }	work=114232626	ripups=127
+Rung { bounded_via_cost: 48, bounded_first: true, pour_step: 0 }	work=174398290	ripups=201
+Rung { bounded_via_cost: 48, bounded_first: true, pour_step: 1 }	work=182347890	ripups=244
+Rung { bounded_via_cost: 96, bounded_first: false, pour_step: 0 }	work=175872213	ripups=218
+Rung { bounded_via_cost: 96, bounded_first: false, pour_step: 1 }	work=134475586	ripups=123
+Rung { bounded_via_cost: 96, bounded_first: true, pour_step: 0 }	work=198825049	ripups=257
+Rung { bounded_via_cost: 96, bounded_first: true, pour_step: 1 }	work=173240099	ripups=220

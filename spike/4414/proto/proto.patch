@@ -1,0 +1,566 @@
+--- a/crates/aethelgard-eda/src/lib.rs
++++ b/crates/aethelgard-eda/src/lib.rs
+@@ -24,6 +24,7 @@
+ pub mod parity;
+ pub mod pcb;
+ pub mod pour;
++pub mod prof;
+ pub mod route;
+ pub mod rules;
+ pub mod schematic;
+--- a/crates/aethelgard-eda/src/route.rs
++++ b/crates/aethelgard-eda/src/route.rs
+@@ -734,6 +734,7 @@
+ 
+     /// Takes `nodes` into the tree; the work, one unit per (pad, node).
+     fn add(&mut self, grid: &Grid, nodes: &[usize]) -> u64 {
++        let _span = crate::prof::Span::new(8);
+         for &n in nodes {
+             let (x, y) = grid.at(n);
+             for (&(cx, cy), b) in self.centres.iter().zip(&mut self.best) {
+@@ -749,6 +750,7 @@
+     /// The pad nearest the tree, the first in order on a tie, as its index
+     /// and its nearest node; and the work, one unit per pad.
+     fn pick(&self) -> (Option<(usize, usize)>, u64) {
++        let _span = crate::prof::Span::new(8);
+         let k = self
+             .best
+             .iter()
+@@ -1427,6 +1429,7 @@
+     /// Withdraws (`true`: the net is being routed, so its own corridors cost
+     /// it nothing) or restores (`false`: taken up) the net's corridors.
+     fn release(&mut self, net: usize, on: bool) {
++        let _span = crate::prof::Span::new(7);
+         if std::mem::replace(&mut self.released[net], on) == on {
+             return;
+         }
+@@ -1511,6 +1514,7 @@
+     /// `AET-WO-1323` D2), since its foreign copper only names who is in the
+     /// way. Otherwise the second via's node is banned and `None` returned.
+     fn unhop(&mut self, net: usize, path: &mut Vec<Node>, soft: bool) -> Option<()> {
++        let _span = crate::prof::Span::new(2);
+         while let Some((i, j)) = self.close_vias(net, path) {
+             let outer = path[i].0;
+             // A via between the two: the second does not return to the
+@@ -1593,6 +1597,8 @@
+         window: (usize, usize, usize, usize),
+         soft: bool,
+     ) -> Option<Vec<Node>> {
++        let _span = crate::prof::Span::new(0);
++        crate::prof::bump(&crate::prof::SEARCHES);
+         if self.over() {
+             return None;
+         }
+@@ -1644,6 +1650,7 @@
+             if f != c + h(node) {
+                 continue;
+             }
++            crate::prof::bump(&crate::prof::EXPANDS);
+             self.work += 1;
+             if self.over() {
+                 return None;
+@@ -1751,6 +1758,7 @@
+         b_moves: bool,
+         what: &str,
+     ) -> Result<Vec<Node>, Stuck> {
++        let _span = crate::prof::Span::new(1);
+         // Free paths near the ends first, then who is in the way near them,
+         // and only then the whole board.
+         let tries = [
+@@ -1858,6 +1866,7 @@
+     /// The nets whose copper stands where a soft `path` went, each step of
+     /// it that was not free marked as contested.
+     fn blockers(&mut self, net: usize, path: &[Node]) -> BTreeSet<usize> {
++        let _span = crate::prof::Span::new(3);
+         let mut out = BTreeSet::new();
+         for (at, reach, layers, hole) in self.contested(net, path) {
+             // Every node where a blocker's track would stand in the way
+@@ -1942,6 +1951,7 @@
+ 
+     /// Lays `path` down as `net`'s copper.
+     fn commit(&mut self, net: usize, path: &[Node]) {
++        let _span = crate::prof::Span::new(4);
+         for w in path.windows(2) {
+             let ((la, a), (lb, b)) = (w[0], w[1]);
+             if a == b && la == lb {
+@@ -2013,20 +2023,37 @@
+ 
+     /// Takes `net`'s copper up and makes its corridors pending again.
+     fn rip(&mut self, net: usize) {
++        let _span = crate::prof::Span::new(5);
+         self.edges[net] = Default::default();
+         self.vias.retain(|_, n| *n != net);
+         self.release(net, false);
+         self.remap();
+     }
+ 
++    /// [`Router::rip`] without the remap (proto R1).
++    fn unlay(&mut self, net: usize) {
++        self.edges[net] = Default::default();
++        self.vias.retain(|_, n| *n != net);
++        self.release(net, false);
++    }
++
+     /// The routed maps again, from the bare ones and every net's edges and
+     /// vias.
+     fn remap(&mut self) {
++        let _span = crate::prof::Span::new(6);
++        let span = crate::prof::Span::new(12);
++        if crate::prof::clone_from() {
++            self.track.clone_from(&self.hard_track);
++            self.via.clone_from(&self.hard_via);
++        } else {
+         self.track = self.hard_track.clone();
+         self.via = self.hard_via.clone();
++        }
+         for j in self.junction.iter_mut().flatten() {
+             j.near.clone_from(&j.fixed);
+         }
++        drop(span);
++        let _span2 = crate::prof::Span::new(13);
+         for other in 0..self.edges.len() {
+             for l in [Layer::F, Layer::B] {
+                 let edges: Vec<(usize, usize)> =
+@@ -2047,6 +2074,7 @@
+     /// until none is left; true if any was. The maps are the caller's to
+     /// rebuild ([`Router::remap`]).
+     fn prune(&mut self, net: usize) -> bool {
++        let _span = crate::prof::Span::new(10);
+         let reach: Vec<Rect> = self
+             .board
+             .parts
+@@ -2192,6 +2220,7 @@
+     /// via, or to the net's copper that has one; the zone or plane joins the
+     /// vias.
+     fn route_ground(&mut self, net: usize, pads: &[PadRef]) -> Result<(), Stuck> {
++        let _span = crate::prof::Span::new(9);
+         // A via stands only in the largest piece of the zone as the B.Cu
+         // copper already laid leaves it.
+         let core = self.zone_core(net);
+@@ -2249,6 +2278,7 @@
+     /// it apart. Every node on such a fence costs B.Cu searches more from now
+     /// on.
+     fn zone_blockers(&mut self, ground: usize) -> Result<Option<BTreeSet<usize>>, String> {
++        let _span = crate::prof::Span::new(11);
+         let core = self.zone_core(ground);
+         let mut seeds: Vec<usize> = self
+             .vias
+@@ -2641,6 +2671,11 @@
+         exhausted: None,
+         work_bound: Some(limit),
+     };
++    let ptag = crate::prof::tag(rung);
++    crate::prof::take_acc();
++    crate::prof::take(&crate::prof::SEARCHES);
++    crate::prof::take(&crate::prof::EXPANDS);
++    let pt = std::time::Instant::now();
+     let grid = Grid::new(board.outline).ok_or_else(|| {
+         fail(
+             "",
+@@ -2704,6 +2739,8 @@
+     if let Some(o) = board.stack.oscillator.iter().find(|o| index(o).is_none()) {
+         return Err(fail(o, "an oscillator net has no pad on the board".into()));
+     }
++    crate::prof::line(&ptag, "S5_router_new", pt, &format!("nets={} order={}", nets.len(), order.len()));
++    let pt = std::time::Instant::now();
+     if let Some((reference, pads)) = r.exhausted.clone() {
+         return Err(Unroutable {
+             net: String::new(),
+@@ -2753,16 +2790,24 @@
+         };
+         pairs(board, &laid).map_err(|why| fail("", why))?;
+     }
++    crate::prof::line(&ptag, "S6_pairs", pt, &format!("work={} searches={}", r.work, crate::prof::take(&crate::prof::SEARCHES)));
+     let mut queue: VecDeque<usize> = order
+         .iter()
+         .copied()
+         .filter(|i| !paired.contains(i))
+         .collect();
+     let mut ripups = 0;
++    let (mut s7, mut s8) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
++    let (mut w7, mut w8, mut rounds, mut routes) = (0u64, 0u64, 0u64, 0u64);
++    let (mut q7, mut e7) = (0u64, 0u64);
+     let zones = loop {
++        rounds += 1;
++        let t7 = std::time::Instant::now();
++        let wq = r.work;
+         while let Some(net) = queue.pop_front() {
+             r.release(net, true);
+             loop {
++                routes += 1;
+                 let p = &pads[net];
+                 let result = if stitched.contains(&net) {
+                     r.route_ground(net, p)
+@@ -2785,6 +2830,16 @@
+                 }
+                 // Take the net and its blockers up; route the net again now,
+                 // then the blockers, in their order.
++                if crate::prof::batch() {
++                    r.unlay(net);
++                    r.release(net, true);
++                    queue.retain(|q| !by.contains(q));
++                    for &b in by.iter().rev() {
++                        r.unlay(b);
++                        queue.push_front(b);
++                    }
++                    r.remap();
++                } else {
+                 r.rip(net);
+                 r.release(net, true);
+                 queue.retain(|q| !by.contains(q));
+@@ -2792,8 +2847,15 @@
+                     r.rip(b);
+                     queue.push_front(b);
+                 }
++                }
+             }
+         }
++        s7 += t7.elapsed();
++        w7 += r.work - wq;
++        q7 += crate::prof::take(&crate::prof::SEARCHES);
++        e7 += crate::prof::take(&crate::prof::EXPANDS);
++        let t8 = std::time::Instant::now();
++        let wz = r.work;
+         // Each stitched net's fill must be one piece holding its vias.
+         let mut split = None;
+         for &g in &stitched {
+@@ -2808,6 +2870,8 @@
+                 }
+             }
+         }
++        s8 += t8.elapsed();
++        w8 += r.work - wz;
+         let Some((g, by)) = split else {
+             break if board.stack.has_planes() {
+                 board
+@@ -2845,11 +2909,23 @@
+             ));
+         }
+         // The net is stitched again after them, into the fill they leave.
++        if crate::prof::batch() {
++            for &b in by.iter().chain(&[g]) {
++                r.unlay(b);
++                queue.push_back(b);
++            }
++            r.remap();
++        } else {
+         for &b in by.iter().chain(&[g]) {
+             r.rip(b);
+             queue.push_back(b);
+         }
++        }
+     };
++    crate::prof::line(&ptag, "S7_net_queue", std::time::Instant::now() - s7, &format!("work={w7} searches={q7} expands={e7} net_routes={routes} rounds={rounds} ripups={ripups}"));
++    crate::prof::line(&ptag, "S7_fns", std::time::Instant::now(), &crate::prof::take_acc());
++    crate::prof::line(&ptag, "S8_zone_loop", std::time::Instant::now() - s8, &format!("work={w8} fill_searches={}", crate::prof::take(&crate::prof::SEARCHES)));
++    let pt = std::time::Instant::now();
+     let routed = Routed {
+         segments: r.segments(),
+         vias: r
+@@ -2869,7 +2945,9 @@
+     // The final check's pairs are work too (`AET-WO-1324` Q4): it judges
+     // every two items, and every two holes, so its cost is charged before
+     // it runs and a board too large for it is refused by name.
+-    r.work += judge_work(board, &routed);
++    let jw = judge_work(board, &routed);
++    r.work += jw;
++    crate::prof::line(&ptag, "S9a_segments_judge_work", pt, &format!("judge_work={jw} segments={} vias={}", routed.segments.len(), routed.vias.len()));
+     if r.over() {
+         return Err(Unroutable {
+             net: String::new(),
+@@ -2884,9 +2962,15 @@
+     // belt-and-suspenders: the grid's margins already keep the copper clear
+     // and joined (no tested board reaches these); the exact judges stand
+     // behind them, so a router defect fails closed rather than ships.
++    let pt = std::time::Instant::now();
+     check(board, &routed).map_err(|why| fail("", why))?;
++    crate::prof::line(&ptag, "S9b_check", pt, "");
++    let pt = std::time::Instant::now();
+     connectivity(board, &routed).map_err(|why| fail("", why))?;
++    crate::prof::line(&ptag, "S9c_connectivity", pt, "");
++    let pt = std::time::Instant::now();
+     pairs(board, &routed).map_err(|why| fail("", why))?;
++    crate::prof::line(&ptag, "S9d_pairs", pt, &format!("work_total={}", r.work));
+     Ok((routed, r.work))
+ }
+ 
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -2696,6 +2696,8 @@
+     stack: &crate::stack::Stack,
+     rung: Option<route::Rung>,
+ ) -> Result<String, EmitError> {
++    let ptag = rung.map_or_else(|| "none".to_owned(), crate::prof::tag);
++    let pt = std::time::Instant::now();
+     let mut layers = vec![Sx::atom("layers")];
+     for (id, name, kind, user) in LAYERS {
+         // Inner copper rows follow F.Cu and precede B.Cu, as KiCad saves them.
+@@ -2745,9 +2747,13 @@
+         parts,
+         stack: stack.clone(),
+     };
++    crate::prof::line(&ptag, "S4_join_part_of", pt, "");
++    let pt = std::time::Instant::now();
+     let routed = rung
+         .map(|rung| route::route_with(&board, rung).map_err(unroutable))
+         .transpose()?;
++    crate::prof::line(&ptag, "S5_S9_route_with", pt, "");
++    let pt = std::time::Instant::now();
+     out.push(Sx::List(vec![
+         Sx::atom("gr_rect"),
+         at_sx("start", (o.x0, o.y0)),
+@@ -2765,7 +2771,9 @@
+         out.extend(copper(project, routed, o, stack));
+     }
+     out.push(Sx::node("embedded_fonts", &["no"]));
+-    Ok(sexpr::write(&Sx::List(out)))
++    let text = sexpr::write(&Sx::List(out));
++    crate::prof::line(&ptag, "S10_copper_write", pt, &format!("bytes={}", text.len()));
++    Ok(text)
+ }
+ 
+ /// The declared join on each through-hole pad of a part that has one
+--- a/crates/aethelgard-eda/src/schematic.rs
++++ b/crates/aethelgard-eda/src/schematic.rs
+@@ -974,6 +974,7 @@
+     table: &PinTable,
+     moves: &[crate::pcb::Move],
+ ) -> Result<Emission, EmitError> {
++    let pt0 = std::time::Instant::now();
+     let Placed {
+         parts,
+         rails,
+@@ -982,11 +983,16 @@
+         footprints,
+         outline,
+     } = place(spec, solved, table, moves)?;
++    let pt = std::time::Instant::now();
+     let (board, ladder) = if ruled {
+         let (board, ladder) = laddered(spec, solved, table, &stack, footprints, outline)?;
++        crate::prof::line("emit", "ladder_total", pt, &format!("rung={} pour={:?}", ladder.rung, ladder.pour.as_ref().map(|p| p.0)));
++        let pt = std::time::Instant::now();
+         // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board
+         // was built at, recorded in the board, where `extract` reads them.
+-        (with_ladder_record(&board, &ladder)?, Some(ladder))
++        let rec = with_ladder_record(&board, &ladder)?;
++        crate::prof::line("emit", "S13a_ladder_record", pt, "");
++        (rec, Some(ladder))
+     } else {
+         let board = crate::pcb::write_placed_at(
+             &spec.project_name,
+@@ -997,7 +1003,8 @@
+         )?;
+         (board, None)
+     };
+-    Ok(Emission {
++    let pt = std::time::Instant::now();
++    let e = Emission {
+         schematic: write_sheet(&spec.project_name, &parts, &rails)?,
+         // A test point is a bare pad: its symbol is out of the BOM, as its
+         // footprint is (`AET-WO-1312`).
+@@ -1011,7 +1018,10 @@
+         board,
+         ladder,
+         notes: stack.notes.clone(),
+-    })
++    };
++    crate::prof::line("emit", "S13b_sheet_bom", pt, "");
++    crate::prof::line("emit", "emit_moved_total", pt0, &format!("project={} moves={} ruled={ruled}", spec.project_name, moves.len()));
++    Ok(e)
+ }
+ 
+ /// The design placed, before any routing: the one path [`emit`] takes up to
+@@ -1047,6 +1057,7 @@
+     table: &PinTable,
+     moves: &[crate::pcb::Move],
+ ) -> Result<Placed, EmitError> {
++    let pt = std::time::Instant::now();
+     spec.validate().map_err(EmitError::InvalidSpecification)?;
+     let (parts, rails) = design(spec, solved, table)?;
+     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
+@@ -1066,8 +1077,11 @@
+     if let Some(b) = bound {
+         crate::pcb::bound_holds(&parts, b)?;
+     }
++    crate::prof::line("emit", "S1_validate_design_stack", pt, &format!("parts={}", parts.len()));
++    let pt = std::time::Instant::now();
+     let (footprints, outline) =
+         crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
++    crate::prof::line("emit", "S2_placed", pt, &format!("outline_mm={}x{}", (outline.x1 - outline.x0) / 1_000_000, (outline.y1 - outline.y0) / 1_000_000));
+     Ok(Placed {
+         parts,
+         rails,
+@@ -1114,6 +1128,7 @@
+     footprints: Vec<crate::sexpr::Sx>,
+     outline: crate::pcb::Rect,
+ ) -> Result<(String, Ladder), EmitError> {
++    let pt = std::time::Instant::now();
+     let lines = match crate::extract::lines(spec, solved, table) {
+         Ok(lines) => lines,
+         Err(r) => {
+@@ -1136,6 +1151,7 @@
+             ));
+         }
+     };
++    crate::prof::line("emit", "S3_extract_lines", pt, "");
+     let max_of = |net: &str| {
+         spec.net_constraints
+             .iter()
+@@ -1168,6 +1184,7 @@
+     let mut nearest: Option<((i128, i128), Vec<BuckCopper>)> = None;
+     let mut today: Option<Choice> = None;
+     for step in 0..=steps {
++        let pts = std::time::Instant::now();
+         // placed once ([`place`]); each rung routed on its own thread, its
+         // result kept at its index, so the choice is the rungs' order whatever
+         // the timing
+@@ -1199,6 +1216,8 @@
+                 })
+                 .collect()
+         });
++        crate::prof::line(&format!("s{step}"), "step_threads_wall", pts, &format!("routed_ok={}", routed.iter().filter(|r| r.is_ok()).count()));
++        let ptj = std::time::Instant::now();
+         // each rung's text, figures and buck copper, at its index; `None`
+         // where it did not route
+         let mut judged: Vec<Option<Judged>> = Vec::new();
+@@ -1211,7 +1230,10 @@
+                     continue;
+                 }
+             };
++            let ptr = std::time::Instant::now();
+             let read = crate::extract::read(&text, stack).map_err(EmitError::LadderRefused)?;
++            crate::prof::line(&format!("s{step}r{}", judged.len()), "S11_extract_read", ptr, "");
++            let ptr = std::time::Instant::now();
+             let figures: Vec<Figure> = crate::extract::bound(&read, &lines)
+                 .map_err(EmitError::LadderRefused)?
+                 .into_iter()
+@@ -1234,8 +1256,10 @@
+                     areas.push((b.clone(), "no joined layer".to_owned(), 0, need(b)));
+                 }
+             }
++            crate::prof::line(&format!("s{step}r{}", judged.len()), "S12_bound_joined", ptr, "");
+             judged.push(Some((text, figures, areas)));
+         }
++        crate::prof::line(&format!("s{step}"), "step_judge_serial", ptj, "");
+         let short = |a: &[BuckCopper]| -> Vec<BuckCopper> {
+             a.iter()
+                 .filter(|(_, _, area, n)| area < n)
+--- /dev/null
++++ b/crates/aethelgard-eda/src/prof.rs
+@@ -0,0 +1,116 @@
++//! AET-WO-4414 (1) spike instrumentation, NEVER on the branch: applied as
++//! `spike/4414/proto/prof.patch` in scratch trees only. Inert unless
++//! `AET4414_PROF` names a file; then each line is appended to it (one
++//! `write` per line, `O_APPEND`, so threads and processes do not interleave).
++use std::cell::Cell;
++use std::io::Write;
++use std::time::Instant;
++
++thread_local! {
++    /// `Router::search` calls on this thread.
++    pub static SEARCHES: Cell<u64> = const { Cell::new(0) };
++    /// Heap pops that did work in `Router::search` on this thread.
++    pub static EXPANDS: Cell<u64> = const { Cell::new(0) };
++}
++
++#[allow(dead_code)]
++pub fn on() -> bool {
++    std::env::var_os("AET4414_PROF").is_some()
++}
++
++pub fn bump(c: &'static std::thread::LocalKey<Cell<u64>>) {
++    c.with(|v| v.set(v.get() + 1));
++}
++
++pub fn take(c: &'static std::thread::LocalKey<Cell<u64>>) -> u64 {
++    c.with(|v| v.replace(0))
++}
++
++/// One line: pid, tag, stage, seconds since `t0`, extra counts.
++pub fn line(tag: &str, stage: &str, t0: Instant, extra: &str) {
++    // a test that clears the CLI's environment (battery_sag_tier1) still
++    // counts while this scratch directory exists
++    let forced = std::path::Path::new("/home/forge/.cache/aet-4414/prof-all");
++    let Some(path) = std::env::var_os("AET4414_PROF")
++        .or_else(|| forced.is_dir().then(|| forced.join("lines.tsv").into_os_string()))
++    else {
++        return;
++    };
++    let s = format!(
++        "{}\t{tag}\t{stage}\t{:.4}\t{extra}\n",
++        std::process::id(),
++        t0.elapsed().as_secs_f64()
++    );
++    if let Ok(mut f) = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path)
++    {
++        let _ = f.write_all(s.as_bytes());
++    }
++}
++
++/// A rung's tag: `s<pour step>r<index in RUNGS>`.
++pub fn tag(rung: crate::route::Rung) -> String {
++    let i = crate::route::RUNGS
++        .iter()
++        .position(|r| {
++            r.bounded_via_cost == rung.bounded_via_cost && r.bounded_first == rung.bounded_first
++        })
++        .map_or_else(|| "x".to_owned(), |i| i.to_string());
++    format!("s{}r{i}", rung.pour_step)
++}
++
++/// Function-level time on this thread: (ns, calls) per [`F`] slot.
++pub const F: [&str; 14] = [
++    "search", "connect", "unhop", "blockers", "commit", "rip", "remap", "release",
++    "nearest", "route_ground", "prune", "zone_blockers", "remap_clone", "remap_claims",
++];
++thread_local! {
++    pub static ACC: std::cell::RefCell<[(u64, u64); 14]> = const { std::cell::RefCell::new([(0, 0); 14]) };
++}
++
++/// Adds its lifetime to slot `.0` when dropped.
++pub struct Span(pub usize, pub Instant);
++
++impl Span {
++    pub fn new(k: usize) -> Span {
++        Span(k, Instant::now())
++    }
++}
++
++impl Drop for Span {
++    fn drop(&mut self) {
++        let ns = u64::try_from(self.1.elapsed().as_nanos()).unwrap_or(u64::MAX);
++        ACC.with(|a| {
++            let mut a = a.borrow_mut();
++            a[self.0].0 += ns;
++            a[self.0].1 += 1;
++        });
++    }
++}
++
++/// The slots as `name=seconds/calls`, reset.
++pub fn take_acc() -> String {
++    ACC.with(|a| {
++        let mut a = a.borrow_mut();
++        let s = F
++            .iter()
++            .zip(a.iter())
++            .map(|(n, &(ns, c))| format!("{n}={:.3}/{c}", ns as f64 / 1e9))
++            .collect::<Vec<_>>()
++            .join(" ");
++        *a = [(0, 0); 14];
++        s
++    })
++}
++
++/// Proto switches (`AET4414_BATCH`, `AET4414_CLONEFROM`), read once.
++pub fn batch() -> bool {
++    static B: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *B.get_or_init(|| std::env::var_os("AET4414_BATCH").is_some())
++}
++pub fn clone_from() -> bool {
++    static B: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *B.get_or_init(|| std::env::var_os("AET4414_CLONEFROM").is_some())
++}

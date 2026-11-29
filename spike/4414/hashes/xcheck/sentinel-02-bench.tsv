@@ -1,0 +1,6 @@
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	1	/IMU_SCK,/IMU_CS,/IMU_MOSI	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	2	/IMU_MOSI,/IMU_SCK	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	3	VDD_3V3,/U7_SDO	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	4	VDD_3V3,/U1_VCAP1,/SWCLK	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	5	/U7_SDO,/I2C_SDA	ok
+Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 }	queue	6	/I2C_SDA,/U7_SDO	ok

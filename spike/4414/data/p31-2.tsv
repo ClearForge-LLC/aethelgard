@@ -1,0 +1,219 @@
+2567701	emit	S1_validate_design_stack	0.0120	parts=141
+2567701	emit	S2_placed	0.1775	outline_mm=85x99
+2567701	emit	S3_extract_lines	0.0278	
+2567701	s0r0	S4_join_part_of	0.0080	
+2567701	s0r1	S4_join_part_of	0.0083	
+2567701	s0r2	S4_join_part_of	0.0083	
+2567701	s0r3	S4_join_part_of	0.0082	
+2567701	s0r4	S4_join_part_of	0.0082	
+2567701	s0r5	S4_join_part_of	0.0082	
+2567701	s0r6	S4_join_part_of	0.0083	
+2567701	s0r7	S4_join_part_of	0.0078	
+2567701	s0r1	S5_router_new	0.0471	nets=182 order=65
+2567701	s0r1	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r2	S5_router_new	0.0488	nets=182 order=65
+2567701	s0r2	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r0	S5_router_new	0.0558	nets=182 order=65
+2567701	s0r0	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r3	S5_router_new	0.0570	nets=182 order=65
+2567701	s0r3	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r4	S5_router_new	0.0596	nets=182 order=65
+2567701	s0r4	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r5	S5_router_new	0.0609	nets=182 order=65
+2567701	s0r5	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r7	S5_router_new	0.0596	nets=182 order=65
+2567701	s0r7	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r6	S5_router_new	0.0630	nets=182 order=65
+2567701	s0r6	S6_pairs	0.0000	work=0 searches=0
+2567701	s0r7	S7_net_queue	7.0543	work=43478763 searches=2358 expands=33687149 net_routes=163 rounds=1 ripups=53
+2567701	s0r7	S8_zone_loop	0.0067	work=986413 fill_searches=0
+2567701	s0r7	S9a_segments_judge_work	0.0051	judge_work=4333171 segments=1933 vias=405
+2567701	s0r7	S9b_check	0.0139	
+2567701	s0r7	S9c_connectivity	0.0143	
+2567701	s0r7	S9d_pairs	0.0000	work_total=48798347
+2567701	s0r7	S5_S9_route_with	7.1576	
+2567701	s0r7	S10_copper_write	0.0077	bytes=872034
+2567701	s0r2	S7_net_queue	8.6480	work=58519470 searches=4267 expands=37256950 net_routes=199 rounds=1 ripups=74
+2567701	s0r2	S8_zone_loop	0.0070	work=988715 fill_searches=0
+2567701	s0r2	S9a_segments_judge_work	0.0050	judge_work=4215151 segments=1906 vias=393
+2567701	s0r2	S9b_check	0.0136	
+2567701	s0r2	S9c_connectivity	0.0143	
+2567701	s0r2	S9d_pairs	0.0000	work_total=63723336
+2567701	s0r2	S5_S9_route_with	8.7413	
+2567701	s0r2	S10_copper_write	0.0076	bytes=865821
+2567701	s0r5	S7_net_queue	9.3561	work=55816265 searches=2868 expands=43340458 net_routes=193 rounds=1 ripups=73
+2567701	s0r5	S8_zone_loop	0.0068	work=986851 fill_searches=0
+2567701	s0r5	S9a_segments_judge_work	0.0050	judge_work=4199051 segments=1890 vias=402
+2567701	s0r5	S9b_check	0.0136	
+2567701	s0r5	S9c_connectivity	0.0139	
+2567701	s0r5	S9d_pairs	0.0000	work_total=61002167
+2567701	s0r5	S5_S9_route_with	9.4603	
+2567701	s0r5	S10_copper_write	0.0073	bytes=864639
+2567701	s0r6	S7_net_queue	10.5808	work=61396975 searches=2457 expands=50479859 net_routes=188 rounds=1 ripups=72
+2567701	s0r6	S8_zone_loop	0.0067	work=984130 fill_searches=0
+2567701	s0r6	S9a_segments_judge_work	0.0052	judge_work=4470565 segments=1966 vias=417
+2567701	s0r6	S9b_check	0.0145	
+2567701	s0r6	S9c_connectivity	0.0143	
+2567701	s0r6	S9d_pairs	0.0000	work_total=66851670
+2567701	s0r6	S5_S9_route_with	10.6890	
+2567701	s0r6	S10_copper_write	0.0081	bytes=878511
+2567701	s0r4	S7_net_queue	12.0160	work=70150002 searches=3423 expands=54117111 net_routes=220 rounds=1 ripups=89
+2567701	s0r4	S8_zone_loop	0.0066	work=982418 fill_searches=0
+2567701	s0r4	S9a_segments_judge_work	0.0052	judge_work=4843582 segments=2077 vias=428
+2567701	s0r4	S9b_check	0.0152	
+2567701	s0r4	S9c_connectivity	0.0150	
+2567701	s0r4	S9d_pairs	0.0000	work_total=75976002
+2567701	s0r4	S5_S9_route_with	12.1220	
+2567701	s0r4	S10_copper_write	0.0080	bytes=896918
+2567701	s0r0	S7_net_queue	15.2395	work=86718763 searches=5408 expands=59820931 net_routes=272 rounds=1 ripups=112
+2567701	s0r0	S8_zone_loop	0.0067	work=981487 fill_searches=0
+2567701	s0r0	S9a_segments_judge_work	0.0053	judge_work=4772404 segments=2048 vias=433
+2567701	s0r0	S9b_check	0.0151	
+2567701	s0r0	S9c_connectivity	0.0147	
+2567701	s0r0	S9d_pairs	0.0000	work_total=92472654
+2567701	s0r0	S5_S9_route_with	15.3409	
+2567701	s0r0	S10_copper_write	0.0078	bytes=893220
+2567701	s0r1	S7_net_queue	18.1350	work=110983542 searches=7688 expands=69655436 net_routes=350 rounds=1 ripups=159
+2567701	s0r1	S8_zone_loop	0.0067	work=983098 fill_searches=0
+2567701	s0r1	S9a_segments_judge_work	0.0052	judge_work=4688662 segments=2032 vias=423
+2567701	s0r1	S9b_check	0.0150	
+2567701	s0r1	S9c_connectivity	0.0141	
+2567701	s0r1	S9d_pairs	0.0000	work_total=116655302
+2567701	s0r1	S5_S9_route_with	18.2274	
+2567701	s0r1	S10_copper_write	0.0075	bytes=889682
+2567701	s0r3	S7_net_queue	22.2726	work=125709388 searches=9190 expands=74014111 net_routes=377 rounds=1 ripups=175
+2567701	s0r3	S8_zone_loop	0.0066	work=987117 fill_searches=0
+2567701	s0r3	S9a_segments_judge_work	0.0050	judge_work=4579311 segments=2021 vias=401
+2567701	s0r3	S9b_check	0.0139	
+2567701	s0r3	S9c_connectivity	0.0138	
+2567701	s0r3	S9d_pairs	0.0000	work_total=131275816
+2567701	s0r3	S5_S9_route_with	22.3732	
+2567701	s0r3	S10_copper_write	0.0076	bytes=884062
+2567701	s0	step_threads_wall	22.3981	routed_ok=8
+2567701	s0r0	S11_extract_read	0.0547	
+2567701	s0r0	S12_bound_joined	0.5702	
+2567701	s0r1	S11_extract_read	0.0529	
+2567701	s0r1	S12_bound_joined	0.5562	
+2567701	s0r2	S11_extract_read	0.0486	
+2567701	s0r2	S12_bound_joined	0.5490	
+2567701	s0r3	S11_extract_read	0.0503	
+2567701	s0r3	S12_bound_joined	0.5437	
+2567701	s0r4	S11_extract_read	0.0510	
+2567701	s0r4	S12_bound_joined	0.5453	
+2567701	s0r5	S11_extract_read	0.0484	
+2567701	s0r5	S12_bound_joined	0.5464	
+2567701	s0r6	S11_extract_read	0.0501	
+2567701	s0r6	S12_bound_joined	0.5447	
+2567701	s0r7	S11_extract_read	0.0483	
+2567701	s0r7	S12_bound_joined	0.5244	
+2567701	s0	step_judge_serial	4.7851	
+2567701	s1r0	S4_join_part_of	0.0134	
+2567701	s1r1	S4_join_part_of	0.0116	
+2567701	s1r2	S4_join_part_of	0.0100	
+2567701	s1r3	S4_join_part_of	0.0092	
+2567701	s1r4	S4_join_part_of	0.0085	
+2567701	s1r5	S4_join_part_of	0.0079	
+2567701	s1r6	S4_join_part_of	0.0081	
+2567701	s1r7	S4_join_part_of	0.0081	
+2567701	s1r2	S5_router_new	0.0537	nets=182 order=65
+2567701	s1r2	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r0	S5_router_new	0.0593	nets=182 order=65
+2567701	s1r0	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r5	S5_router_new	0.0573	nets=182 order=65
+2567701	s1r5	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r3	S5_router_new	0.0600	nets=182 order=65
+2567701	s1r3	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r1	S5_router_new	0.0616	nets=182 order=65
+2567701	s1r1	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r4	S5_router_new	0.0598	nets=182 order=65
+2567701	s1r4	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r6	S5_router_new	0.0583	nets=182 order=65
+2567701	s1r6	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r7	S5_router_new	0.0593	nets=182 order=65
+2567701	s1r7	S6_pairs	0.0000	work=0 searches=0
+2567701	s1r0	S7_net_queue	9.2779	work=63022664 searches=3827 expands=43508837 net_routes=194 rounds=1 ripups=74
+2567701	s1r0	S8_zone_loop	0.0069	work=975324 fill_searches=0
+2567701	s1r0	S9a_segments_judge_work	0.0052	judge_work=4767840 segments=2007 vias=467
+2567701	s1r0	S9b_check	0.0152	
+2567701	s1r0	S9c_connectivity	0.0144	
+2567701	s1r0	S9d_pairs	0.0000	work_total=68765828
+2567701	s1r0	S5_S9_route_with	9.3814	
+2567701	s1r0	S10_copper_write	0.0077	bytes=892661
+2567701	s1r1	S7_net_queue	9.4293	work=63657292 searches=3835 expands=44116292 net_routes=195 rounds=1 ripups=75
+2567701	s1r1	S8_zone_loop	0.0068	work=976295 fill_searches=0
+2567701	s1r1	S9a_segments_judge_work	0.0053	judge_work=4685950 segments=1987 vias=461
+2567701	s1r1	S9b_check	0.0150	
+2567701	s1r1	S9c_connectivity	0.0145	
+2567701	s1r1	S9d_pairs	0.0000	work_total=69319537
+2567701	s1r1	S5_S9_route_with	9.5359	
+2567701	s1r1	S10_copper_write	0.0076	bytes=888552
+2567701	s1r4	S7_net_queue	13.9692	work=85770900 searches=4608 expands=64334681 net_routes=228 rounds=1 ripups=98
+2567701	s1r4	S8_zone_loop	0.0070	work=978462 fill_searches=0
+2567701	s1r4	S9a_segments_judge_work	0.0052	judge_work=4652341 segments=1991 vias=448
+2567701	s1r4	S9b_check	0.0148	
+2567701	s1r4	S9c_connectivity	0.0147	
+2567701	s1r4	S9d_pairs	0.0000	work_total=91401703
+2567701	s1r4	S5_S9_route_with	14.0732	
+2567701	s1r4	S10_copper_write	0.0072	bytes=886390
+2567701	s1r7	S7_net_queue	14.4065	work=94847790 searches=6485 expands=63926556 net_routes=261 rounds=1 ripups=113
+2567701	s1r7	S8_zone_loop	0.0067	work=975618 fill_searches=0
+2567701	s1r7	S9a_segments_judge_work	0.0051	judge_work=4776981 segments=2010 vias=467
+2567701	s1r7	S9b_check	0.0152	
+2567701	s1r7	S9c_connectivity	0.0146	
+2567701	s1r7	S9d_pairs	0.0000	work_total=100600389
+2567701	s1r7	S5_S9_route_with	14.5102	
+2567701	s1r7	S10_copper_write	0.0073	bytes=892663
+2567701	s1r3	S7_net_queue	16.3360	work=104972946 searches=4215 expands=84741378 net_routes=246 rounds=1 ripups=114
+2567701	s1r3	S8_zone_loop	0.0066	work=978697 fill_searches=0
+2567701	s1r3	S9a_segments_judge_work	0.0054	judge_work=5079970 segments=2131 vias=447
+2567701	s1r3	S9b_check	0.0155	
+2567701	s1r3	S9c_connectivity	0.0152	
+2567701	s1r3	S9d_pairs	0.0000	work_total=111031613
+2567701	s1r3	S5_S9_route_with	16.4418	
+2567701	s1r3	S10_copper_write	0.0076	bytes=908018
+2567701	s1r5	S7_net_queue	32.5538	work=174997530 searches=11925 expands=118223143 net_routes=516 rounds=1 ripups=260
+2567701	s1r5	S8_zone_loop	0.0067	work=976233 fill_searches=0
+2567701	s1r5	S9a_segments_judge_work	0.0053	judge_work=5280411 segments=2179 vias=460
+2567701	s1r5	S9b_check	0.0163	
+2567701	s1r5	S9c_connectivity	0.0153	
+2567701	s1r5	S9d_pairs	0.0000	work_total=181254174
+2567701	s1r5	S5_S9_route_with	32.6575	
+2567701	s1r5	S10_copper_write	0.0075	bytes=917616
+2567701	s1r2	S7_net_queue	34.9800	work=193550550 searches=9971 expands=145161093 net_routes=472 rounds=1 ripups=239
+2567701	s1r2	S8_zone_loop	0.0066	work=975347 fill_searches=0
+2567701	s1r2	S9a_segments_judge_work	0.0052	judge_work=5429445 segments=2217 vias=467
+2567701	s1r2	S9b_check	0.0162	
+2567701	s1r2	S9c_connectivity	0.0153	
+2567701	s1r2	S9d_pairs	0.0000	work_total=199955342
+2567701	s1r2	S5_S9_route_with	35.0797	
+2567701	s1r2	S10_copper_write	0.0076	bytes=924484
+2567701	s1r6	S7_net_queue	56.9149	work=292249287 searches=18022 expands=201701670 net_routes=774 rounds=1 ripups=430
+2567701	s1r6	S8_zone_loop	0.0065	work=971253 fill_searches=0
+2567701	s1r6	S9a_segments_judge_work	0.0055	judge_work=6262596 segments=2436 vias=491
+2567701	s1r6	S9b_check	0.0180	
+2567701	s1r6	S9c_connectivity	0.0156	
+2567701	s1r6	S9d_pairs	0.0000	work_total=299483136
+2567701	s1r6	S5_S9_route_with	57.0213	
+2567701	s1r6	S10_copper_write	0.0071	bytes=961779
+2567701	s1	step_threads_wall	57.0516	routed_ok=8
+2567701	s1r0	S11_extract_read	0.0500	
+2567701	s1r0	S12_bound_joined	0.6266	
+2567701	s1r1	S11_extract_read	0.0497	
+2567701	s1r1	S12_bound_joined	0.6274	
+2567701	s1r2	S11_extract_read	0.0536	
+2567701	s1r2	S12_bound_joined	0.5689	
+2567701	s1r3	S11_extract_read	0.0514	
+2567701	s1r3	S12_bound_joined	0.6252	
+2567701	s1r4	S11_extract_read	0.0493	
+2567701	s1r4	S12_bound_joined	0.6350	
+2567701	s1r5	S11_extract_read	0.0530	
+2567701	s1r5	S12_bound_joined	0.6276	
+2567701	s1r6	S11_extract_read	0.0574	
+2567701	s1r6	S12_bound_joined	0.6222	
+2567701	s1r7	S11_extract_read	0.0524	
+2567701	s1r7	S12_bound_joined	0.6242	
+2567701	s1	step_judge_serial	5.3749	
+2567701	emit	ladder_total	89.6619	rung=7 pour=Some(1)
+2567701	emit	S13a_ladder_record	0.0001	
+2567701	emit	S13b_sheet_bom	0.0114	
+2567701	emit	emit_moved_total	89.8652	project=sentinel-03 moves=0 ruled=true
