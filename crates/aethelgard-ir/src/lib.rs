@@ -162,9 +162,14 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// push-pull supervisor on a rail other than the MCU's, and a `monitor` that
 /// a radio module's enable or a translator's `OE` control may name instead
 /// of its RC or strap.
+/// Version 33 (`AET-WO-4416`, ruled 2026-11-29T08:02Z) adds `monitor_bound`
+/// beside each `monitor` (a radio module's `enable`, a translator's `OE`
+/// control): the monitor is bound at the part's pins, its tap judged on the
+/// routed board by `extract` (`monitor_untapped`), and the part judged by
+/// the monitor's falling minimum at its own pins.
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 32;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 33;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";

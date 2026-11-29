@@ -164,8 +164,8 @@ use sha2::{Digest, Sha256};
 /// `bf3cce92…4f68` and `11d2153d…20f2`. Moved by `AET-WO-4413` (specification
 /// 32) by the specification's sha256 alone. Before: `17c83728…38be` and
 /// `eeb21d3d…1934`.
-const REFERENCE_DIGEST: &str = "5cc6ff70e0d6c2b1ecce63d0c3af7e59d3dc255ab549c5da749e8190f0fac671";
-const STRESS_DIGEST: &str = "1c1c1801c3a30e77c6523fd5334e9a86970d61a36489e6f8531a4fa8996c5f67";
+const REFERENCE_DIGEST: &str = "434fc6e42a64204bdf55f77a9cd7eb3b39386f60c757410188023d45e62613f3";
+const STRESS_DIGEST: &str = "4804b2421bba4b5fb27c370bc55d50973084edd2fab224997f0d76cb18a9013f";
 /// `1211c`'s digests, with each file's sha256 at specification 24.
 const REFERENCE_DIGEST_24: &str =
     "651e9e56b0a4f91782dfe44100b5f69ed30357c7d329f248a4a9f0a18ca47e9d";

@@ -69,39 +69,173 @@ pub fn reset_net(reference: &str) -> String {
 /// monitor: every radio module whose enable names it; every translator side
 /// on the monitor's rail whose `OE` names it; the monitor itself, which
 /// holds its own output. A name that matches no declared monitor holds
-/// nothing ([`check`] refuses it).
-fn held(spec: &Specification) -> Vec<(String, &RailMonitor)> {
+/// nothing ([`check`] refuses it). Each with whether the part declares the
+/// monitor bound at its pins (`AET-WO-4416` (2)); the monitor itself is not.
+fn held(spec: &Specification) -> Vec<Held<'_>> {
     let Some(p) = &spec.power else {
         return Vec::new();
     };
     let find = |r: &str| p.rail_monitors.iter().find(|m| m.reference == r);
-    let mut out: Vec<(String, &RailMonitor)> = p
+    let mut out: Vec<Held<'_>> = p
         .rail_monitors
         .iter()
-        .map(|m| (m.reference.clone(), m))
+        .map(|m| Held {
+            device: m.reference.clone(),
+            part: m.reference.clone(),
+            monitor: m,
+            bound: false,
+        })
         .collect();
     for m in spec.declared_radio_modules() {
         if let Some(mon) = m.enable.monitor.as_deref().and_then(find) {
-            out.push((m.reference.clone(), mon));
+            out.push(Held {
+                device: m.reference.clone(),
+                part: m.reference.clone(),
+                monitor: mon,
+                bound: m.enable.monitor_bound,
+            });
         }
     }
     for t in p.translators() {
-        let Some(mon) = t
+        let Some((mon, bound)) = t
             .controls
             .iter()
             .filter(|c| c.pin == "OE")
-            .find_map(|c| c.monitor.as_deref())
-            .and_then(find)
+            .find_map(|c| c.monitor.as_deref().map(|m| (m, c.monitor_bound)))
+            .and_then(|(m, b)| find(m).map(|m| (m, b)))
         else {
             continue;
         };
         for (side, rail) in [("A", t.a_domain), ("B", t.b_domain)] {
             if *rail == mon.rail {
-                out.push((format!("{}.{side}", t.reference), mon));
+                out.push(Held {
+                    device: format!("{}.{side}", t.reference),
+                    part: t.reference.clone(),
+                    monitor: mon,
+                    bound,
+                });
             }
         }
     }
     out
+}
+
+/// A part a rail monitor holds ([`held`]).
+struct Held<'a> {
+    device: String,
+    part: String,
+    monitor: &'a RailMonitor,
+    bound: bool,
+}
+
+/// A part bound to the rail monitor that drives it (`AET-WO-4416` (2),
+/// ruled 2026-11-29T08:02Z Q1 (B), Q2 R1): its monitor's sense and ground
+/// are to be tapped at the part's own supply and ground pads.
+/// `aethelgard_eda::tap` judges the tap on the routed board, and `extract`
+/// refuses one the copper does not draw; [`judged`] credits the part at its
+/// own pins, which a package carries only once `extract` passed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Binding {
+    /// The device judged, as [`powered`] names it (`U30`, or a translator's
+    /// side, `U31.B`).
+    pub device: String,
+    /// The part's reference on the board.
+    pub part: String,
+    /// The monitor's reference, its sense (`VDD`) and ground (`GND`) pins by
+    /// number from its row, and its bypass's reference.
+    pub monitor: String,
+    pub monitor_vdd: String,
+    pub monitor_gnd: String,
+    pub bypass: String,
+    /// The monitor's rail.
+    pub rail: String,
+    /// The part's supply pin on that rail and its ground pins, by number
+    /// from its row (a radio module's `supply` and `ground_pins`; a
+    /// translator side's `VCCA` or `VCCB`, and `GND`): the pads a tap may be
+    /// at. An input tied to the rail or to ground is not one of them.
+    pub part_supply: String,
+    pub part_ground: Vec<String>,
+}
+
+/// Every declared binding, in the order [`held`] finds them, each with its
+/// monitor's pins from the power parts table (a row without a `VDD` and a
+/// `GND` pin is refused, `PowerPartUnknown`).
+pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError> {
+    let pp = crate::power_parts::table()?;
+    held(spec)
+        .into_iter()
+        .filter(|h| h.bound)
+        .map(|h| {
+            let m = h.monitor;
+            let pin = |name: &str| {
+                pp.get(&m.part)
+                    .and_then(|r| r.pins.get(name))
+                    .cloned()
+                    .ok_or_else(|| {
+                        refuse(
+                            Refusal::PowerPartUnknown,
+                            &m.reference,
+                            format!("part `{}`'s row names no `{name}` pin", m.part),
+                            "AET-WO-4416 (2)".to_owned(),
+                        )
+                    })
+            };
+            let unheld = |what: &str| {
+                refuse(
+                    Refusal::PowerPartUnknown,
+                    &h.part,
+                    format!("{}'s row names no {what}", h.part),
+                    "AET-WO-4416 (2)".to_owned(),
+                )
+            };
+            // A translator's side, `<reference>.<A|B>`; otherwise a module.
+            let (part_supply, part_ground) = match h.device.rsplit_once('.') {
+                Some((_, side)) => {
+                    let part = spec
+                        .power
+                        .as_ref()
+                        .and_then(|p| p.translators().find(|t| *t.reference == h.part))
+                        .map(|t| t.part.clone())
+                        .ok_or_else(|| unheld("translator"))?;
+                    let row = pp.get(&part).ok_or_else(|| unheld("row"))?;
+                    let vcc = if side == "A" { "VCCA" } else { "VCCB" };
+                    (
+                        row.pins.get(vcc).cloned().ok_or_else(|| unheld(vcc))?,
+                        vec![
+                            row.pins
+                                .get("GND")
+                                .cloned()
+                                .ok_or_else(|| unheld("`GND` pin"))?,
+                        ],
+                    )
+                }
+                None => {
+                    let part = spec
+                        .declared_radio_modules()
+                        .iter()
+                        .find(|r| r.reference == h.part)
+                        .map(|r| r.part.clone())
+                        .ok_or_else(|| unheld("radio module"))?;
+                    let row = crate::radio::table()?
+                        .get(&part)
+                        .cloned()
+                        .ok_or_else(|| unheld("radio row"))?;
+                    (row.supply.number.clone(), row.ground_pins.clone())
+                }
+            };
+            Ok(Binding {
+                device: h.device,
+                part: h.part,
+                monitor: m.reference.clone(),
+                monitor_vdd: pin("VDD")?,
+                monitor_gnd: pin("GND")?,
+                bypass: m.bypass.reference.clone(),
+                rail: m.rail.clone(),
+                part_supply,
+                part_ground,
+            })
+        })
+        .collect()
 }
 
 /// One device whose VCC minimum is above the reset's falling minimum.
@@ -462,11 +596,12 @@ pub fn judged(spec: &Specification) -> Result<Vec<(Powered, Judgement)>, IrValid
     let pp = crate::power_parts::table()?;
     let (reset_min, reset) = reset_floor_against(spec, pp)?;
     let held = held(spec);
-    // The monitor driving `device` on `rail`.
-    let monitor = |device: &str, rail: &str| -> Option<&RailMonitor> {
+    // The monitor driving `device` on `rail`, and whether the part declares
+    // it bound at its pins.
+    let monitor = |device: &str, rail: &str| -> Option<(&RailMonitor, bool)> {
         held.iter()
-            .find(|(d, m)| d == device && m.rail == rail)
-            .map(|(_, m)| *m)
+            .find(|h| h.device == device && h.monitor.rail == rail)
+            .map(|h| (h.monitor, h.bound))
     };
     // A monitor's own threshold, which it senses at its own pins.
     let own = |m: &RailMonitor| -> Option<(u32, String)> {
@@ -514,16 +649,22 @@ pub fn judged(spec: &Specification) -> Result<Vec<(Powered, Judgement)>, IrValid
                     None => Judgement::Named(named(
                         "no supply minimum is held for it, so it is never passed".to_owned(),
                     )),
-                    // The monitor itself senses at its own pins.
-                    Some((min, _)) if held_by.is_some_and(|m| m.reference == p.device) => {
-                        let (at, by) = held_by.and_then(own).unwrap_or_default();
+                    // The monitor itself senses at its own pins; a part that
+                    // binds it (`AET-WO-4416` (2), Q2 R1) is sensed at its
+                    // own, judged by the same falling minimum: `extract`
+                    // judges the tap on the copper, and refuses a board that
+                    // does not draw it.
+                    Some((min, _))
+                        if held_by.is_some_and(|(m, bound)| bound || m.reference == p.device) =>
+                    {
+                        let (at, by) = held_by.and_then(|(m, _)| own(m)).unwrap_or_default();
                         floor(*min, at, &by)
                     }
                     // `AET-WO-4413`, ruled 2026-11-27T21:31Z A1 (i): a part a
                     // monitor drives is not held by it until the monitor senses
                     // at the part's pins (bound at the part, the engine work
                     // order's); between them the drop is not bounded.
-                    Some(_) if let Some(m) = held_by => Judgement::Named(named(format!(
+                    Some(_) if let Some((m, _)) = held_by => Judgement::Named(named(format!(
                         "monitored by {0}, but {0} does not sense at {1}'s pin; the drop between is not bounded (AET-WO-4413 A1)",
                         m.reference,
                         p.device.split('.').next().unwrap_or(&p.device)
@@ -702,10 +843,69 @@ fn check_rail_monitors(
     table: &crate::power_parts::PowerPartsTable,
 ) -> Result<Vec<(String, String)>, IrValidationError> {
     const RULE: &str = "AET-WO-4413 (2)";
+    const BOUND: &str = "AET-WO-4416 (2)";
     let mut out = Vec::new();
+    let bound_invalid = |id: &str, detail: String| {
+        refuse(Refusal::RailMonitorInvalid, id, detail, BOUND.to_owned())
+    };
+    // `AET-WO-4416` (2): a binding names the monitor it binds, beside it.
+    for m in spec.declared_radio_modules() {
+        if m.enable.monitor_bound && m.enable.monitor.is_none() {
+            return Err(bound_invalid(
+                &m.reference,
+                format!(
+                    "{}.enable declares `monitor_bound` with no `monitor`: a binding binds the monitor the part names",
+                    m.reference
+                ),
+            ));
+        }
+    }
     let Some(p) = &spec.power else {
         return Ok(out);
     };
+    let controls = p
+        .regulators
+        .iter()
+        .map(|r| (r.reference.as_str(), r.controls.as_slice()))
+        .chain(p.translators().map(|t| (t.reference.as_str(), t.controls)));
+    for (part, cs) in controls {
+        if let Some(c) = cs.iter().find(|c| c.monitor_bound && c.monitor.is_none()) {
+            return Err(bound_invalid(
+                part,
+                format!(
+                    "{part}.{} declares `monitor_bound` with no `monitor`: a binding binds the monitor the part names",
+                    c.pin
+                ),
+            ));
+        }
+    }
+    // One monitor is tapped at one part's pads: two cuts at two parts'
+    // pads cannot both hold (`spike/4416/STOP.md` §4). A tap is judged on
+    // drawn copper, so a board not drawn binds nothing.
+    let bound: Vec<Held<'_>> = held(spec).into_iter().filter(|h| h.bound).collect();
+    for (i, h) in bound.iter().enumerate() {
+        if let Some(other) = bound[..i]
+            .iter()
+            .find(|o| o.monitor.reference == h.monitor.reference && o.part != h.part)
+        {
+            return Err(bound_invalid(
+                &h.part,
+                format!(
+                    "{} and {} both bind {}: a monitor is tapped at one part's pads",
+                    other.part, h.part, h.monitor.reference
+                ),
+            ));
+        }
+        if !spec.board.drawn {
+            return Err(bound_invalid(
+                &h.part,
+                format!(
+                    "{} binds {}, but `board.drawn` is false: a binding is judged on the drawn board's copper",
+                    h.part, h.monitor.reference
+                ),
+            ));
+        }
+    }
     let invalid =
         |id: &str, detail: String| refuse(Refusal::RailMonitorInvalid, id, detail, RULE.to_owned());
     // A monitor drives a module's enable or a translator's OE, nothing else.

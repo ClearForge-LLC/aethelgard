@@ -68,6 +68,14 @@ pub struct Enable {
     pub capacitor: Option<Capacitor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitor: Option<String>,
+    /// `AET-WO-4416` (2), ruled 2026-11-29T08:02Z Q1 (B): the `monitor` is
+    /// bound at this module's pins, its sense and ground tapped at the
+    /// module's supply and ground pads. The credit is the copper's: `extract`
+    /// judges the tap and refuses one the board does not draw
+    /// (`monitor_untapped`). Absent is `false`, and `false` is not written
+    /// back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub monitor_bound: bool,
 }
 
 impl Enable {
@@ -1039,6 +1047,16 @@ pub fn not_judged(spec: &Specification) -> Vec<String> {
                 line.push_str(&format!(
                     "; its VDD minimum of {} mV ({}, {}) is held by no monitor: nothing holds `{}`'s consumers in reset or off, so it may run out of its range while the MCU runs, named (AET-WO-4310 (2))",
                     row.supply.min_mv, row.supply.at.document, row.supply.at.section, m.supply
+                ));
+            } else if let (Some(row), Some(mon)) = (row, &m.enable.monitor)
+                && m.supply != spec.mcu.supply
+                && m.enable.monitor_bound
+            {
+                // `AET-WO-4416` (2), ruled Q2 R1: bound at its pins, its
+                // tap judged on the copper by `extract`.
+                line.push_str(&format!(
+                    "; its EN is driven by {mon}'s reset, the rail monitor on `{}`, bound at {}'s pins: its VDD minimum of {} mV ({}, {}) is judged against {mon}'s falling minimum there, on the tap `extract` judges (AET-WO-4416 (2))",
+                    m.supply, m.reference, row.supply.min_mv, row.supply.at.document, row.supply.at.section
                 ));
             } else if let (Some(row), Some(mon)) = (row, &m.enable.monitor)
                 && m.supply != spec.mcu.supply
