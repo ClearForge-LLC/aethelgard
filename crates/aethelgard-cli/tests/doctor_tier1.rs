@@ -601,6 +601,18 @@ fn the_tviburi_pin_is_reported_absent_or_unbound_and_blocks_nothing() {
         reason.contains("the MANIFEST is sha256:") && reason.contains("not the pinned"),
         "{v}"
     );
+    // A file past the CLI's input cap (`RUL-13`) is refused unread.
+    let big = fs::File::create(at.join("Tviburi.cs")).unwrap();
+    big.set_len(16 * 1024 * 1024 + 1).unwrap();
+    let (_, v) = doctor(&cli, &tb, &tmp.0);
+    assert_eq!(v["tviburi"]["verdict"], "unbound", "{v}");
+    assert!(
+        v["tviburi"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Tviburi.cs exceeds 16777216 bytes"),
+        "{v}"
+    );
 }
 
 /// `AET-WO-4417b`: the release the tools image carries binds, and one byte of
