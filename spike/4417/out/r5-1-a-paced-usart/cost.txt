@@ -1,0 +1,1 @@
+cap=r5 n=1 mode=guarded tag=a-paced-usart rc=0 wall_s=55.61 peak_tree_vmrss_kib=717904 vmhwm_kib=779856 error_lines=29910 load_errors=0 check=3 witnessed_all=1 witnessed_ran=0 instances=30 load=3.38 3.54 5.31

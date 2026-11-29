@@ -1,0 +1,1 @@
+cap=r5 n=1 mode=guarded tag=a-stockdmamux rc=0 wall_s=48.14 peak_tree_vmrss_kib=725216 vmhwm_kib=737748 error_lines=16171 load_errors=0 check=3 witnessed_all=1 witnessed_ran=0 instances=29 load=4.37 3.62 5.49

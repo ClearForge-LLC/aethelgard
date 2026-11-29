@@ -1,0 +1,7 @@
+flashController:
+    init add:
+        WriteDoubleWord 0x08 0x08192A3B
+        WriteDoubleWord 0x08 0x4C5D6E7F
+        WriteDoubleWord 0x20 0x0406AAF0
+        WriteDoubleWord 0x18 0x00000002
+        WriteDoubleWord 0x08 0x00000000
