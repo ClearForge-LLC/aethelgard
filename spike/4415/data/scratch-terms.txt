@@ -1,0 +1,15 @@
+spec sha fa0d2396a79fceda426cbab30608fd0bf8a9b63c6ba5d51daa496aca993db421 engine 0.3.0
+== VDD_3V3 limit 110 load 750 drop uV 286657 src {'pad': '2', 'reference': 'L2'} ret {'pad': '1', 'reference': 'U11'}
+  supply worst (71820, '33')  return worst (R11) (70734, '130')
+  shared None
+  other:  2000 mA entry 41134 charge 82268 | `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads
+  other:   505 mA entry 42525 charge 21476 | `VDD_3V3_RF`'s load (U13), entering at U32, U31, U30's ground pads
+  other:  1307 mA entry 50324 charge 65774 | U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin
+  other:   261 mA entry 39168 charge 10223 | U13's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin
+== VDD_3V3_RF limit 145 load 505 drop uV 220845 src {'pad': '2', 'reference': 'L3'} ret {'pad': '1', 'reference': 'U13'}
+  supply worst (179400, '1')  return worst (R11) (26505, '9')
+  shared None
+  other:  2000 mA entry 31995 charge 53010 | `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads
+  other:   750 mA entry 38677 charge 19879 | `VDD_3V3`'s load (U11), entering at U1, U3, U7, U4, U5, U31, J2, J3, U12's ground pads
+  other:  1307 mA entry 39224 charge 34643 | U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin
+  other:   352 mA entry 39168 charge 9330 | U11's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin
