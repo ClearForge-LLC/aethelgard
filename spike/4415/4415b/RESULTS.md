@@ -7,7 +7,7 @@
 - **The router meets a 1.5 mm cap on every pin the gate reads, terminals included,** on Sentinel-03 with `fanout_max_um: 1500` declared on `VDD_3V3`.
   - The capped `dev` board is **byte-identical to probe P3's**: board hash `6e625d36…`, as in `spike/4415/out/p-time.tsv`.
   - Every one of the 28 pins is at P3's length; the worst is 1.25 mm (U1.30, U1.16).
-- **It costs no emit time. It saves some:** the capped `dev` emit takes 49.2–51.2 s, against `main`'s uncapped 67.3–68.7 s in the same interleaved rounds. The search runs once, before the ladder, and the held fan-outs leave the rungs less to rip up.
+- **It costs no emit time. It saves some:** the capped `dev` emit takes 49.2–51.2 s, against `main`'s uncapped 67.3–68.7 s in the same interleaved rounds. The search runs once, before the ladder. The likely reason for the saving, not measured, is that the held fan-outs leave the rungs less to rip up.
 - **Uncapped, nothing moved:**
   - all 195 committed files with a `schema_version` give the same 225 emit and extract rows from `main`'s binary and this branch's;
   - `route_measured`'s pinned work counts hold (271/271 eda tests);
@@ -26,12 +26,17 @@
 | **B2** | 8 × k calls, k = 2 (band 1–5) | 16 calls: 8 rungs × pour steps 0 and 1 | **hit** |
 | **B3** | about 40 / k s per step | 24.1–26.0 s per call (release, 8 threads contending), about 20 s per step | **hit** |
 | **B4** | 1.5 mm met at P3's lengths; `extract` passes the cap; `VDD_3V3` 173.5 mV | 28/28 at P3's lengths (`out/capped1500-perpin.txt`); `extract` raises no `FanoutUnmet`; `VDD_3V3` 173,536 µV and `VDD_3V3_RF` 220,369 µV, both P3's to the µV (`out/capped1500-extract-summary.json`) | **hit** |
-| **B5** | 1.0 mm refused, F4's 10 pins | `FanoutUnmet`, `VDD_3V3`, the 10 pins in the gate's order (`out/capped1000-emit.json`; `fanout_tier1`) | **hit** |
+| **B5** | 1.0 mm refused, F4's 10 pins | `FanoutUnmet`, `VDD_3V3`, the 10 pins in the gate's order: `fanout_tier1` at the head; `out/capped1000-emit.json` is the same refusal from the build before F8's fix | **hit** |
 | **B6** | capped `dev` emit 80 s, band 70–100; line ≤ 105 | 49.2 / 51.2 / 49.2 s (`out/time.tsv`) | **miss, low**: under the band and the line |
 | **B7** | uncapped byte-identical (all specs); work counts unchanged; `dev` 66 ± 3 s | 225/225 rows identical (`out/hashlist-*.tsv`); the work-count tests pass; 67.5–70.6 s against `main`'s 67.3–68.7 at load 4.6–10 | **hit** |
 | **B8** | 550–750 lines | about 1,040 inserted, 175 deleted (§3) | **miss, high** |
 
-**Why B6 missed low:** I priced the held fan-outs as extra work. Instead, the rungs route with the covered pins already settled, so they rip up less. The board is P3's, so the copper is unchanged; only the order of work differs.
+**Why B6 missed low (likely, not measured):** I priced the held fan-outs as extra work. The likely cause is that the rungs route with the covered pins already settled, so they rip up less; I did not read the rip-up counts. The board is P3's, so the copper is unchanged.
+
+**Provenance:**
+- **`out/capped1500-*`** came from the release build before F8's history fix. That build's board is byte-identical to the board after the fix (`cmp`), and both hash to `6e625d36…`, as the `dev` runs and P3 do.
+- **The hash list** ran at `cacf27a0`'s code. The only later source change is a lint-only rewrite of one map insert in `route.rs`.
+- **The capped gate hook,** rebuilt on `fanout` and `fanout_unmet`: with a 1 µm cap, `extract` from `main`'s binary and from this branch's gives byte-identical stdout on Sentinel-03 (28 pins named) and on `sentinel-03-radio.json` (30, its module's pads among them, the only path through the shared-module branch). `s024l`'s cap test (`supply_tier1`) runs in the full suite.
 
 ## 2. What was built (one branch, local, unpushed)
 
