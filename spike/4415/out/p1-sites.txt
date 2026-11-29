@@ -1,0 +1,4 @@
+U1.16 GND in site (90.738, 98.75): segs [('/NRST', 'B.Cu', 0.25), ('VDD_3V3', 'F.Cu', 0.51), ('/NRST', 'F.Cu', 0.57), ('/NRST', 'F.Cu', 0.64)] vias [('VDD_3V3', 0.51), ('/NRST', 0.57)] pads []
+U1.16 GND out site (87.938, 98.75): segs [('GND', 'F.Cu', 0.06), ('/NRST', 'B.Cu', 0.25), ('VDD_3V3', 'F.Cu', 0.4), ('VDD_3V3', 'F.Cu', 0.42)] vias [] pads [('C2.1', 'VDD_3V3', 0.79)]
+U1.31 GND in site (90.738, 106.25): segs [('VDD_3V3', 'F.Cu', 0.51), ('/CRSF_RX', 'F.Cu', 0.64)] vias [('VDD_3V3', 0.51), ('VDD_3V3', 0.51)] pads []
+U1.31 GND out site (87.938, 106.25): segs [('GND', 'F.Cu', 0.06), ('VDD_3V3', 'F.Cu', 0.5), ('GND', 'F.Cu', 0.69), ('VDD_3V3', 'F.Cu', 0.69)] vias [] pads [('C3.1', 'VDD_3V3', 0.79)]

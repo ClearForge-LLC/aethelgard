@@ -1,0 +1,344 @@
+diff --git a/crates/aethelgard-eda/src/route.rs b/crates/aethelgard-eda/src/route.rs
+index 4d79a27a..f44d381d 100644
+--- a/crates/aethelgard-eda/src/route.rs
++++ b/crates/aethelgard-eda/src/route.rs
+@@ -807,6 +807,33 @@ impl Nearest {
+     }
+ }
+ 
++/// AET-WO-4415 probe P (scratch, never committed): `AET_PROTO_P` lists `REF`
++/// or `REF.PAD` entries whose stitched pads get a held fan-out first.
++fn proto_covered(board: &Board, (part, i): PadRef) -> bool {
++    let Ok(v) = std::env::var("AET_PROTO_P") else {
++        return false;
++    };
++    let r = &board.parts[part].reference;
++    let n = &board.parts[part].pads[i].number;
++    v.split(',').any(|e| e == r || e == format!("{r}.{n}"))
++}
++
++/// probe P: every order of 0..n.
++fn perms(n: usize) -> Vec<Vec<usize>> {
++    if n == 0 {
++        return vec![Vec::new()];
++    }
++    let mut out = Vec::new();
++    for p in perms(n - 1) {
++        for i in 0..=p.len() {
++            let mut q = p.clone();
++            q.insert(i, n - 1);
++            out.push(q);
++        }
++    }
++    out
++}
++
+ struct Router<'a> {
+     board: &'a Board,
+     grid: Grid,
+@@ -863,6 +890,11 @@ struct Router<'a> {
+     /// Per net, whether its copper is a coupled pair's, which no other net
+     /// takes up: a pair is laid first and whole.
+     fixed: Vec<bool>,
++    /// AET-WO-4415 probe P (scratch): per net, the held fan-out paths, and
++    /// their edges (layer, a, b) and vias, which no other net takes up.
++    held: Vec<Vec<Vec<Node>>>,
++    held_e: BTreeSet<(usize, usize, usize)>,
++    held_v: BTreeSet<usize>,
+     /// Each pad's off-grid escape (`AET-WO-1310`), by the pad's box.
+     escapes: BTreeMap<BoxKey, Escape>,
+     /// The first run of pads that has no escape, if any: the board is refused.
+@@ -1464,6 +1496,9 @@ impl<'a> Router<'a> {
+             cuts,
+             anchors,
+             fixed: vec![false; count],
++            held: vec![Vec::new(); count],
++            held_e: BTreeSet::new(),
++            held_v: BTreeSet::new(),
+             escapes,
+             exhausted,
+             junction,
+@@ -1843,7 +1878,7 @@ impl<'a> Router<'a> {
+                     let by = self.blockers(net, &p);
+                     // Only a pair's fixed copper in the way: a wider free
+                     // search may still go round it (or under, by a via).
+-                    if by.is_empty() && self.fixed.contains(&true) {
++                    if by.is_empty() && (self.fixed.contains(&true) || !self.held_v.is_empty()) {
+                         pinned.extend(self.pinned(net, &p));
+                         continue;
+                     }
+@@ -1969,11 +2004,24 @@ impl<'a> Router<'a> {
+         let mut out = BTreeSet::new();
+         for (other, e) in self.edges.iter().enumerate() {
+             let r = reach + self.rule(other).width_nm / 2;
+-            let near = (0..2).filter(|&l| layers[l]).any(|l| {
+-                e[l].iter()
+-                    .any(|&(p, q)| gap2(span(self.grid.at(p), self.grid.at(q)), here) < r * r)
+-            });
+-            if other != skip && near && self.fixed[other] == fixed {
++            let (mut free, mut held) = (false, false);
++            for l in (0..2).filter(|&l| layers[l]) {
++                for &(p, q) in &e[l] {
++                    if gap2(span(self.grid.at(p), self.grid.at(q)), here) < r * r {
++                        if self.held_e.contains(&(l, p, q)) {
++                            held = true;
++                        } else {
++                            free = true;
++                        }
++                    }
++                }
++            }
++            let hit = if fixed {
++                (self.fixed[other] && (free || held)) || held
++            } else {
++                !self.fixed[other] && free
++            };
++            if other != skip && hit {
+                 out.insert(other);
+             }
+         }
+@@ -1982,10 +2030,13 @@ impl<'a> Router<'a> {
+             let d2 = gap2(Rect::point(vx, vy), here);
+             let copper = reach + self.rule(other).via_nm / 2;
+             let hole = hole.map_or(0, |h| hole_reach(h, self.rule(other)));
+-            if other != skip
+-                && self.fixed[other] == fixed
+-                && (d2 < copper * copper || d2 < hole * hole)
+-            {
++            let held = self.held_v.contains(&v);
++            let hit = if fixed {
++                self.fixed[other] || held
++            } else {
++                !self.fixed[other] && !held
++            };
++            if other != skip && hit && (d2 < copper * copper || d2 < hole * hole) {
+                 out.insert(other);
+             }
+         }
+@@ -2131,6 +2182,21 @@ impl<'a> Router<'a> {
+             j.near.clone_from(&j.fixed);
+         }
+         self.release(net, false);
++        // probe P: the held fan-outs stay; `refresh` re-claims them (their
++        // boxes were marked above).
++        for path in self.held[net].clone() {
++            for w in path.windows(2) {
++                let ((la, a), (lb, b)) = (w[0], w[1]);
++                if a == b && la == lb {
++                    continue;
++                }
++                if la == lb {
++                    self.edges[net][la.index()].insert((a.min(b), a.max(b)));
++                } else {
++                    self.vias.entry(a).or_insert(net);
++                }
++            }
++        }
+     }
+ 
+     /// Marks every node of the box dirty.
+@@ -2366,6 +2432,176 @@ impl<'a> Router<'a> {
+         Ok(())
+     }
+ 
++    /// probe P: one covered pad to its own net's via, by F.Cu, on the copper
++    /// laid so far. Its path and F length (nm), or None.
++    fn proto_one(&mut self, net: usize, p: PadRef, deep: bool) -> Option<(Vec<Node>, i64)> {
++        let core = self.zone_core(net);
++        let all: Vec<usize> = (0..core.len()).collect();
++        let labels = components(&self.grid, &core, &all, &mut self.work);
++        let main = main_label(&labels);
++        let zone: Vec<bool> = labels.iter().map(|l| l.is_some() && *l == main).collect();
++        let ends = self.terminals(self.pad(p), net);
++        if ends.is_empty() {
++            return None;
++        }
++        // `deep`: the via stands at least 1.6 mm from the pad's centre (a
++        // second row), leaving the neighbour's first-row site free.
++        let r = &self.pad(p).rect;
++        let (cx, cy) = ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
++        let grid = self.grid;
++        let goal = |l: Layer, n: usize| {
++            l == Layer::B
++                && zone[n]
++                && (!deep || {
++                    let (x, y) = grid.at(n);
++                    ((x - cx) as f64).hypot((y - cy) as f64) >= 1.6e6
++                })
++        };
++        let sources: Vec<Node> = ends.iter().map(|&n| (Layer::F, n)).collect();
++        let path = self
++            .connect(net, &sources, &ends, &goal, &|_| 0, false, "probe P")
++            .ok()?;
++        let len = path
++            .windows(2)
++            .filter(|w| w[0].0 == w[1].0 && w[0].0 == Layer::F)
++            .map(|w| {
++                let (a, b) = (self.grid.at(w[0].1), self.grid.at(w[1].1));
++                (((a.0 - b.0) as f64).hypot((a.1 - b.1) as f64)) as i64
++            })
++            .sum();
++        Some((path, len))
++    }
++
++    /// probe P: takes a committed, not yet held, path up again.
++    fn proto_uncommit(&mut self, net: usize, path: &[Node]) {
++        for w in path.windows(2) {
++            let ((la, a), (lb, b)) = (w[0], w[1]);
++            if a == b && la == lb {
++                continue;
++            }
++            if la == lb {
++                if self.edges[net][la.index()].remove(&(a.min(b), a.max(b))) {
++                    self.mark(self.edge_box(net, a, b));
++                }
++            } else if self.vias.get(&a) == Some(&net) && !self.held_v.contains(&a) {
++                self.mark(self.via_box(net, a));
++                self.vias.remove(&a);
++            }
++        }
++        if let Some(j) = &mut self.junction[net] {
++            j.near.clone_from(&j.fixed);
++        }
++        self.refresh();
++        let vias: Vec<usize> = self
++            .vias
++            .iter()
++            .filter(|&(_, &n)| n == net)
++            .map(|(&v, _)| v)
++            .collect();
++        for v in vias {
++            self.claim_via(net, v, None);
++        }
++    }
++
++    fn proto_hold(&mut self, net: usize, path: Vec<Node>) {
++        for w in path.windows(2) {
++            let ((la, a), (lb, b)) = (w[0], w[1]);
++            if a == b && la == lb {
++                continue;
++            }
++            if la == lb {
++                self.held_e.insert((la.index(), a.min(b), a.max(b)));
++            } else {
++                self.held_v.insert(a);
++            }
++        }
++        self.held[net].push(path);
++    }
++
++    /// probe P: every covered pad's fan-out, before any net is queued: in
++    /// ring order, each V/G neighbour pair in whichever order gives the
++    /// smaller worst length, each held.
++    fn proto_fanout(&mut self, pads_of: &[Vec<PadRef>], stitched: &[usize]) {
++        // the probe's own search is exempt from the board's work bound
++        let (w0, l0) = (self.work, self.limit);
++        self.limit = u64::MAX / 2;
++        self.proto_fanout_runs(pads_of, stitched);
++        self.work = w0;
++        self.limit = l0;
++    }
++
++    fn proto_fanout_runs(&mut self, pads_of: &[Vec<PadRef>], stitched: &[usize]) {
++        let mut cov: Vec<(usize, PadRef)> = Vec::new();
++        for &net in stitched {
++            for &p in &pads_of[net] {
++                if proto_covered(self.board, p) {
++                    cov.push((net, p));
++                }
++            }
++        }
++        let key = |b: &Board, (part, i): PadRef| {
++            let n = &b.parts[part].pads[i].number;
++            (b.parts[part].reference.clone(), n.parse::<u32>().unwrap_or(0), n.clone())
++        };
++        cov.sort_by_key(|&(_, p)| key(self.board, p));
++        let mut k = 0;
++        while k < cov.len() {
++            // a run: consecutive pad numbers of one part, at most 4
++            let mut e = k + 1;
++            while e < cov.len() && e - k < 4 {
++                let (ka, kb) = (key(self.board, cov[e - 1].1), key(self.board, cov[e].1));
++                if ka.0 == kb.0 && kb.1 == ka.1 + 1 {
++                    e += 1;
++                } else {
++                    break;
++                }
++            }
++            let run: Vec<(usize, PadRef)> = cov[k..e].to_vec();
++            let n = run.len();
++            let mut best: Option<(i64, i64, Vec<usize>, u32)> = None;
++            if n > 1 {
++                for perm in perms(n) {
++                    for mask in 0..(1u32 << n) {
++                        let mut laid = Vec::new();
++                        let mut lens = Vec::new();
++                        for (j, &ix) in perm.iter().enumerate() {
++                            let (nn, p) = run[ix];
++                            match self.proto_one(nn, p, mask >> j & 1 == 1) {
++                                Some((path, len)) => {
++                                    self.commit(nn, &path);
++                                    laid.push((nn, path));
++                                    lens.push(len);
++                                }
++                                None => lens.push(i64::MAX / 4),
++                            }
++                        }
++                        for (nn, path) in laid.iter().rev() {
++                            self.proto_uncommit(*nn, path);
++                        }
++                        let score = (lens.iter().copied().max().unwrap(), lens.iter().sum::<i64>());
++                        if best.as_ref().is_none_or(|b| score < (b.0, b.1)) {
++                            best = Some((score.0, score.1, perm.clone(), mask));
++                        }
++                    }
++                }
++            }
++            let (perm, mask) = best.map_or(((0..n).collect::<Vec<_>>(), 0), |b| (b.2, b.3));
++            for (j, &ix) in perm.iter().enumerate() {
++                let (nn, p) = run[ix];
++                let name = self.pad_name(p);
++                match self.proto_one(nn, p, mask >> j & 1 == 1) {
++                    Some((path, len)) => {
++                        self.commit(nn, &path);
++                        eprintln!("PROTO-P {name} {} held {:.3} mm", self.nets[nn], len as f64 / 1e6);
++                        self.proto_hold(nn, path);
++                    }
++                    None => eprintln!("PROTO-P {name} {} MISS no path", self.nets[nn]),
++                }
++            }
++            k = e;
++        }
++    }
++
+     /// Ground, and at 4 layers each plane net: each pad joined by F.Cu to a
+     /// via, or to the net's copper that has one; the zone or plane joins the
+     /// vias.
+@@ -2381,6 +2617,17 @@ impl<'a> Router<'a> {
+         let main = main_label(&labels);
+         let zone: Vec<bool> = labels.iter().map(|l| l.is_some() && *l == main).collect();
+         let mut joined: BTreeSet<usize> = BTreeSet::new();
++        if !self.held[net].is_empty() {
++            for &(a, b) in &self.edges[net][Layer::F.index()] {
++                joined.insert(a);
++                joined.insert(b);
++            }
++            for (&v, &n) in &self.vias {
++                if n == net {
++                    joined.insert(v);
++                }
++            }
++        }
+         for &p in pads {
+             let name = self.pad_name(p);
+             // The fill reaches a through-hole pad itself, by its declared
+@@ -2936,6 +3183,9 @@ pub fn route_measured(board: &Board, rung: Rung, limit: u64) -> Result<(Routed,
+         .copied()
+         .filter(|i| !paired.contains(i))
+         .collect();
++    if std::env::var("AET_PROTO_P").is_ok() {
++        r.proto_fanout(&pads, &stitched);
++    }
+     let mut ripups = 0;
+     let zones = loop {
+         while let Some(net) = queue.pop_front() {
