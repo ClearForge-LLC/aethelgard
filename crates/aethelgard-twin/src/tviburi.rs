@@ -31,11 +31,6 @@ pub const RELEASE_SHA256: &str =
 /// The sha256 of its `LEDGER.jsonl`.
 pub const LEDGER_SHA256: &str =
     "sha256:6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b";
-/// The sha256 of the GitHub Release asset, `tviburi-release.tar`.
-pub const TARBALL_SHA256: &str =
-    "sha256:f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1";
-/// The release commit, which the ten restate files are fetched from.
-pub const COMMIT: &str = "53478facc2aff62d1591a86c2bdb8de422259fd9";
 /// Where the release lives: this directory under Renode's root, beside the
 /// build its `MANIFEST`'s `build` lines name. The restate files are in its
 /// `model/`.

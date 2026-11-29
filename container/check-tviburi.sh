@@ -20,7 +20,8 @@
 #   - DIR/model holds exactly the MANIFEST's ten `source … model/stm32h7-*-restate.repl` files, each with its line's sha256.
 # Exit 0 and "TVIBURI BOUND" only if all hold; otherwise the first that failed, and exit 1.
 # `planted` runs `check` on DIR (it must pass), then on six copies, each of which must fail, each caught by a different
-# check: a byte of the tarball's MANIFEST changed, a byte of its Tviburi.cs, a byte of the extracted Tviburi.cs, a byte
+# check: a byte of the tarball's MANIFEST changed, one byte of Tviburi.cs changed alike in the tarball and as extracted (which
+# only the overlay's own line catches), a byte of the extracted Tviburi.cs alone, a byte
 # of a restate file, PINS with another release hash, and PINS with another ledger hash. Exit 0 only if all seven are as said.
 set -eu
 mode=${1:-}
@@ -91,7 +92,7 @@ for case in manifest overlay extracted restate release ledger; do
   rm -rf "$w/d"; cp -R "$dir" "$w/d"; cp "$pins" "$w/pins"
   case $case in
     manifest) flip "$w/d/tviburi-release.tar" 600 ;;
-    overlay) flip "$w/d/tviburi-release.tar" 20068 ;;
+    overlay) flip "$w/d/tviburi-release.tar" 20068; flip "$w/d/Tviburi.cs" 100 ;;
     extracted) flip "$w/d/Tviburi.cs" 100 ;;
     restate) flip "$w/d/model/stm32h7-rcc-restate.repl" 100 ;;
     release) sed -i "s/^release sha256:.*/release sha256:$(printf '0%.0s' $(seq 64))/" "$w/pins" ;;

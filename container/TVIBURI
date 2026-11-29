@@ -2,7 +2,7 @@
 # the sha256 of its MANIFEST and every witness's model_version; the ledger is LEDGER.jsonl's sha256; the tarball is the
 # GitHub Release asset's (its digest). The ten restate files come from the release commit, each held to the MANIFEST's
 # `source` line that names it. tools-image.yml passes this file to check-tviburi.sh; aethelgard-twin's tviburi.rs holds the
-# same values, and a tier-1 test holds the two and the Dockerfile's tarball line equal.
+# release and ledger hashes, and a tier-1 test holds them equal and the Dockerfile to this tarball and commit.
 release sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003
 ledger sha256:6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b
 tarball sha256:f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1

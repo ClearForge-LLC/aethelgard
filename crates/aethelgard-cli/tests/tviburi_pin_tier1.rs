@@ -1,7 +1,8 @@
 //! `AET-WO-4417b`: the Tviburi pin has one value. `aethelgard-twin`'s
-//! constants, `container/TVIBURI` (which `tools-image.yml` hands to
-//! `check-tviburi.sh`), and the tools image's Dockerfile name the same
-//! release, ledger, tarball and commit.
+//! release and ledger hashes are `container/TVIBURI`'s (which
+//! `tools-image.yml` hands to `check-tviburi.sh`), and the tools image's
+//! Dockerfile fetches that file's tarball and the ten restate files from its
+//! commit.
 
 use std::path::Path;
 
@@ -16,7 +17,7 @@ fn repo(path: &str) -> String {
 
 #[test]
 fn the_twin_container_tviburi_and_the_dockerfile_name_one_release() {
-    use aethelgard_twin::tviburi::{COMMIT, LEDGER_SHA256, RELEASE_SHA256, TARBALL_SHA256};
+    use aethelgard_twin::tviburi::{LEDGER_SHA256, RELEASE_SHA256};
     let pins = repo("container/TVIBURI");
     let value = |key: &str| {
         let found: Vec<&str> = pins
@@ -28,10 +29,9 @@ fn the_twin_container_tviburi_and_the_dockerfile_name_one_release() {
     };
     assert_eq!(value("release"), RELEASE_SHA256);
     assert_eq!(value("ledger"), LEDGER_SHA256);
-    assert_eq!(value("tarball"), TARBALL_SHA256);
-    assert_eq!(value("commit"), COMMIT);
+    let (tarball, commit) = (value("tarball"), value("commit"));
     let docker = repo("container/Dockerfile");
-    let tarball = TARBALL_SHA256.strip_prefix("sha256:").unwrap();
+    let tarball = tarball.strip_prefix("sha256:").unwrap();
     assert!(docker.contains(&format!(
         "echo \"{tarball}  /opt/renode/tviburi/tviburi-release.tar\" | sha256sum -c -"
     )));
@@ -42,7 +42,7 @@ fn the_twin_container_tviburi_and_the_dockerfile_name_one_release() {
     let restates: Vec<&str> = docker
         .lines()
         .filter_map(|l| {
-            l.split(&format!("/ClearForge-LLC/tviburi/{COMMIT}/model/"))
+            l.split(&format!("/ClearForge-LLC/tviburi/{commit}/model/"))
                 .nth(1)
         })
         .collect();
