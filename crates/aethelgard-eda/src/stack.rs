@@ -239,9 +239,7 @@ pub struct Stack {
     /// the router prices passing tracks about it on F.Cu (`AET-WO-4411` (b),
     /// ruled 2026-11-25T21:17Z). Empty with no buck.
     pub exits: Vec<(String, String, i64)>,
-    /// The held fan-outs of every pin a declared `fanout_max_um` covers
-    /// (`AET-WO-4415b`), set by the emit where one is declared; empty
-    /// otherwise, and the router is today's.
+    /// The held fan-outs (`AET-WO-4415b`, [`crate::route::Fanout`]).
     pub fanout: crate::route::Fanout,
     /// The supply gate's junction rule, where the gate runs.
     pub junction: Option<JunctionRule>,

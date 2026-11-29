@@ -1444,6 +1444,27 @@ fn load_of(spec: &aethelgard_ir::Specification, d: &str, the_mcu: &str) -> Strin
         .map_or_else(|| the_mcu.to_owned(), |m| m.reference.clone())
 }
 
+/// The radio module whose current the gate charges on the load's own copper
+/// (`AET-WO-4411`, ruled 1 (a')): the one module on `d`, where the load is
+/// the MCU and `GND` has a plane.
+fn shared_module<'s>(
+    spec: &'s aethelgard_ir::Specification,
+    d: &str,
+    gnd_plane: bool,
+    load: &str,
+    the_mcu: &str,
+) -> Option<&'s str> {
+    match spec
+        .declared_radio_modules()
+        .iter()
+        .filter(|m| m.supply == d)
+        .collect::<Vec<_>>()[..]
+    {
+        [m] if gnd_plane && load == the_mcu => Some(m.reference.as_str()),
+        _ => None,
+    }
+}
+
 /// The load's pads on `net`, in pad-number order.
 fn load_pads<'a>(board: &'a Board, load: &str, net: &str) -> Vec<&'a Pad> {
     let mut v: Vec<&Pad> = pads_on(board, load, net);
@@ -1514,29 +1535,12 @@ pub fn fanout(
         pins.push((source.0, source.1, d));
         pins.push((ret.0, ret.1, gnd));
         // the radio module's pads the gate reads with the load's
-        if let [m] = spec
-            .declared_radio_modules()
-            .iter()
-            .filter(|m| m.supply == d)
-            .collect::<Vec<_>>()[..]
-            && gnd_plane
-            && load == the_mcu
-        {
-            let (vdd_m, gnd_m) = (
-                pads_on(board, &m.reference, d),
-                pads_on(board, &m.reference, gnd),
-            );
+        if let Some(m) = shared_module(spec, d, gnd_plane, &load, the_mcu) {
+            let (vdd_m, gnd_m) = (pads_on(board, m, d), pads_on(board, m, gnd));
             if !vdd_m.is_empty() && !gnd_m.is_empty() {
-                pins.extend(
-                    vdd_m
-                        .iter()
-                        .map(|p| (m.reference.clone(), p.number.clone(), d)),
-                );
-                pins.extend(
-                    gnd_m
-                        .iter()
-                        .map(|p| (m.reference.clone(), p.number.clone(), gnd)),
-                );
+                for (side, net) in [(vdd_m, d), (gnd_m, gnd)] {
+                    pins.extend(side.iter().map(|p| (m.to_owned(), p.number.clone(), net)));
+                }
             }
         }
         out.extend(pins.into_iter().map(|(reference, pad, net)| Covered {
@@ -1848,7 +1852,6 @@ pub fn supplies(
         let gnd = "GND";
         let source_pad = pad(board, d, &source.0, &source.1).map_err(to_refused)?;
         let ret_pad = pad(board, gnd, &ret.0, &ret.1).map_err(to_refused)?;
-        let mcu_pads = |net: &str| load_pads(board, &mcu, net);
         let run = |net: &str,
                    from: &Pad,
                    sinks: &[&Pad]|
@@ -1906,8 +1909,8 @@ pub fn supplies(
                 .collect();
             Ok((results, notes))
         };
-        let vdd = mcu_pads(d);
-        let vss = mcu_pads(gnd);
+        let vdd = load_pads(board, &mcu, d);
+        let vss = load_pads(board, &mcu, gnd);
 
         let gnd_plane = board.stack.planes.iter().any(|(_, n)| n == gnd);
         // `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): under a declared
@@ -1937,16 +1940,7 @@ pub fn supplies(
         // domain, charged on the copper it shares with the load's path; any
         // of its pads unbounded leaves that side charged as before.
         let mut shared = None;
-        let modules: Vec<&str> = spec
-            .declared_radio_modules()
-            .iter()
-            .filter(|m| &m.supply == d)
-            .map(|m| m.reference.as_str())
-            .collect();
-        if gnd_plane
-            && mcu == the_mcu
-            && let [reference] = modules[..]
-        {
+        if let Some(reference) = shared_module(spec, d, gnd_plane, &mcu, &the_mcu) {
             let ma = aethelgard_ir::radio::load_ma(spec, d)
                 .map_err(|e| refusal(e.kind(), e.to_string()))?;
             let (vdd_m, gnd_m) = (pads_on(board, reference, d), pads_on(board, reference, gnd));

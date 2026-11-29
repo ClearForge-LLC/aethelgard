@@ -812,9 +812,8 @@ impl Nearest {
 /// they are laid in.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Fanout {
-    /// Every pin a declared `fanout_max_um` covers ([`crate::supply::fanout`]),
-    /// which the emit judges on the board it writes. Empty: no cap, and the
-    /// router is today's.
+    /// Every pin a declared `fanout_max_um` covers ([`crate::supply::fanout`]).
+    /// Empty: no cap, and the router is today's.
     pub covered: Vec<crate::supply::Covered>,
     /// The laying order, (reference, pad, deep), as [`assign`] chose it once
     /// for the board: every rung lays the same. Empty before it is chosen.
@@ -938,10 +937,8 @@ struct Router<'a> {
     /// Per net, whether its copper is a coupled pair's, which no other net
     /// takes up: a pair is laid first and whole.
     fixed: Vec<bool>,
-    /// `AET-WO-4415b`: per net, its held fan-outs' paths, and their edges
-    /// (layer, a, b) and vias: no other net takes them up, and `unlay` lays
-    /// them again.
-    held: Vec<Vec<Vec<Node>>>,
+    /// `AET-WO-4415b`: the held fan-outs' edges (layer, a, b) and vias: no
+    /// other net takes them up, and `unlay` keeps them.
     held_e: BTreeSet<(usize, usize, usize)>,
     held_v: BTreeSet<usize>,
     /// Each pad's off-grid escape (`AET-WO-1310`), by the pad's box.
@@ -1545,7 +1542,6 @@ impl<'a> Router<'a> {
             cuts,
             anchors,
             fixed: vec![false; count],
-            held: vec![Vec::new(); count],
             held_e: BTreeSet::new(),
             held_v: BTreeSet::new(),
             escapes,
@@ -2238,6 +2234,14 @@ impl<'a> Router<'a> {
                 self.mark(self.edge_box(net, a, b));
             }
         }
+        // The held fan-outs stay (`AET-WO-4415b`); `refresh` re-claims them
+        // (their boxes were marked above).
+        for (l, set) in edges.into_iter().enumerate() {
+            self.edges[net][l] = set
+                .into_iter()
+                .filter(|&(a, b)| self.held_e.contains(&(l, a, b)))
+                .collect();
+        }
         let vias: Vec<usize> = self
             .vias
             .iter()
@@ -2247,26 +2251,12 @@ impl<'a> Router<'a> {
         for v in vias {
             self.mark(self.via_box(net, v));
         }
-        self.vias.retain(|_, n| *n != net);
+        self.vias
+            .retain(|v, n| *n != net || self.held_v.contains(v));
         if let Some(j) = &mut self.junction[net] {
             j.near.clone_from(&j.fixed);
         }
         self.release(net, false);
-        // The held fan-outs stay (`AET-WO-4415b`); `refresh` re-claims them
-        // (their boxes were marked above).
-        for path in self.held[net].clone() {
-            for w in path.windows(2) {
-                let ((la, a), (lb, b)) = (w[0], w[1]);
-                if a == b && la == lb {
-                    continue;
-                }
-                if la == lb {
-                    self.edges[net][la.index()].insert((a.min(b), a.max(b)));
-                } else {
-                    self.vias.entry(a).or_insert(net);
-                }
-            }
-        }
     }
 
     /// Marks every node of the box dirty.
@@ -2560,8 +2550,11 @@ impl<'a> Router<'a> {
             if a == b && la == lb {
                 continue;
             }
+            let e = (a.min(b), a.max(b));
             if la == lb {
-                if self.edges[net][la.index()].remove(&(a.min(b), a.max(b))) {
+                if !self.held_e.contains(&(la.index(), e.0, e.1))
+                    && self.edges[net][la.index()].remove(&e)
+                {
                     self.mark(self.edge_box(net, a, b));
                 }
             } else if self.vias.get(&a) == Some(&net) && !self.held_v.contains(&a) {
@@ -2586,7 +2579,7 @@ impl<'a> Router<'a> {
 
     /// Holds a committed path: no other net takes it up, and `unlay` lays
     /// it again.
-    fn hold(&mut self, net: usize, path: Vec<Node>) {
+    fn hold(&mut self, path: &[Node]) {
         for w in path.windows(2) {
             let ((la, a), (lb, b)) = (w[0], w[1]);
             if a == b && la == lb {
@@ -2598,7 +2591,6 @@ impl<'a> Router<'a> {
                 self.held_v.insert(a);
             }
         }
-        self.held[net].push(path);
     }
 
     /// Whether any copper is held: with none, every check is today's.
@@ -2614,7 +2606,7 @@ impl<'a> Router<'a> {
             let zone = self.main_zone(net);
             if let Some((path, _)) = self.fan_one(net, p, deep, &zone) {
                 self.commit(net, &path);
-                self.hold(net, path);
+                self.hold(&path);
             }
         }
     }
@@ -2690,16 +2682,13 @@ impl<'a> Router<'a> {
     fn route_ground(&mut self, net: usize, pads: &[PadRef]) -> Result<(), Stuck> {
         // A via stands only in the largest piece of the zone as the B.Cu
         // copper already laid leaves it.
-        let core = self.zone_core(net);
-        let all: Vec<usize> = (0..core.len()).collect();
-        let labels = components(&self.grid, &core, &all, &mut self.work);
+        let zone = self.main_zone(net);
         if self.over() {
             return Err(Stuck::Work);
         }
-        let main = main_label(&labels);
-        let zone: Vec<bool> = labels.iter().map(|l| l.is_some() && *l == main).collect();
         let mut joined: BTreeSet<usize> = BTreeSet::new();
-        if !self.held[net].is_empty() {
+        // a net holding fan-outs (`AET-WO-4415b`) starts from its laid copper
+        if self.held_v.iter().any(|v| self.vias.get(v) == Some(&net)) {
             for &(a, b) in &self.edges[net][Layer::F.index()] {
                 joined.insert(a);
                 joined.insert(b);
@@ -7459,19 +7448,20 @@ mod tests {
         }
     }
 
-    /// The worst covered exit on `routed`, nm, by the gate's own walk.
-    fn worst_exit(board: &Board, routed: &Routed, covered: &[usize]) -> i64 {
-        let all = fanned(12, covered);
-        let pins: Vec<&crate::supply::Covered> = all.stack.fanout.covered.iter().collect();
-        assert!(!pins.is_empty());
+    /// The worst exit of `board`'s covered pins on `routed`, to 0.1 mm, by
+    /// the gate's own walk.
+    fn worst_exit(board: &Board, routed: &Routed) -> u32 {
         (1..=40)
             .map(|um| um * 100)
             .find(|&cap_um| {
-                let capped: Vec<crate::supply::Covered> = pins
+                let capped: Vec<crate::supply::Covered> = board
+                    .stack
+                    .fanout
+                    .covered
                     .iter()
                     .map(|c| crate::supply::Covered {
-                        cap_um: cap_um as u32,
-                        ..(*c).clone()
+                        cap_um,
+                        ..c.clone()
                     })
                     .collect();
                 crate::supply::fanout_unmet(board, routed, &capped)
@@ -7479,7 +7469,6 @@ mod tests {
                     .is_none()
             })
             .expect("every exit within 4 mm")
-            * 1000
     }
 
     #[test]
@@ -7500,10 +7489,10 @@ mod tests {
         let free = route(&bare).unwrap();
         assert_ne!(free, at, "the hold moved the copper");
         assert!(
-            worst_exit(&board, &at, &covered) <= worst_exit(&board, &free, &covered),
+            worst_exit(&board, &at) <= worst_exit(&board, &free),
             "held {} free {}",
-            worst_exit(&board, &at, &covered),
-            worst_exit(&board, &free, &covered)
+            worst_exit(&board, &at),
+            worst_exit(&board, &free)
         );
         // with no pad covered the search is empty and nothing is held
         assert_eq!(assign(&bare).unwrap(), Vec::new());

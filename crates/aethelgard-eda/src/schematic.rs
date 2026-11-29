@@ -1021,12 +1021,9 @@ pub fn emit_moved(
     })
 }
 
-/// `AET-WO-4415b` (L-V1 in the router, ruled 2026-11-29T13:56Z): where a
-/// domain declares `fanout_max_um`, `stack` with every pin the cap covers
-/// ([`crate::supply::fanout`], the gate's own list) and their held
-/// fan-outs' laying order, searched once for the board
-/// ([`crate::route::assign`]) and laid by every rung; `stack` unchanged
-/// where none is declared.
+/// `AET-WO-4415b`: where a domain declares `fanout_max_um`, `stack` with
+/// its covered pins ([`crate::supply::fanout`]) and their laying order
+/// ([`crate::route::assign`]); unchanged where none is declared.
 fn fanned(
     spec: &Specification,
     parts: &[Part],
