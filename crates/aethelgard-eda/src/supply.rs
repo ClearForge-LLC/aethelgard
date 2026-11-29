@@ -1749,10 +1749,72 @@ pub fn supplies(
         let vdd = mcu_pads(d);
         let vss = mcu_pads(gnd);
 
+        // the radio module's pads the gate reads with the load's, as below
+        let gnd_plane = board.stack.planes.iter().any(|(_, n)| n == gnd);
+        let mut module_pads: Vec<(&str, &Pad)> = Vec::new();
+        if let [m] = spec
+            .declared_radio_modules()
+            .iter()
+            .filter(|m| &m.supply == d)
+            .collect::<Vec<_>>()[..]
+            && gnd_plane
+            && mcu == the_mcu
+        {
+            let (vdd_m, gnd_m) = (
+                pads_on(board, &m.reference, d),
+                pads_on(board, &m.reference, gnd),
+            );
+            if !vdd_m.is_empty() && !gnd_m.is_empty() {
+                module_pads.extend(
+                    vdd_m
+                        .iter()
+                        .chain(&gnd_m)
+                        .map(|p| (m.reference.as_str(), *p)),
+                );
+            }
+        }
+        // `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): under a declared
+        // cap, every pin the gate reads for the domain reaches its plane
+        // within it on the drawn copper, or the domain is refused by name.
+        if let Some(cap_um) = spec
+            .voltage_domains
+            .iter()
+            .find(|v| &v.id == d)
+            .and_then(|v| v.fanout_max_um)
+        {
+            let mut covered: Vec<(&str, &Pad, &str)> = Vec::new();
+            covered.extend(vdd.iter().map(|p| (mcu.as_str(), *p, d.as_str())));
+            covered.extend(vss.iter().map(|p| (mcu.as_str(), *p, gnd)));
+            covered.push((source.0.as_str(), source_pad, d.as_str()));
+            covered.push((ret.0.as_str(), ret_pad, gnd));
+            covered.extend(module_pads.iter().map(|&(r, p)| {
+                let net = if p.net.as_deref() == Some(gnd) {
+                    gnd
+                } else {
+                    d.as_str()
+                };
+                (r, p, net)
+            }));
+            let exits: BTreeMap<&str, Exits> = [d.as_str(), gnd]
+                .into_iter()
+                .map(|net| (net, Exits::of(board, &read.routed, net)))
+                .collect();
+            let unmet = unmet(&covered, &exits, i64::from(cap_um) * 1000);
+            if !unmet.is_empty() {
+                return Err(crate::extract::Refused {
+                    kind: "FanoutUnmet",
+                    id: Some(d.clone()),
+                    message: format!(
+                        "`{d}` declares fanout_max_um {cap_um} ({} mm): {}",
+                        f64::from(cap_um) / 1e3,
+                        unmet.join("; ")
+                    ),
+                });
+            }
+        }
         let (pins, mut notes) = run(d, source_pad, &vdd)?;
         // the 2-layer return runs through a zone the emitted file leaves
         // unfilled: refused by name (ruling (iii))
-        let gnd_plane = board.stack.planes.iter().any(|(_, n)| n == gnd);
         let returns = if gnd_plane {
             let (r, n) = run(gnd, ret_pad, &vss)?;
             notes.extend(n);
@@ -2090,6 +2152,157 @@ fn from_ref(board: &Board, pad: &Pad) -> String {
         .iter()
         .find(|p| p.pads.iter().any(|q| std::ptr::eq(q, pad)))
         .map_or_else(String::new, |p| p.reference.clone())
+}
+
+/// A net's own F.Cu copper as a graph, for the fan-out cap
+/// (`AET-WO-4415a`): its tracks, joined where they share an endpoint, and
+/// through any pad of the net an endpoint lies in. A via of the net, a
+/// thermal array's via and a through-hole pad of the net are its plane.
+/// Nothing on B.Cu is read: a walk from a surface pad meets B.Cu only
+/// through one of those, where it ends. The emitter splits a track where
+/// another branches from it (no T on either routed Sentinel-03 board,
+/// `spike/4415/4415a/`); an unsplit T reads as apart, which can only refuse.
+/// Pours are not read, as [`copper`] reads none on an outer layer.
+struct Exits<'a> {
+    /// Each F.Cu endpoint; node `i`. Node `pts.len() + k` is `pads[k]`.
+    pts: Vec<(i64, i64)>,
+    adj: Vec<Vec<(usize, f64)>>,
+    pads: Vec<&'a Pad>,
+    vias: BTreeSet<(i64, i64)>,
+}
+
+/// Each covered pin, `(reference, pad, net)`, whose exit is over `cap_nm` or
+/// reaches no plane, named with its length: an exit at the cap meets it.
+fn unmet(
+    covered: &[(&str, &Pad, &str)],
+    exits: &BTreeMap<&str, Exits>,
+    cap_nm: i64,
+) -> Vec<String> {
+    covered
+        .iter()
+        .filter_map(|&(r, p, net)| match exits[net].exit_nm(p) {
+            Some(nm) if nm <= cap_nm => None,
+            Some(nm) => Some(format!(
+                "{r}.{} exits to its `{net}` plane over {} mm",
+                p.number,
+                nm as f64 / 1e6
+            )),
+            None => Some(format!(
+                "{r}.{} reaches no `{net}` via on the net's own copper",
+                p.number
+            )),
+        })
+        .collect()
+}
+
+/// A pad's box with 10 µm of slack, as the probes read it
+/// (`spike/4415/data/perpin.py`).
+fn in_pad(p: &Pad, (x, y): (i64, i64)) -> bool {
+    const SLACK: i64 = 10_000;
+    p.rect.x0 - SLACK <= x
+        && x <= p.rect.x1 + SLACK
+        && p.rect.y0 - SLACK <= y
+        && y <= p.rect.y1 + SLACK
+}
+
+impl<'a> Exits<'a> {
+    fn of(board: &'a Board, routed: &Routed, net: &str) -> Exits<'a> {
+        let vias: BTreeSet<(i64, i64)> = routed
+            .vias
+            .iter()
+            .filter(|v| v.net == net)
+            .map(|v| v.at)
+            .chain(
+                routed
+                    .arrays
+                    .iter()
+                    .filter(|a| a.net == net)
+                    .flat_map(|a| a.at.iter().copied()),
+            )
+            .collect();
+        let pads: Vec<&Pad> = board
+            .parts
+            .iter()
+            .flat_map(|p| p.pads.iter())
+            .filter(|p| p.net.as_deref() == Some(net))
+            .collect();
+        let mut ids: BTreeMap<(i64, i64), usize> = BTreeMap::new();
+        let mut pts = Vec::new();
+        let mut adj: Vec<Vec<(usize, f64)>> = Vec::new();
+        for s in routed
+            .segments
+            .iter()
+            .filter(|s| s.net == net && s.layer == Layer::F)
+        {
+            let [i, j] = [s.start, s.end].map(|at| {
+                *ids.entry(at).or_insert_with(|| {
+                    pts.push(at);
+                    adj.push(Vec::new());
+                    pts.len() - 1
+                })
+            });
+            let len = ((s.start.0 - s.end.0) as f64).hypot((s.start.1 - s.end.1) as f64);
+            adj[i].push((j, len));
+            adj[j].push((i, len));
+        }
+        let n = pts.len();
+        adj.resize(n + pads.len(), Vec::new());
+        for (k, p) in pads.iter().enumerate() {
+            for (i, &at) in pts.iter().enumerate() {
+                if in_pad(p, at) {
+                    adj[n + k].push((i, 0.0));
+                    adj[i].push((n + k, 0.0));
+                }
+            }
+        }
+        Exits {
+            pts,
+            adj,
+            pads,
+            vias,
+        }
+    }
+
+    /// The shortest walk, nm, rounded up, from `from` to the plane; 0 for a
+    /// through-hole pad or one that holds a via; `None` when the copper
+    /// reaches none.
+    fn exit_nm(&self, from: &Pad) -> Option<i64> {
+        if from.drill_nm.is_some() || self.vias.iter().any(|&v| in_pad(from, v)) {
+            return Some(0);
+        }
+        let n = self.pts.len();
+        let plane = |i: usize| {
+            if i >= n {
+                self.pads[i - n].drill_nm.is_some()
+            } else {
+                self.vias.contains(&self.pts[i])
+            }
+        };
+        let mut dist = vec![f64::INFINITY; self.adj.len()];
+        let mut queue: BTreeSet<(u64, usize)> = BTreeSet::new();
+        for (i, &at) in self.pts.iter().enumerate() {
+            if in_pad(from, at) {
+                dist[i] = 0.0;
+                queue.insert((0, i));
+            }
+        }
+        while let Some((_, u)) = queue.pop_first() {
+            if plane(u) {
+                return Some(dist[u].ceil() as i64);
+            }
+            for &(v, len) in &self.adj[u] {
+                let nd = dist[u] + len;
+                if nd < dist[v] {
+                    if dist[v].is_finite() {
+                        queue.remove(&(dist[v].to_bits(), v));
+                    }
+                    dist[v] = nd;
+                    queue.insert((nd.to_bits(), v));
+                }
+            }
+        }
+        None
+    }
 }
 
 fn to_refused(r: Refusal) -> crate::extract::Refused {
@@ -3125,5 +3338,172 @@ mod tests {
         assert!(pitch_note(Some(110_001), 165).is_some());
         assert!(pitch_note(Some(110_000), 165).is_none());
         assert!(pitch_note(None, 165).is_none());
+    }
+
+    // ---- `AET-WO-4415a`: the fan-out cap's walk ([`Exits`], [`unmet`]) ----
+
+    const MM: i64 = 1_000_000;
+
+    fn track(net: &str, layer: Layer, a: (i64, i64), b: (i64, i64)) -> Segment {
+        Segment {
+            net: net.into(),
+            layer,
+            start: a,
+            end: b,
+        }
+    }
+
+    fn via_of(net: &str, at: (i64, i64)) -> Via {
+        Via {
+            net: net.into(),
+            at,
+        }
+    }
+
+    /// U1's pad 1 on `N` at (1, 1) mm, 0.3 x 1.4 mm; C1's pad 1 on `N` at
+    /// (4, 1) mm, 1 x 1 mm; a through-hole pad J1.1 on `N` at (9, 5) mm.
+    fn fan_board() -> Board {
+        let th = Pad {
+            drill_nm: Some(800_000),
+            ..pad("1", "N", 8_500_000, 4_500_000, 9_500_000, 5_500_000)
+        };
+        board(vec![
+            part(
+                "U1",
+                vec![pad("1", "N", 850_000, 300_000, 1_150_000, 1_700_000)],
+            ),
+            part(
+                "C1",
+                vec![pad("1", "N", 3_500_000, 500_000, 4_500_000, 1_500_000)],
+            ),
+            part("J1", vec![th]),
+        ])
+    }
+
+    fn exit(routed: &Routed, reference: &str) -> Option<i64> {
+        let b = fan_board();
+        let e = Exits::of(&b, routed, "N");
+        let p = b.parts.iter().find(|p| p.reference == reference).unwrap();
+        e.exit_nm(&p.pads[0])
+    }
+
+    #[test]
+    fn a_pad_s_exit_is_its_track_to_the_nearest_via_of_its_net() {
+        // 2 mm then 1.5 mm diagonal-free to a via; a farther via 5 mm on
+        let routed = Routed {
+            segments: vec![
+                track("N", Layer::F, (MM, MM), (MM, 3 * MM)),
+                track("N", Layer::F, (MM, 3 * MM), (2_500_000, 3 * MM)),
+                track("N", Layer::F, (2_500_000, 3 * MM), (7_500_000, 3 * MM)),
+                // another net's via at the first corner is not this net's
+                track("M", Layer::F, (MM, 3 * MM), (MM, 4 * MM)),
+            ],
+            vias: vec![
+                via_of("N", (2_500_000, 3 * MM)),
+                via_of("N", (7_500_000, 3 * MM)),
+                via_of("M", (MM, 3 * MM)),
+            ],
+            ..Routed::default()
+        };
+        assert_eq!(exit(&routed, "U1"), Some(3_500_000));
+        // no via of the net: none
+        let none = Routed {
+            vias: vec![via_of("M", (2_500_000, 3 * MM))],
+            ..routed.clone()
+        };
+        assert_eq!(exit(&none, "U1"), None);
+        // a via of the net on a stub the pad's copper never joins: none
+        let stub = Routed {
+            segments: [
+                none.segments.clone(),
+                vec![track("N", Layer::F, (5 * MM, 5 * MM), (6 * MM, 5 * MM))],
+            ]
+            .concat(),
+            vias: vec![via_of("N", (6 * MM, 5 * MM))],
+            ..Routed::default()
+        };
+        assert_eq!(exit(&stub, "U1"), None);
+        // a thermal array's via of the net is a via; another net's is not
+        let array = |net: &str| crate::route::Array {
+            reference: "U9".into(),
+            pad: "EP".into(),
+            net: net.into(),
+            via_nm: 600_000,
+            drill_nm: 300_000,
+            at: vec![(2_500_000, 3 * MM)],
+        };
+        let arrayed = |net: &str| Routed {
+            arrays: vec![array(net)],
+            ..none.clone()
+        };
+        assert_eq!(exit(&arrayed("N"), "U1"), Some(3_500_000));
+        assert_eq!(exit(&arrayed("M"), "U1"), None);
+    }
+
+    #[test]
+    fn a_diagonal_counts_its_length_and_b_cu_is_not_walked() {
+        // 2 mm, then a 3-4-5 diagonal to the via; a shorter B.Cu run from
+        // the corner to another via is not this pad's (no via at the corner)
+        let routed = Routed {
+            segments: vec![
+                track("N", Layer::F, (MM, MM), (MM, 3 * MM)),
+                track("N", Layer::F, (MM, 3 * MM), (4 * MM, 7 * MM)),
+                track("N", Layer::B, (MM, 3 * MM), (MM, 4 * MM)),
+            ],
+            vias: vec![via_of("N", (4 * MM, 7 * MM)), via_of("N", (MM, 4 * MM))],
+            ..Routed::default()
+        };
+        assert_eq!(exit(&routed, "U1"), Some(7_000_000));
+    }
+
+    #[test]
+    fn another_pad_of_the_net_carries_the_walk_and_a_through_hole_pad_is_the_plane() {
+        // U1 to C1's pad edge, C1's far edge onward to J1, the through-hole pad
+        let routed = Routed {
+            segments: vec![
+                track("N", Layer::F, (MM, MM), (3_600_000, MM)),
+                track("N", Layer::F, (4_400_000, MM), (9 * MM, 5 * MM)),
+            ],
+            ..Routed::default()
+        };
+        let diag = (4_600_000f64).hypot(4_000_000.0);
+        assert_eq!(
+            exit(&routed, "U1"),
+            Some((2_600_000.0 + diag).ceil() as i64)
+        );
+        // a through-hole pad and a pad holding a via are their own plane
+        assert_eq!(exit(&routed, "J1"), Some(0));
+        let in_pad = Routed {
+            vias: vec![via_of("N", (MM, MM))],
+            ..Routed::default()
+        };
+        assert_eq!(exit(&in_pad, "U1"), Some(0));
+    }
+
+    #[test]
+    fn an_exit_at_the_cap_meets_it_and_one_nanometre_over_is_named() {
+        let routed = Routed {
+            segments: vec![track("N", Layer::F, (MM, MM), (MM, 3 * MM))],
+            vias: vec![via_of("N", (MM, 3 * MM))],
+            ..Routed::default()
+        };
+        let b = fan_board();
+        let exits: BTreeMap<&str, Exits> = [("N", Exits::of(&b, &routed, "N"))].into();
+        let covered = [
+            ("U1", &b.parts[0].pads[0], "N"),
+            ("C1", &b.parts[1].pads[0], "N"),
+        ];
+        // U1 exits over 2 mm; C1 reaches no via
+        assert_eq!(
+            unmet(&covered, &exits, 2_000_000),
+            vec!["C1.1 reaches no `N` via on the net's own copper".to_owned()]
+        );
+        assert_eq!(
+            unmet(&covered, &exits, 1_999_999),
+            vec![
+                "U1.1 exits to its `N` plane over 2 mm".to_owned(),
+                "C1.1 reaches no `N` via on the net's own copper".to_owned()
+            ]
+        );
     }
 }

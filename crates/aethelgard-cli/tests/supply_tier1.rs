@@ -152,6 +152,13 @@ fn s024l_board() -> &'static Path {
     BOARD.get_or_init(|| emitted("s024l", &write("s024l-spec", &s024l())))
 }
 
+/// s024l's board gated at 165 mV with no fan-out cap, extracted once: the
+/// four-layer test's verdict and the fan-out test's uncapped twin.
+fn s024l_gated() -> &'static (i32, Value) {
+    static GATED: OnceLock<(i32, Value)> = OnceLock::new();
+    GATED.get_or_init(|| extract(s024l_board(), &write("s024l-pass", &gated(s024l(), 165))))
+}
+
 fn extract(board: &Path, spec: &Path) -> (i32, Value) {
     run(&[
         "extract",
@@ -339,7 +346,7 @@ fn a_limit_on_a_domain_the_load_does_not_use_is_refused() {
 /// drop within 165 mV.
 #[test]
 fn the_four_layer_board_bounds_every_supply_pin_within_its_limit() {
-    let (code, v) = extract(s024l_board(), &write("s024l-pass", &gated(s024l(), 165)));
+    let (code, v) = s024l_gated().clone();
     // `AET-WO-4310` (3), ruled D5: the other domains' currents in the ground
     // copper are charged too, and they take the fixture past its 165 mV
     // (its 5 V load enters off the board, so it is charged at the MCU's own
@@ -741,4 +748,86 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
             .remove(key);
         assert_eq!(rule(&v), None, "{key}");
     }
+}
+
+/// `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): a domain's
+/// `fanout_max_um`. Every pin the gate reads for the domain (the load's on
+/// the domain and on `GND`, the regulator's source and return pads) is
+/// measured on the drawn copper to its plane. A 1 µm cap names each one with
+/// its length. A cap at the longest exit meets it and moves nothing in the
+/// verdict but the specification's hash, and a cap 1 µm under names only
+/// the pins over it.
+#[test]
+fn a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing() {
+    let capped = |um: u64| {
+        let mut v = gated(s024l(), 165);
+        let d = v["voltage_domains"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|d| d["id"] == "VDD_3V3")
+            .unwrap();
+        d["fanout_max_um"] = json!(um);
+        extract(s024l_board(), &write(&format!("s024l-fanout-{um}"), &v))
+    };
+    let lengths = |v: &Value| -> Vec<(String, f64)> {
+        assert_eq!(v["error"]["kind"], "FanoutUnmet", "{v}");
+        let m = v["error"]["message"].as_str().unwrap();
+        m.split(": ")
+            .nth(1)
+            .unwrap()
+            .split("; ")
+            .map(|e| {
+                let (pin, rest) = e
+                    .split_once(" exits to its ")
+                    .unwrap_or_else(|| panic!("{e}"));
+                let mm = rest
+                    .rsplit(" over ")
+                    .next()
+                    .unwrap()
+                    .trim_end_matches(" mm");
+                (pin.to_owned(), mm.parse::<f64>().unwrap())
+            })
+            .collect()
+    };
+    let (code, v) = capped(1);
+    assert_ne!(code, 0, "{v}");
+    let all = lengths(&v);
+    // every pin the gate reads: the load's on both nets and both terminals
+    let pins: Vec<&str> = all.iter().map(|(p, _)| p.as_str()).collect();
+    assert!(
+        pins.contains(&"L2.2") && pins.contains(&"U11.1"),
+        "{pins:?}"
+    );
+    assert!(
+        pins.iter().filter(|p| p.starts_with("U1.")).count() >= 2,
+        "{pins:?}"
+    );
+    let longest_nm = all
+        .iter()
+        .map(|(_, mm)| (mm * 1e6).round() as u64)
+        .max()
+        .unwrap();
+    let cap_um = longest_nm.div_ceil(1000);
+    // met: the verdict is the uncapped one, its hash aside
+    let (code_met, mut met) = capped(cap_um);
+    let (code_un, mut un) = s024l_gated().clone();
+    assert_eq!(code_met, code_un, "{met}");
+    for v in [&mut met, &mut un] {
+        v.as_object_mut().unwrap().remove("specification_sha256");
+    }
+    assert_eq!(met, un);
+    // 1 µm under: exactly the pins over it
+    let (code, v) = capped(cap_um - 1);
+    assert_ne!(code, 0, "{v}");
+    let over: Vec<String> = all
+        .iter()
+        .filter(|(_, mm)| (mm * 1e6).round() as u64 > (cap_um - 1) * 1000)
+        .map(|(p, _)| p.clone())
+        .collect();
+    assert!(!over.is_empty());
+    assert_eq!(
+        lengths(&v).into_iter().map(|(p, _)| p).collect::<Vec<_>>(),
+        over
+    );
 }

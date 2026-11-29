@@ -1063,6 +1063,7 @@ fn the_sense_reservoir_is_rated_for_vddas_maximum() {
         id: "VDD_3V3".into(),
         nominal_millivolts: 3300,
         tolerance_permille: 50,
+        fanout_max_um: None,
     };
     let (min, max) = (
         aethelgard_ir::minimum_millivolts(&vdd),

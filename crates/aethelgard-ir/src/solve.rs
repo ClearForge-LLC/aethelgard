@@ -3006,6 +3006,7 @@ mod differential {
                 id: "D".into(),
                 nominal_millivolts: 3300,
                 tolerance_permille: 50,
+                fanout_max_um: None,
             }],
             i2c_buses,
             spi_buses,
