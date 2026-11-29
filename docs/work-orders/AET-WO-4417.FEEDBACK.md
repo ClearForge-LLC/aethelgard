@@ -33,3 +33,29 @@ Builder: the 4417 builder, 2026-11-29. Branch `wo/aet-4417-tviburi-gate` from `m
 - **T5. The subset contract is undefined.** `witnessed.sh` demands every `MANIFEST` instance; `tviburi-check` admits a subset by name.
 - **T6. For option (c), the DMA guard would acknowledge a paced request.** It refuses TIM1_UP (request 15) as "no model is acknowledged for". The timer guard would also take the `UDE`/`DCR`/`DMAR` burst that `retype.rs`'s models implement.
 - **T7. Tviburi's armed verdict ("arms at 9.3 s with no record") is on 4400h's HSI Sentinel-03 ELF (`dbf598d8`), in recorded mode, with a stand-in battery level.** Today's Sentinel-03 (HSE, USART6) refuses T1 and T2 at 0 s. Both are true of their own ELF.
+
+## Part (1): the ruling (2026-11-29T18:59Z)
+
+Q1–Q8 are ruled on the bus.
+- **F3,** option (a)'s MAVLink loss under Tviburi's USART guard plus `AethelgardSTM32DMA`, stays **an open finding**, for the Tviburi work order that builds (c). The cause is still not found.
+- **T1–T6 go to that work order.**
+
+## Stage a (`4417a`, PR #435): the foreign HSE
+
+**F5. One file moved, and no judgement flipped** (the ruling's stop condition did not fire).
+- `emit_hse` now writes `rcc:` / `hseFrequency` on a foreign platform too.
+- **The sweep:** `generate` over all 40 committed specifications (`examples/`, every crate's `tests/fixtures/`), `main`'s CLI against this one, each file by sha256. One file moved: Sentinel-03's `board/sentinel-03.foreign.repl`, +5 lines, `908200505dae7651…` → `5af6e049760ce97b…`. The other 39 are byte-identical.
+- **The runs:** Sentinel-03's three 12 s foreign runs are `pass` → `pass` with the same findings. `ci/foreign-judge.sh` passes whole on the new CLI (41 answers).
+
+**F6. `s03-arm`'s instruction count, end PC and one serial option's `judged_ns` differ run to run on the same CLI.**
+- A second run of `main`'s CLI gave exactly the new CLI's values: 427,391,260 instructions, PC `0x0806a5c4`, and 11,226,340,930 ns against 11,227,363,280.
+- So these are re-simulation noise, not the HSE. They match `4412`'s `not_rerun_stable` for the first two. The `judged_ns` is new to that list: one serial option's judged instant moved 1.02 ms between two runs of one CLI.
+- No committed check binds it. It's recorded for the backlog row that `4412` FEEDBACK §6 (3) owns.
+
+**Adversarial pass, done:**
+- **The mutant:** the foreign exclusion restored fails the new tier-1 test, and passes once restored from git, with a new mtime.
+- **A stale foreign platform** (emitted before this change) is refused by name: `PlatformNotEmitted`, exit 3.
+- **A foreign board with no HSE** (`sentinel-02-own`) emits no `rcc:` on either platform. The tier-1 test holds it.
+- **An external (bypass) HSE under a foreign clock** writes the same block with `clock.hse_hz`. Generated platforms are held by `hse_clock.rs`; the foreign path shares the one function.
+
+**Reduction pass:** the two tier-1 tests that solved a specification now share one `solved()` (−3 lines). Nothing else in the diff can go: the block is 4240b's, unchanged.

@@ -1101,11 +1101,14 @@ fn emit_clock(
 /// second full declaration of `rcc` is Renode's error E02. The model divides
 /// the reference in integers, so it is exact only for a whole-Hz HSE over
 /// `DIVM1`, which `aethelgard_ir::clock::judge_tree` requires. Nothing is
-/// emitted for a board with no HSE, whose platform is unchanged, nor under
-/// `mcu.foreign_clock` (`simulate --foreign` on an HSE board is `4240a` F4's,
-/// not this work order's).
+/// emitted for a board with no HSE, whose platform is unchanged. A foreign
+/// platform (`mcu.foreign_clock`) takes it too (`AET-WO-4417a`, ruled
+/// 2026-11-29T18:59Z): without it the stock RCC ran Sentinel-03's held
+/// 16 MHz crystal at its 8 MHz default, a default standing in for a held
+/// value (`INV-06`), which Tviburi's RCC guard refuses (`TVI-RCC-HSE`,
+/// `spike/4417/RESULTS.md` §5).
 fn emit_hse(out: &mut String, topology: &SolvedTopology) {
-    if topology.clock.hse.is_some() && topology.foreign_clock.is_none() {
+    if topology.clock.hse.is_some() {
         let _ = write!(
             out,
             "\n// The HSE (AET-WO-4240b): the stock rcc's hseFrequency (8 MHz by default) is the solved\n\
