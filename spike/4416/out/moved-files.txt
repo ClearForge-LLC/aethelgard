@@ -1,6 +1,7 @@
-# Every file AET-WO-4416 moves outside spike/4416/ and its FEEDBACK (against the merge base with main), by why.
-## Engine (the binding, the tap, the credit, the bump)
+# Every file AET-WO-4416 moves outside spike/4416/ and its FEEDBACK, against main 294e1071 (the merge base), by why.
+## Engine (the binding, the tap, the conditional credit, the bump)
 crates/aethelgard-cli/src/extract.rs
+crates/aethelgard-cli/src/readiness.rs
 crates/aethelgard-eda/src/lib.rs
 crates/aethelgard-eda/src/tap.rs
 crates/aethelgard-ir/src/lib.rs
@@ -8,16 +9,22 @@ crates/aethelgard-ir/src/power.rs
 crates/aethelgard-ir/src/radio.rs
 crates/aethelgard-ir/src/supervisor.rs
 crates/aethelgard-ir/src/versions.rs
-## READMEs (version 33 prose and its pinned lines; the CLI example line's hash prefix)
+## CI (the planted binding's job, its plant, the route inventory)
+ci/docs-tests.tsv
+ci/plant-s03-bound.py
+.github/workflows/ci.yml
+## READMEs (version 34 prose and its pinned lines; the CLI example line's hash prefix)
 crates/aethelgard-cli/README.md
 crates/aethelgard-ir/README.md
 ## Tests new or extended for the binding
+crates/aethelgard-cli/tests/fab_tier1.rs
 crates/aethelgard-cli/tests/monitor_tap_tier1.rs
 crates/aethelgard-cli/tests/readiness_tier1.rs
 crates/aethelgard-cli/tests/strict_fence.rs
 crates/aethelgard-cli/tests/supply_tier1.rs
 crates/aethelgard-ir/tests/monitor_bound_4416.rs
-## Tests whose version pins move (32 -> 33, a row more, a digest shown sha-only)
+crates/aethelgard-ir/tests/supply_floors_4310.rs
+## Tests whose version pins move (33 -> 34, a row more, a digest shown sha-only)
 crates/aethelgard-cli/tests/solve_cli.rs
 crates/aethelgard-cli/tests/stackups_tier1.rs
 crates/aethelgard-ir/tests/bench.rs

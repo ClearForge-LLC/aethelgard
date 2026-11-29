@@ -9,6 +9,10 @@ Builder: the 4416 builder, 2026-11-29. Branch `wo/aet-4416-monitor-binding` from
 - **The ruling (2026-11-29T08:02Z):** Q1 (B), Q2 R1, Q3 (in `aethelgard-eda`, no `route.rs` edit), Q4 V1 with leave for the examples' version lines, Q5 to the board follow-up, Q6–Q8 as rows. The F1 scan came first.
 - **The F1 scan:** clean (`spike/4416/F1-SCAN.md`, `3ada77f9`), posted on the bus.
 - **Part (2):** built to the ruling (`f4868122`, `edf2cf40`).
+- **The 12:52Z ruling:** built (`67c36202`):
+  - the credit states its condition;
+  - a broken tap fails `verify --fab-out` end to end.
+- **The 13:56Z ruling:** `main` merged at `294e1071` (4415a takes 33), and this work order re-bumped to 34.
 
 ## Findings
 
@@ -35,8 +39,7 @@ Builder: the 4416 builder, 2026-11-29. Branch `wo/aet-4416-monitor-binding` from
   - `power.{crossings,uart_crossings}[].controls[].monitor_bound`.
 
   It is optional, absent and `false` alike, and `false` is not written back.
-- **Specification 32 → 33** (Q4 V1): one `versions::CHANGES` row, and the IR README's version-33 sentence, its heading, rule 1, the example line and the `radio_modules` paragraph.
-  - **4415's stage a:** whoever merges first takes 33, and the other merges `main` and takes 34 (ruled).
+- **Specification 33 → 34** (Q4 V1; 4415a merged first and took 33, ruled 13:56Z): one `versions::CHANGES` row, and the IR README's version-34 sentence, its heading, rule 1, the example line and the `radio_modules` paragraph.
 - **`validate` refuses three things by name** (`RailMonitorInvalid`):
   - a binding with no `monitor`, on an enable or on any control;
   - two parts binding one monitor (one monitor is tapped at one part's pads);
@@ -57,9 +60,17 @@ Builder: the 4416 builder, 2026-11-29. Branch `wo/aet-4416-monitor-binding` from
 - **`extract`** judges every declared binding and refuses an untapped one by name: `monitor_untapped`, with each side's net, the pad it is tapped at or why not, and its verdict.
   - Its `taps` and its `extract.taps` row appear only where a part binds, so no existing report moves.
   - This is a departure from `1609`'s every-part row, named here.
-- **`supervisor::judged`** credits a bound part at its own pins by the monitor's falling minimum, as the monitor itself is credited. That is a floor, never a pass: a lower threshold is a `Floor`.
+- **`supervisor::judged`** credits a bound part at its own pins by the monitor's falling minimum, as the monitor itself is credited (ruled 12:52Z).
+  - The credit is `Judgement::Conditional(monitor_tap_judged:<device>)`, never `Pass`, and a lower threshold is a `Floor`.
+  - `supervisor::check` states the condition: the sense and ground pins, conditional on `extract`'s tap judgement. A package rests on it and acknowledges it, so nothing reads as credited from the declaration alone.
   - **Readiness** credits it before the gates, and `--fab-out` writes a package only when every gate, `extract` among them, passed on the same hashes.
   - **The radio line** names the binding as the tap's.
+- **End to end** (ruled 12:52Z), `ci/plant-s03-bound.py`:
+  - the plant binds U30 to U32, and drives U31's OE with, and binds it to, a second monitor U33;
+  - readiness credits both on their conditions, and `verify --fab-out` reaches the gates;
+  - `extract` refuses both taps (`monitor_untapped`) beside its two drop limits, every other gate passes, and nothing is written.
+  - Measured in the image on Furnace: 18 min 19 s (`spike/4416/out/e2e-s03-bound-local.txt`).
+  - In CI it is its own required job, `bench-package-s03-bound` (accepted 13:56Z).
 - **Sentinel-03 binds nothing,** so it is refused by readiness for U30 and U31.B as before.
   - **Declared bound at U30,** its own copper is refused by `extract` on both sides.
     - **Rail:** U32.3's piece holds 12 other pads, L3.2 and U31.14 among them.
@@ -76,27 +87,32 @@ Builder: the 4416 builder, 2026-11-29. Branch `wo/aet-4416-monitor-binding` from
 
 ## Gates and proof
 
-- **Tier 1** on Furnace (the workspace, 6 threads): 3,400 passed, 2 failed.
-  - `readme_versions` pinned rule 1's version; fixed and re-run green.
+- **Tier 1** on Furnace at specification 34 (the workspace, 6 threads): 3,412 passed, 2 failed.
+  - `cli_backlog_tier1::a_verify_that_stops_early_leaves_no_lane_gate_and_no_late_file` saw a reaper still alive 0.7 ms after `verify` exited, under a load of 9. It passed 3 of 3 alone, and nothing here touches its path: an observed flake, not this work order's.
   - `bench_board_tier1`'s committed-package check fails by design until the Sentinel-01-bench write. **Its FAB-NOTES.md and MANIFEST.json carry the specification sha, so it needs your write dispatch**, as in 4413.
 - **After the reduction:** `monitor_tap_tier1` 18 of 18; fmt and clippy clean.
 - **Mutants:**
   - 25 of 25 killed (`spike/4416/mutants/p2.out`), then 6 of 6 for A5's guards (`p2b.out`);
   - 14 of 14 tap mutants re-run on the reduced code (`p2c.out`).
+  - 2 of 2 for the conditional credit and its stated condition (`p2d.out`, ruled 12:52Z).
   - p2's T9 and T11 mutated code A5 replaced; G3 and G4 are their successors.
   - Each planted case and each branch has its mutant.
-- **INV-08** (`spike/4416/out/inv08-p2-compare.txt`), all 44 committed specifications, the `6be7d1ee` binary on `6be7d1ee`'s files against this build's:
+- **INV-08 at specification 34** (`spike/4416/out/inv08-p34-compare.txt`), all 44 committed specifications, main `294e1071`'s binary on its own files against this branch's:
   - every exit code is equal;
   - every emitted schematic, BOM and board is byte-identical (81 files), Sentinel-03's included;
-  - each solve differs by its specification sha alone;
-  - each older-version fixture's refusal differs by the version 33 row alone.
-- **The moved files, each listed** (`spike/4416/out/moved-files.txt`):
-  - 8 engine files and 2 READMEs;
-  - 15 tests (5 for the binding, 10 version pins: `order_2203`'s and `solve_cli`'s digests each shown sha-only, `spike/4416/order/`);
+  - each emit's and solve's report differs by a sha256 or the `--out` path alone (58);
+  - each older-version fixture's refusal differs by the version 34 row alone (22).
+  - The same comparison at 33, against `6be7d1ee`, is `inv08-p2-compare.txt`.
+- **The moved files, each listed** against `294e1071` (`spike/4416/out/moved-files.txt`, 110):
+  - 9 engine files, 3 CI files and 2 READMEs;
+  - 17 tests: 7 for the binding, and 10 version pins. `order_2203`'s and `solve_cli`'s digests are each shown sha-only (`spike/4416/order/out_34.txt`).
   - 40 specifications by their `schema_version` line alone (`examples/` by leave);
   - 39 generated files by their specification sha line alone (`boards/*`, the hwdef fixtures, the svd-hal UI boards).
 - **`ORDERED.sha256`** binds files that carry no specification sha; it is to be read after your dispatch.
-- **CI cost:** `supply_tier1` gains one `extract` of Sentinel-03 on its shared board.
+- **CI cost: `bench-package-s03-bound`,** a new parallel job.
+  - One full Sentinel-03 `verify --fab-out` on a GitHub runner, about 40 min: the plain one takes 37.7 min in `bench-package-s03`.
+  - That is runner minutes, not wall time. It is required by `tools`.
+- **CI cost: `supply_tier1`** gains one `extract` of Sentinel-03 on its shared board.
   - The binary took 1,182 s on Furnace; its block weight (`ci/colocate.tsv`) is an estimate of 1,350 s.
   - The first CI run measures it, and a refit is yours.
 

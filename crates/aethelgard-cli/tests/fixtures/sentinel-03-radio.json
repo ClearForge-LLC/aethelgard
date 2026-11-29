@@ -1,5 +1,5 @@
 {
-  "schema_version": 33,
+  "schema_version": 34,
   "acknowledge_unwitnessed": [
     {
       "register": "PWR.CSR1",

@@ -87,3 +87,10 @@ The cost: two tracks entering a small pad from adjacent sides within a track wid
   - Alone, the test took 1,002 s, almost all of it the emit it shares.
   - Its own cost was not measured apart.
 - The binary is weighed as a block in `ci/colocate.tsv` (1,350 s, an estimate). The first CI run measures it, and a refit is the architect's.
+- **Ruled 12:52Z:** `bench-package-s03-bound` adds one full planted Sentinel-03 `verify --fab-out` in a job of its own. That is about 40 runner minutes in parallel, with no added wall time.
+
+## A11. Readiness's credit read alone (ruled 12:52Z, fixed)
+
+- **What it was:** readiness credited a bound part before `extract` ran, as an unconditional `Pass`. Anything reading the judgement alone saw a credit no copper had certified.
+- **The fix:** the credit is `Judgement::Conditional(monitor_tap_judged:<device>)`, and its condition is stated for a package to acknowledge (mutants K1 and K2 killed).
+- **The proof:** the plant shows end to end that the copper then refuses it.
