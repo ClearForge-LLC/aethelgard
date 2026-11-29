@@ -32,3 +32,4 @@ pub mod stack;
 pub mod strict;
 pub mod supply;
 pub mod support;
+pub mod tap;

@@ -30,6 +30,7 @@ fn verdicts(v: &Value) -> Vec<(String, char)> {
                 Judgement::Floor(_) => 'F',
                 Judgement::Named(_) => 'N',
                 Judgement::Elsewhere(_) => 'E',
+                Judgement::Conditional(_) => 'C',
             };
             (p.device, c)
         })

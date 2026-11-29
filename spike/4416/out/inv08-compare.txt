@@ -1,0 +1,6 @@
+# INV-08 at the stop's head (f94f4a63) against the baseline (6be7d1ee), 2026-11-29, spike/4416/probe/inv08.sh:
+# emit + solve of all 44 committed specifications (examples/, CLI and IR fixtures), every output hashed.
+exit codes: identical (27 drawn, 17 refused, each by the same code).
+every schematic, BOM, board and solve output: byte-identical (142 of 169 hash lines equal).
+the 27 other lines are emit's stdout (emit.json), which names the --out directory (inv08/base/ vs inv08/head/);
+with that directory normalised, 0 differ. No engine file changed on this branch.

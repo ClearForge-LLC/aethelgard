@@ -304,7 +304,7 @@ jobs:
           retention-days: 7
 
   tools:
-    needs: [route, tools-build, tools-shard, bench-package-s03]
+    needs: [route, tools-build, tools-shard, bench-package-s03, bench-package-s03-bound]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -519,14 +519,16 @@ jobs:
             docs)
               test "${{ needs.tools-build.result }}" = skipped && test "${{ needs.tools-shard.result }}" = skipped \
                 && test "${{ needs.bench-package-s03.result }}" = skipped \
-                || { echo "docs-only, but tools-build ${{ needs.tools-build.result }}, tools-shard ${{ needs.tools-shard.result }}, bench-package-s03 ${{ needs.bench-package-s03.result }}"; exit 1; }
+                && test "${{ needs.bench-package-s03-bound.result }}" = skipped \
+                || { echo "docs-only, but tools-build ${{ needs.tools-build.result }}, tools-shard ${{ needs.tools-shard.result }}, bench-package-s03 ${{ needs.bench-package-s03.result }}, bench-package-s03-bound ${{ needs.bench-package-s03-bound.result }}"; exit 1; }
               echo "docs-only: no tier-2 test runs on this pull request, by the route job's decision; main's push runs them all" ;;
             # A shard that was skipped or cancelled is not a pass; nor is Sentinel-03's
             # package job (AET-WO-4300k, ruled 16:50Z: the package Scotty orders is judged
             # on the pull request that moves it).
             code)
               test "${{ needs.tools-shard.result }}" = success || { echo "tools-shard ${{ needs.tools-shard.result }}"; exit 1; }
-              test "${{ needs.bench-package-s03.result }}" = success || { echo "bench-package-s03 ${{ needs.bench-package-s03.result }}"; exit 1; } ;;
+              test "${{ needs.bench-package-s03.result }}" = success || { echo "bench-package-s03 ${{ needs.bench-package-s03.result }}"; exit 1; }
+              test "${{ needs.bench-package-s03-bound.result }}" = success || { echo "bench-package-s03-bound ${{ needs.bench-package-s03-bound.result }}"; exit 1; } ;;
             *) echo "no class: '$CLASS'"; exit 1 ;;
           esac
 
@@ -637,6 +639,58 @@ jobs:
   # other gate passing; `verify --fab-out` is refused by readiness, U30 and U31.B named (U32
   # does not sense at their pins, ruled 21:31Z A1 (i)); nothing is written. A change that moves
   # either, or passes the board, turns it red on the pull request that makes it.
+  # AET-WO-4416 (2), ruled 2026-11-29T12:52Z: a bound monitor whose copper does not tap it fails
+  # `verify --fab-out` by `monitor_untapped`, and nothing is written. Sentinel-03 is planted
+  # (ci/plant-s03-bound.py) with U30 bound to U32 and U31's OE driven by, and bound to, a second
+  # monitor U33, so readiness credits both (each on its stated condition) and the gates run;
+  # `extract` refuses both taps by name, beside its two drop limits, every other gate passing.
+  # Its own job: one more full verify (37.7 min on CI for the plain one) would crowd
+  # bench-package-s03's 90 minutes.
+  bench-package-s03-bound:
+    needs: route
+    if: needs.route.outputs.class == 'code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: pull the tools image by its pinned digest
+        run: docker pull "$(cat container/IMAGE)"
+
+      - name: build the CLI and the analog bridge, with the network
+        run: $RUN "$(cat container/IMAGE)" bash -c "cargo build --locked -p aethelgard-cli && cargo build --manifest-path bridge/Cargo.toml --locked"
+
+      - name: a bound monitor the copper does not tap refuses its package by name (AET-WO-4416)
+        run: |
+          python3 -I ci/plant-s03-bound.py s03-bound
+          scenarios=$(cd s03-bound && ls scenarios/sentinel-03/*.json | sort)
+          set +e
+          # shellcheck disable=SC2086
+          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
+            verify --spec s03-bound.json --scenarios $scenarios --fab-out package > "$RUNNER_TEMP/s03-bound.json"
+          code=$?
+          set -e
+          python3 - "$code" "$RUNNER_TEMP/s03-bound.json" s03-bound/package <<'EOF'
+          import json, os, sys
+          code, path, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          v = json.loads(open(path).read().strip().splitlines()[-1])
+          assert "error" not in v, f"refused before its gates: {v['error']}"
+          assert code == 1 and v["verdict"] == "fail", (code, v["verdict"])
+          gates = v["gates"]
+          extract = [g for g in gates if g["gate"] == "extract"]
+          assert len(extract) == 1 and extract[0]["verdict"] == "fail", extract
+          kinds = sorted(f["kind"] for f in extract[0]["findings"])
+          assert kinds == ["monitor_untapped"] * 2 + ["supply_drop_over_limit"] * 2, kinds
+          untapped = sorted(f["message"] for f in extract[0]["findings"] if f["kind"] == "monitor_untapped")
+          for m, part in zip(untapped, ["U30 binds U32", "U31.B binds U33"]):
+              assert m.startswith(part + " (`monitor_bound`), and the copper does not tap it"), m
+          others = [(g["gate"], g["verdict"]) for g in gates if g["gate"] != "extract" and g["verdict"] != "pass"]
+          assert not others, others
+          assert v["fab"]["status"] == "not_written", v["fab"]
+          assert not os.path.exists(out), "a package was written"
+          print("the planted binding is refused by its copper:", *untapped, sep="\n  ")
+          EOF
+
   bench-package-s03:
     needs: route
     if: needs.route.outputs.class == 'code'

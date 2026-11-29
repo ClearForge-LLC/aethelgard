@@ -67,6 +67,11 @@ struct Report {
     /// buck, so no other report moves.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     thermal: Vec<Value>,
+    /// Each declared binding's tap (`AET-WO-4416` (2)): both sides, where
+    /// the monitor is tapped or why not; absent when no part binds a
+    /// monitor, so no other report moves.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    taps: Vec<Value>,
     /// Each part of the gate, judged or off by the key that turns it on
     /// (`AET-WO-1609`): [`parts`].
     ran: Vec<Ran>,
@@ -630,6 +635,48 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
             cause: None,
         });
     }
+    // `AET-WO-4416` (2), ruled 2026-11-29T08:02Z Q2 R1: each declared
+    // binding's tap, judged on the copper; one the board does not draw is
+    // refused by name. None for a specification that binds no monitor, whose
+    // report is unchanged.
+    let bindings = match aethelgard_ir::supervisor::bindings(&spec) {
+        Ok(b) => b,
+        Err(e) => return refuse(e.kind(), e.to_string(), EXIT_INVALID_SPEC),
+    };
+    let mut taps: Vec<Value> = Vec::new();
+    for b in &bindings {
+        let t = aethelgard_eda::tap::judge(&read.board, &read.routed, b);
+        if !t.tapped() {
+            let side = |name: &str, s: &aethelgard_eda::tap::Side| {
+                s.why.as_ref().map(|w| format!("{name}: {w}"))
+            };
+            findings.push(Finding {
+                kind: "monitor_untapped",
+                severity: "error",
+                message: format!(
+                    "{} binds {} (`monitor_bound`), and the copper does not tap it at {}'s pads, so its credit is refused: {}",
+                    t.device,
+                    t.monitor,
+                    t.part,
+                    [side("rail", &t.rail), side("ground", &t.ground)]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ),
+                cause: None,
+            });
+        }
+        let side = |s: &aethelgard_eda::tap::Side| json!({"net": s.net, "at": s.at, "why": s.why});
+        taps.push(json!({
+            "device": t.device,
+            "monitor": t.monitor,
+            "part": t.part,
+            "rail": side(&t.rail),
+            "ground": side(&t.ground),
+            "verdict": if t.tapped() { "pass" } else { "fail" },
+        }));
+    }
     let oscillator: Vec<Value> = oscillator.iter().map(oscillator_net).collect();
     let supplies: Vec<Value> = gates.iter().map(supply).collect();
     let scope = Scope::of(
@@ -640,7 +687,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
         .iter()
         .map(|p| p["conductors"].as_array().map_or(0, Vec::len))
         .sum();
-    let ran = parts(
+    let mut ran = parts(
         &spec,
         out.len(),
         supplies.len(),
@@ -649,6 +696,11 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
         thermal.len(),
         openings,
     );
+    // `AET-WO-4416` (2): the taps' row only where a part binds a monitor, so
+    // no existing report moves (its key is `monitor_bound`).
+    if !taps.is_empty() {
+        ran.push(Ran::judged("extract.taps", taps.len() as u64));
+    }
     let ok = findings.is_empty();
     let report = Report {
         ok,
@@ -671,6 +723,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
         pairs,
         oscillator,
         thermal,
+        taps,
         ran,
         findings,
     };

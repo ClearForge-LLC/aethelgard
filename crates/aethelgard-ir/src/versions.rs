@@ -393,6 +393,18 @@ pub const CHANGES: &[VersionChange] = &[
         &[],
         &[],
     ),
+    row(
+        34,
+        "AET-WO-4416",
+        &[],
+        &[
+            "radio_modules[].enable.monitor_bound",
+            "power.crossings[].controls[].monitor_bound",
+            "power.uart_crossings[].controls[].monitor_bound",
+        ],
+        &[],
+        &[],
+    ),
 ];
 
 /// A row with nothing removed; `replaced` is the only other column a version

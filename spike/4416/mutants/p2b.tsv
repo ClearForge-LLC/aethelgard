@@ -1,0 +1,6 @@
+G1-ground-pins-only	crates/aethelgard-eda/src/tap.rs	'                .filter(|p| b.part_ground.contains(&p.number))'	'                .filter(|_| true)'	-p aethelgard-cli --test monitor_tap_tier1
+G2-supply-net	crates/aethelgard-eda/src/tap.rs	'        Some(p) if p.net.as_deref() != Some(b.rail.as_str()) => refused('	'        Some(p) if false && p.net.as_deref() != Some(b.rail.as_str()) => refused('	-p aethelgard-cli --test monitor_tap_tier1
+G3-multi-pad	crates/aethelgard-eda/src/tap.rs	'        Some(_) if on_rail > 1 => refused('	'        Some(_) if false && on_rail > 1 => refused('	-p aethelgard-cli --test monitor_tap_tier1
+G4-no-ground-pin	crates/aethelgard-eda/src/tap.rs	'            if pins.is_empty() {'	'            if false && pins.is_empty() {'	-p aethelgard-cli --test monitor_tap_tier1
+G5-side-vcc	crates/aethelgard-ir/src/supervisor.rs	'let vcc = if side == "A" { "VCCA" } else { "VCCB" };'	'let vcc = if side == "A" { "VCCB" } else { "VCCA" };'	-p aethelgard-ir --test monitor_bound_4416
+G6-no-supply-pad	crates/aethelgard-eda/src/tap.rs	'        None => refused(\n            &b.rail,\n            format!("{} has no pad {}, its supply pin", b.part, b.part_supply),\n        ),'	'        None => side(&b.monitor_vdd, Some(&b.rail), Vec::new()),'	-p aethelgard-cli --test monitor_tap_tier1

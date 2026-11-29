@@ -1,0 +1,9 @@
+# AET-WO-4416, ruled 12:52Z: ci/plant-s03-bound.py's plant, one `verify --fab-out`, in the pinned tools image on Furnace
+# (2026-11-29, capped-run --mem 16G, 18 min 19 s, exit 1; the CLI built in the image from this working tree with the conditional credit, so the plant's three acknowledgements are read, none stale).
+readiness: passed (no error); verdict: fail ; fab: not_written ; package directory: absent
+gate extract fail
+   supply_drop_over_limit : `VDD_3V3`: VDD + VSS drop bound 276831 uV at 750 mA exceeds the declared 110 mV
+   supply_drop_over_limit : `VDD_3V3_RF`: VDD + VSS drop bound 221094 uV at 506 mA exceeds the declared 145 mV
+   monitor_untapped : U30 binds U32 (`monitor_bound`), and the copper does not tap it at U30's pads, so its credit is refused: rail: U32.3's copper on `VDD_3V3_RF`, apart from U30.1, reaches 14 other pad(s), C34.1, C35.1, C36.1, C37.1, C91.1, C92.1 and 8 more; ground: U32.1's copper on `GND`, apart from U30.9, reaches 122 other pad(s), C1.2, C10.2, C11.2, C13.2, C14.2, C15.2 and 116 more; reaches `GND`'s fill on B.Cu, 
+   monitor_untapped : U31.B binds U33 (`monitor_bound`), and the copper does not tap it at U31's pads, so its credit is refused: rail: U33.3's copper on `VDD_3V3_RF`, apart from U31.14, reaches 13 other pad(s), C34.1, C35.1, C36.1, C37.1, C91.1, C92.1 and 7 more; ground: U33.1's copper on `GND`, apart from U31.7, reaches 122 other pad(s), C1.2, C10.2, C11.2, C13.2, C14.2, C15.2 and 116 more; reaches `GND`'s fill on B.C
+every other gate: pass ( 46 rows )

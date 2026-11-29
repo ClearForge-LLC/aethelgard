@@ -292,18 +292,25 @@ fn digests() -> Vec<(&'static str, String)> {
 /// before, `f308d1bf…412c`, `773e975e…79d9` and `feb8deca…a903`, measured by
 /// `spike/4415/4415a/order/order_back.rs` with the specification-32 document
 /// read from `561eaba8`); the boot image did not move.
+/// Moved in `AET-WO-4416` (specification 34, after `4415a`'s 33) the same
+/// way: the three texts by their specification sha line alone (with the
+/// specification-33 document's sha `51d8c7dc…484c` put back for
+/// `83bc2692…e70d`, each hashes to the digest before, `cf43b915…5444`,
+/// `91a97eaa…ede8` and `9302cac0…7197`, measured by
+/// `spike/4416/order/order_back_34.rs` with the specification-33 document
+/// read from `294e1071`); the boot image did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",
-        "cf43b9157eadd0ad71d3d446a5148ed9836998d1dedb9aee6f8dfcc433aa5444",
+        "62bfb9580ec9c450b5959850ae2a733ead52e3cbc52d47ec915950316439ae54",
     ),
     (
         "platform",
-        "91a97eaa8443dcaecfbc0af8522bc128ec2194a6000759ec46e2f6e3ed8eede8",
+        "434f628b43734433e5f130165be41311001267daadfd332d768e703650af306c",
     ),
     (
         "platform faulted",
-        "9302cac092c3c83dcfeac1e3fbe52e21baa41efcd85252c666c85934fe672197",
+        "e3d854cc9e74adee452de6d3074d3f9835c600dc1618f0fce2c890d2d140473e",
     ),
     (
         "boot image",

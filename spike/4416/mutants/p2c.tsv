@@ -1,0 +1,14 @@
+T1-pad-exclusion-off	crates/aethelgard-eda/src/tap.rs	'            if !sure.contains(overlap) {'	'            if true || !sure.contains(overlap) {'	-p aethelgard-cli --test monitor_tap_tier1
+T2-overlap-never	crates/aethelgard-eda/src/tap.rs	'            if !sure.contains(overlap) {'	'            if false && !sure.contains(overlap) {'	-p aethelgard-cli --test monitor_tap_tier1
+T3-outer-zone	crates/aethelgard-eda/src/tap.rs	'                Some(o) => it.on.shares(o),'	'                Some(_) => false,'	-p aethelgard-cli --test monitor_tap_tier1
+T4-plane	crates/aethelgard-eda/src/tap.rs	'                None => it.on == On::All,'	'                None => false,'	-p aethelgard-cli --test monitor_tap_tier1
+T5-foreign	crates/aethelgard-eda/src/tap.rs	'    if !pc.foreign.is_empty() {'	'    if false && !pc.foreign.is_empty() {'	-p aethelgard-cli --test monitor_tap_tier1
+T6-fills	crates/aethelgard-eda/src/tap.rs	'    if !pc.fills.is_empty() {'	'    if false && !pc.fills.is_empty() {'	-p aethelgard-cli --test monitor_tap_tier1
+T7-touches	crates/aethelgard-eda/src/tap.rs	'    if !pc.touches_p {'	'    if false && !pc.touches_p {'	-p aethelgard-cli --test monitor_tap_tier1
+T8-wrong-net	crates/aethelgard-eda/src/tap.rs	'        if m.net.as_deref() != Some(net.as_str()) {'	'        if false && m.net.as_deref() != Some(net.as_str()) {'	-p aethelgard-cli --test monitor_tap_tier1
+T10-layers	crates/aethelgard-eda/src/tap.rs	'        self == On::All || o == On::All || self == o'	'        true'	-p aethelgard-cli --test monitor_tap_tier1
+G1-ground-pins-only	crates/aethelgard-eda/src/tap.rs	'                .filter(|p| b.part_ground.contains(&p.number))'	'                .filter(|_| true)'	-p aethelgard-cli --test monitor_tap_tier1
+G2-supply-net	crates/aethelgard-eda/src/tap.rs	'        Some(p) if p.net.as_deref() != Some(b.rail.as_str()) => refused('	'        Some(p) if false && p.net.as_deref() != Some(b.rail.as_str()) => refused('	-p aethelgard-cli --test monitor_tap_tier1
+G3-multi-pad	crates/aethelgard-eda/src/tap.rs	'        Some(_) if on_rail > 1 => refused('	'        Some(_) if false && on_rail > 1 => refused('	-p aethelgard-cli --test monitor_tap_tier1
+G4-no-ground-pin	crates/aethelgard-eda/src/tap.rs	'            if pins.is_empty() {'	'            if false && pins.is_empty() {'	-p aethelgard-cli --test monitor_tap_tier1
+G6-no-supply-pad	crates/aethelgard-eda/src/tap.rs	'        None => refused(\n            &b.rail,\n            format!("{} has no pad {}, its supply pin", b.part, b.part_supply),\n        ),'	'        None => side(&b.monitor_vdd, Some(&b.rail), Vec::new()),'	-p aethelgard-cli --test monitor_tap_tier1
