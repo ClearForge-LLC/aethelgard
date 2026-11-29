@@ -84,3 +84,28 @@ The 15:33Z ruling accepted it whole, after the reduction pass, as one PR. The `s
 - **Kept:**
   - `near`'s fast path: today's loop with nothing held, unchanged in cost (B7);
   - a proposed merge of `take_up` into `unlay`: unproven.
+
+## 4. The adversarial pass
+
+Each attack aims at a false pass: a cap reported met, or an uncapped board moved.
+
+| Attack | Result |
+|---|---|
+| **The emit passes a cap that `extract` refuses** | Held. The emit judges each rung's own written text with `fanout_unmet`, the function `extract`'s hook calls, after reading it back with `extract::read`. The capped board passes `extract` (B4). |
+| **The ladder emits a rung that misses the cap** | Held. A missing rung fails in `write_placed_at` with `EmitError::Fanout`, and the ladder records it as not routed. Mutant `emit-judge-off` is killed. |
+| **The emit and `extract` cover different pins** | Held. Both call `supply::fanout`: the emit on the placed board, `extract` on the read board, with the same netlist. The 1 µm A/B against `main` is identical on Sentinel-03 and the radio fixture, and `fanout_tier1` asserts 28 pins, both terminals among them. |
+| **The search runs per rung** | Held. It runs once (B1), and every rung lays its order. Searching per rung would still fit under `WORK`, so mutant `order-ignored-search-per-rung` first survived. It is killed by the planted test's check that laying costs less work than searching. |
+| **An order chosen at `Rung::TODAY` does not fit another rung** | Held. That rung's judge refuses it, and on Sentinel-03 all 9 routed rungs meet the cap. |
+| **Held copper is ripped silently, or a pad is stranded silently** | Held. Held copper pins and is never taken up (`near-held-*`, `via-held-pins`). A stranded pad is refused by name (F9). |
+| **The search's trials leave the router changed** | It did: history (F8), and a held edge `take_up` could delete (§3). Both are fixed. `the_search_chooses_the_laying_that_scores_best_from_where_it_began` checks that the choice is the true best of 384 trials, each laid fresh; without the per-trial restore it chose a 1.5 mm worst against 1.375. |
+| **The uncapped path moves** | Held. 225/225 rows; work counts unchanged; `dev` time unchanged; `near`'s loop unchanged with nothing held. |
+| **A covered pin that is no pad of a routed net** | Held. It is refused by name: `"{ref}.{pad}, a covered pin, is no pad of a routed net"`. |
+
+## 5. Mutants: 16 of 16 killed, one per new guard (`mutants.tsv`, `mutants.py`)
+
+- **The first run killed 9.** The 7 that survived each named a missing test, and each now has one:
+  - **`near-held-pins`, `via-held-pins`, `take-up-spares-held-edge`:** a held track and a held via each pin on their own, and neither `unlay` nor a trial's `take_up` removes them (`held_copper_pins_and_neither_unlay_nor_a_trial_takes_it_up`). Before, either kind alone named the blocking net, so removing one went unseen.
+  - **`history-not-restored`:** the search-optimality test above.
+  - **`order-ignored-search-per-rung`:** the work check.
+  - **`ground-no-prefill`:** it moved Sentinel-03's copper (`cc575f05…`) while every pin still met the cap. `fanout_tier1` now pins the capped board's routed copper by digest (segments and vias only, so no specification hash and nothing a version bump moves).
+  - **`run-pitch-wide`:** the mutant was too weak. Widened 10×, it still left the side jump apart. With the distance check removed, it is killed.

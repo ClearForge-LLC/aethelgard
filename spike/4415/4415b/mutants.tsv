@@ -1,0 +1,18 @@
+# AET-WO-4415b mutants, one per new guard (mutants.py). First run on fea0f773: 9 killed, 7 survived; each survivor then got a test (route.rs: held_copper_pins_..., the_search_chooses_..., the work check in the_order_searched_...; fanout_tier1: the copper digest) and was run again. run-pitch-wide was strengthened (distance check removed, not widened 10x, which a side jump still passed).
+# name	final	by	first run
+near-held-pins	KILLED	unit: route::tests::held_copper_pins_and_neither_unlay_nor_a_trial_takes_it_up	SURVIVED
+near-held-rippable	KILLED	unit: route::tests::a_pad_only_held_fan_outs_block_is_refused_naming_them	KILLED
+via-held-pins	KILLED	unit: route::tests::held_copper_pins_and_neither_unlay_nor_a_trial_takes_it_up	SURVIVED
+unlay-drops-held-edges	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it,a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED
+unlay-drops-held-vias	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it,a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED
+take-up-spares-held-edge	KILLED	unit: route::tests::held_copper_pins_and_neither_unlay_nor_a_trial_takes_it_up	SURVIVED
+history-not-restored	KILLED	unit: route::tests::the_search_chooses_the_laying_that_scores_best_from_where_it_began	SURVIVED
+score-tie-last	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it,a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED
+run-max-plus-one	KILLED	unit: route::tests::a_run_is_neighbouring_pads_of_one_row_at_most_four_long	KILLED
+run-pitch-wide	KILLED	unit: route::tests::a_run_is_neighbouring_pads_of_one_row_at_most_four_long	SURVIVED
+deep-ignored	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it,a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED
+ground-no-prefill	KILLED	cli: a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	SURVIVED
+order-ignored-search-per-rung	KILLED	unit: route::tests::the_order_searched_once_is_laid_by_every_route_and_holding_never_lengthens_the_worst_exit	SURVIVED
+emit-judge-off	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it	KILLED
+emit-cap-ignored	KILLED	cli: a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it,a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED
+covered-no-source	KILLED	cli: a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	KILLED

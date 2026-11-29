@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
+use sha2::Digest;
 
 fn root() -> PathBuf {
     fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
@@ -36,6 +37,9 @@ fn capped(cap_um: u32) -> (PathBuf, Value) {
     fs::write(&spec, serde_json::to_vec_pretty(&v).unwrap()).unwrap();
     (dir, v)
 }
+
+/// The capped Sentinel-03's routed copper, digested (see the 1.5 mm test).
+const COPPER: &str = "02cf949d369f482ef0921344ebc07639254717f84c296e4c68bfb5379526413c";
 
 fn emit(dir: &Path) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
@@ -93,6 +97,15 @@ fn a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads() {
         aethelgard_eda::supply::fanout_unmet(&read.board, &read.routed, &at).unwrap()
     };
     assert!(judged(1500).is_none());
+    // the routed copper itself, every track and via as read back (no
+    // specification hash in it): probe P3's board, whose file hashes to
+    // `6e625d36…` on the emit that wrote it (spike/4415/4415b/RESULTS.md)
+    let copper = format!("{:?}{:?}", read.routed.segments, read.routed.vias);
+    let digest: String = sha2::Sha256::digest(copper.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(digest, COPPER, "the capped board's copper moved");
     // the longest exits, 1.25 mm: U1.30 on `VDD_3V3` and U1.16 on `GND`
     assert!(judged(1250).is_none());
     let over = judged(1249).unwrap();

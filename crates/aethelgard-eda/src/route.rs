@@ -7481,8 +7481,11 @@ mod tests {
         // laid from the order, the board is the one searched in the route
         let mut laid = board.clone();
         laid.stack.fanout.order = order;
-        let (searched, at) = (route(&board).unwrap(), route(&laid).unwrap());
+        let (searched, w_search) = route_measured(&board, Rung::TODAY, WORK).unwrap();
+        let (at, w_laid) = route_measured(&laid, Rung::TODAY, WORK).unwrap();
         assert_eq!(searched, at);
+        // laying the order is cheaper than searching it again
+        assert!(w_laid < w_search, "laid {w_laid} searched {w_search}");
         // the same board with nothing held
         let mut bare = board.clone();
         bare.stack.fanout = Fanout::default();
@@ -7505,5 +7508,111 @@ mod tests {
         let e = route(&fanned(12, &(0..12).collect::<Vec<_>>())).unwrap_err();
         assert!(e.why.contains("only held fan-outs of"), "{e:?}");
         assert!(!e.why.contains("pair"), "{e:?}");
+    }
+
+    #[test]
+    fn held_copper_pins_and_neither_unlay_nor_a_trial_takes_it_up() {
+        let board = judged(None, vec![]);
+        let (s, t) = (0, 1);
+        let here = Rect::point(10 * MM, 10 * MM);
+        let named = |r: &Router<'_>, fixed: bool| {
+            r.near(here, 300_000, [true, true], t, None, fixed)
+                .contains(&s)
+        };
+        // a held track of /S alone: it pins, and is never named to rip
+        let mut r = router(&board, &[]);
+        let (a, b, c) = (
+            node_at(&r, 9 * MM, 10 * MM),
+            node_at(&r, 11 * MM, 10 * MM),
+            node_at(&r, 13 * MM, 10 * MM),
+        );
+        let track: Vec<Node> = vec![(Layer::F, a), (Layer::F, b)];
+        r.commit(s, &track);
+        assert!(
+            named(&r, false) && !named(&r, true),
+            "free copper is rippable"
+        );
+        r.hold(&track);
+        assert!(!named(&r, false) && named(&r, true), "a held track pins");
+        // a trial over it, taken up, leaves it; so does unlay
+        let trial: Vec<Node> = vec![(Layer::F, a), (Layer::F, b), (Layer::F, c)];
+        r.commit(s, &trial);
+        r.take_up(s, &trial);
+        assert!(
+            r.edges[s][0].contains(&(a.min(b), a.max(b))),
+            "take_up kept the held edge"
+        );
+        assert!(
+            !r.edges[s][0].contains(&(b.min(c), b.max(c))),
+            "and took the trial's own"
+        );
+        r.unlay(s);
+        assert!(
+            r.edges[s][0].contains(&(a.min(b), a.max(b))),
+            "unlay kept the held edge"
+        );
+        // a held via of /S alone
+        let mut r = router(&board, &[]);
+        let v = node_at(&r, 10 * MM, 10 * MM);
+        let via: Vec<Node> = vec![(Layer::F, v), (Layer::B, v)];
+        r.commit(s, &via);
+        r.hold(&via);
+        assert!(!named(&r, false) && named(&r, true), "a held via pins");
+        r.unlay(s);
+        assert_eq!(r.vias.get(&v), Some(&s), "unlay kept the held via");
+    }
+
+    #[test]
+    fn the_search_chooses_the_laying_that_scores_best_from_where_it_began() {
+        // one run of four beside connected pads, where blocked trials raise
+        // the history: every order and choice of rows, each scored as a
+        // trial lays it (committed, not held) on a router fresh from the
+        // board; the search's choice is the best of them (a trial biased by
+        // the ones before it chose a 1.5 mm worst against 1.375)
+        let board = fanned(12, &(0..4).collect::<Vec<_>>());
+        let fresh = || {
+            Router::new(
+                &board,
+                Grid::new(board.outline).unwrap(),
+                vec![GROUND.into(), "VDD".into()],
+                &[],
+                0,
+            )
+        };
+        let covered: Vec<(usize, PadRef)> = (0..4).map(|i| (i % 2, (0, i))).collect();
+        let score = |order: &[(usize, PadRef, bool)]| {
+            let mut r = fresh();
+            let zones = [r.main_zone(0), r.main_zone(1)];
+            let lens: Vec<i64> = order
+                .iter()
+                .map(|&(n, p, deep)| match r.fan_one(n, p, deep, &zones[n]) {
+                    Some((path, len)) => {
+                        r.commit(n, &path);
+                        len
+                    }
+                    None => i64::MAX / 4,
+                })
+                .collect();
+            (
+                lens.iter().copied().max().unwrap(),
+                lens.iter().sum::<i64>(),
+            )
+        };
+        let cov = &covered;
+        let best = orders(4)
+            .into_iter()
+            .flat_map(|perm| {
+                (0..16u32).map(move |mask| {
+                    perm.iter()
+                        .enumerate()
+                        .map(|(j, &ix)| (cov[ix].0, cov[ix].1, mask >> j & 1 == 1))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .map(|o| score(&o))
+            .min()
+            .unwrap();
+        let chosen = fresh().assign(&covered);
+        assert_eq!(score(&chosen), best, "{chosen:?}");
     }
 }
