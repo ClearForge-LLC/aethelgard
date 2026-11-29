@@ -10,7 +10,7 @@
 - **It costs no emit time. It saves some:** the capped `dev` emit takes 49.2–51.2 s, against `main`'s uncapped 67.3–68.7 s in the same interleaved rounds. The search runs once, before the ladder.
   - **The saving is measured, and it is not fewer rip-ups.** 7 of the 16 capped rungs stop early: every bounded-first rung but one refuses at `/EXT_SDA` (F9 on Sentinel-03 itself). The rungs that route rip up as much as uncapped: 204 against 205 a rung (`out/ripups.txt`).
 - **Uncapped, nothing moved:**
-  - all 195 committed files with a `schema_version` give the same 225 emit and extract rows from `main`'s binary and this branch's;
+  - all 195 committed files with a `schema_version` give the same 225 emit and extract rows from `main`'s binary and this branch's. The committed list is against `main` `e31be4f9` (4416 merged, specification 34) and this branch with it merged (`5f8a41f2`); the earlier run against `294e1071` was identical too;
   - `route_measured`'s pinned work counts hold (271/271 eda tests);
   - Sentinel-03's `dev` emit is 67.5–70.6 s against `main`'s 67.3–68.7 s in the same rounds.
 - **At 1.0 mm, the emit refuses `FanoutUnmet`** and names exactly FEEDBACK F4's 10 pins.
@@ -40,7 +40,7 @@
 
 **Provenance:**
 - **`out/capped1500-*`** came from the release build before F8's history fix. That build's board is byte-identical to the board after the fix (`cmp`), and both hash to `6e625d36…`, as the `dev` runs and P3 do.
-- **The hash list** ran at `cacf27a0`'s code. The only later source change is a lint-only rewrite of one map insert in `route.rs`.
+- **The hash list** (`out/hashlist-*.tsv`) ran at the merged head's router: `main` `e31be4f9` against `5f8a41f2`, both release builds. Every non-test change since was made earlier, and none since.
 - **The capped gate hook,** rebuilt on `fanout` and `fanout_unmet`: with a 1 µm cap, `extract` from `main`'s binary and from this branch's gives byte-identical stdout on Sentinel-03 (28 pins named) and on `sentinel-03-radio.json` (30, its module's pads among them, the only path through the shared-module branch). `s024l`'s cap test (`supply_tier1`) runs in the full suite.
 
 ## 2. What was built (one branch, local, unpushed)
