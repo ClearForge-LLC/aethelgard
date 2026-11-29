@@ -1953,6 +1953,17 @@ impl<'a> Router<'a> {
             })
             .map(|p| format!("`{}` ({})", p.name, p.nets.join(", ")))
             .collect();
+        // held fan-outs (`AET-WO-4415b`) pin as a pair's copper does: named
+        // as what they are
+        if pairs.is_empty() && self.holds() {
+            let mut held: Vec<&str> = pinned.iter().map(|&i| self.nets[i].as_str()).collect();
+            held.sort_unstable();
+            held.dedup();
+            return Err(Stuck::Unroutable(format!(
+                "{what}: only held fan-outs of {} stand in the way (a declared fanout_max_um)",
+                held.join(", ")
+            )));
+        }
         Err(Stuck::Unroutable(format!(
             "{what}: only the fixed copper of the pair {} stands in the way",
             pairs.join(" and the pair ")
@@ -2615,8 +2626,11 @@ impl<'a> Router<'a> {
     /// held before the next is searched. Each trial reads its nets' zones as
     /// they stand before the run: a trial's own vias are holes too small to
     /// split a fill, and none of them is a site (`connect` keeps a via clear
-    /// of them); the chosen run is laid on fresh ones. The laying order,
-    /// (net, pad, deep).
+    /// of them); the chosen run is laid on fresh ones. Each trial, and the
+    /// laying of the chosen one, starts from the history the run began with
+    /// (a blocked trial raises it, [`Router::blockers`]), so no trial biases
+    /// another and the laying is the trial chosen. The laying order, (net,
+    /// pad, deep).
     fn assign(&mut self, covered: &[(usize, PadRef)]) -> Vec<(usize, PadRef, bool)> {
         let mut order = Vec::new();
         for run in runs(self.board, covered) {
@@ -2629,8 +2643,10 @@ impl<'a> Router<'a> {
                 }
             }
             let mut best: Option<((i64, i64), Vec<usize>, u32)> = None;
+            let history = self.history.clone();
             for perm in orders(n) {
                 for mask in 0..(1u32 << n) {
+                    self.history.clone_from(&history);
                     let mut laid = Vec::new();
                     let mut lens = Vec::new();
                     for (j, &ix) in perm.iter().enumerate() {
@@ -2656,6 +2672,7 @@ impl<'a> Router<'a> {
                     }
                 }
             }
+            self.history = history;
             let (_, perm, mask) = best.unwrap_or_default();
             let chosen: Vec<(usize, PadRef, bool)> = perm
                 .iter()
@@ -7376,5 +7393,129 @@ mod tests {
             assert!(r.banned.contains(&n(&r, far, 0)), "{far}");
             assert_eq!(p, before, "{far}");
         }
+    }
+
+    // ---- `AET-WO-4415b`: the held fan-outs ([`runs`], [`assign`]) ----
+
+    #[test]
+    fn a_run_is_neighbouring_pads_of_one_row_at_most_four_long() {
+        // side 0's six pads (0..6) and side 1's (6..12), 0.5 mm apart along
+        // each side; 5 and 6 are consecutive in the footprint, a side apart
+        let u = ring(6, 4 * MM, 2, false);
+        let board = Board {
+            outline: rect(40 * MM, 40 * MM, 60 * MM, 60 * MM),
+            parts: vec![u],
+            stack: crate::stack::reference(),
+        };
+        let covered: Vec<(usize, PadRef)> = [0, 1, 2, 3, 4, 5, 6, 8]
+            .into_iter()
+            .map(|i| (0, (0, i)))
+            .collect();
+        let got: Vec<Vec<usize>> = runs(&board, &covered)
+            .iter()
+            .map(|r| r.iter().map(|&(_, (_, i))| i).collect())
+            .collect();
+        assert_eq!(got, vec![vec![0, 1, 2, 3], vec![4, 5], vec![6], vec![8]]);
+        assert_eq!(orders(3).len(), 6);
+        assert_eq!(
+            orders(3).into_iter().collect::<BTreeSet<_>>().len(),
+            6,
+            "every order once"
+        );
+    }
+
+    /// A four-layer board: `U`, a two-sided ring of six pads a side, its
+    /// first `wired` pads alternating `GND` and `VDD`, each a plane's net,
+    /// the rest unconnected; `covered`, by pad index, held.
+    fn fanned(wired: usize, covered: &[usize]) -> Board {
+        let mut stack = crate::stack::reference();
+        stack.copper = vec![
+            "F.Cu".into(),
+            "In1.Cu".into(),
+            "In2.Cu".into(),
+            "B.Cu".into(),
+        ];
+        stack.planes = vec![
+            ("In1.Cu".into(), GROUND.into()),
+            ("In2.Cu".into(), "VDD".into()),
+        ];
+        let mut u = ring(6, 4 * MM, 2, false);
+        for (k, p) in u.pads.iter_mut().enumerate().take(wired) {
+            p.net = Some(if k % 2 == 0 { GROUND } else { "VDD" }.to_owned());
+        }
+        stack.fanout.covered = covered
+            .iter()
+            .map(|&k| crate::supply::Covered {
+                domain: "VDD".into(),
+                cap_um: 1500,
+                reference: "U".into(),
+                pad: u.pads[k].number.clone(),
+                net: u.pads[k].net.clone().unwrap(),
+            })
+            .collect();
+        Board {
+            outline: rect(42 * MM, 44 * MM, 58 * MM, 56 * MM),
+            parts: vec![u],
+            stack,
+        }
+    }
+
+    /// The worst covered exit on `routed`, nm, by the gate's own walk.
+    fn worst_exit(board: &Board, routed: &Routed, covered: &[usize]) -> i64 {
+        let all = fanned(12, covered);
+        let pins: Vec<&crate::supply::Covered> = all.stack.fanout.covered.iter().collect();
+        assert!(!pins.is_empty());
+        (1..=40)
+            .map(|um| um * 100)
+            .find(|&cap_um| {
+                let capped: Vec<crate::supply::Covered> = pins
+                    .iter()
+                    .map(|c| crate::supply::Covered {
+                        cap_um: cap_um as u32,
+                        ..(*c).clone()
+                    })
+                    .collect();
+                crate::supply::fanout_unmet(board, routed, &capped)
+                    .unwrap()
+                    .is_none()
+            })
+            .expect("every exit within 4 mm")
+            * 1000
+    }
+
+    #[test]
+    fn the_order_searched_once_is_laid_by_every_route_and_holding_never_lengthens_the_worst_exit() {
+        // one run, side 0's first four pads, beside pads that need no route
+        let covered: Vec<usize> = (0..4).collect();
+        let board = fanned(4, &covered);
+        let order = assign(&board).unwrap();
+        assert_eq!(order.len(), 4, "{order:?}");
+        // laid from the order, the board is the one searched in the route
+        let mut laid = board.clone();
+        laid.stack.fanout.order = order;
+        let (searched, at) = (route(&board).unwrap(), route(&laid).unwrap());
+        assert_eq!(searched, at);
+        // the same board with nothing held
+        let mut bare = board.clone();
+        bare.stack.fanout = Fanout::default();
+        let free = route(&bare).unwrap();
+        assert_ne!(free, at, "the hold moved the copper");
+        assert!(
+            worst_exit(&board, &at, &covered) <= worst_exit(&board, &free, &covered),
+            "held {} free {}",
+            worst_exit(&board, &at, &covered),
+            worst_exit(&board, &free, &covered)
+        );
+        // with no pad covered the search is empty and nothing is held
+        assert_eq!(assign(&bare).unwrap(), Vec::new());
+    }
+
+    #[test]
+    fn a_pad_only_held_fan_outs_block_is_refused_naming_them() {
+        // every pad of both sides held: a pad whose own fan-out found no
+        // site is pinned by its neighbours' held copper, never ripping it
+        let e = route(&fanned(12, &(0..12).collect::<Vec<_>>())).unwrap_err();
+        assert!(e.why.contains("only held fan-outs of"), "{e:?}");
+        assert!(!e.why.contains("pair"), "{e:?}");
     }
 }
