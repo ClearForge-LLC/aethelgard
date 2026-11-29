@@ -1,0 +1,33 @@
+{
+ "note": "M2: examples/sentinel-03.json at main 6be7d1ee with net_classes replaced by this (VDD_3V3_RF moved out of POWER into RF_SUPPLY at 550 um); nothing else differs",
+ "net_classes": [
+  {
+   "name": "POWER",
+   "track_width_um": 500,
+   "via": null,
+   "nets": [
+    "VBAT",
+    "VDD_5V"
+   ]
+  },
+  {
+   "name": "SUPPLY_MCU",
+   "track_width_um": 200,
+   "via": {
+    "diameter_um": 750,
+    "drill_um": 300
+   },
+   "nets": [
+    "VDD_3V3"
+   ]
+  },
+  {
+   "name": "RF_SUPPLY",
+   "track_width_um": 550,
+   "via": null,
+   "nets": [
+    "VDD_3V3_RF"
+   ]
+  }
+ ]
+}

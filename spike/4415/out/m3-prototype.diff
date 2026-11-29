@@ -1,0 +1,106 @@
+diff --git a/crates/aethelgard-eda/src/route.rs b/crates/aethelgard-eda/src/route.rs
+index 4d79a27a..0622c1e7 100644
+--- a/crates/aethelgard-eda/src/route.rs
++++ b/crates/aethelgard-eda/src/route.rs
+@@ -807,6 +807,19 @@ impl Nearest {
+     }
+ }
+ 
++
++/// AET-WO-4415 M3 scratch prototype (never committed): `AET_PROTO_FANOUT` lists
++/// `REF` or `REF.PAD` entries whose stitched pads are routed first, each to its
++/// own net's zone only.
++fn proto_covered(board: &Board, (part, i): PadRef) -> bool {
++    let Ok(v) = std::env::var("AET_PROTO_FANOUT") else {
++        return false;
++    };
++    let r = &board.parts[part].reference;
++    let n = &board.parts[part].pads[i].number;
++    v.split(',').any(|e| e == r || e == format!("{r}.{n}"))
++}
++
+ struct Router<'a> {
+     board: &'a Board,
+     grid: Grid,
+@@ -2381,7 +2394,10 @@ impl<'a> Router<'a> {
+         let main = main_label(&labels);
+         let zone: Vec<bool> = labels.iter().map(|l| l.is_some() && *l == main).collect();
+         let mut joined: BTreeSet<usize> = BTreeSet::new();
+-        for &p in pads {
++        let mut order: Vec<PadRef> = pads.to_vec();
++        order.sort_by_key(|&p| !proto_covered(self.board, p));
++        for &p in &order {
++            let covered = proto_covered(self.board, p);
+             let name = self.pad_name(p);
+             // The fill reaches a through-hole pad itself, by its declared
+             // join, and a pad over a thermal array through the array's vias
+@@ -2404,13 +2420,14 @@ impl<'a> Router<'a> {
+                     "{name} has no node clear to start a track"
+                 )));
+             }
+-            if ends.iter().any(|n| joined.contains(n)) {
++            if !covered && ends.iter().any(|n| joined.contains(n)) {
+                 joined.extend(ends);
+                 continue;
+             }
+             let own: BTreeSet<usize> = ends.iter().copied().collect();
+             let goal = |l: Layer, n: usize| {
+-                (l == Layer::B && zone[n]) || (joined.contains(&n) && !own.contains(&n))
++                (l == Layer::B && zone[n])
++                    || (!covered && joined.contains(&n) && !own.contains(&n))
+             };
+             let sources: Vec<Node> = ends.iter().map(|&n| (Layer::F, n)).collect();
+             let what = format!("cannot take {name} to a via");
+@@ -2936,6 +2953,38 @@ pub fn route_measured(board: &Board, rung: Rung, limit: u64) -> Result<(Routed,
+         .copied()
+         .filter(|i| !paired.contains(i))
+         .collect();
++    let mut proto_front: Vec<usize> = Vec::new();
++    if std::env::var("AET_PROTO_FANOUT").is_ok() {
++        let front: Vec<usize> = queue
++            .iter()
++            .copied()
++            .filter(|&i| stitched.contains(&i) && pads[i].iter().any(|&p| proto_covered(board, p)))
++            .collect();
++        queue.retain(|i| !front.contains(i));
++        let mut front = front;
++        if std::env::var("AET_PROTO_REV").is_ok() {
++            front.reverse();
++        }
++        for &f in front.iter().rev() {
++            queue.push_front(f);
++        }
++        if std::env::var("AET_PROTO_FIX").is_ok() {
++            proto_front = front.clone();
++        }
++        if std::env::var("AET_PROTO_OSC").is_ok() {
++            let osc: Vec<usize> = queue
++                .iter()
++                .copied()
++                .filter(|&i| board.stack.oscillator.iter().any(|o| *o == nets[i]))
++                .collect();
++            queue.retain(|i| !osc.contains(i));
++            for &o in osc.iter().rev() {
++                queue.push_front(o);
++            }
++            proto_front.extend(osc);
++        }
++        eprintln!("PROTO fanout: stitched nets first {:?}", front.iter().map(|&i| &nets[i]).collect::<Vec<_>>());
++    }
+     let mut ripups = 0;
+     let zones = loop {
+         while let Some(net) = queue.pop_front() {
+@@ -2948,7 +2997,12 @@ pub fn route_measured(board: &Board, rung: Rung, limit: u64) -> Result<(Routed,
+                     r.route_net(net, p)
+                 };
+                 let by = match result {
+-                    Ok(()) => break,
++                    Ok(()) => {
++                        if proto_front.contains(&net) {
++                            r.fixed[net] = true;
++                        }
++                        break;
++                    }
+                     Err(Stuck::Unroutable(why)) => return Err(fail(&nets[net], why)),
+                     Err(Stuck::Work) => return Err(over(&nets[net], r.work)),
+                     Err(Stuck::By(by)) => by,
