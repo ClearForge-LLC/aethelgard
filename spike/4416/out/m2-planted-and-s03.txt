@@ -1,0 +1,21 @@
+PLANT a-tapped: rail TAPPED on `VDD_3V3_RF` (2 tracks, 0 vias) | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT b-far-mid-track: rail refused on `VDD_3V3_RF`: its piece holds 2 other pad(s): L3.2, X.1 [4 tracks, 0 vias] | ground refused on `GND`: its piece holds 2 other pad(s): U30.19, X.2; its piece reaches `GND`'s plane [5 tracks, 4 vias]
+PLANT c-wrong-net: rail refused WrongNet: U32.3 is on `VDD_3V3`, U30.1 on `VDD_3V3_RF` | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT e-sense-feeds-load: rail refused on `VDD_3V3_RF`: its piece holds 1 other pad(s): X.1 [3 tracks, 0 vias] | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT f-ground-two-pads: rail TAPPED on `VDD_3V3_RF` (2 tracks, 0 vias) | ground refused on `GND`: its piece holds 2 other pad(s): U30.19, X.2; its piece reaches `GND`'s plane [8 tracks, 3 vias]
+PLANT h-tap-via-bcu: rail TAPPED on `VDD_3V3_RF` (4 tracks, 2 vias) | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT i-ground-own-via: rail TAPPED on `VDD_3V3_RF` (2 tracks, 0 vias) | ground refused on `GND`: its piece holds 2 other pad(s): U30.19, X.2; its piece reaches `GND`'s plane [8 tracks, 4 vias]
+PLANT k-joins-at-pad-edge: rail refused on `VDD_3V3_RF`: its piece holds 2 other pad(s): L3.2, X.1 [4 tracks, 0 vias] | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT l-long-kelvin: rail TAPPED on `VDD_3V3_RF` (5 tracks, 0 vias) | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT m-crossing-mid-body: rail refused on `VDD_3V3_RF`: its piece holds 3 other pad(s): L3.2, X.1, Y.1 [5 tracks, 0 vias] | ground TAPPED on `GND` (4 tracks, 0 vias)
+PLANT n-ground-poured-fcu: rail TAPPED on `VDD_3V3_RF` (2 tracks, 0 vias) | ground refused on `GND`: its piece holds 2 other pad(s): U30.19, X.2; its piece reaches `GND`'s plane [7 tracks, 3 vias]
+.CASE rail-U30 U32.3->U30.1: refused on `VDD_3V3_RF`: its piece holds 12 other pad(s): C34.1, C35.1, C36.1, C37.1, C91.1, C92.1, C94.1, L3.2, R30.1, R32.1, R91.2, U31.14 [124 tracks, 24 vias]
+CASE gnd-U30 U32.1->U30.9: refused on `GND`: its piece holds 120 other pad(s): C1.2, C10.2, C11.2, C13.2, C14.2, C15.2, C16.2, C17.2, C18.2, C19.2, C2.2, C20.2, C21.2, C23.2, C24.2, C25.2, C26.2, C27.2, C28.2, C29.2, C3.2, C30.2, C31.2, C33.2, C34.2, C35.2, C36.2, C37.2, C38.2, C39.2, C4.2, C40.2, C41.2, C42.2, C43.2, C44.2, C45
+CASE rail-U31 U32.3->U31.14: refused on `VDD_3V3_RF`: its piece holds 12 other pad(s): C34.1, C35.1, C36.1, C37.1, C91.1, C92.1, C94.1, L3.2, R30.1, R32.1, R91.2, U30.1 [124 tracks, 24 vias]
+CASE gnd-U31 U32.1->U31.7: refused on `GND`: its piece holds 120 other pad(s): C1.2, C10.2, C11.2, C13.2, C14.2, C15.2, C16.2, C17.2, C18.2, C19.2, C2.2, C20.2, C21.2, C23.2, C24.2, C25.2, C26.2, C27.2, C28.2, C29.2, C3.2, C30.2, C31.2, C33.2, C34.2, C35.2, C36.2, C37.2, C38.2, C39.2, C4.2, C40.2, C41.2, C42.2, C43.2, C44.2, C45
+AT U32 (75.02, 100.15) mm
+AT U30 (129.09, 36.81) mm
+AT U31 (80.30, 90.25) mm
+AT C95 (79.00, 99.35) mm
+.
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
