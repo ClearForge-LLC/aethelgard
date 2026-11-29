@@ -90,3 +90,12 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - The choice is unmoved, but there is no second bounded-first rung behind it.
 - **F9 moves up.**
 - **The standing rule:** stage c and every later stage re-read the choice set on each capped run, and report it if it shrinks.
+
+**F12. A listed part with no courtyard cannot neck** (c1; for c2).
+- KiCad's `intersectsCourtyard` and `route::track_meets` both find nothing for a footprint without one, so a declared neck there would neck nowhere, and nothing says so.
+- **c2 should refuse it by name** (e.g. `NeckPartNoCourtyard`), since the router is what would otherwise silently lay the class width at that pad.
+
+**F13. `bump.sh` stops at svd-hal's `board` test on a first blessing pass** (4415c's bump 34 → 35).
+- Under `AETHELGARD_BLESS=1` the test wrote the new files, and a test in the same run had already compared against the old ones. The second run passes.
+- `set -e` then skipped the remaining blesses, which I finished by hand. `moved-by-version` showed every file moved by its version alone.
+- A later bump should run each bless twice, or bless before comparing.

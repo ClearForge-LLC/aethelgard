@@ -7802,6 +7802,25 @@ mod tests {
     }
 
     #[test]
+    fn extract_reads_a_too_long_neck_as_its_own_refusal() {
+        let (_, mut st) = necked_board("", MM);
+        st.classes[0].neck.as_mut().unwrap().max_length_nm = MM;
+        let text = format!(
+            "(kicad_pcb (version 20260206) (general (thickness 1.6)) (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal) (25 \"Edge.Cuts\" user) (31 \"F.CrtYd\" user)) (gr_rect (start 0 0) (end 10 10) (layer \"Edge.Cuts\")) (footprint \"x\" (at 5 5) (property \"Reference\" \"U1\") (pad \"1\" smd rect (at 0 0) (size 0.4 0.4) (layers \"F.Cu\") (net \"/A\")) (pad \"2\" smd rect (at 3 0) (size 0.4 0.4) (layers \"F.Cu\") (net \"/A\")) (fp_rect (start -1 -1) (end 1 1) (layer \"F.CrtYd\"))) {})",
+            track_at("5", "8", "0.2")
+        );
+        let Err(e) = crate::extract::read(&text, &st) else {
+            panic!("a 3 mm neck against 1 mm read");
+        };
+        assert_eq!(
+            (e.kind, e.id.as_deref()),
+            ("NeckTooLong", Some("RF")),
+            "{}",
+            e.message
+        );
+    }
+
+    #[test]
     fn a_neck_longer_than_declared_or_at_a_part_off_its_class_is_refused_by_name() {
         let judged = |max: i64, part: &str| {
             let (t, mut st) = necked_board(&track_at("5", "8", "0.2"), max);

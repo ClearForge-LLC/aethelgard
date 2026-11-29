@@ -80,6 +80,17 @@ pub struct ClassRules {
     pub neck: Option<(i64, Vec<String>)>,
 }
 
+impl ClassRules {
+    /// The KiCad condition naming the class's nets.
+    fn condition(&self) -> String {
+        self.nets
+            .iter()
+            .map(|n| format!("A.NetName == '{n}'"))
+            .collect::<Vec<_>>()
+            .join(" || ")
+    }
+}
+
 impl Rules {
     /// The rules a specification declares (`board.rules`), from its declared
     /// board ([`crate::stack::Stack::of`]): its clearance and track width,
@@ -188,12 +199,7 @@ impl Rules {
         // A later rule beats an earlier one for the same constraint, so each
         // class's own width replaces the board minimum on its nets (P4).
         for c in &self.classes {
-            let nets = c
-                .nets
-                .iter()
-                .map(|n| format!("A.NetName == '{n}'"))
-                .collect::<Vec<_>>()
-                .join(" || ");
+            let nets = c.condition();
             let w = mm(c.width_nm);
             out.push_str(&format!(
                 "(rule \"{}_track_width\"\n\t(condition \"{nets}\")\n\t(constraint track_width (min {w}mm) (max {w}mm)))\n",
@@ -231,12 +237,7 @@ impl Rules {
         // (measured, `spike/4415/4415c/MEASURE-Q2.md`).
         for c in &self.classes {
             let Some((w, parts)) = &c.neck else { continue };
-            let nets = c
-                .nets
-                .iter()
-                .map(|n| format!("A.NetName == '{n}'"))
-                .collect::<Vec<_>>()
-                .join(" || ");
+            let nets = c.condition();
             for part in parts {
                 out.push_str(&format!(
                     "(rule \"neck_{}_{part}\"\n\t(condition \"({nets}) && A.intersectsCourtyard('{part}')\")\n\t(constraint track_width (min {w}mm) (max {w}mm)))\n",

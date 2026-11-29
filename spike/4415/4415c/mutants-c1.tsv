@@ -1,0 +1,17 @@
+# AET-WO-4415c c1 mutants, one per new guard (mutants.py). First run: 13 killed. ir-part-twice did not build (the mutant left its set unused), so it was rewritten. extract-judges-necks survived until extract got its own test (extract_reads_a_too_long_neck_as_its_own_refusal), and its first mutant kept the trailing ? (ineffective), so it was rewritten.
+# name	final	by	killing test
+ir-not-narrower	KILLED	neck_4415c	each_malformed_neck_is_refused_by_name
+ir-length-zero	KILLED	neck_4415c	each_malformed_neck_is_refused_by_name
+ir-no-parts	KILLED	neck_4415c	each_malformed_neck_is_refused_by_name
+ir-part-twice	KILLED	neck_4415c	each_malformed_neck_is_refused_by_name
+ir-width-minimum	KILLED	neck_4415c	each_malformed_neck_is_refused_by_name
+ir-null-refused	KILLED	neck_4415c	an_explicit_null_is_refused
+ir-not-written-back	KILLED	neck_4415c	an_absent_neck_is_none_and_not_written_back
+reader-neck-width	KILLED	eda-lib	route::tests::a_neck_is_read_where_kicad_judges_it_and_nowhere_else
+meets-half-width	KILLED	eda-lib	route::tests::a_neck_is_read_where_kicad_judges_it_and_nowhere_else,route::tests::a_track_meets_a_courtyard_by_its_copper_at_its_own_width
+meets-crossing	KILLED	eda-lib	route::tests::a_track_meets_a_courtyard_by_its_copper_at_its_own_width
+necks-off-class	KILLED	eda-lib	route::tests::a_neck_longer_than_declared_or_at_a_part_off_its_class_is_refused_by_name
+necks-too-long	KILLED	eda-lib	route::tests::a_neck_longer_than_declared_or_at_a_part_off_its_class_is_refused_by_name
+rule-courtyard	KILLED	eda-lib	rules::tests::a_necked_class_writes_one_courtyard_rule_per_part_after_every_class
+emit-undrawn	KILLED	neck_tier1	a_declared_neck_is_refused_undrawn_naming_its_class_and_parts,a_neck_at_a_part_off_its_class_is_refused_by_name
+extract-judges-necks	KILLED	eda-lib	route::tests::extract_reads_a_too_long_neck_as_its_own_refusal
