@@ -75,6 +75,9 @@ pub struct ClassRules {
     pub width_nm: i64,
     /// Diameter and drill.
     pub via_nm: Option<(i64, i64)>,
+    /// The class's neck (`AET-WO-4415c`): its width and the parts at whose
+    /// courtyard it applies; none for a pair.
+    pub neck: Option<(i64, Vec<String>)>,
 }
 
 impl Rules {
@@ -90,12 +93,14 @@ impl Rules {
                 nets: c.nets.clone(),
                 width_nm: c.rule.width_nm,
                 via_nm: c.via_declared.then_some((c.rule.via_nm, c.rule.drill_nm)),
+                neck: c.neck.as_ref().map(|n| (n.width_nm, n.parts.clone())),
             })
             .chain(stack.pairs.iter().map(|p| ClassRules {
                 name: format!("pair_{}", p.name),
                 nets: p.nets.to_vec(),
                 width_nm: p.width_nm,
                 via_nm: None,
+                neck: None,
             }))
             .collect();
         Rules {
@@ -219,6 +224,27 @@ impl Rules {
                 a = mm((t.via_nm - t.drill_nm) / 2),
             ));
         }
+        // A class's neck at each listed part (`AET-WO-4415c`, ruled
+        // 2026-11-29T19:47Z): every track of the class whose copper meets the
+        // part's courtyard exactly the neck's width. After every class rule,
+        // so it wins there, and the rest of the net stays its class's
+        // (measured, `spike/4415/4415c/MEASURE-Q2.md`).
+        for c in &self.classes {
+            let Some((w, parts)) = &c.neck else { continue };
+            let nets = c
+                .nets
+                .iter()
+                .map(|n| format!("A.NetName == '{n}'"))
+                .collect::<Vec<_>>()
+                .join(" || ");
+            for part in parts {
+                out.push_str(&format!(
+                    "(rule \"neck_{}_{part}\"\n\t(condition \"({nets}) && A.intersectsCourtyard('{part}')\")\n\t(constraint track_width (min {w}mm) (max {w}mm)))\n",
+                    c.name,
+                    w = mm(*w),
+                ));
+            }
+        }
         out
     }
 }
@@ -275,12 +301,14 @@ mod tests {
             min_track_width_nm: Some(FLOOR_NM),
             classes: vec![
                 ClassRules {
+                    neck: None,
                     name: "class_power".into(),
                     nets: vec!["VDD_3V3".into(), "GND".into()],
                     width_nm: 250_000,
                     via_nm: Some((700_000, 300_000)),
                 },
                 ClassRules {
+                    neck: None,
                     name: "pair_USB".into(),
                     nets: vec!["/D+".into(), "/D-".into()],
                     width_nm: 200_000,
@@ -305,6 +333,43 @@ mod tests {
     }
 
     #[test]
+    fn a_necked_class_writes_one_courtyard_rule_per_part_after_every_class() {
+        let class = |name: &str, net: &str, neck: Option<(i64, Vec<String>)>| ClassRules {
+            name: name.into(),
+            nets: vec![net.into()],
+            width_nm: 1_000_000,
+            via_nm: None,
+            neck,
+        };
+        let rules = Rules {
+            arrays: Vec::new(),
+            via_nm: (crate::route::VIA_NM, crate::route::DRILL_NM),
+            source: Source::Specification,
+            clearance_nm: FLOOR_NM,
+            min_track_width_nm: Some(FLOOR_NM),
+            classes: vec![
+                class(
+                    "class_RF",
+                    "VDD_3V3_RF",
+                    Some((200_000, vec!["U31".into(), "U30".into()])),
+                ),
+                class("class_LATER", "VBAT", None),
+            ],
+        };
+        let dru = rules.custom_rules();
+        let rule = |name: &str| dru.find(&format!("(rule \"{name}\"")).unwrap();
+        for part in ["U31", "U30"] {
+            assert!(dru.contains(&format!(
+                "(rule \"neck_class_RF_{part}\"\n\t(condition \"(A.NetName == 'VDD_3V3_RF') && A.intersectsCourtyard('{part}')\")\n\t(constraint track_width (min 0.2mm) (max 0.2mm)))\n"
+            )), "{dru}");
+            // KiCad lets the later rule win (measured): after every class rule
+            assert!(rule(&format!("neck_class_RF_{part}")) > rule("class_LATER_track_width"));
+        }
+        // a class with no neck writes none
+        assert_eq!(dru.matches("neck_").count(), 2);
+    }
+
+    #[test]
     fn the_setup_block_carries_no_clearance_token() {
         let setup = crate::sexpr::parse(SETUP).unwrap();
         assert_eq!(setup.head(), Some("setup"));
@@ -322,6 +387,7 @@ mod tests {
                 clearance_nm: FLOOR_NM,
                 min_track_width_nm: Some(FLOOR_NM),
                 classes: vec![ClassRules {
+                    neck: None,
                     name: "class_power".into(),
                     nets: vec!["VDD_3V3".into(), "GND".into()],
                     width_nm: 250_000,

@@ -3010,6 +3010,7 @@ mod tests {
         ]);
         let mut stack = b.stack.clone();
         stack.classes.push(crate::stack::Class {
+            neck: None,
             name: "SMALL".into(),
             rule: crate::stack::Rule {
                 width_nm: 250_000,

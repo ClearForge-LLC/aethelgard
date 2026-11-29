@@ -1691,6 +1691,20 @@ pub enum IrValidationError {
     #[error("net class `{id}` names no nets")]
     ClassNoNets { id: String },
     #[error(
+        "net class `{id}`'s neck is {width_um} um wide, not under the class's own {class_um} um"
+    )]
+    NeckNotNarrower {
+        id: String,
+        width_um: u32,
+        class_um: u32,
+    },
+    #[error("net class `{id}`'s neck declares max_length_um 0: a neck no track can be")]
+    NeckLengthZero { id: String },
+    #[error("net class `{id}`'s neck lists no parts: it would neck nowhere")]
+    NeckNoParts { id: String },
+    #[error("net class `{id}`'s neck lists the part `{part}` twice")]
+    NeckPartTwice { id: String, part: String },
+    #[error(
         "`{class}` names the net `{id}`, which is no declared signal net, voltage domain or `GND`"
     )]
     ClassUnknownNet { id: String, class: String },
@@ -2603,6 +2617,10 @@ impl IrValidationError {
             Self::ThermalViaLayers { .. } => "ThermalViaLayers",
             Self::DuplicateClassName { .. } => "DuplicateClassName",
             Self::ClassNoNets { .. } => "ClassNoNets",
+            Self::NeckNotNarrower { .. } => "NeckNotNarrower",
+            Self::NeckLengthZero { .. } => "NeckLengthZero",
+            Self::NeckNoParts { .. } => "NeckNoParts",
+            Self::NeckPartTwice { .. } => "NeckPartTwice",
             Self::ClassUnknownNet { .. } => "ClassUnknownNet",
             Self::ClassNetNotLiteral { .. } => "ClassNetNotLiteral",
             Self::NetInTwoClasses { .. } => "NetInTwoClasses",
@@ -2832,6 +2850,10 @@ impl IrValidationError {
             Self::ViaRingUnderRules { id, .. }
             | Self::DuplicateClassName { id }
             | Self::ClassNoNets { id }
+            | Self::NeckNotNarrower { id, .. }
+            | Self::NeckLengthZero { id }
+            | Self::NeckNoParts { id }
+            | Self::NeckPartTwice { id, .. }
             | Self::ClassUnknownNet { id, .. }
             | Self::ClassNetNotLiteral { id, .. }
             | Self::NetInTwoClasses { id, .. }

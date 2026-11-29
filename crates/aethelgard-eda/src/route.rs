@@ -1229,6 +1229,96 @@ fn near(edges: &[Edge], p: (i64, i64), r: i64) -> bool {
     })
 }
 
+/// True when the segments `a`–`b` and `c`–`d` cross or touch, exactly.
+fn crosses((a, b): Edge, (c, d): Edge) -> bool {
+    let side = |p: (i64, i64), q: (i64, i64), r: (i64, i64)| {
+        let v = i128::from(q.0 - p.0) * i128::from(r.1 - p.1)
+            - i128::from(q.1 - p.1) * i128::from(r.0 - p.0);
+        v.signum()
+    };
+    let (d1, d2, d3, d4) = (side(c, d, a), side(c, d, b), side(a, b, c), side(a, b, d));
+    d1 * d2 < 0 && d3 * d4 < 0
+}
+
+/// True when a track from `a` to `b`, of half-width `r`, puts copper in the
+/// closed outline `edges`, exactly: as KiCad's `intersectsCourtyard` judges a
+/// track, at its own width (`AET-WO-4415c`, `spike/4415/4415c/MEASURE-Q2.md`).
+pub(crate) fn track_meets(edges: &[Edge], a: (i64, i64), b: (i64, i64), r: i64) -> bool {
+    under(edges, a)
+        || under(edges, b)
+        || near(edges, a, r)
+        || near(edges, b, r)
+        || edges.iter().any(|&(p, q)| {
+            near(&[(a, b)], p, r) || near(&[(a, b)], q, r) || crosses((a, b), (p, q))
+        })
+}
+
+/// The class neck that covers `net`, if any (`AET-WO-4415c`).
+pub(crate) fn neck_of<'s>(
+    stack: &'s crate::stack::Stack,
+    net: &str,
+) -> Option<&'s crate::stack::Neck> {
+    stack
+        .classes
+        .iter()
+        .find(|c| c.nets.iter().any(|n| n == net))
+        .and_then(|c| c.neck.as_ref())
+}
+
+/// A declared neck judged on a routed board (`AET-WO-4415c`): each listed
+/// part has a pad on one of its class's nets (`NeckPartOffClass`), and the
+/// class's tracks that meet the part's courtyard run at most the neck's
+/// `max_length_nm` in all (`NeckTooLong`). The first refusal's kind, class
+/// and message, in the classes' and the lists' order.
+pub fn necks(board: &Board, routed: &Routed) -> Result<(), (&'static str, String, String)> {
+    for c in &board.stack.classes {
+        let Some(n) = &c.neck else { continue };
+        for r in &n.parts {
+            let part = board
+                .parts
+                .iter()
+                .find(|p| {
+                    &p.reference == r
+                        && p.pads
+                            .iter()
+                            .any(|q| q.net.as_ref().is_some_and(|x| c.nets.contains(x)))
+                })
+                .ok_or_else(|| {
+                    (
+                        "NeckPartOffClass",
+                        c.name.clone(),
+                        format!(
+                            "net class `{}` necks at `{r}`, which has no pad on the class's nets",
+                            c.name
+                        ),
+                    )
+                })?;
+            let length: f64 = routed
+                .segments
+                .iter()
+                .filter(|s| {
+                    c.nets.contains(&s.net)
+                        && track_meets(&part.courtyard, s.start, s.end, s.width_nm / 2)
+                })
+                .map(|s| ((s.end.0 - s.start.0) as f64).hypot((s.end.1 - s.start.1) as f64))
+                .sum();
+            if length > n.max_length_nm as f64 {
+                return Err((
+                    "NeckTooLong",
+                    c.name.clone(),
+                    format!(
+                        "net class `{}` necks {} mm at `{r}`'s courtyard, over its max_length_um {}",
+                        c.name,
+                        length / 1e6,
+                        n.max_length_nm / 1000
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// True when a via of radius `r` centred at `p` touches `pad`'s copper (its
 /// box), exactly.
 fn touches(pad: &Pad, p: (i64, i64), r: i64) -> bool {
@@ -6071,6 +6161,7 @@ mod tests {
     fn the_check_judges_holes_at_each_vias_own_drill() {
         let mut stack = crate::stack::reference();
         stack.classes.push(crate::stack::Class {
+            neck: None,
             name: "big".into(),
             rule: Rule {
                 width_nm: 200_000,
@@ -7622,5 +7713,109 @@ mod tests {
             .unwrap();
         let chosen = fresh().assign(&covered);
         assert_eq!(score(&chosen), best, "{chosen:?}");
+    }
+
+    // ---- `AET-WO-4415c` (c1): a declared neck, as KiCad judges it ----
+
+    /// `/A` in class `RF`, 0.5 mm, necked to 0.2 mm at `U1`: U1 at (5, 5)
+    /// with a 2 mm courtyard and its pad 1 on `/A`; `copper` added.
+    fn necked_board(copper: &str, max_length_nm: i64) -> (Tree, crate::stack::Stack) {
+        let mut stack = crate::stack::reference();
+        stack.classes.push(crate::stack::Class {
+            name: "RF".into(),
+            rule: crate::stack::Rule {
+                width_nm: 500_000,
+                via_nm: VIA_NM,
+                drill_nm: DRILL_NM,
+            },
+            via_declared: false,
+            nets: vec!["/A".into()],
+            neck: Some(crate::stack::Neck {
+                width_nm: 200_000,
+                max_length_nm,
+                parts: vec!["U1".into()],
+            }),
+        });
+        let tree = strict::board(&format!(
+            "(kicad_pcb (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal) (25 \"Edge.Cuts\" user) (31 \"F.CrtYd\" user)) (gr_rect (start 0 0) (end 10 10) (layer \"Edge.Cuts\")) (footprint \"x\" (at 5 5) (property \"Reference\" \"U1\") (pad \"1\" smd rect (at 0 0) (size 0.4 0.4) (layers \"F.Cu\") (net \"/A\")) (fp_rect (start -1 -1) (end 1 1) (layer \"F.CrtYd\"))) {copper})"
+        ))
+        .unwrap();
+        (tree, stack)
+    }
+
+    fn track_at(x0: &str, x1: &str, w: &str) -> String {
+        format!("(segment (start {x0} 5) (end {x1} 5) (width {w}) (layer \"F.Cu\") (net \"/A\"))")
+    }
+
+    #[test]
+    fn a_track_meets_a_courtyard_by_its_copper_at_its_own_width() {
+        let yard = [
+            ((4 * MM, 4 * MM), (6 * MM, 4 * MM)),
+            ((6 * MM, 4 * MM), (6 * MM, 6 * MM)),
+            ((6 * MM, 6 * MM), (4 * MM, 6 * MM)),
+            ((4 * MM, 6 * MM), (4 * MM, 4 * MM)),
+        ];
+        let y = 5 * MM;
+        assert!(
+            track_meets(&yard, (5 * MM, y), (8 * MM, y), 100_000),
+            "from inside"
+        );
+        assert!(
+            track_meets(&yard, (6_200_000, y), (9 * MM, y), 250_000),
+            "its half-width reaches in"
+        );
+        assert!(
+            !track_meets(&yard, (6_200_000, y), (9 * MM, y), 100_000),
+            "narrower, it does not"
+        );
+        assert!(
+            track_meets(&yard, (5 * MM, 2 * MM), (5 * MM, 8 * MM), 0),
+            "crossing"
+        );
+        assert!(
+            !track_meets(&yard, (7 * MM, 2 * MM), (7 * MM, 8 * MM), 250_000),
+            "clear"
+        );
+    }
+
+    #[test]
+    fn a_neck_is_read_where_kicad_judges_it_and_nowhere_else() {
+        let read_at = |copper: &str| {
+            let (t, st) = necked_board(copper, 5 * MM);
+            read(&t, &st)
+        };
+        // from the pad out of the courtyard, at the neck: read at its width
+        let (_, r) = read_at(&track_at("5", "8", "0.2")).unwrap();
+        assert_eq!(r.segments[0].width_nm, 200_000);
+        // the same track at the class's width meets the courtyard: refused
+        let e = read_at(&track_at("5", "8", "0.5")).unwrap_err();
+        assert!(
+            e.contains("`U1`'s courtyard") && e.contains("200000"),
+            "{e}"
+        );
+        // clear of the courtyard at the class's width: read; necked there: refused
+        assert!(read_at(&track_at("6.3", "9", "0.5")).is_ok());
+        assert!(read_at(&track_at("6.3", "9", "0.2")).is_err());
+        // where its class width reaches in and its neck does not, no width is right
+        assert!(read_at(&track_at("6.2", "9", "0.5")).is_err());
+        assert!(read_at(&track_at("6.2", "9", "0.2")).is_err());
+    }
+
+    #[test]
+    fn a_neck_longer_than_declared_or_at_a_part_off_its_class_is_refused_by_name() {
+        let judged = |max: i64, part: &str| {
+            let (t, mut st) = necked_board(&track_at("5", "8", "0.2"), max);
+            st.classes[0].neck.as_mut().unwrap().parts = vec![part.into()];
+            let (b, r) = read(&t, &st).unwrap_or_else(|_| {
+                // a part off the list reads its track at the class's width
+                read(&necked_board(&track_at("5", "8", "0.5"), max).0, &st).unwrap()
+            });
+            necks(&b, &r)
+        };
+        assert!(judged(3 * MM, "U1").is_ok(), "3 mm necked, 3 mm allowed");
+        let (kind, class, e) = judged(3 * MM - 1, "U1").unwrap_err();
+        assert_eq!((kind, class.as_str()), ("NeckTooLong", "RF"), "{e}");
+        let (kind, _, e) = judged(3 * MM, "U9").unwrap_err();
+        assert_eq!(kind, "NeckPartOffClass", "{e}");
     }
 }

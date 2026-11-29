@@ -35,7 +35,13 @@
 //!   the rules' own `(via_diameter_um - via_drill_um) / 2` (`ViaRingUnderRules`;
 //!   F3). The ring is compared as `diameter - drill` in integers, and a
 //!   diameter at or under the drill has no ring;
-//! - a pair gap under `board.rules.clearance_um`, or over `MAX_THICKNESS_UM`.
+//! - a pair gap under `board.rules.clearance_um`, or over `MAX_THICKNESS_UM`;
+//! - a class's `neck` (`AET-WO-4415c`): a `width_um` under the class minimum
+//!   above (`ClassBelowMinimum`) or not under the class's own width
+//!   (`NeckNotNarrower`), a zero `max_length_um` (`NeckLengthZero`), no
+//!   `parts` (`NeckNoParts`), or a part listed twice (`NeckPartTwice`). A
+//!   listed part with no pad on the class's nets is the design's to refuse
+//!   (`aethelgard_eda`, `NeckPartOffClass`).
 //!
 //! Every class's clearance is the declared `board.rules.clearance_um`, so no
 //! clearance field exists (F2).
@@ -59,6 +65,30 @@ pub struct NetClass {
     #[serde(deserialize_with = "Option::deserialize")]
     pub via: Option<ClassVia>,
     pub nets: Vec<String>,
+    /// `AET-WO-4415c` (L-RF2, ruled 2026-11-29T18:59Z and 20:31Z): where the
+    /// class's tracks may narrow, at the courtyard of each listed part, to
+    /// meet a pad its width cannot. Optional: absent, every track is the
+    /// class's width, and it is not written back; an explicit `null` is
+    /// refused.
+    #[serde(
+        default,
+        deserialize_with = "crate::board::present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub neck: Option<Neck>,
+}
+
+/// A class's neck: every track of the class whose copper meets a listed
+/// part's courtyard is `width_um` wide, as KiCad's courtyard rule checks it
+/// (`spike/4415/4415c/MEASURE-Q2.md`), and its necked length at each part is
+/// at most `max_length_um`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, remote = "Self")]
+pub struct Neck {
+    pub width_um: u32,
+    pub max_length_um: u32,
+    /// The parts, by reference, at whose courtyard the class necks.
+    pub parts: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,6 +173,30 @@ pub fn validate(
             claim(&mut owner, net, &c.name)?;
         }
         width(c.track_width_um, format!("{at}.track_width_um"))?;
+        if let Some(n) = &c.neck {
+            let id = || c.name.clone();
+            width(n.width_um, format!("{at}.neck.width_um"))?;
+            if n.width_um >= c.track_width_um {
+                return Err(E::NeckNotNarrower {
+                    id: id(),
+                    width_um: n.width_um,
+                    class_um: c.track_width_um,
+                });
+            }
+            if n.max_length_um == 0 {
+                return Err(E::NeckLengthZero { id: id() });
+            }
+            if n.parts.is_empty() {
+                return Err(E::NeckNoParts { id: id() });
+            }
+            let mut seen = BTreeSet::new();
+            if let Some(part) = n.parts.iter().find(|p| !seen.insert(p.as_str())) {
+                return Err(E::NeckPartTwice {
+                    id: id(),
+                    part: part.clone(),
+                });
+            }
+        }
         if let Some(v) = &c.via {
             let drill = format!("{at}.via.drill_um");
             if v.drill_um < rules.via_drill_um {
@@ -262,4 +316,4 @@ fn claim<'a>(
     }
 }
 
-crate::object_only!(NetClass, ClassVia, DiffPair);
+crate::object_only!(NetClass, ClassVia, DiffPair, Neck);
