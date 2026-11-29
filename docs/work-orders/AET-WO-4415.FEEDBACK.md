@@ -71,13 +71,16 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **The fix:** each trial, and the chosen laying, starts from the run's history.
 - **On Sentinel-03 it changed nothing:** the 28 lengths and the board hash are P3's either way.
 
-**F9. A held fan-out can strand a neighbouring pad, and the router then refuses by name.**
-- **The case:** a planted ring at 0.5 mm with alternating `GND`/`VDD` plane pads, all connected. Holding almost any covered set strands the next pad's exit: [0] alone routes; [0, 1], [1, 2] and [2, 3] each strand a neighbour.
-- **What the router does:** it never rips held copper, so it refuses `Unroutable` with "only held fan-outs of `X` stand in the way (a declared fanout_max_um)". Before that message existed, the refusal blamed "the fixed copper of the pair" when no pair existed.
+**F9. A held fan-out can strand a neighbouring pad, and the router then refuses by name.** Backlog lever (the 15:33Z ruling).
+- **The planted case:** `route.rs` test `a_pad_only_held_fan_outs_block_is_refused_naming_them`. A ring at 0.5 mm with alternating `GND`/`VDD` plane pads, all connected and all held, is refused `Unroutable` with `<what>: only held fan-outs of <nets> stand in the way (a declared fanout_max_um)`; the test asserts that text and that no pair is named. With pads 1–4 held, the measured text was `cannot take U pad 5 to a via: only held fan-outs of VDD stand in the way (a declared fanout_max_um)`.
+  - Holding almost any covered set strands the next pad's exit: [0] alone routes; [0, 1], [1, 2] and [2, 3] each strand a neighbour.
+- **What the router does:** it never rips held copper, so it refuses `Unroutable` by name. Before that message existed, the refusal blamed "the fixed copper of the pair" when no pair existed.
+- **On Sentinel-03 itself** (`spike/4415/4415b/out/ripups.txt`), with the 1.5 mm cap: 7 of the 16 rungs refuse with `/EXT_SDA`: `cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way`. These are every bounded-first rung but one.
+  - The ladder emits from the 9 that route, and its board is P3's.
+  - I first wrote that Sentinel-03 was unaffected. That was wrong; the rung-by-rung count corrected it.
 - **Why:** the search scores the covered pins only, never their uncovered neighbours.
-- **Sentinel-03 is unaffected:** its covered runs are broken by signal pins that still route.
-- **A later lever,** for the backlog: score each run's uncovered neighbours as well, or let held copper be taken up and laid again as a pair's is not.
+- **The lever:** score each run's uncovered neighbours as well, or let held copper be taken up and laid again. A pair's copper allows neither.
 
-**F10. Stage b came out at about 1,040 lines inserted and 175 deleted, past the "about 600" stop.**
+**F10. Stage b came out past the "about 600" stop:** about 650 new code lines, 136 moved and 250 tests, after the reduction pass.
 - I built it whole, though the start note said I would propose the split before building b2.
-- The measured split is in `spike/4415/4415b/RESULTS.md` §3.
+- The 15:33Z ruling accepted it whole. Next time I stop at the point I named.
