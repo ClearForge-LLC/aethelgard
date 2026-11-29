@@ -1,0 +1,1 @@
+witnessed: no witness for spi2 (of 34 instances under a guard)

@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "verdict": "pass",
+ "reason": null,
+ "error": null,
+ "memory": {
+  "peak_rss_kib": 538980,
+  "bound_kib": 1572864,
+  "share_permille": 342
+ },
+ "findings": []
+}

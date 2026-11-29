@@ -1,0 +1,4 @@
+kinds {'witness': 34, 'refusal': 2, 'end': 34}
+witness_modes ['enforcing'] witnesses 34 ends 34
+refusal 1 ('TVI-RCC-FIELD', 'rcc', 'RCC_CFGR', 'RCC_CFGR.MCO1 written with a value the model does not implement: the model behaves as its reset value (stock tag) (allowed: 000)') first ('[00:00:00.000000000] ', None, {'offset': '0x10', 'value': '0x8908800', 'width': 32, 'pc': '0x081088B8', 'virtual_time': '00:00:00.000000000'})
+refusal 1 ('TVI-RCC-HSE', 'rcc', 'RCC_CR', 'the HSE started on a platform that declares no hseFrequency: the twin cannot say what the HSE runs at, so no clock derived from it is modeled (no default is taken)') first ('[00:00:00.000000000] ', None, {'offset': '0x0', 'value': '0x10025', 'width': 32, 'pc': '0x081088C0', 'virtual_time': '00:00:00.000000000'})

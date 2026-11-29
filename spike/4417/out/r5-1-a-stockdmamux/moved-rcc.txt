@@ -1,0 +1,1 @@
+    hseFrequency: 16000000
