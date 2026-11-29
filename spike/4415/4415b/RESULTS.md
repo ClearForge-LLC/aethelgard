@@ -17,7 +17,7 @@
 - **Two defects, found by planted tests and fixed or bounded** (FEEDBACK F8, F9):
   - the probe's trials biased one another through the router's history (fixed);
   - a held fan-out can strand a neighbouring pad, refused by name. It happens on Sentinel-03 too, on 7 of its 16 rungs. The ladder emits from the 9 that route, and its board is P3's.
-- **Size, accepted whole after the reduction pass** (the 15:33Z ruling; §3): about 650 new code lines (about 110 of them comments), 136 moved unchanged, and about 250 test lines.
+- **Size, accepted whole after the reduction pass** (the 15:33Z ruling; §3): about 650 new code lines (about 110 of them comments), 136 moved unchanged, and 372 test lines (up from 250 after the mutant pass's tests). The diff is +1,158 / −193.
 
 ## 1. The predictions, scored
 
@@ -66,10 +66,10 @@ The 15:33Z ruling accepted it whole, after the reduction pass, as one PR. The `s
 
 | File | Code added (comments) | Moved unchanged | Tests | Deleted |
 |---|---|---|---|---|
-| `eda/src/route.rs` | 430 (66) | — | 125 | 11 |
+| `eda/src/route.rs` | 430 (66) | — | 234 | 17 |
 | `eda/src/supply.rs` | 136 (about 25) | 136 | — | 173 |
 | `eda/src/pcb.rs`, `schematic.rs`, `stack.rs` | 86 (13) | — | — | 7 |
-| `cli/tests/fanout_tier1.rs`, two `Stack` literals | — | — | 125 | — |
+| `cli/tests/fanout_tier1.rs`, two `Stack` literals | — | — | 138 | — |
 | `ci/test-weights.tsv` | 3 | — | — | — |
 
 **The reduction pass** (diff-sized, proposals from a fresh agent that had no stake in the code; measured −22 net):
