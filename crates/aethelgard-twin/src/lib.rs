@@ -48,6 +48,7 @@ pub mod rest;
 pub mod retype;
 pub mod serial;
 pub mod timer;
+pub mod tviburi;
 
 use aethelgard_ir::IrValidationError;
 use aethelgard_svd_hal::cmsis::RegisterError;
@@ -55,6 +56,8 @@ use aethelgard_svd_hal::cmsis::RegisterError;
 /// One variant per refusal (`INV-06`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TwinError {
+    #[error("the Tviburi release is not the pinned one: {what} (AET-WO-4417b)")]
+    TviburiUnbound { what: String },
     #[error("the solved topology is malformed: {0}")]
     InvalidTopology(IrValidationError),
     #[error("pin `{pin}` is not a GPIO pin name (`P[A-K]` and 0 to 15)")]
@@ -169,6 +172,7 @@ impl TwinError {
     /// The variant name, or the register error's.
     pub fn kind(&self) -> &'static str {
         match self {
+            Self::TviburiUnbound { .. } => "TviburiUnbound",
             Self::InvalidTopology(_) => "InvalidTopology",
             Self::InvalidPin { .. } => "InvalidPin",
             Self::UnsupportedPeripheral { .. } => "UnsupportedPeripheral",

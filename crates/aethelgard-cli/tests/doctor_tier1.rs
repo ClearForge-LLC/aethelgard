@@ -558,3 +558,97 @@ fn each_probe_has_a_scratch_of_its_own() {
     assert_eq!(code, Some(0), "{v}");
     assert_eq!(tool(&v, "renode")["version"], "Renode v1.17.0", "{v}");
 }
+
+/// `AET-WO-4417b`: `doctor` reports the Tviburi pin and what sits beside
+/// Renode. No board opts in to the guarded twin yet, so neither an absent nor
+/// an unbound release blocks anything.
+#[test]
+fn the_tviburi_pin_is_reported_absent_or_unbound_and_blocks_nothing() {
+    let cli = cli(Some(VERSION_BRIDGE), true);
+    let tb = toolbox(&[]);
+    let tmp = private_tmp("doctor-tviburi");
+    let at = fs::canonicalize(&tb.dir.0).unwrap().join("tviburi");
+    let (code, v) = doctor(&cli, &tb, &tmp.0);
+    assert_eq!(code, Some(0), "{v}");
+    let t = &v["tviburi"];
+    assert_eq!(
+        t["release"],
+        aethelgard_twin::tviburi::RELEASE_SHA256,
+        "{v}"
+    );
+    assert_eq!(t["ledger"], aethelgard_twin::tviburi::LEDGER_SHA256, "{v}");
+    assert_eq!(t["at"], at.display().to_string(), "{v}");
+    assert_eq!(t["verdict"], "absent", "{v}");
+    // A release that is not the pinned one is named, by its first part.
+    fs::create_dir_all(at.join("model")).unwrap();
+    for f in [
+        "MANIFEST",
+        "Tviburi.cs",
+        "TviburiRelease.cs.template",
+        "LEDGER.jsonl",
+    ] {
+        fs::write(at.join(f), "not the release\n").unwrap();
+    }
+    for f in ["Renode.dll", "Infrastructure.dll"] {
+        fs::write(tb.dir.0.join(f), "not an assembly\n").unwrap();
+    }
+    let (code, v) = doctor(&cli, &tb, &tmp.0);
+    assert_eq!(code, Some(0), "{v}");
+    assert_eq!(v["missing"], json!([]), "{v}");
+    assert_eq!(v["tviburi"]["verdict"], "unbound", "{v}");
+    let reason = v["tviburi"]["reason"].as_str().unwrap();
+    assert!(
+        reason.contains("the MANIFEST is sha256:") && reason.contains("not the pinned"),
+        "{v}"
+    );
+}
+
+/// `AET-WO-4417b`: the release the tools image carries binds, and one byte of
+/// its overlay changed does not. It runs where that release is
+/// (`/opt/renode/tviburi`, the image `tools-image.yml` builds and tests in);
+/// elsewhere it has nothing to bind and says so.
+#[test]
+fn the_image_s_tviburi_release_binds_and_a_changed_byte_is_named() {
+    let image = Path::new("/opt/renode/tviburi");
+    if !image.is_dir() {
+        eprintln!(
+            "no Tviburi release at {}: nothing to bind here",
+            image.display()
+        );
+        return;
+    }
+    let cli = cli(Some(VERSION_BRIDGE), true);
+    let tb = toolbox(&[]);
+    let tmp = private_tmp("doctor-tviburi-image");
+    let at = tb.dir.0.join("tviburi");
+    let copy = |from: &Path, to: &Path| {
+        fs::create_dir_all(to).unwrap();
+        for e in fs::read_dir(from).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_file() {
+                fs::copy(&p, to.join(p.file_name().unwrap())).unwrap();
+            }
+        }
+    };
+    copy(image, &at);
+    copy(&image.join("model"), &at.join("model"));
+    for f in ["Renode.dll", "Infrastructure.dll"] {
+        fs::copy(Path::new("/opt/renode").join(f), tb.dir.0.join(f)).unwrap();
+    }
+    let (_, v) = doctor(&cli, &tb, &tmp.0);
+    assert_eq!(v["tviburi"]["verdict"], "bound", "{v}");
+    assert_eq!(v["tviburi"]["restates"], 10, "{v}");
+    let overlay = at.join("Tviburi.cs");
+    let mut bytes = fs::read(&overlay).unwrap();
+    bytes[100] ^= 1;
+    fs::write(&overlay, bytes).unwrap();
+    let (_, v) = doctor(&cli, &tb, &tmp.0);
+    assert_eq!(v["tviburi"]["verdict"], "unbound", "{v}");
+    assert!(
+        v["tviburi"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Tviburi.cs's first"),
+        "{v}"
+    );
+}
