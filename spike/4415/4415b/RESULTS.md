@@ -85,6 +85,20 @@ The 15:33Z ruling accepted it whole, after the reduction pass, as one PR. The `s
   - `near`'s fast path: today's loop with nothing held, unchanged in cost (B7);
   - a proposed merge of `take_up` into `unlay`: unproven.
 
+## 6. The ladder's choice set under the cap (the 17:46Z ruling)
+
+Rung indices are `RUNGS`' order: 0–3 not bounded-first, at via cost 24, 48, 96 and 320; 4–7 the same costs bounded-first. Each runs at pour steps 0 and 1. The rung comes from each board's own ladder record (`ladder rung R pour_step S`); the routed and refused calls from `out/ripups.txt`.
+
+| | Routed calls | Refused calls | Chosen |
+|---|---|---|---|
+| **Uncapped** (`main`'s Sentinel-03) | 15: every rung at both steps, but rung 3 at step 1 | rung 3 at step 1 (its error not logged in that run) | **rung 7, step 1** |
+| **Capped 1.5 mm** | 9: rungs 0–3 at steps 0 and 1, and rung 7 at step 1 | 7, each at `/EXT_SDA` ("cannot reach U1 pad 70: only held fan-outs of `VDD_3V3` stand in the way"): rungs 4, 5 and 6 at steps 0 and 1, and rung 7 at step 0 | **rung 7, step 1** |
+| **Probe P3** (`spike/4415/p` board) | — | — | **rung 7, step 1**; the capped board is byte-identical to P3's |
+
+- **The cap takes away 7 of the 16 calls, every bounded-first one but the one the ladder chooses.**
+- **So the choice does not move,** but it hangs on one rung: rung 7 at step 1 is the only bounded-first call that still routes. If a later change strands `/EXT_SDA` there too, the capped ladder chooses from rungs 0–3 alone, or refuses.
+- **For the board follow-up:** F9's lever (scoring a run's uncovered neighbours) would give the bounded-first rungs back.
+
 ## 4. The adversarial pass
 
 Each attack aims at a false pass: a cap reported met, or an uncapped board moved.
