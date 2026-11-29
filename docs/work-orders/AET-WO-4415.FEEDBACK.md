@@ -35,3 +35,15 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - U1.33 and U1.32 reach their via through C3.1 and U1.30.
 - U1.130 reaches its via through C19.2 and C16.2.
 - So a later part's routing contention moves the supply bound with no endpoint moving. L-V1's cap (ruled 05:42Z) turns that silent movement into a refusal by name.
+
+**F4. A 1.0 mm fan-out cap is not drawable on Sentinel-03 as placed. 1.5 mm is** (probe P, `spike/4415/PROBE-P.md`; the 08:02Z ruling: the board follow-up declares 1.5 mm).
+- **What P3 did:** joint via-site assignment over each run of consecutive power pins, plus a per-pad hold.
+- **What it reached:** every one of U1's 26 power pins and both of the gate's terminals within 1.25 mm.
+- **The 10 that miss 1.0 mm:**
+  - `GND`: U1.38, U1.51, U1.61, U1.83, U1.94, U1.120 and U1.130 at 1.125 mm, and U1.16 at 1.25.
+  - `VDD_3V3`: U1.30 at 1.25.
+  - The return terminal: U11.1 at 1.125.
+- **The cause is geometric:**
+  - At 0.5 mm pitch, a 750 µm and a 600 µm via need 0.875 mm between centres, so one pin of each `VDD_3V3`/`GND` neighbour pair takes a second inward row, 1.125–1.25 mm routed.
+  - The outward sites are held by the decoupling capacitors' pads (C2, C3, C8, C9, C19, C38) at 0.6–0.8 mm.
+  - A 1.0 mm cap would need those capacitors moved off U1's outward sites, which is placement (`AET-WO-1325`).
