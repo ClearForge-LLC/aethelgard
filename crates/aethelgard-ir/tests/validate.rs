@@ -42,6 +42,7 @@ fn valid() -> Specification {
             id: "VDD_3V3".into(),
             nominal_millivolts: 3300,
             tolerance_permille: 50,
+            fanout_max_um: None,
         }],
         "i2c_buses": [I2cBus {
             id: "SENSORS".into(),

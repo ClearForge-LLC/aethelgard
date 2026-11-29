@@ -162,7 +162,10 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// push-pull supervisor on a rail other than the MCU's, and a `monitor` that
 /// a radio module's enable or a translator's `OE` control may name instead
 /// of its RC or strap.
-/// Version 33 (`AET-WO-4416`, ruled 2026-11-29T08:02Z) adds `monitor_bound`
+/// Version 33 (`AET-WO-4415a`, L-V1 ruled 2026-11-29T05:42Z) adds
+/// `voltage_domains[].fanout_max_um`, the longest routed exit to its plane
+/// that a pin the supply gate reads for the domain may take.
+/// Version 34 (`AET-WO-4416`, ruled 2026-11-29T08:02Z; renumbered from 33, merging after `4415a`) adds `monitor_bound`
 /// beside each `monitor` (a radio module's `enable`, a translator's `OE`
 /// control): the monitor is bound at the part's pins, its tap judged on the
 /// routed board by `extract` (`monitor_untapped`), and the part judged by
@@ -503,6 +506,18 @@ pub struct VoltageDomain {
     pub id: String,
     pub nominal_millivolts: u32,
     pub tolerance_permille: u16,
+    /// The longest routed exit, µm, that any pin `extract`'s supply gate
+    /// reads for this domain may take to its plane (`AET-WO-4415a`, L-V1,
+    /// ruled 2026-11-29T05:42Z): the load's pins on the domain and on `GND`,
+    /// and the regulator's source and return pads. A pin over it is refused
+    /// by name (`FanoutUnmet`). Optional: absent declares no cap, is today's
+    /// gate, and is not written back; an explicit `null` is refused.
+    #[serde(
+        default,
+        deserialize_with = "board::present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fanout_max_um: Option<u32>,
 }
 
 /// One signal: the net it rides and, when a person pinned it by hand, the pin.
@@ -1713,6 +1728,16 @@ pub enum IrValidationError {
     DuplicateDomainId { id: String },
     #[error("voltage domain `{id}` has nominal_millivolts 0")]
     ZeroNominalVoltage { id: String },
+    #[error("voltage domain `{id}` has fanout_max_um 0: no pin reaches its plane within no length")]
+    ZeroFanoutCap { id: String },
+    #[error(
+        "voltage domain `{id}` declares fanout_max_um, but power.drop_limits names no limit for it: extract's supply gate reads a domain's pins only under a limit, so the cap would bind nothing"
+    )]
+    FanoutCapUnjudged { id: String },
+    #[error(
+        "voltage domain `{id}` declares fanout_max_um, but `{net}` is no plane layer's net in board.layers: the cap is each pin's routed exit to its plane"
+    )]
+    FanoutCapNoPlane { id: String, net: String },
     #[error("voltage domain `{id}` has tolerance_permille {value}, outside 1..=500")]
     ToleranceOutOfRange { id: String, value: u16 },
     #[error("`{id}` is not a declared voltage domain")]
@@ -2587,6 +2612,9 @@ impl IrValidationError {
             Self::NoVoltageDomain => "NoVoltageDomain",
             Self::DuplicateDomainId { .. } => "DuplicateDomainId",
             Self::ZeroNominalVoltage { .. } => "ZeroNominalVoltage",
+            Self::ZeroFanoutCap { .. } => "ZeroFanoutCap",
+            Self::FanoutCapUnjudged { .. } => "FanoutCapUnjudged",
+            Self::FanoutCapNoPlane { .. } => "FanoutCapNoPlane",
             Self::ToleranceOutOfRange { .. } => "ToleranceOutOfRange",
             Self::UnknownDomain { .. } => "UnknownDomain",
             Self::SupplyMismatch { .. } => "SupplyMismatch",
@@ -2811,6 +2839,9 @@ impl IrValidationError {
             | Self::PairOnRail { id, .. } => Some(id),
             Self::DuplicateDomainId { id }
             | Self::ZeroNominalVoltage { id }
+            | Self::ZeroFanoutCap { id }
+            | Self::FanoutCapUnjudged { id }
+            | Self::FanoutCapNoPlane { id, .. }
             | Self::ToleranceOutOfRange { id, .. }
             | Self::UnknownDomain { id }
             | Self::SupplyMismatch { id }
@@ -3361,6 +3392,8 @@ impl Specification {
         bench::validate(self)?;
         // 16 (`AET-WO-4300d`)
         let checked = power::check(self)?;
+        // 16b (`AET-WO-4415a`): each declared fan-out cap binds
+        self.fanout_caps()?;
         // 16a (`AET-WO-4300k` (9))
         supervisor::check(self, checked.as_ref())?;
         // 17, 18 (`AET-WO-4300g`)
@@ -3387,6 +3420,42 @@ impl Specification {
         offboard::validate(self)?;
         // 27 (`AET-WO-4411`): each radio module
         radio::validate(self)
+    }
+
+    /// Step 16b (`AET-WO-4415a`): a domain's `fanout_max_um` binds only where
+    /// `extract`'s supply gate reads the domain, under a `power.drop_limits`
+    /// entry (`FanoutCapUnjudged`), and only where the domain has a plane to
+    /// exit to (`FanoutCapNoPlane`). Nothing is defaulted
+    /// (`INV-06`): an unenforced cap is refused, never ignored.
+    fn fanout_caps(&self) -> Result<(), IrValidationError> {
+        let plane = |net: &str| {
+            self.board
+                .layers
+                .iter()
+                .any(|l| l.role == board::LayerRole::Plane && l.net.as_deref() == Some(net))
+        };
+        for d in self
+            .voltage_domains
+            .iter()
+            .filter(|d| d.fanout_max_um.is_some())
+        {
+            let judged = self
+                .power
+                .as_ref()
+                .is_some_and(|p| p.drop_limits.iter().any(|l| l.domain == d.id));
+            if !judged {
+                return Err(IrValidationError::FanoutCapUnjudged { id: d.id.clone() });
+            }
+            // `GND` needs no check of its own: a board with any plane has
+            // four layers, where `PlaneLayout` holds exactly one plane on it.
+            if !plane(&d.id) {
+                return Err(IrValidationError::FanoutCapNoPlane {
+                    id: d.id.clone(),
+                    net: d.id.clone(),
+                });
+            }
+        }
+        Ok(())
     }
 
     /// Step 21: what `solve` refused from the specification and the reset
@@ -3920,6 +3989,9 @@ impl Specification {
             }
             if domain.nominal_millivolts == 0 {
                 return Err(E::ZeroNominalVoltage { id: id.clone() });
+            }
+            if domain.fanout_max_um == Some(0) {
+                return Err(E::ZeroFanoutCap { id: id.clone() });
             }
             if !(1..=500).contains(&domain.tolerance_permille) {
                 return Err(E::ToleranceOutOfRange {

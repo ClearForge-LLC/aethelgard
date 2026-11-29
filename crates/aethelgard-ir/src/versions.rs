@@ -387,6 +387,14 @@ pub const CHANGES: &[VersionChange] = &[
     ),
     row(
         33,
+        "AET-WO-4415a",
+        &[],
+        &["voltage_domains[].fanout_max_um"],
+        &[],
+        &[],
+    ),
+    row(
+        34,
         "AET-WO-4416",
         &[],
         &[

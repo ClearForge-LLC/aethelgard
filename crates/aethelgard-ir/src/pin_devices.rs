@@ -2417,6 +2417,7 @@ mod tests {
             id: "VDD_3V3".into(),
             nominal_millivolts: 3300,
             tolerance_permille: 50,
+            fanout_max_um: None,
         };
         // 3135 to 3465 mV.
         assert!(!reservoir_rated(3135, &vdda));
@@ -2426,6 +2427,7 @@ mod tests {
             id: "VDD_ODD".into(),
             nominal_millivolts: 3301,
             tolerance_permille: 50,
+            fanout_max_um: None,
         };
         // 3301 x 1.05 = 3466.05, rounded up to 3467.
         assert!(!reservoir_rated(3466, &odd));

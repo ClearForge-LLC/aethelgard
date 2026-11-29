@@ -120,7 +120,7 @@ fn an_older_specification_lists_every_change_it_lacks() {
                 assert_eq!(
                     *e,
                     json!({"kind": "UnsupportedSchemaVersion", "id": null,
-                           "message": format!("schema_version is {version}, not 33")}),
+                           "message": format!("schema_version is {version}, not {}", aethelgard_ir::SPECIFICATION_SCHEMA_VERSION)}),
                     "{args:?}"
                 );
                 continue;
@@ -163,10 +163,10 @@ fn an_older_specification_lists_every_change_it_lacks() {
                 );
             }
             assert!(
-                e["message"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with(&format!("schema_version is {version}, not 33; ")),
+                e["message"].as_str().unwrap().starts_with(&format!(
+                    "schema_version is {version}, not {}; ",
+                    aethelgard_ir::SPECIFICATION_SCHEMA_VERSION
+                )),
                 "{e}"
             );
         }

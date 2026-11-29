@@ -163,7 +163,11 @@ use sha2::{Digest, Sha256};
 /// alone (the put-back below still hashes to `1211c`'s digest). Before:
 /// `bf3cce92…4f68` and `11d2153d…20f2`. Moved by `AET-WO-4413` (specification
 /// 32) by the specification's sha256 alone. Before: `17c83728…38be` and
-/// `eeb21d3d…1934`.
+/// `eeb21d3d…1934`. Moved by `AET-WO-4415a` (specification 33) by the
+/// specification's sha256 alone: with `2883ca45…482a` put back, the
+/// reference's output hashes to `5cc6ff70…c671`, and with `ea2b9b28…6628`
+/// the stress fixture's to `1c1c1801…5f67`, the digests before, exactly
+/// (measured).
 const REFERENCE_DIGEST: &str = "434fc6e42a64204bdf55f77a9cd7eb3b39386f60c757410188023d45e62613f3";
 const STRESS_DIGEST: &str = "4804b2421bba4b5fb27c370bc55d50973084edd2fab224997f0d76cb18a9013f";
 /// `1211c`'s digests, with each file's sha256 at specification 24.

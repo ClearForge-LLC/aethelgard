@@ -74,11 +74,17 @@ fn a_version_20_file_lists_21_to_33_with_their_work_orders() {
             "AET-WO-4300k",
             "AET-WO-4411",
             "AET-WO-4413",
+            "AET-WO-4415a",
             "AET-WO-4416"
         ]
     );
     let m = e.to_string();
-    assert!(m.starts_with("schema_version is 20, not 33; "), "{m}");
+    assert!(
+        m.starts_with(&format!(
+            "schema_version is 20, not {SPECIFICATION_SCHEMA_VERSION}; "
+        )),
+        "{m}"
+    );
     for (v, wo) in [
         (21, "AET-WO-1210"),
         (22, "AET-WO-1211a"),
@@ -91,6 +97,7 @@ fn a_version_20_file_lists_21_to_33_with_their_work_orders() {
         (29, "AET-WO-4300j"),
         (30, "AET-WO-4300k"),
         (31, "AET-WO-4411"),
+        (32, "AET-WO-4413"),
     ] {
         assert!(m.contains(&format!(" {v} ({wo})")), "{m}");
     }
@@ -123,6 +130,7 @@ fn a_version_20_file_lists_21_to_33_with_their_work_orders() {
         m.contains("removes [power.regulators[].junction.copper_square_centimetres]"),
         "{m}"
     );
+    assert!(m.contains("voltage_domains[].fanout_max_um"), "{m}");
     assert!(!m.contains(" 20 ("), "{m}");
 }
 

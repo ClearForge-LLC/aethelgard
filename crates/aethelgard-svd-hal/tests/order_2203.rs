@@ -286,12 +286,12 @@ fn digests() -> Vec<(&'static str, String)> {
 /// before, `c944c673…0a3c`, `42893a1a…f000` and `68c8ac38…e241`, measured by
 /// `spike/4413/order/order_back.rs` with the specification-31 document read
 /// from `86a1f280`); the boot image did not move.
-/// Moved in `AET-WO-4416` (specification 33) the same way: the three texts by
+/// Moved in `AET-WO-4415a` (specification 33) the same way: the three texts by
 /// their specification sha line alone (with the specification-32 document's
 /// sha `0eaef775…76b5` put back for `51d8c7dc…484c`, each hashes to the digest
 /// before, `f308d1bf…412c`, `773e975e…79d9` and `feb8deca…a903`, measured by
-/// `spike/4416/order/order_back.rs` with the specification-32 document read
-/// from `6be7d1ee`); the boot image did not move.
+/// `spike/4415/4415a/order/order_back.rs` with the specification-32 document
+/// read from `561eaba8`); the boot image did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",
