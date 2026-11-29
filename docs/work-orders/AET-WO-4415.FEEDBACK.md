@@ -63,3 +63,21 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - **On probe P3's board,** the one the 1.5 mm cap is ruled on: **none of the 28 walks crosses a pad,** so its figures are track to via exactly.
 - The cap grants no credit, so this can only make the cap more lenient. The supply bound is untouched.
 - If a stage relies on the cap meaning "this many mm of track and pad", the walk should count the pad's own span. That changes P's figures, so it would be measured before it is ruled.
+
+**F8. Probe P's search let its trials bias one another, and the laying, through the router's history** (fixed in 4415b; `Router::assign`).
+- **The mechanism:** a trial's blocked soft search calls `blockers`, which raises `history` (the negotiated-congestion cost). The probe never restored it.
+- **What it did:** later trials, and the laying of the chosen trial, ran on costs the earlier trials had raised.
+- **Measured on a planted ring** (`route.rs` tests): a pad that reaches a via in 0.625 mm before the trials took 1.875 mm after them, and the chosen assignment did not lay as scored.
+- **The fix:** each trial, and the chosen laying, starts from the run's history.
+- **On Sentinel-03 it changed nothing:** the 28 lengths and the board hash are P3's either way.
+
+**F9. A held fan-out can strand a neighbouring pad, and the router then refuses by name.**
+- **The case:** a planted ring at 0.5 mm with alternating `GND`/`VDD` plane pads, all connected. Holding almost any covered set strands the next pad's exit: [0] alone routes; [0, 1], [1, 2] and [2, 3] each strand a neighbour.
+- **What the router does:** it never rips held copper, so it refuses `Unroutable` with "only held fan-outs of `X` stand in the way (a declared fanout_max_um)". Before that message existed, the refusal blamed "the fixed copper of the pair" when no pair existed.
+- **Why:** the search scores the covered pins only, never their uncovered neighbours.
+- **Sentinel-03 is unaffected:** its covered runs are broken by signal pins that still route.
+- **A later lever,** for the backlog: score each run's uncovered neighbours as well, or let held copper be taken up and laid again as a pair's is not.
+
+**F10. Stage b came out at about 1,040 lines inserted and 175 deleted, past the "about 600" stop.**
+- I built it whole, though the start note said I would propose the split before building b2.
+- The measured split is in `spike/4415/4415b/RESULTS.md` §3.

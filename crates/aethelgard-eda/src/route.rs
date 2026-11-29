@@ -2637,9 +2637,8 @@ impl<'a> Router<'a> {
             let n = run.len();
             let mut zones: BTreeMap<usize, Vec<bool>> = BTreeMap::new();
             for &(net, _) in &run {
-                if !zones.contains_key(&net) {
-                    let z = self.main_zone(net);
-                    zones.insert(net, z);
+                if let std::collections::btree_map::Entry::Vacant(e) = zones.entry(net) {
+                    e.insert(self.main_zone(net));
                 }
             }
             let mut best: Option<((i64, i64), Vec<usize>, u32)> = None;

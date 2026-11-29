@@ -1,0 +1,31 @@
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 0 } prepass_s=24.061 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 24, bounded_first: false, pour_step: 1 } prepass_s=25.827 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 24, bounded_first: true, pour_step: 0 } prepass_s=24.619 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 24, bounded_first: true, pour_step: 1 } prepass_s=25.580 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 320, bounded_first: false, pour_step: 0 } prepass_s=24.663 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 320, bounded_first: false, pour_step: 1 } prepass_s=25.754 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 320, bounded_first: true, pour_step: 0 } prepass_s=24.631 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 320, bounded_first: true, pour_step: 1 } prepass_s=25.954 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 48, bounded_first: false, pour_step: 0 } prepass_s=24.392 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 48, bounded_first: false, pour_step: 1 } prepass_s=25.527 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 48, bounded_first: true, pour_step: 0 } prepass_s=16.519 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 48, bounded_first: true, pour_step: 1 } prepass_s=25.518 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 96, bounded_first: false, pour_step: 0 } prepass_s=24.646 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 96, bounded_first: false, pour_step: 1 } prepass_s=25.715 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 96, bounded_first: true, pour_step: 0 } prepass_s=24.470 work_before=0
+      1 PROTO-CALL rung=Rung { bounded_via_cost: 96, bounded_first: true, pour_step: 1 } prepass_s=25.666 work_before=0
+     16 PROTO-RUN run=["L2 pad 2"] best=None
+     16 PROTO-RUN run=["U11 pad 1"] best=None
+     16 PROTO-RUN run=["U1 pad 107", "U1 pad 108"] best=Some((750000, 1375000, [0, 1], 0))
+     16 PROTO-RUN run=["U1 pad 120", "U1 pad 121"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 130", "U1 pad 131"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 143", "U1 pad 144"] best=Some((625000, 1250000, [0, 1], 0))
+     16 PROTO-RUN run=["U1 pad 16", "U1 pad 17"] best=Some((1250000, 2250000, [1, 0], 1))
+     16 PROTO-RUN run=["U1 pad 30", "U1 pad 31", "U1 pad 32", "U1 pad 33"] best=Some((1250000, 3750000, [1, 2, 3, 0], 1))
+     16 PROTO-RUN run=["U1 pad 38", "U1 pad 39"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 51", "U1 pad 52"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 61", "U1 pad 62"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 6"] best=None
+     16 PROTO-RUN run=["U1 pad 72"] best=None
+     16 PROTO-RUN run=["U1 pad 83", "U1 pad 84"] best=Some((1250000, 1875000, [1, 0], 0))
+     16 PROTO-RUN run=["U1 pad 94", "U1 pad 95"] best=Some((1250000, 1875000, [1, 0], 0))
