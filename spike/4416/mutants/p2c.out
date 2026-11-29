@@ -1,0 +1,14 @@
+T1-pad-exclusion-off	KILLED
+T2-overlap-never	KILLED
+T3-outer-zone	KILLED
+T4-plane	KILLED
+T5-foreign	KILLED
+T6-fills	KILLED
+T7-touches	KILLED
+T8-wrong-net	KILLED
+T10-layers	KILLED
+G1-ground-pins-only	KILLED
+G2-supply-net	KILLED
+G3-multi-pad	KILLED
+G4-no-ground-pin	KILLED
+G6-no-supply-pad	KILLED

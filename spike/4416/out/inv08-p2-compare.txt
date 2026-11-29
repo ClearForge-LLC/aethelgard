@@ -1,0 +1,11 @@
+# INV-08 for AET-WO-4416 (2), 2026-11-29: spike/4416/probe/inv08.sh on all 44 committed specifications,
+# the 6be7d1ee binary on 6be7d1ee's files (inv08-base-6be7d1ee.tsv) against this build's binary on this branch's files.
+specifications: 44
+exit codes differing: []
+byte-identical files: 89
+files differing only by a sha256 value or the --out path: 58
+  (emit.json: 27 drawn boards' stdout, its specification sha and --out path; solve.json: 31 topologies, their specification sha)
+files differing otherwise: 22, the emit and solve refusals of the 11 fixtures kept at an older version (UnsupportedSchemaVersion):
+  each is exactly the version-32 text once 'not 33' reads 'not 32', its 'lacks N' count is one less, and version 33's row is taken out
+  of the message ('; 33 (AET-WO-4416) optional [...]') and of error.entries. Nothing else moved.
+every emitted schematic, BOM and board (81 files of the 27 drawn) is among the 89 byte-identical, Sentinel-03's included.

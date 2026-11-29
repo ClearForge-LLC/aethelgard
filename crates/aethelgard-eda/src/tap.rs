@@ -91,11 +91,6 @@ fn gap2(a: Rect, b: Rect) -> i128 {
     dx * dx + dy * dy
 }
 
-/// Whether `inner` lies inside `outer`.
-fn inside(inner: Rect, outer: Rect) -> bool {
-    inner.x0 >= outer.x0 && inner.x1 <= outer.x1 && inner.y0 >= outer.y0 && inner.y1 <= outer.y1
-}
-
 /// Which copper layers an item is on: F.Cu, B.Cu, and whether it spans every
 /// layer (a via or a drilled pad, which meets a plane).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,18 +110,19 @@ impl On {
             Layer::B => On::Back,
         }
     }
-}
-
-#[derive(Clone, Debug)]
-enum What {
-    /// A pad, `reference.number`.
-    Pad(String, String),
-    Track,
-    Via,
+    /// A drilled pad is on every layer; an SMD pad on F.Cu.
+    fn of_pad(pad: &Pad) -> On {
+        if pad.drill_nm.is_some() {
+            On::All
+        } else {
+            On::Front
+        }
+    }
 }
 
 struct Item {
-    what: What,
+    /// A pad's `(reference, number)`; `None` for a track or a via.
+    pad: Option<(String, String)>,
     copper: Copper,
     on: On,
 }
@@ -139,22 +135,22 @@ fn find(p: &mut [usize], mut i: usize) -> usize {
     i
 }
 
-fn pad_of<'a>(board: &'a Board, reference: &str, number: &str) -> Option<&'a Pad> {
+/// The pads of `reference`, in board order.
+fn pads_of<'a>(board: &'a Board, reference: &'a str) -> impl Iterator<Item = &'a Pad> {
     board
         .parts
         .iter()
-        .filter(|p| p.reference == reference)
+        .filter(move |p| p.reference == reference)
         .flat_map(|p| &p.pads)
-        .find(|p| p.number == number)
+}
+
+fn pad_of<'a>(board: &'a Board, reference: &'a str, number: &str) -> Option<&'a Pad> {
+    pads_of(board, reference).find(|p| p.number == number)
 }
 
 /// The pads of `reference` on `net`, in board order.
-fn pads_on<'a>(board: &'a Board, reference: &str, net: &str) -> Vec<&'a Pad> {
-    board
-        .parts
-        .iter()
-        .filter(|p| p.reference == reference)
-        .flat_map(|p| &p.pads)
+fn pads_on<'a>(board: &'a Board, reference: &'a str, net: &str) -> Vec<&'a Pad> {
+    pads_of(board, reference)
         .filter(|p| p.net.as_deref() == Some(net))
         .collect()
 }
@@ -177,22 +173,18 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
                 continue;
             }
             items.push(Item {
-                what: What::Pad(part.reference.clone(), pad.number.clone()),
+                pad: Some((part.reference.clone(), pad.number.clone())),
                 copper: Copper {
                     rect: pad.rect,
                     r: 0,
                 },
-                on: if pad.drill_nm.is_some() {
-                    On::All
-                } else {
-                    On::Front
-                },
+                on: On::of_pad(pad),
             });
         }
     }
     for s in routed.segments.iter().filter(|s| s.net == net) {
         items.push(Item {
-            what: What::Track,
+            pad: None,
             copper: Copper {
                 rect: Rect {
                     x0: s.start.0.min(s.end.0),
@@ -207,7 +199,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     }
     for v in routed.vias.iter().filter(|v| v.net == net) {
         items.push(Item {
-            what: What::Via,
+            pad: None,
             copper: Copper {
                 rect: Rect::point(v.at.0, v.at.1),
                 r: rule.via_nm / 2,
@@ -220,7 +212,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     for a in routed.arrays.iter().filter(|a| a.net == net) {
         for &at in &a.at {
             items.push(Item {
-                what: What::Via,
+                pad: None,
                 copper: Copper {
                     rect: Rect::point(at.0, at.1),
                     r: a.via_nm / 2,
@@ -262,7 +254,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
                 x1: ba.x1.min(bc.x1),
                 y1: ba.y1.min(bc.y1),
             };
-            if !inside(overlap, sure) {
+            if !sure.contains(overlap) {
                 union(&mut parent, i, j);
             }
         }
@@ -287,9 +279,11 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         }
     }
     let own = |r: &str| r == b.monitor || r == b.bypass;
-    let mi = items
-        .iter()
-        .position(|it| matches!(&it.what, What::Pad(r, n) if *r == b.monitor && *n == m.number));
+    let mi = items.iter().position(|it| {
+        it.pad
+            .as_ref()
+            .is_some_and(|(r, n)| *r == b.monitor && *n == m.number)
+    });
     let mut out = Piece {
         foreign: BTreeSet::new(),
         fills: BTreeSet::new(),
@@ -300,16 +294,12 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     };
     let root = find(&mut parent, mi);
     let p_copper = Copper { rect: p.rect, r: 0 };
-    let p_on = if p.drill_nm.is_some() {
-        On::All
-    } else {
-        On::Front
-    };
+    let p_on = On::of_pad(p);
     for (i, it) in items.iter().enumerate() {
         if find(&mut parent, i) != root {
             continue;
         }
-        if let What::Pad(r, n) = &it.what
+        if let Some((r, n)) = &it.pad
             && !own(r)
         {
             out.foreign.insert(format!("{r}.{n}"));
@@ -364,32 +354,31 @@ fn verdict(pc: &Piece, net: &str, m: &str, p: &str) -> Option<String> {
 /// proven equal to its copper), both sides.
 pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
     let m_name = |pin: &str| format!("{}.{pin}", b.monitor);
+    let refused = |net: &str, why: String| Side {
+        net: net.to_owned(),
+        at: None,
+        why: Some(why),
+    };
     let side = |pin: &str, net: Option<&str>, candidates: Vec<&Pad>| -> Side {
         let Some(m) = pad_of(board, &b.monitor, pin) else {
-            return Side {
-                net: net.unwrap_or_default().to_owned(),
-                at: None,
-                why: Some(format!("{} has no pad {pin} on the board", b.monitor)),
-            };
+            return refused(
+                net.unwrap_or_default(),
+                format!("{} has no pad {pin} on the board", b.monitor),
+            );
         };
         let Some(net) = net.map(str::to_owned).or_else(|| m.net.clone()) else {
-            return Side {
-                net: String::new(),
-                at: None,
-                why: Some(format!("{} is on no net", m_name(pin))),
-            };
+            return refused("", format!("{} is on no net", m_name(pin)));
         };
         if m.net.as_deref() != Some(net.as_str()) {
-            return Side {
-                net: net.clone(),
-                at: None,
-                why: Some(format!(
+            return refused(
+                &net,
+                format!(
                     "{} is on `{}`, not `{net}`, the net of {}'s pad",
                     m_name(pin),
                     m.net.as_deref().unwrap_or(""),
                     b.part
-                )),
-            };
+                ),
+            );
         }
         let mut whys = Vec::new();
         for p in &candidates {
@@ -406,16 +395,7 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
                 Some(w) => whys.push(w),
             }
         }
-        Side {
-            net,
-            at: None,
-            why: Some(whys.join("; and ")),
-        }
-    };
-    let refused = |net: &str, why: String| Side {
-        net: net.to_owned(),
-        at: None,
-        why: Some(why),
+        refused(&net, whys.join("; and "))
     };
     // The rail side: the part's supply pin, by its row's number, on the
     // monitor's rail, and the part's only pad there.
