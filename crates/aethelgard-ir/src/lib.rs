@@ -162,9 +162,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// push-pull supervisor on a rail other than the MCU's, and a `monitor` that
 /// a radio module's enable or a translator's `OE` control may name instead
 /// of its RC or strap.
+/// Version 33 (`AET-WO-4415a`, L-V1 ruled 2026-11-29T05:42Z) adds
+/// `voltage_domains[].fanout_max_um`, the longest routed exit to its plane
+/// that a pin the supply gate reads for the domain may take.
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 32;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 33;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";
