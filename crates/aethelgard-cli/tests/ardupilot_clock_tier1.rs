@@ -65,6 +65,13 @@ fn declared(oscillator_hz: u64) -> Value {
 
 /// `hold` on `spec`'s solved topology: what `simulate --foreign` asks of an
 /// ArduPilot ELF.
+/// The specification solved as `solve` solves it.
+fn solved(spec: &Value) -> aethelgard_ir::SolvedTopology {
+    let s: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
+    let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
+    aethelgard_ir::solve(&s, &table, &"0".repeat(64)).unwrap()
+}
+
 fn held(spec: &Value) -> Result<(), aethelgard_ir::IrValidationError> {
     let s: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
     let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
@@ -213,11 +220,6 @@ fn a_generated_tree_is_the_same_with_or_without_a_foreign_clock() {
 fn a_dshot_timers_models_are_cancel_and_restate_on_the_foreign_platform_only() {
     let mut s03 = read(&common::example("sentinel-03.json"));
     s03["mcu"]["foreign_clock"] = declared(16_000_000);
-    let solved = |spec: &Value| {
-        let s: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
-        let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
-        aethelgard_ir::solve(&s, &table, &"0".repeat(64)).unwrap()
-    };
     // The listing the run checks names the model on the foreign topology's
     // TIM1, and stock on the generated one's.
     let timer1 = |spec: &Value| {
@@ -322,11 +324,6 @@ fn a_dshot_timers_models_are_cancel_and_restate_on_the_foreign_platform_only() {
 /// `hse_hz` 0) carries no `rcc:` on either.
 #[test]
 fn a_foreign_platform_declares_the_held_hse_as_a_generated_one_does() {
-    let solved = |spec: &Value| {
-        let s: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
-        let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
-        aethelgard_ir::solve(&s, &table, &"0".repeat(64)).unwrap()
-    };
     let block = "\n// The HSE (AET-WO-4240b): the stock rcc's hseFrequency (8 MHz by default) is the solved\n// clock.hse_hz.\nrcc:\n    hseFrequency: 16000000\n";
     let s03 = solved(&read(&common::example("sentinel-03.json")));
     assert!(s03.foreign_clock.is_some());
