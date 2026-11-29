@@ -2013,10 +2013,16 @@ impl<'a> Router<'a> {
 
     /// Takes `net`'s copper up and makes its corridors pending again.
     fn rip(&mut self, net: usize) {
+        self.unlay(net);
+        self.remap();
+    }
+
+    /// [`Router::rip`] without the maps: they are the caller's to rebuild
+    /// ([`Router::remap`]) before anything reads them (`AET-WO-4414`).
+    fn unlay(&mut self, net: usize) {
         self.edges[net] = Default::default();
         self.vias.retain(|_, n| *n != net);
         self.release(net, false);
-        self.remap();
     }
 
     /// The routed maps again, from the bare ones and every net's edges and
@@ -2784,14 +2790,17 @@ pub fn route_measured(board: &Board, rung: Rung, limit: u64) -> Result<(Routed, 
                     ));
                 }
                 // Take the net and its blockers up; route the net again now,
-                // then the blockers, in their order.
-                r.rip(net);
+                // then the blockers, in their order. The maps are rebuilt
+                // once, after the last (`AET-WO-4414`): nothing between
+                // reads them.
+                r.unlay(net);
                 r.release(net, true);
                 queue.retain(|q| !by.contains(q));
                 for &b in by.iter().rev() {
-                    r.rip(b);
+                    r.unlay(b);
                     queue.push_front(b);
                 }
+                r.remap();
             }
         }
         // Each stitched net's fill must be one piece holding its vias.
