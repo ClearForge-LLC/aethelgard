@@ -47,3 +47,17 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - At 0.5 mm pitch, a 750 µm and a 600 µm via need 0.875 mm between centres, so one pin of each `VDD_3V3`/`GND` neighbour pair takes a second inward row, 1.125–1.25 mm routed.
   - The outward sites are held by the decoupling capacitors' pads (C2, C3, C8, C9, C19, C38) at 0.6–0.8 mm.
   - A 1.0 mm cap would need those capacitors moved off U1's outward sites, which is placement (`AET-WO-1325`).
+
+**F5. `extract` drops a supply refusal's `id`** (`crates/aethelgard-cli/src/extract.rs`: `Err(r) => return refuse(r.kind, r.message, …)`; the CLI is outside 4415a's fence).
+- `supply::supplies` returns `Refused { kind, id, message }`, and `FanoutUnmet` sets `id` to the domain. The CLI's JSON error carries only `kind` and `message`.
+- Every supply-gate refusal is affected the same way, not only 4415a's. Stage a's message names the domain in its first words (`` `VDD_3V3` declares fanout_max_um … ``), so nothing is lost to a reader, but a tool keyed on `id` sees none.
+- Passing `r.id` through is a one-line change for a work order that owns the CLI.
+
+**F6. The version bump moves the S01-bench fab package, which is the architect's write** (the 08:02Z ruling: "I dispatch the write for any package that moves").
+- `fab/sentinel-01-bench/package/` (`MANIFEST.json`, `FAB-NOTES.md`) binds the version-32 specification's sha256.
+- `bench_board_tier1`'s `the_committed_package_is_bound_to_its_specification_scenarios_and_emit` fails on stage a's PR until the dispatched write lands, as it did for 4413.
+
+**F7. The cap's walk counts no length across a pad it passes through** (`supply.rs` `Exits`, as `spike/4415/data/perpin.py` reads it, and as probe P's 1.5 mm figures were measured).
+- F3's worst pins reach their via through a capacitor's pad, so their routed exit is read short by up to that pad's length (about 1 mm for a 0603).
+- The cap grants no credit, so this can only make the cap more lenient. The supply bound is untouched.
+- If a stage relies on the cap meaning "this many mm of track and pad", the walk should count the pad's own span. That changes P's figures, so it would be measured before it is ruled.
