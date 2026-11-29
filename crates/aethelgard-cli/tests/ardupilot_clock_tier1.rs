@@ -313,3 +313,42 @@ fn a_dshot_timers_models_are_cancel_and_restate_on_the_foreign_platform_only() {
         assert_eq!(seen, 1, "gpioPort{port} {pin} -> {restated}");
     }
 }
+
+/// `AET-WO-4417a`, ruled 2026-11-29T18:59Z: a foreign platform declares the
+/// board's held HSE on the stock RCC, as a generated one does
+/// (`AET-WO-4240b`), so Renode never runs a held crystal at its 8 MHz
+/// default (`INV-06`). Sentinel-03's foreign and generated platforms carry
+/// the same block, once, after the stock include; `sentinel-02-own` (HSI,
+/// `hse_hz` 0) carries no `rcc:` on either.
+#[test]
+fn a_foreign_platform_declares_the_held_hse_as_a_generated_one_does() {
+    let solved = |spec: &Value| {
+        let s: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
+        aethelgard_ir::solve(&s, &table, &"0".repeat(64)).unwrap()
+    };
+    let block = "\n// The HSE (AET-WO-4240b): the stock rcc's hseFrequency (8 MHz by default) is the solved\n// clock.hse_hz.\nrcc:\n    hseFrequency: 16000000\n";
+    let s03 = solved(&read(&common::example("sentinel-03.json")));
+    assert!(s03.foreign_clock.is_some());
+    let foreign = aethelgard_twin::platform::emit(&s03).unwrap();
+    let generated =
+        aethelgard_twin::platform::emit(&aethelgard_cli::generate::generated(&s03)).unwrap();
+    for (name, text) in [("foreign", &foreign), ("generated", &generated)] {
+        assert_eq!(text.matches(block).count(), 1, "{name}");
+        assert_eq!(text.matches("\nrcc:").count(), 1, "{name}");
+        assert!(
+            text.find("using \"platforms/cpus/stm32h753.repl\"")
+                .unwrap()
+                < text.find(block).unwrap(),
+            "{name}"
+        );
+    }
+    let own = solved(&read(&fixture("sentinel-02-own.json")));
+    assert!(own.foreign_clock.is_some() && own.clock.hse.is_none());
+    for text in [
+        aethelgard_twin::platform::emit(&own).unwrap(),
+        aethelgard_twin::platform::emit(&aethelgard_cli::generate::generated(&own)).unwrap(),
+    ] {
+        assert!(!text.contains("hseFrequency") && !text.contains("\nrcc:"));
+    }
+}
