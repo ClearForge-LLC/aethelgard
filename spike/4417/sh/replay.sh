@@ -102,11 +102,13 @@ if [ "$mode" = guarded ]; then
   { echo; cat $TS/model/stm32h7-flash-restate.repl; echo
     printf 'tviburiFlash:\n    mode: "%s"\n' "$MD"; [ -z "$ob" ] || printf '    optionBytes: %s\n' "$ob"; echo; } >> "$plat"
   # USART (B1, B4): untyped `usartN:` blocks moved onto the guard's variable.
+  if ! skip usart; then
   awk '/^(usart[1236]|uart[4578]):$/{f=1; sub(/^u/, "tviburiU"); print; next} f && /^ /{print; next} {f=0}' "$plat" > "$O/moved-usart.txt"
   awk '/^(usart[1236]|uart[4578]):$/{f=1; next} f && /^ /{next} {f=0; print}' "$plat" > "$plat.new" && cat "$plat.new" > "$plat" && rm "$plat.new"
   { echo; cat $TS/model/stm32h7-usart-restate.repl; echo
     for u in usart1 usart2 usart3 uart4 uart5 usart6 uart7 uart8; do printf 'tviburiU%s:\n    mode: "%s"\n\n' "${u#u}" "$MD"; done
     cat "$O/moved-usart.txt"; } >> "$plat"
+  fi
   # I2C (B5): sensors repointed onto the guard's variable.
   grep -n '@ i2c[123]\b' "$plat" > "$O/repointed-i2c.txt" || true
   sed -i 's/@ i2c\([123]\)\b/@ tviburiI2c\1/' "$plat"
@@ -121,6 +123,7 @@ if [ "$mode" = guarded ]; then
       echo
     done; } >> "$plat"
   # DMAMUX1 (B7): every `-> dmamux1@N` repointed; under SKIP dma its routes go to the platform's own DMA.
+  if ! skip dmamux; then
   sed -i 's/-> dmamux1@/-> tviburiDmamux1@/g' "$plat"
   if skip dma; then
     dv=dma; grep -q '^aethelgardDma1: ' "$plat" && dv=aethelgardDma
@@ -130,6 +133,7 @@ if [ "$mode" = guarded ]; then
     cp $TS/model/stm32h7-dmamux-restate.repl "$O/dmamux-restate.repl"
   fi
   { echo; cat "$O/dmamux-restate.repl"; echo; printf 'tviburiDmamux1:\n    mode: "%s"\n\n' "$MD"; } >> "$plat"
+  fi
   # PWR (B8): the platform's own untyped `pwr:` script dropped, the guard restated with its revision.
   awk -v t="'''" '/^pwr:$/ { f = 1; q = 0; next }
     f && q { if (index($0, t)) q = 0; next }
@@ -141,7 +145,11 @@ if [ "$mode" = guarded ]; then
     [ "${args[$i]}" = "-e" ] && args[$((i + 1))]=${args[$((i + 1))]/'mach create; '/"include @$R/Tviburi.cs; mach create; "}
   done
   want=$(printf '%s\n' "$want" | while read -r cls inst; do
-    case $cls in Timers.STM32_Timer) skip timer && continue;; DMA.STM32DMA) skip dma && continue;; esac; echo "$cls $inst"; done)
+    case $cls in Timers.STM32_Timer) skip timer && continue;; DMA.STM32DMA) skip dma && continue;;
+      UART.STM32F7_USART) skip usart && continue;; Miscellaneous.STM32_DMAMUX) skip dmamux && continue;; esac
+    # A `retype` instance is guarded only where the platform declares it (spi2 on a board with one SPI is stock).
+    if [ "$cls" = SPI.STM32H7_SPI ] && ! grep -q "^$inst: Tviburi\.GuardedSTM32H7_SPI @" "$plat"; then continue; fi
+    echo "$cls $inst"; done)
 fi
 # PACED: a diagnostic only, retype.rs's DMA models' pacedRequests replaced (e.g. "15,41"); such a run is named so.
 [ -z "${PACED:-}" ] || sed -i "s/^    pacedRequests: \".*\"$/    pacedRequests: \"$PACED\"/" "$plat"
@@ -164,11 +172,13 @@ env -i HOME="$d" TMPDIR="$d" DOTNET_EnableDiagnostics=0 DOTNET_EnableWriteXorExe
 pid=$!
 peak=0
 while kill -0 $pid 2>/dev/null; do
-  s=0; for p in $(pgrep -f 'enode'); do r=$(awk '/^VmRSS:/{print $2}' /proc/$p/status 2>/dev/null); s=$((s + ${r:-0})); done
+  s=0; for p in $(pgrep -f 'enode'); do r=$(awk '/^VmRSS:/{print $2}' /proc/$p/status 2>/dev/null); s=$((s + ${r:-0}))
+    h=$(awk '/^VmHWM:/{print $2}' /proc/$p/status 2>/dev/null); [ "${h:-0}" -gt "${hwm:-0}" ] && hwm=$h; done
   [ $s -gt $peak ] && peak=$s
   sleep 0.1
 done
 wait $pid; rc=$?
+cp -r "$d/capture-input" "$O/" 2>/dev/null
 kill $spid 2>/dev/null; rm -f "$fifo"
 wall=$(awk -v a=$start -v b=$(date +%s.%N) 'BEGIN{printf "%.2f", b-a}')
 inst=$(printf '%s\n' "$want" | awk '{print $2}' | sort -u)
@@ -204,5 +214,5 @@ for key, c in refs.most_common():
     print("refusal", c, key, "first", first[key])
 PY
 err=$(grep -c '\[ERROR\]' "$O/console.txt"); lerr=$(grep -c 'There was an error executing command\|Errors during compilation' "$O/console.txt")
-echo "cap=$cap n=$n mode=$mode tag=$tag rc=$rc wall_s=$wall peak_tree_vmrss_kib=$peak error_lines=$err load_errors=$lerr check=$chk witnessed_all=$wit witnessed_ran=$wsub instances=$(printf '%s\n' "$inst" | grep -c .) load=$(cut -d' ' -f1-3 /proc/loadavg)" | tee "$O/cost.txt"
+echo "cap=$cap n=$n mode=$mode tag=$tag rc=$rc wall_s=$wall peak_tree_vmrss_kib=$peak vmhwm_kib=${hwm:-0} error_lines=$err load_errors=$lerr check=$chk witnessed_all=$wit witnessed_ran=$wsub instances=$(printf '%s\n' "$inst" | grep -c .) load=$(cut -d' ' -f1-3 /proc/loadavg)" | tee "$O/cost.txt"
 head -3 "$O/records.txt"
