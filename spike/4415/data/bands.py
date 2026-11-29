@@ -40,7 +40,7 @@ def r(w, k=K_FIT):
 
 
 C_SUP, C_RET = 24.75, 30.53     # fitted intercepts, both boards
-E_LO, E_HI = -3.4, 5.0          # fit residual band
+E_LO, E_HI = -3.4, 6.2          # fit residual band: -3.4 .. +5.0 on the first two boards, +6.2 seen on M3 (on)
 MOVE = 4.0                      # largest single-pin fan-out move observed (U1.130: 0.625 -> 4.625 mm)
 L_MIN = 0.625                   # the shortest exit either board drew
 SRC_L = 0.75                    # L2.2 (the gate's source) -> its first VDD_3V3 via, both boards

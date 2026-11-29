@@ -1,0 +1,4 @@
+fix /U1_OSC_IN | the router cannot complete net `/U1_OSC_IN`: cannot reach U1 pad 23: only the fixed copper of the pair  stands in the way
+fixrev /U1_OSC_IN | the router cannot complete net `/U1_OSC_IN`: cannot reach U1 pad 23: only the fixed copper of the pair  stands in the way
+osc GND | the router cannot complete net `GND`: cannot take Y1 pad 4 to a via: only the fixed copper of the pair  stands in the way
+oscrev GND | the router cannot complete net `GND`: cannot take Y1 pad 4 to a via: only the fixed copper of the pair  stands in the way
