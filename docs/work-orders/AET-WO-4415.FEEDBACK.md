@@ -84,3 +84,9 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 **F10. Stage b came out past the "about 600" stop:** about 650 new code lines, 136 moved and 250 tests, after the reduction pass.
 - I built it whole, though the start note said I would propose the split before building b2.
 - The 15:33Z ruling accepted it whole. Next time I stop at the point I named.
+
+**F11. Under the cap, capped Sentinel-03 depends on one rung** (the architect's 18:02Z review of #433).
+- With `fanout_max_um` 1,500 on `VDD_3V3`, every bounded-first route call refuses at `/EXT_SDA` but rung 7 at step 1, the one the ladder chooses (`spike/4415/4415b/RESULTS.md` §6).
+- The choice is unmoved, but there is no second bounded-first rung behind it.
+- **F9 moves up.**
+- **The standing rule:** stage c and every later stage re-read the choice set on each capped run, and report it if it shrinks.
