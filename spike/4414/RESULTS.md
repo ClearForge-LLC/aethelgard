@@ -17,7 +17,7 @@ Measured on Furnace, 2026-11-28T23:45Z to 2026-11-29T00:31Z. `PREDICTIONS.md` wa
 - **The host:** 20 cores and 60 GiB, with 41–42 GiB available during the runs and swap already full (7 of 7 GiB) before they began.
   - Load average was 1.9–4.4. No container ran (`podman ps` was empty), and far1102 had posted READY at 23:35Z, before the first run.
   - Other agents' sessions were idle. Each pair of timed runs alternated the two builds back to back.
-- **Raw data:** `data/*.tsv` holds one emit's lines per file; the run log is `~/.cache/aet-4414/runs.tsv`, summarised below.
+- **Raw data:** `data/*.tsv` holds one emit's lines per file. `data/runs.tsv` is the run log: each run's wall, CPU, RSS, load before and after, output hash and pinned CPUs. `data/profile-p3?-1.md` are the per-rung tables.
 
 ## The emit, uninstrumented and instrumented (Furnace, 20 cores)
 
@@ -54,7 +54,7 @@ On average, spec 31 takes 89.8 s and 302 s of CPU, and spec 32 takes 124.9 s and
 | P5 O1 | judging in the rungs' threads saves 10–20 % | the serial judging is 9.3–9.8 s of 124.9 s, 7.6 % of wall and 2 % of CPU | wrong (smaller) |
 | P5 O2 | hoisting S4 and S5 saves under 3 % | S4 + S5 together are 1.1 s of 502 s CPU | right |
 | P5 O3 | the router's inner loop | **the lever is not in the search loop but in `remap`**, which the router's work count does not see | not foreseen |
-| P6 | 4 cores: the cost is closer to the sum of the rungs | pinned to 4 cores: 166.4 s (CPU 503 s); R1 115.7 s | right |
+| P6 | 4 cores: the cost is closer to the sum of the rungs | CI's runners have 4 CPUs (4413's job logs); pinned to 4 cores: 166.4 s (CPU 503 s), and with R1 115.7 s, one run each. On CI the three binaries grew +45 % to +70 %, normalized, between Furnace's wall and CPU growth | right |
 
 ## Where the 40 s goes
 
@@ -67,7 +67,7 @@ On average, spec 31 takes 89.8 s and 302 s of CPU, and spec 32 takes 124.9 s and
 | everything outside the ladder | 0.2 s | 0.1 s | 0 |
 | **emit** | **89.4 s** | **123.8 s** | **+34.4 s** |
 
-**Rung 0 at step 0 is the new long pole.** On spec 31 it did 92 M units of work and 112 rip-ups in 15.2 s. On spec 32 it does 292 M units and 384 rip-ups in 51.7 s. The board's new U32, C95 and `/U32_RESET` make the dense area harder, and the rip-ups cascade.
+**Rung 0 at step 0 is the new long pole.** On spec 31 it did 92 M units of work and 112 rip-ups in 15.2 s. On spec 32 it does 292 M units and 384 rip-ups in 51.7 s. The board's new U32, C95 and `/U32_RESET` are the only input that changed. Which nets' rip-ups cascade was not logged, so the mechanism is inferred, not measured.
 
 By function, CPU summed over the 16 rungs (`data/f31.tsv`, `data/f32.tsv`):
 
