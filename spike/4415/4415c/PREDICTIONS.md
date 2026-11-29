@@ -53,3 +53,16 @@
 **C5. The capped run's choice set** (the 18:02Z ruling: re-read on every capped run): with `fanout_max_um` 1,500 on `VDD_3V3` and the RF class declared together, the chosen rung stays rung 7 step 1. The other 9 routed calls may shrink, because the wider RF track contends with `/EXT_SDA`'s corridor. I'll report the set either way.
 
 **C6. Size:** 450–750 lines with (b), about 120 of them the version bump's hand edits; 350–600 with (a). Most of it is the per-segment width through the readers. Likely at or over the line, said now.
+
+## 4. Addendum before c2 measures (the 19:47Z ruling): the neck's term in C2
+
+The supply gate reads each segment's own width (c1), so a neck's copper enters the bound at its own width.
+
+- **U31's neck:** the courtyard extent (MEASURE-Q2), at least about 0.75 mm.
+  - At a 0.2 mm neck the gate counts 125 µm of copper, 8.56 mΩ/mm (part (1)'s per-pin fit), so the neck is about **6.4 mΩ**.
+  - The same 0.75 mm at 1,000 µm (750 µm counted) would be about 1.1 mΩ.
+  - **The neck adds about +5.3 mΩ**, in place of part (1)'s "about 2 for the necks".
+- **Whether it enters `VDD_3V3_RF`'s S depends on U31.14's place in the routed tree.** I don't know it before c2 routes. Both cases:
+  - **U31.14 a leaf** (U31's own branch, off the U13 → U30 path): the neck carries only U31's few mA, so it adds under 0.1 mV. **C2 stands as stated:** 182.0 mV without the split (147.5–207.9), 94.3 with it (76.8–120.1).
+  - **On the U13 → U30 path,** if the route passes through U31.14's pad: S becomes 102.5 − 2 + 5.3 = 105.8 mΩ, so +0.505 A × 3.3 mΩ = **+1.7 mV**. That gives **183.7 mV without the split (149.2–209.6)**, failing, and **96.0 with it (78.5–121.8)**, passing across the band.
+- **My point is the leaf** (about 70 %): U31 is a level shifter, not on the radio's supply path by design, but the router may still pass through its pad.
