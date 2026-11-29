@@ -2765,7 +2765,45 @@ pub(crate) fn write_placed_at(
         out.extend(copper(project, routed, o, stack));
     }
     out.push(Sx::node("embedded_fonts", &["no"]));
-    Ok(sexpr::write(&Sx::List(out)))
+    let text = sexpr::write(&Sx::List(out));
+    // `AET-WO-4415b`: a declared fan-out cap, judged on the board as
+    // written, by the gate's own walk; a rung that misses it is refused.
+    if routed.is_some() && !stack.fanout.covered.is_empty() {
+        let read = crate::extract::read(&text, stack).map_err(|r| {
+            EmitError::Internal(format!(
+                "the emitted board does not read back: {}",
+                r.message
+            ))
+        })?;
+        if let Some(r) =
+            crate::supply::fanout_unmet(&read.board, &read.routed, &stack.fanout.covered)
+                .map_err(EmitError::Fanout)?
+        {
+            return Err(EmitError::Fanout(r));
+        }
+    }
+    Ok(text)
+}
+
+/// The placed board as the router reads it, with no copper: the footprints
+/// joined as [`write_placed_at`] joins them (`AET-WO-4415b`, for the fan-out
+/// cap's covered pins and their laying order).
+pub(crate) fn placed_board(
+    footprints: &[Sx],
+    outline: Rect,
+    stack: &crate::stack::Stack,
+) -> Result<route::Board, EmitError> {
+    let mut parts = Vec::new();
+    for fp in footprints {
+        let mut fp = fp.clone();
+        join(&mut fp, stack);
+        parts.push(route::part_of(&fp).map_err(EmitError::Internal)?);
+    }
+    Ok(route::Board {
+        outline,
+        parts,
+        stack: stack.clone(),
+    })
 }
 
 /// The declared join on each through-hole pad of a part that has one
@@ -2908,7 +2946,7 @@ fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::
 /// The router's refusal as the emitter's: its work past the bound
 /// (`AET-WO-1323` D1), a run with no escape by its part and pads
 /// (`AET-WO-1310` D1), else the net, else the board.
-fn unroutable(e: route::Unroutable) -> EmitError {
+pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
     if e.work_bound.is_some() {
         return EmitError::RouterWorkExceeded {
             net: e.net,

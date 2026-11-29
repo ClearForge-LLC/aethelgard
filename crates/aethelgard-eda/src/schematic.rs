@@ -186,6 +186,12 @@ pub enum EmitError {
     /// are `extract`'s.
     #[error("the capacitance ladder cannot judge the board: {}", .0.message)]
     LadderRefused(crate::extract::Refused),
+    /// `AET-WO-4415b`: a declared `fanout_max_um` the routed board does not
+    /// meet (`FanoutUnmet`, judged as `extract`'s gate judges it), or whose
+    /// covered pins the gate's own terminals refuse; its kind and id are the
+    /// gate's.
+    #[error("{}", .0.message)]
+    Fanout(crate::extract::Refused),
     /// `AET-WO-4240c` Q4 (a): an external clock's net has no declared other
     /// end until a connector pin or test point can carry it.
     #[error(
@@ -265,7 +271,7 @@ impl EmitError {
             Self::ViaRingUnheld { .. } => "ViaRingUnheld",
             Self::CapacitanceOverBound { .. } => "CapacitanceOverBound",
             Self::BuckPourShort { .. } => "BuckPourShort",
-            Self::LadderRefused(r) => r.kind,
+            Self::LadderRefused(r) | Self::Fanout(r) => r.kind,
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
@@ -299,7 +305,7 @@ impl EmitError {
             Self::ViaRingUnheld { class, .. } => Some(class),
             Self::CapacitanceOverBound { over } => over.first().map(|(n, _, _)| n.as_str()),
             Self::BuckPourShort { short } => short.first().map(|(b, _, _, _)| b.as_str()),
-            Self::LadderRefused(r) => r.id.as_deref(),
+            Self::LadderRefused(r) | Self::Fanout(r) => r.id.as_deref(),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
@@ -982,6 +988,7 @@ pub fn emit_moved(
         footprints,
         outline,
     } = place(spec, solved, table, moves)?;
+    let stack = fanned(spec, &parts, stack, &footprints, outline)?;
     let (board, ladder) = if ruled {
         let (board, ladder) = laddered(spec, solved, table, &stack, footprints, outline)?;
         // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board
@@ -1012,6 +1019,39 @@ pub fn emit_moved(
         ladder,
         notes: stack.notes.clone(),
     })
+}
+
+/// `AET-WO-4415b` (L-V1 in the router, ruled 2026-11-29T13:56Z): where a
+/// domain declares `fanout_max_um`, `stack` with every pin the cap covers
+/// ([`crate::supply::fanout`], the gate's own list) and their held
+/// fan-outs' laying order, searched once for the board
+/// ([`crate::route::assign`]) and laid by every rung; `stack` unchanged
+/// where none is declared.
+fn fanned(
+    spec: &Specification,
+    parts: &[Part],
+    stack: crate::stack::Stack,
+    footprints: &[crate::sexpr::Sx],
+    outline: crate::pcb::Rect,
+) -> Result<crate::stack::Stack, EmitError> {
+    if spec
+        .voltage_domains
+        .iter()
+        .all(|v| v.fanout_max_um.is_none())
+    {
+        return Ok(stack);
+    }
+    let mut board = crate::pcb::placed_board(footprints, outline, &stack)?;
+    let mcu = parts
+        .iter()
+        .find(|p| p.lib_id.starts_with("MCU_"))
+        .ok_or_else(|| EmitError::Internal("the design has no MCU".into()))?;
+    board.stack.fanout.covered =
+        crate::supply::fanout(spec, &board, &mcu.reference).map_err(EmitError::Fanout)?;
+    let order = crate::route::assign(&board).map_err(crate::pcb::unroutable)?;
+    let mut stack = board.stack;
+    stack.fanout.order = order;
+    Ok(stack)
 }
 
 /// The design placed, before any routing: the one path [`emit`] takes up to
