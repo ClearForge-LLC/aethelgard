@@ -1,0 +1,12 @@
+invalid-zero-domain	emit	2	e3b0c44298fc1c14	091a3916fc772248	e3b0c44298fc1c14
+sentinel-01-ext-bmp581	emit	0	bc634dfb45cf51dd	e7bf7a9d4ffe1c7a	e3b0c44298fc1c14
+sentinel-01-ext-bmp581	extract	1	-	f9fee8299a8eec5a	e3b0c44298fc1c14
+sentinel-01	emit	0	bd8c7c754d63e264	5bf8a31189d369b7	e3b0c44298fc1c14
+sentinel-01	extract	0	-	ab698d7e977a39b2	e3b0c44298fc1c14
+sentinel-01-minimal	emit	0	9fecd9af52f1a19b	62eb4a6df344591f	e3b0c44298fc1c14
+sentinel-01-minimal	extract	0	-	8090f192275eff07	e3b0c44298fc1c14
+sentinel-02-bench-hse8	emit	2	e3b0c44298fc1c14	98451c44db4e173b	e3b0c44298fc1c14
+sentinel-02-bench	emit	0	d26d627b5095170d	69504e27b9ca8bf6	e3b0c44298fc1c14
+sentinel-02-bench	extract	0	-	c6a480addb35c516	e3b0c44298fc1c14
+sentinel-03	emit	0	43068383f6d925e4	8a8e3a6ff9a3df5c	e3b0c44298fc1c14
+sentinel-03	extract	1	-	121083295e397d10	e3b0c44298fc1c14

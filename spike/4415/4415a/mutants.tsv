@@ -1,0 +1,11 @@
+ir-zero	KILLED	2s	a_zero_cap_is_refused
+ir-unjudged	KILLED	2s	a_cap_on_a_domain_the_gate_does_not_judge_is_refused,|
+ir-noplane	KILLED	2s	a_cap_on_a_domain_with_no_plane_is_refused,|
+ir-present	KILLED	4s	an_explicit_null_is_refused
+ir-skip	KILLED	4s	an_absent_cap_is_none_and_not_written_back
+gate-le	KILLED	52s	
+gate-ceil	KILLED	49s	
+gate-arrays	KILLED	52s	
+gate-hook	KILLED	290s	a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing
+gate-terminals	KILLED	13s	a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing
+restored
