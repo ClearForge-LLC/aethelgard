@@ -1417,6 +1417,268 @@ fn refusal(kind: &'static str, message: String) -> crate::extract::Refused {
     }
 }
 
+/// `reference`'s pads.
+fn pads_of<'a>(board: &'a Board, reference: &str) -> Vec<&'a Pad> {
+    board
+        .parts
+        .iter()
+        .filter(|p| p.reference == reference)
+        .flat_map(|p| p.pads.iter())
+        .collect()
+}
+// `reference`'s pads on `net`.
+fn pads_on<'a>(board: &'a Board, reference: &str, net: &str) -> Vec<&'a Pad> {
+    pads_of(board, reference)
+        .into_iter()
+        .filter(|p| p.net.as_deref() == Some(net))
+        .collect()
+}
+
+/// The load the supply gate judges on `d`: the MCU on its own supply; on a
+/// radio module's own rail, the module (`AET-WO-4411`, ruled
+/// 2026-11-25T20:10Z). Any other domain keeps the MCU.
+fn load_of(spec: &aethelgard_ir::Specification, d: &str, the_mcu: &str) -> String {
+    spec.declared_radio_modules()
+        .iter()
+        .find(|m| m.supply == d && m.supply != spec.mcu.supply)
+        .map_or_else(|| the_mcu.to_owned(), |m| m.reference.clone())
+}
+
+/// The radio module whose current the gate charges on the load's own copper
+/// (`AET-WO-4411`, ruled 1 (a')): the one module on `d`, where the load is
+/// the MCU and `GND` has a plane.
+fn shared_module<'s>(
+    spec: &'s aethelgard_ir::Specification,
+    d: &str,
+    gnd_plane: bool,
+    load: &str,
+    the_mcu: &str,
+) -> Option<&'s str> {
+    match spec
+        .declared_radio_modules()
+        .iter()
+        .filter(|m| m.supply == d)
+        .collect::<Vec<_>>()[..]
+    {
+        [m] if gnd_plane && load == the_mcu => Some(m.reference.as_str()),
+        _ => None,
+    }
+}
+
+/// The load's pads on `net`, in pad-number order.
+fn load_pads<'a>(board: &'a Board, load: &str, net: &str) -> Vec<&'a Pad> {
+    let mut v: Vec<&Pad> = pads_on(board, load, net);
+    v.sort_by_key(|p| {
+        (
+            p.number.parse::<u32>().unwrap_or(u32::MAX),
+            p.number.clone(),
+        )
+    });
+    v
+}
+
+/// One pin a fan-out cap covers (`AET-WO-4415b`): the domain that declares
+/// it, the cap, and the pad and the net it exits to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Covered {
+    pub domain: String,
+    pub cap_um: u32,
+    pub reference: String,
+    pub pad: String,
+    pub net: String,
+}
+
+/// Every pin the supply gate reads for each domain that declares
+/// `fanout_max_um`, in the gate's order: the load's on the domain and on
+/// `GND`, the regulator's source and return, and the pads of a radio module
+/// whose current the gate shares with the load's. One list for the gate's
+/// cap ([`supplies`]) and the router's held fan-outs (`AET-WO-4415b`);
+/// empty, with nothing looked up, where no domain declares a cap.
+pub fn fanout(
+    spec: &aethelgard_ir::Specification,
+    board: &Board,
+    the_mcu: &str,
+) -> Result<Vec<Covered>, crate::extract::Refused> {
+    let caps: Vec<(&str, u32)> = spec
+        .voltage_domains
+        .iter()
+        .filter_map(|v| v.fanout_max_um.map(|c| (v.id.as_str(), c)))
+        .collect();
+    let Some(power) = spec.power.as_ref().filter(|_| !caps.is_empty()) else {
+        return Ok(Vec::new());
+    };
+    let pp = aethelgard_ir::power_parts::table().map_err(|e| refusal(e.kind(), e.to_string()))?;
+    let gnd = "GND";
+    let gnd_plane = board.stack.planes.iter().any(|(_, n)| n == gnd);
+    let mut out = Vec::new();
+    for (d, cap_um) in caps {
+        let load = load_of(spec, d, the_mcu);
+        let reg = power
+            .regulators
+            .iter()
+            .find(|r| r.output == d)
+            .ok_or_else(|| {
+                refusal(
+                    "SupplyTerminalMissing",
+                    format!("no regulator sources `{d}`"),
+                )
+            })?;
+        let (source, ret) = terminals(pp, board, reg, d)?;
+        let mut pins: Vec<(String, String, &str)> = Vec::new();
+        for net in [d, gnd] {
+            pins.extend(
+                load_pads(board, &load, net)
+                    .iter()
+                    .map(|p| (load.clone(), p.number.clone(), net)),
+            );
+        }
+        pins.push((source.0, source.1, d));
+        pins.push((ret.0, ret.1, gnd));
+        // the radio module's pads the gate reads with the load's
+        if let Some(m) = shared_module(spec, d, gnd_plane, &load, the_mcu) {
+            let (vdd_m, gnd_m) = (pads_on(board, m, d), pads_on(board, m, gnd));
+            if !vdd_m.is_empty() && !gnd_m.is_empty() {
+                for (side, net) in [(vdd_m, d), (gnd_m, gnd)] {
+                    pins.extend(side.iter().map(|p| (m.to_owned(), p.number.clone(), net)));
+                }
+            }
+        }
+        out.extend(pins.into_iter().map(|(reference, pad, net)| Covered {
+            domain: d.to_owned(),
+            cap_um,
+            reference,
+            pad,
+            net: net.to_owned(),
+        }));
+    }
+    Ok(out)
+}
+
+/// The first domain in `covered` with a pin over its cap on the drawn
+/// copper ([`Exits`]): its `FanoutUnmet` refusal, naming each such pin with
+/// its length and the cap; `None` where every pin meets its cap. The gate
+/// and the emit judge by it alike (`AET-WO-4415b`).
+pub fn fanout_unmet(
+    board: &Board,
+    routed: &Routed,
+    covered: &[Covered],
+) -> Result<Option<crate::extract::Refused>, crate::extract::Refused> {
+    let mut domains: Vec<(&str, u32)> = Vec::new();
+    for c in covered {
+        if !domains.iter().any(|(d, _)| *d == c.domain) {
+            domains.push((&c.domain, c.cap_um));
+        }
+    }
+    for (d, cap_um) in domains {
+        let mut pins: Vec<(&str, &Pad, &str)> = Vec::new();
+        for c in covered.iter().filter(|c| c.domain == d) {
+            let p = pad(board, &c.net, &c.reference, &c.pad).map_err(to_refused)?;
+            pins.push((&c.reference, p, &c.net));
+        }
+        let exits: BTreeMap<&str, Exits> = [d, "GND"]
+            .into_iter()
+            .map(|net| (net, Exits::of(board, routed, net)))
+            .collect();
+        let unmet = unmet(&pins, &exits, i64::from(cap_um) * 1000);
+        if !unmet.is_empty() {
+            return Ok(Some(crate::extract::Refused {
+                kind: "FanoutUnmet",
+                id: Some(d.to_owned()),
+                message: format!(
+                    "`{d}` declares fanout_max_um {cap_um} ({} mm): {}",
+                    f64::from(cap_um) / 1e3,
+                    unmet.join("; ")
+                ),
+            }));
+        }
+    }
+    Ok(None)
+}
+
+/// A pad by name: (reference, number).
+type PadName = (String, String);
+
+/// The regulator `reg`'s terminals on `d`, each (reference, pad): the source,
+/// where its current enters the domain, and the return. Shared by the gate
+/// and the fan-out cap's covered pins ([`fanout`], `AET-WO-4415b`).
+fn terminals(
+    pp: &aethelgard_ir::power_parts::PowerPartsTable,
+    board: &Board,
+    reg: &aethelgard_ir::power::Regulator,
+    d: &str,
+) -> Result<(PadName, PadName), crate::extract::Refused> {
+    let row = pp.get(&reg.part).ok_or_else(|| {
+        refusal(
+            "SupplyTerminalMissing",
+            format!("{} is not in the power parts table", reg.part),
+        )
+    })?;
+    let pin = |name: &str| {
+        row.pins.get(name).cloned().ok_or_else(|| {
+            refusal(
+                "SupplyTerminalMissing",
+                format!("{} has no pin named {name}", reg.part),
+            )
+        })
+    };
+    // the source: a buck's current enters the domain at its inductor's
+    // pad on it (the inductor is the part between the SW pin's net and
+    // the domain); an LDO's at its OUT pin
+    let (source, ret_pin) = match &row.kind {
+        aethelgard_ir::power_parts::Kind::Buck(_) => {
+            let sw = pin("SW")?;
+            let sw_net = pads_of(board, &reg.reference)
+                .into_iter()
+                .find(|p| p.number == sw)
+                .and_then(|p| p.net.clone())
+                .ok_or_else(|| {
+                    refusal(
+                        "SupplyTerminalMissing",
+                        format!("{}'s SW pad has no net", reg.reference),
+                    )
+                })?;
+            let inductor = board
+                .parts
+                .iter()
+                .filter(|p| p.reference != reg.reference)
+                .find(|p| {
+                    p.pads
+                        .iter()
+                        .any(|q| q.net.as_deref() == Some(sw_net.as_str()))
+                        && p.pads.iter().any(|q| q.net.as_deref() == Some(d))
+                })
+                .ok_or_else(|| {
+                    refusal(
+                        "SupplyTerminalMissing",
+                        format!("no inductor joins {}'s SW to `{d}`", reg.reference),
+                    )
+                })?;
+            let pad = inductor
+                .pads
+                .iter()
+                .find(|q| q.net.as_deref() == Some(d))
+                .expect("found above");
+            // the return: PGND, never the exposed pad, which SNVSAN3F
+            // Table 6-1 (p. 5) names AGND and p. 6 rates apart from PGND
+            (
+                (inductor.reference.clone(), pad.number.clone()),
+                pin("PGND")?,
+            )
+        }
+        aethelgard_ir::power_parts::Kind::Ldo(_) => {
+            ((reg.reference.clone(), pin("OUT")?), pin("GND")?)
+        }
+        _ => {
+            return Err(refusal(
+                "SupplyTerminalMissing",
+                format!("{} is not a regulator the gate models", reg.part),
+            ));
+        }
+    };
+    let ret = (reg.reference.clone(), ret_pin);
+    Ok((source, ret))
+}
+
 /// Each domain the specification limits, judged on the read board. A
 /// specification with no `power.drop_limits` gives none, and nothing about
 /// its verdict changes.
@@ -1498,34 +1760,16 @@ pub fn supplies(
         opening_nm: OPENING_NM,
     };
     let pp = aethelgard_ir::power_parts::table().map_err(|e| refusal(e.kind(), e.to_string()))?;
-    fn pads_of<'a>(board: &'a Board, reference: &str) -> Vec<&'a Pad> {
-        board
-            .parts
-            .iter()
-            .filter(|p| p.reference == reference)
-            .flat_map(|p| p.pads.iter())
-            .collect()
-    }
-    // `reference`'s pads on `net`.
-    fn pads_on<'a>(board: &'a Board, reference: &str, net: &str) -> Vec<&'a Pad> {
-        pads_of(board, reference)
-            .into_iter()
-            .filter(|p| p.net.as_deref() == Some(net))
-            .collect()
-    }
     let mut out = Vec::new();
     let the_mcu = mcu;
+    let covered = fanout(spec, board, &the_mcu)?;
     for limit in limits {
         let d = &limit.domain;
         // The load: the MCU on its own supply; on a radio module's own rail,
         // the module (`AET-WO-4411`, ruled 2026-11-25T20:10Z), whose pins
         // the gate then judges. Any other domain keeps the MCU, and is
         // refused below when it has no pin there.
-        let mcu = spec
-            .declared_radio_modules()
-            .iter()
-            .find(|m| &m.supply == d && m.supply != spec.mcu.supply)
-            .map_or_else(|| the_mcu.clone(), |m| m.reference.clone());
+        let mcu = load_of(spec, d, &the_mcu);
         // a limited domain the load has no pin on is refused by name: an
         // empty side would leave no drop and no finding
         for side in [d.as_str(), "GND"] {
@@ -1604,91 +1848,10 @@ pub fn supplies(
                     format!("no regulator sources `{d}`"),
                 )
             })?;
-        let row = pp.get(&reg.part).ok_or_else(|| {
-            refusal(
-                "SupplyTerminalMissing",
-                format!("{} is not in the power parts table", reg.part),
-            )
-        })?;
-        let pin = |name: &str| {
-            row.pins.get(name).cloned().ok_or_else(|| {
-                refusal(
-                    "SupplyTerminalMissing",
-                    format!("{} has no pin named {name}", reg.part),
-                )
-            })
-        };
-        // the source: a buck's current enters the domain at its inductor's
-        // pad on it (the inductor is the part between the SW pin's net and
-        // the domain); an LDO's at its OUT pin
-        let (source, ret_pin) = match &row.kind {
-            aethelgard_ir::power_parts::Kind::Buck(_) => {
-                let sw = pin("SW")?;
-                let sw_net = pads_of(board, &reg.reference)
-                    .into_iter()
-                    .find(|p| p.number == sw)
-                    .and_then(|p| p.net.clone())
-                    .ok_or_else(|| {
-                        refusal(
-                            "SupplyTerminalMissing",
-                            format!("{}'s SW pad has no net", reg.reference),
-                        )
-                    })?;
-                let inductor = board
-                    .parts
-                    .iter()
-                    .filter(|p| p.reference != reg.reference)
-                    .find(|p| {
-                        p.pads
-                            .iter()
-                            .any(|q| q.net.as_deref() == Some(sw_net.as_str()))
-                            && p.pads.iter().any(|q| q.net.as_deref() == Some(d.as_str()))
-                    })
-                    .ok_or_else(|| {
-                        refusal(
-                            "SupplyTerminalMissing",
-                            format!("no inductor joins {}'s SW to `{d}`", reg.reference),
-                        )
-                    })?;
-                let pad = inductor
-                    .pads
-                    .iter()
-                    .find(|q| q.net.as_deref() == Some(d.as_str()))
-                    .expect("found above");
-                // the return: PGND, never the exposed pad, which SNVSAN3F
-                // Table 6-1 (p. 5) names AGND and p. 6 rates apart from PGND
-                (
-                    (inductor.reference.clone(), pad.number.clone()),
-                    pin("PGND")?,
-                )
-            }
-            aethelgard_ir::power_parts::Kind::Ldo(_) => {
-                ((reg.reference.clone(), pin("OUT")?), pin("GND")?)
-            }
-            _ => {
-                return Err(refusal(
-                    "SupplyTerminalMissing",
-                    format!("{} is not a regulator the gate models", reg.part),
-                ));
-            }
-        };
-        let ret = (reg.reference.clone(), ret_pin);
+        let (source, ret) = terminals(pp, board, reg, d)?;
         let gnd = "GND";
         let source_pad = pad(board, d, &source.0, &source.1).map_err(to_refused)?;
         let ret_pad = pad(board, gnd, &ret.0, &ret.1).map_err(to_refused)?;
-        let mcu_pads = |net: &str| -> Vec<&Pad> {
-            let mut v: Vec<&Pad> = pads_of(board, &mcu)
-                .into_iter()
-                .filter(|p| p.net.as_deref() == Some(net))
-                .collect();
-            v.sort_by_key(|p| {
-                (
-                    p.number.parse::<u32>().unwrap_or(u32::MAX),
-                    p.number.clone(),
-                )
-            });
-            v
-        };
         let run = |net: &str,
                    from: &Pad,
                    sinks: &[&Pad]|
@@ -1746,71 +1909,16 @@ pub fn supplies(
                 .collect();
             Ok((results, notes))
         };
-        let vdd = mcu_pads(d);
-        let vss = mcu_pads(gnd);
+        let vdd = load_pads(board, &mcu, d);
+        let vss = load_pads(board, &mcu, gnd);
 
-        // the radio module's pads the gate reads with the load's, as below
         let gnd_plane = board.stack.planes.iter().any(|(_, n)| n == gnd);
-        let mut module_pads: Vec<(&str, &Pad)> = Vec::new();
-        if let [m] = spec
-            .declared_radio_modules()
-            .iter()
-            .filter(|m| &m.supply == d)
-            .collect::<Vec<_>>()[..]
-            && gnd_plane
-            && mcu == the_mcu
-        {
-            let (vdd_m, gnd_m) = (
-                pads_on(board, &m.reference, d),
-                pads_on(board, &m.reference, gnd),
-            );
-            if !vdd_m.is_empty() && !gnd_m.is_empty() {
-                module_pads.extend(
-                    vdd_m
-                        .iter()
-                        .chain(&gnd_m)
-                        .map(|p| (m.reference.as_str(), *p)),
-                );
-            }
-        }
         // `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): under a declared
         // cap, every pin the gate reads for the domain reaches its plane
         // within it on the drawn copper, or the domain is refused by name.
-        if let Some(cap_um) = spec
-            .voltage_domains
-            .iter()
-            .find(|v| &v.id == d)
-            .and_then(|v| v.fanout_max_um)
-        {
-            let mut covered: Vec<(&str, &Pad, &str)> = Vec::new();
-            covered.extend(vdd.iter().map(|p| (mcu.as_str(), *p, d.as_str())));
-            covered.extend(vss.iter().map(|p| (mcu.as_str(), *p, gnd)));
-            covered.push((source.0.as_str(), source_pad, d.as_str()));
-            covered.push((ret.0.as_str(), ret_pad, gnd));
-            covered.extend(module_pads.iter().map(|&(r, p)| {
-                let net = if p.net.as_deref() == Some(gnd) {
-                    gnd
-                } else {
-                    d.as_str()
-                };
-                (r, p, net)
-            }));
-            let exits: BTreeMap<&str, Exits> = [d.as_str(), gnd]
-                .into_iter()
-                .map(|net| (net, Exits::of(board, &read.routed, net)))
-                .collect();
-            let unmet = unmet(&covered, &exits, i64::from(cap_um) * 1000);
-            if !unmet.is_empty() {
-                return Err(crate::extract::Refused {
-                    kind: "FanoutUnmet",
-                    id: Some(d.clone()),
-                    message: format!(
-                        "`{d}` declares fanout_max_um {cap_um} ({} mm): {}",
-                        f64::from(cap_um) / 1e3,
-                        unmet.join("; ")
-                    ),
-                });
-            }
+        let capped: Vec<Covered> = covered.iter().filter(|c| &c.domain == d).cloned().collect();
+        if let Some(r) = fanout_unmet(board, &read.routed, &capped)? {
+            return Err(r);
         }
         let (pins, mut notes) = run(d, source_pad, &vdd)?;
         // the 2-layer return runs through a zone the emitted file leaves
@@ -1832,16 +1940,7 @@ pub fn supplies(
         // domain, charged on the copper it shares with the load's path; any
         // of its pads unbounded leaves that side charged as before.
         let mut shared = None;
-        let modules: Vec<&str> = spec
-            .declared_radio_modules()
-            .iter()
-            .filter(|m| &m.supply == d)
-            .map(|m| m.reference.as_str())
-            .collect();
-        if gnd_plane
-            && mcu == the_mcu
-            && let [reference] = modules[..]
-        {
+        if let Some(reference) = shared_module(spec, d, gnd_plane, &mcu, &the_mcu) {
             let ma = aethelgard_ir::radio::load_ma(spec, d)
                 .map_err(|e| refusal(e.kind(), e.to_string()))?;
             let (vdd_m, gnd_m) = (pads_on(board, reference, d), pads_on(board, reference, gnd));

@@ -1,0 +1,35 @@
+# AET-WO-4415b: Sentinel-03's emit, each rung's rip-ups and work (release, the branch at c61055b0 with one eprintln at route_run's end, never committed), uncapped then capped 1500
+## uncapped (16 calls; 15 routed: via_cost=320 bounded_first=false step=1 did not, its error not logged in this run; the board hash 43068383…)
+via_cost=24 bounded_first=false step=0 ripups=384 work=291784804
+via_cost=24 bounded_first=false step=1 ripups=84 work=82046352
+via_cost=24 bounded_first=true step=0 ripups=229 work=187437584
+via_cost=24 bounded_first=true step=1 ripups=229 work=189373687
+via_cost=320 bounded_first=false step=0 ripups=106 work=85723929
+via_cost=320 bounded_first=true step=0 ripups=123 work=110310329
+via_cost=320 bounded_first=true step=1 ripups=286 work=213587503
+via_cost=48 bounded_first=false step=0 ripups=249 work=200969392
+via_cost=48 bounded_first=false step=1 ripups=127 work=114232626
+via_cost=48 bounded_first=true step=0 ripups=201 work=174398290
+via_cost=48 bounded_first=true step=1 ripups=244 work=182347890
+via_cost=96 bounded_first=false step=0 ripups=218 work=175872213
+via_cost=96 bounded_first=false step=1 ripups=123 work=134475586
+via_cost=96 bounded_first=true step=0 ripups=257 work=198825049
+via_cost=96 bounded_first=true step=1 ripups=220 work=173240099
+## capped 1500 (16 calls; 9 routed, the board hash 6e625d36…)
+via_cost=24 bounded_first=false step=0 ripups=204 work=199852871
+via_cost=24 bounded_first=false step=1 ripups=158 work=162770423
+via_cost=320 bounded_first=false step=0 ripups=235 work=206839864
+via_cost=320 bounded_first=false step=1 ripups=347 work=271898929
+via_cost=320 bounded_first=true step=1 ripups=184 work=152387573
+via_cost=48 bounded_first=false step=0 ripups=91 work=94642863
+via_cost=48 bounded_first=false step=1 ripups=187 work=162156505
+via_cost=96 bounded_first=false step=0 ripups=239 work=192249235
+via_cost=96 bounded_first=false step=1 ripups=187 work=166711038
+## capped 1500: the 7 rungs that do not route
+via_cost=24 bounded_first=true step=0 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=48 bounded_first=true step=0 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=96 bounded_first=true step=0 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=320 bounded_first=true step=0 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=96 bounded_first=true step=1 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=24 bounded_first=true step=1 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)
+via_cost=48 bounded_first=true step=1 net=/EXT_SDA why=cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)

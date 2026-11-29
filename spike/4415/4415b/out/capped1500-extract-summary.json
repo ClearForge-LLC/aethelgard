@@ -1,0 +1,17 @@
+{
+ "verdict": "fail",
+ "supplies": [
+  {
+   "domain": "VDD_3V3",
+   "drop_bound_microvolts": 173536,
+   "limit_millivolts": 110,
+   "verdict": "fail"
+  },
+  {
+   "domain": "VDD_3V3_RF",
+   "drop_bound_microvolts": 220369,
+   "limit_millivolts": 145,
+   "verdict": "fail"
+  }
+ ]
+}

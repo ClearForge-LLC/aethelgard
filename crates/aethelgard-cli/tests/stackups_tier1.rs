@@ -424,6 +424,7 @@ fn the_reference_declares_todays_two_layer_board() {
     assert_eq!(
         s,
         Stack {
+            fanout: aethelgard_eda::route::Fanout::default(),
             via_nm: aethelgard_eda::route::VIA_NM,
             drill_nm: aethelgard_eda::route::DRILL_NM,
             bounded: vec![

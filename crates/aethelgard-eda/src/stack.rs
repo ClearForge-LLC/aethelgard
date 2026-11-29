@@ -239,6 +239,8 @@ pub struct Stack {
     /// the router prices passing tracks about it on F.Cu (`AET-WO-4411` (b),
     /// ruled 2026-11-25T21:17Z). Empty with no buck.
     pub exits: Vec<(String, String, i64)>,
+    /// The held fan-outs (`AET-WO-4415b`, [`crate::route::Fanout`]).
+    pub fanout: crate::route::Fanout,
     /// The supply gate's junction rule, where the gate runs.
     pub junction: Option<JunctionRule>,
 }
@@ -376,6 +378,7 @@ impl Stack {
         let s = &b.stackup;
         let f = &s.finished_thickness_um;
         let mut st = Stack {
+            fanout: crate::route::Fanout::default(),
             via_nm: crate::route::VIA_NM,
             drill_nm: crate::route::DRILL_NM,
             notes: Vec::new(),
@@ -643,6 +646,7 @@ fn board_net(spec: &Specification, net: &str) -> String {
 pub(crate) fn reference() -> Stack {
     let thickness_source = "AET-WO-1305 conditions: 1.6 mm declared; 0.34 mm = 2 x 70 um + 0.2 mm; 2.0 mm = 1.6 mm + 25 %";
     Stack {
+        fanout: crate::route::Fanout::default(),
         via_nm: crate::route::VIA_NM,
         drill_nm: crate::route::DRILL_NM,
         bounded: vec![],

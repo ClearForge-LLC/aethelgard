@@ -63,3 +63,24 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - **On probe P3's board,** the one the 1.5 mm cap is ruled on: **none of the 28 walks crosses a pad,** so its figures are track to via exactly.
 - The cap grants no credit, so this can only make the cap more lenient. The supply bound is untouched.
 - If a stage relies on the cap meaning "this many mm of track and pad", the walk should count the pad's own span. That changes P's figures, so it would be measured before it is ruled.
+
+**F8. Probe P's search let its trials bias one another, and the laying, through the router's history** (fixed in 4415b; `Router::assign`).
+- **The mechanism:** a trial's blocked soft search calls `blockers`, which raises `history` (the negotiated-congestion cost). The probe never restored it.
+- **What it did:** later trials, and the laying of the chosen trial, ran on costs the earlier trials had raised.
+- **Measured on a planted ring** (`route.rs` tests): a pad that reaches a via in 0.625 mm before the trials took 1.875 mm after them, and the chosen assignment did not lay as scored.
+- **The fix:** each trial, and the chosen laying, starts from the run's history.
+- **On Sentinel-03 it changed nothing:** the 28 lengths and the board hash are P3's either way.
+
+**F9. A held fan-out can strand a neighbouring pad, and the router then refuses by name.** Backlog lever (the 15:33Z ruling).
+- **The planted case:** `route.rs` test `a_pad_only_held_fan_outs_block_is_refused_naming_them`. A ring at 0.5 mm with alternating `GND`/`VDD` plane pads, all connected and all held, is refused `Unroutable` with `<what>: only held fan-outs of <nets> stand in the way (a declared fanout_max_um)`; the test asserts that text and that no pair is named. With pads 1–6 held (measured before F8's fix), the text was `cannot take U pad 5 to a via: only held fan-outs of VDD stand in the way (a declared fanout_max_um)`.
+  - Holding almost any covered set strands the next pad's exit: [0] alone routes; [0, 1], [1, 2] and [2, 3] each strand a neighbour.
+- **What the router does:** it never rips held copper, so it refuses `Unroutable` by name. Before that message existed, the refusal blamed "the fixed copper of the pair" when no pair existed.
+- **On Sentinel-03 itself** (`spike/4415/4415b/out/ripups.txt`), with the 1.5 mm cap: 7 of the 16 rungs refuse with `/EXT_SDA`: `cannot reach U1 pad 70: only held fan-outs of VDD_3V3 stand in the way`. These are every bounded-first rung but one.
+  - The ladder emits from the 9 that route, and its board is P3's.
+  - I first wrote that Sentinel-03 was unaffected. That was wrong; the rung-by-rung count corrected it.
+- **Why:** the search scores the covered pins only, never their uncovered neighbours.
+- **The lever:** score each run's uncovered neighbours as well, or let held copper be taken up and laid again. A pair's copper allows neither.
+
+**F10. Stage b came out past the "about 600" stop:** about 650 new code lines, 136 moved and 250 tests, after the reduction pass.
+- I built it whole, though the start note said I would propose the split before building b2.
+- The 15:33Z ruling accepted it whole. Next time I stop at the point I named.

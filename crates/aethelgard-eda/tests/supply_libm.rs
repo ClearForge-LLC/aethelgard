@@ -56,6 +56,7 @@ fn part(reference: &str, pads: Vec<Pad>) -> Part {
 fn board4(parts: Vec<Part>) -> Board {
     // `stack::reference()` (test-only in the crate) with `supply::tests`' 4-layer changes.
     let stack = Stack {
+        fanout: aethelgard_eda::route::Fanout::default(),
         via_nm: aethelgard_eda::route::VIA_NM,
         drill_nm: aethelgard_eda::route::DRILL_NM,
         bounded: vec![],
