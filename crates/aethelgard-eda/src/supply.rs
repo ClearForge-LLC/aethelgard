@@ -3412,6 +3412,17 @@ mod tests {
             ..routed.clone()
         };
         assert_eq!(exit(&none, "U1"), None);
+        // a via of the net on a stub the pad's copper never joins: none
+        let stub = Routed {
+            segments: [
+                none.segments.clone(),
+                vec![track("N", Layer::F, (5 * MM, 5 * MM), (6 * MM, 5 * MM))],
+            ]
+            .concat(),
+            vias: vec![via_of("N", (6 * MM, 5 * MM))],
+            ..Routed::default()
+        };
+        assert_eq!(exit(&stub, "U1"), None);
         // a thermal array's via of the net is a via; another net's is not
         let array = |net: &str| crate::route::Array {
             reference: "U9".into(),

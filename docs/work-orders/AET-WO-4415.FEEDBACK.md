@@ -58,6 +58,8 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - `bench_board_tier1`'s `the_committed_package_is_bound_to_its_specification_scenarios_and_emit` fails on stage a's PR until the dispatched write lands, as it did for 4413.
 
 **F7. The cap's walk counts no length across a pad it passes through** (`supply.rs` `Exits`, as `spike/4415/data/perpin.py` reads it, and as probe P's 1.5 mm figures were measured).
-- F3's worst pins reach their via through a capacitor's pad, so their routed exit is read short by up to that pad's length (about 1 mm for a 0603).
+- **Measured** (`spike/4415/4415a/f7/padspan.py`, each crossed pad charged its larger side, an upper bound):
+  - **On `main`'s Sentinel-03 board:** 11 of the 28 walks cross a pad. The worst is U1.130, read at 4.625 mm through C16.2 and C19.2, at most 7.945 mm with the pads charged; U1.33 is 5.5 mm, at most 7.595.
+  - **On probe P3's board,** the one the 1.5 mm cap is ruled on: **none of the 28 walks crosses a pad,** so its figures are track to via exactly.
 - The cap grants no credit, so this can only make the cap more lenient. The supply bound is untouched.
 - If a stage relies on the cap meaning "this many mm of track and pad", the walk should count the pad's own span. That changes P's figures, so it would be measured before it is ruled.
