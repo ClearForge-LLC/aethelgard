@@ -35,7 +35,13 @@ fn bound_at_u31() -> Value {
 #[test]
 fn sentinel_03_binds_nothing_and_stays_named_for_u30_and_u31_b() {
     let v = sentinel_03();
-    assert!(supervisor::bindings(&spec(&v)).unwrap().is_empty());
+    let s = spec(&v);
+    assert!(supervisor::bindings(&s).unwrap().is_empty());
+    let c = supervisor::check(&s, aethelgard_ir::power::check(&s).unwrap().as_ref()).unwrap();
+    assert!(
+        !c.iter()
+            .any(|(id, _)| id.starts_with("monitor_tap_judged:"))
+    );
     for d in ["U30", "U31.B"] {
         assert!(
             matches!(judgement(&v, d), Judgement::Named(n) if n.why.contains("does not sense at")),
@@ -49,8 +55,23 @@ fn a_module_bound_to_its_monitor_is_judged_by_its_falling_minimum_at_its_pins() 
     let v = bound_at_u30();
     let s = spec(&v);
     s.validate().unwrap();
-    // U30's 3,000 mV against U32's VIT− minimum of 3,003 mV, at U30's pins.
-    assert_eq!(judgement(&v, "U30"), Judgement::Pass);
+    // U30's 3,000 mV against U32's VIT− minimum of 3,003 mV, at U30's pins:
+    // credited, on the condition `extract`'s tap judgement states (ruled
+    // 2026-11-29T12:5xZ), never an unconditional pass.
+    assert_eq!(
+        judgement(&v, "U30"),
+        Judgement::Conditional("monitor_tap_judged:U30".to_owned())
+    );
+    let c = supervisor::check(&s, aethelgard_ir::power::check(&s).unwrap().as_ref()).unwrap();
+    let (_, text) = c
+        .iter()
+        .find(|(id, _)| id == "monitor_tap_judged:U30")
+        .unwrap();
+    assert!(
+        text.starts_with("U30: credited at its own pins by U32's falling minimum, conditional on `extract`'s tap judgement")
+            && text.contains("U32's sense at U30.1 and its ground at one of U30's ground pins (9, 19)"),
+        "{text}"
+    );
     // One monitor taps one part: U31.B stays named.
     assert!(
         matches!(judgement(&v, "U31.B"), Judgement::Named(n) if n.why.contains("U32 does not sense at U31's pin"))
@@ -82,7 +103,10 @@ fn a_translator_side_bound_to_its_monitor_is_judged_at_its_pins() {
     let v = bound_at_u31();
     let s = spec(&v);
     s.validate().unwrap();
-    assert_eq!(judgement(&v, "U31.B"), Judgement::Pass);
+    assert_eq!(
+        judgement(&v, "U31.B"),
+        Judgement::Conditional("monitor_tap_judged:U31.B".to_owned())
+    );
     assert!(matches!(judgement(&v, "U30"), Judgement::Named(_)));
     let b = supervisor::bindings(&s).unwrap();
     assert_eq!(

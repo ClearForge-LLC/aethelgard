@@ -1066,7 +1066,9 @@ fn the_tools_check_fails_a_code_pull_request_without_sentinel_03_s_package_job()
     let ci = fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
     let tools = ci_job(&ci, "tools");
     assert!(
-        tools.contains("needs: [route, tools-build, tools-shard, bench-package-s03]"),
+        tools.contains(
+            "needs: [route, tools-build, tools-shard, bench-package-s03, bench-package-s03-bound]"
+        ),
         "{tools}"
     );
     let at = tools.find("- name: the routing decided").unwrap();
@@ -1077,11 +1079,13 @@ fn the_tools_check_fails_a_code_pull_request_without_sentinel_03_s_package_job()
         .map(|l| l.get(10..).unwrap_or(""))
         .collect();
     let script = body.join("\n");
-    let decide = |class: &str, build: &str, shard: &str, s03: &str| {
+    // `AET-WO-4416`: the planted binding's job counts as Sentinel-03's does.
+    let decide4 = |class: &str, build: &str, shard: &str, s03: &str, bound: &str| {
         let s = script
             .replace("${{ needs.route.result }}", "success")
             .replace("${{ needs.tools-build.result }}", build)
             .replace("${{ needs.tools-shard.result }}", shard)
+            .replace("${{ needs.bench-package-s03-bound.result }}", bound)
             .replace("${{ needs.bench-package-s03.result }}", s03);
         assert!(!s.contains("${{"), "{s}");
         Command::new("bash")
@@ -1093,7 +1097,16 @@ fn the_tools_check_fails_a_code_pull_request_without_sentinel_03_s_package_job()
             .unwrap()
             .success()
     };
+    let decide =
+        |class: &str, build: &str, shard: &str, s03: &str| decide4(class, build, shard, s03, s03);
     assert!(decide("code", "success", "success", "success"));
+    for planted in ["skipped", "cancelled", "failure", ""] {
+        assert!(
+            !decide4("code", "success", "success", "success", planted),
+            "{planted:?}"
+        );
+    }
+    assert!(!decide4("docs", "skipped", "skipped", "skipped", "success"));
     for planted in ["skipped", "cancelled", "failure", ""] {
         assert!(
             !decide("code", "success", "success", planted),
@@ -1103,6 +1116,33 @@ fn the_tools_check_fails_a_code_pull_request_without_sentinel_03_s_package_job()
     assert!(!decide("code", "success", "failure", "success"));
     assert!(decide("docs", "skipped", "skipped", "skipped"));
     assert!(!decide("docs", "skipped", "skipped", "success"));
+}
+
+/// `AET-WO-4416` (2), ruled 2026-11-29T12:52Z: CI plants Sentinel-03 with
+/// both parts on `VDD_3V3_RF` bound (`ci/plant-s03-bound.py`) and asserts its
+/// one `verify --fab-out` passes readiness and fails by `extract`'s two
+/// `monitor_untapped` findings beside its two drop limits, every other gate
+/// passing, with nothing written.
+#[test]
+fn ci_asserts_a_bound_monitor_the_copper_does_not_tap_refuses_its_package() {
+    let ci = fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
+    let job = ci_job(&ci, "bench-package-s03-bound");
+    assert!(job.contains("timeout-minutes: 90"), "{job}");
+    for needle in [
+        "python3 -I ci/plant-s03-bound.py s03-bound",
+        "verify --spec s03-bound.json --scenarios $scenarios --fab-out package",
+        "\"error\" not in v",
+        "[\"monitor_untapped\"] * 2 + [\"supply_drop_over_limit\"] * 2",
+        "(`monitor_bound`), and the copper does not tap it",
+        "\"U30 binds U32\", \"U31.B binds U33\"",
+        "assert not others",
+        "not_written",
+        "a package was written",
+    ] {
+        assert!(job.contains(needle), "{needle} is not asserted: {job}");
+    }
+    let plant = fs::read_to_string(root().join("ci/plant-s03-bound.py")).unwrap();
+    assert!(plant.contains("json.load(open(\"examples/sentinel-03.json\"))"));
 }
 
 /// `AET-WO-1918` (3), ruled (ii): `against_fab_tier2` writes its package

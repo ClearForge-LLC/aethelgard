@@ -390,6 +390,17 @@ pub enum Judgement {
     /// Judged by another rule, named: a battery-fed regulator's input, by
     /// the headroom and the battery chain.
     Elsewhere(String),
+    /// Its minimum is at or below its bound monitor's falling minimum, a
+    /// credit conditional on `extract`'s tap judgement (`AET-WO-4416` (2),
+    /// ruled 2026-11-29T12:52Z): the condition's id ([`tap_condition`]),
+    /// which a package rests on and acknowledges. Never an unconditional
+    /// pass read from the declaration.
+    Conditional(String),
+}
+
+/// The condition a bound part's credit rests on (`AET-WO-4416` (2)).
+pub fn tap_condition(device: &str) -> String {
+    format!("monitor_tap_judged:{device}")
 }
 
 /// One part named, never passed (`AET-WO-4310` (2)).
@@ -658,7 +669,12 @@ pub fn judged(spec: &Specification) -> Result<Vec<(Powered, Judgement)>, IrValid
                         if held_by.is_some_and(|(m, bound)| bound || m.reference == p.device) =>
                     {
                         let (at, by) = held_by.and_then(|(m, _)| own(m)).unwrap_or_default();
-                        floor(*min, at, &by)
+                        match floor(*min, at, &by) {
+                            Judgement::Pass if held_by.is_some_and(|(m, _)| m.reference != p.device) => {
+                                Judgement::Conditional(tap_condition(&p.device))
+                            }
+                            j => j,
+                        }
                     }
                     // `AET-WO-4413`, ruled 2026-11-27T21:31Z A1 (i): a part a
                     // monitor drives is not held by it until the monitor senses
@@ -1098,6 +1114,23 @@ fn check_rail_monitors(
                 v.falling_millivolts.range.max,
                 v.hysteresis_typ_millivolts.value,
                 table.cite(&v.hysteresis_typ_millivolts.at)
+            ),
+        ));
+    }
+    // `AET-WO-4416` (2), ruled 2026-11-29T12:52Z: a bound part's credit
+    // states its condition, which `extract` judges on the copper.
+    for b in bindings(spec)? {
+        out.push((
+            tap_condition(&b.device),
+            format!(
+                "{}: credited at its own pins by {}'s falling minimum, conditional on `extract`'s tap judgement on the routed board (`monitor_untapped` refuses it): {}'s sense at {}.{} and its ground at one of {}'s ground pins ({}), with no current-carrying copper between (`AET-WO-4416` (2))",
+                b.device,
+                b.monitor,
+                b.monitor,
+                b.part,
+                b.part_supply,
+                b.part,
+                b.part_ground.join(", ")
             ),
         ));
     }

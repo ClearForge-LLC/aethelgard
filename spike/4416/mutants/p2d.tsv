@@ -1,0 +1,2 @@
+K1-conditional-not-pass	crates/aethelgard-ir/src/supervisor.rs	'                                Judgement::Conditional(tap_condition(&p.device))'	'                                Judgement::Pass'	-p aethelgard-ir --test monitor_bound_4416
+K2-condition-stated	crates/aethelgard-ir/src/supervisor.rs	'    for b in bindings(spec)? {\n        out.push((\n            tap_condition(&b.device),'	'    for b in bindings(spec)?.into_iter().filter(|_| false) {\n        out.push((\n            tap_condition(&b.device),'	-p aethelgard-ir --test monitor_bound_4416
