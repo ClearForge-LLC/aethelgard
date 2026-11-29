@@ -1,0 +1,37 @@
+PROBLEM adc3: no load witness: the guarded model did not load
+PROBLEM adc3: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM adcM1S2: no load witness: the guarded model did not load
+PROBLEM adcM1S2: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM dma1: no load witness: the guarded model did not load
+PROBLEM dma1: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM dma2: no load witness: the guarded model did not load
+PROBLEM dma2: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM dmamux1: no load witness: the guarded model did not load
+PROBLEM dmamux1: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM flashController: no load witness: the guarded model did not load
+PROBLEM flashController: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM i2c2: no load witness: the guarded model did not load
+PROBLEM i2c2: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM i2c3: no load witness: the guarded model did not load
+PROBLEM i2c3: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM pwr: no load witness: the guarded model did not load
+PROBLEM pwr: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM timer1: no load witness: the guarded model did not load
+PROBLEM timer1: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM uart4: no load witness: the guarded model did not load
+PROBLEM uart4: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM uart5: no load witness: the guarded model did not load
+PROBLEM uart5: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM uart7: no load witness: the guarded model did not load
+PROBLEM uart7: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM uart8: no load witness: the guarded model did not load
+PROBLEM uart8: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM usart1: no load witness: the guarded model did not load
+PROBLEM usart1: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM usart2: no load witness: the guarded model did not load
+PROBLEM usart2: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM usart3: no load witness: the guarded model did not load
+PROBLEM usart3: no end record: the simulator did not tear down cleanly (crashed or killed)
+PROBLEM usart6: no load witness: the guarded model did not load
+PROBLEM usart6: no end record: the simulator did not tear down cleanly (crashed or killed)
+CHECK FAIL

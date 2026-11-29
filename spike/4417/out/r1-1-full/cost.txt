@@ -1,0 +1,1 @@
+cap=r1 n=1 mode=guarded tag=full rc=0 wall_s=4.73 peak_tree_vmrss_kib=616620 vmhwm_kib=616620 error_lines=0 load_errors=0 check=0 witnessed_all=1 witnessed_ran=0 instances=33 load=2.58 3.72 6.16

@@ -1,0 +1,1 @@
+rc=0 wall_s=4.40 boots=1 load=5.29 7.41 8.10

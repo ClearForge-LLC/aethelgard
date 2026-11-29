@@ -1,0 +1,8 @@
+{
+ "ok": false,
+ "verdict": "not_verified",
+ "reason": "DrawsNoBoard",
+ "error": null,
+ "memory": null,
+ "findings": []
+}

@@ -1,0 +1,2 @@
+kinds {}
+witness_modes [] witnesses 0 ends 0
