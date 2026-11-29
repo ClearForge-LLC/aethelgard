@@ -88,3 +88,8 @@ Q1–Q8 are ruled on the bus.
 - **Not cut:** the shell and Rust checks overlap by design. One binds the image at build; the other binds what the CLI reads at run time.
 
 **Byte identity:** all 40 committed specifications generate byte-identical output against stage a's CLI. Stage b changes no emitter.
+
+**F15. #436 went red on `98a3aaf4`, and the miss is mine (ci run 46309004435).**
+- `strict_fence.rs`'s `every_module_is_known_and_reads_kicad_files_only_as_its_role_allows` (run by `gates` and by `tools-shard (18)`) refused the new `aethelgard-cli/src/tviburi.rs`, which had no role. It is `Role::Other`: it reads the Tviburi release's files as bytes and no KiCad file, as `rebind.rs` reads a package.
+- My gates ran named tests, not `cargo test --workspace`, so a fence over every module never ran. **From here on the gate before a push is the whole workspace in the image.**
+- **Shard 18's memory:** its combined peak was 1,570,816 KiB at 99 s. That is Kani's `spi2_transfer_is_bounded_and_ordered` (`kani-driver` 1,519,192 KiB) and its `cbmc`, the shard's own prove tests; none of stage b's tests is in that shard's list. The shard's ceiling, `ci/kani-ceiling`'s 12 GiB a harness, held. The 1,572,864 KiB figure is Renode's boot cap (`RUL-13`), which binds a Renode process, not a shard.
