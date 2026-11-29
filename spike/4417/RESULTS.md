@@ -52,19 +52,19 @@ The map was first drawn by a read-only worker. Each line below I checked at the 
 The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), replayed stock and guarded (`sh/replay.sh`).
 - `check` is `tviburi-check`'s exit: 0 pass, 1 fail, 3 refused. It names the instances this platform restates: every `restate` line the run applied, plus each `retype` instance the platform declares (`spi2` isn't declared on a board with one SPI, so it stays stock there).
 - `witnessed` is `witnessed.sh` against the whole `MANIFEST`.
-- Peaks are each process's `VmHWM`. The CLI's own `memory.peak_rss_kib` reads a little higher than the replay's stock figure: 552,872 KiB on R3 against 514,864, and 778,564 on R5 against 748,860. So **A4 is judged against the CLI's figures plus the replay's guarded-over-stock difference**, which is +94 to +118 MiB on every guarded row.
+- Peaks are each process's `VmHWM`, except where a row says "sampled" (0.1 s `VmRSS` samples, which read low). The CLI's own `memory.peak_rss_kib` reads a little higher than the replay's stock figure: 552,872 KiB on R3 against 539,700, and 778,564 on R5 against 748,860. So **A4 is judged against the CLI's figure plus the replay's guarded-over-stock difference**. That difference is +46 to +103 MiB on the generated and unarmed-foreign runs, and −11 to +30 MiB on R5's guarded variants. The worst CLI-equivalent figure is R5's, about 0.77 GiB against 1.5 GiB.
 
 | Run | Variant | Loads | Witness / end | Refusals (rule × count) | check | witnessed | VmHWM KiB (stock) | Wall s (stock, same batch) |
 |---|---|---|---|---|---|---|---|---|
 | R1 `sentinel-02-bench`, `verify`'s `simulate` boot (100 ms) | full map | yes | 33 / 33, enforcing | **none** | **0 PASS** | fails: `spi2`, not declared | 616,620 (514,644) | 4.73 (5.23) |
 | R2 `sentinel-02-bench-hse8`, the same | full map; `hseFrequency` 8 MHz moved onto `tviburiRcc`; `optionBytes 0x0406AAF0` moved onto `tviburiFlash` | yes | 33 / 33 | **none** | **0 PASS** | fails: `spi2` | 616,220 (511,140) | 4.84 (4.14) |
-| R3 `sentinel-02-own` foreign, 5 s, unarmed | full map | yes | **34 / 34** | **none** | **0 PASS** | passes | 608,356 sampled (514,864) | 25.53 (24.85) |
-| R4 the same, `arm5.json` (ArduPilot refuses the arm) | full map | yes | 34 / 34 | none | **0 PASS** | passes | 588,412 sampled (514,716) | 18.51 (13.20) |
+| R3 `sentinel-02-own` foreign, 5 s, unarmed | full map | yes | **34 / 34** | **none** | **0 PASS** | passes | 590,076 (539,700) | 10.98 (9.40) |
+| R4 the same, `arm5.json` (ArduPilot refuses the arm) | full map | yes | 34 / 34 | none | **0 PASS** | passes | 589,208 (542,384) | 13.81 (11.30) |
 | R5 Sentinel-03 foreign, 12 s, `dshot12.json`, armed DShot600 | full map + `retype.rs` kept | **no**, E39: `tviburiTimer1` conflicts with `AethelgardSTM32Timer` at `0x40010000` | 16 / 16 before the error | — | 1 | — | 738,212 | 3.82 |
 | R5 | `retype.rs` dropped, no `hseFrequency` | yes | 34 / 34 | `TVI-RCC-FIELD` (`MCO1`) 1, `TVI-RCC-HSE` 1; then timer1 and the USARTs read as clock-locked, and ArduPilot never reaches DShot | 3 | passes | 701,348 sampled | 204.69 (72.13) |
 | R5 | `retype.rs` dropped, `hseFrequency` 16 MHz: **Tviburi's TIM1 guard takes DShot** | yes | 34 / 34 | `TVI-TIM-FIELD` `DIER.UDE` 1 (5.87 s, PC `0x08105CFC`) and `DCR.DBL` 6,056; `TVI-DMA-REQUEST` req 15 TIM1_UP 6,056, req 71 usart6_rx 10,678, req 72 usart6_tx 901; `TVI-DMA-FIELD` `DMDIS` 6,056; `TVI-ADC-LEVEL` ch 10 1; `TVI-RCC-FIELD` `MCO1` 1, `USART6EN` 1 | 3 | passes | 725,660 sampled | **496.48** (72.13) |
 | R5 | **option (a)**: Tviburi without `timer1 timer8 dma1 dma2`, `retype.rs` kept, `hseFrequency` 16 MHz | yes | 30 / 30 | `TVI-ADC-LEVEL` ch 10 1; `TVI-RCC-FIELD` `MCO1` 1, `USART6EN` 1; **no DShot at all** (below) | 3 | fails: `dma1 dma2 timer1 timer8`; passes against its 30 | 737,608 (748,860) | 50.05 (62.31) |
-| R5 bisect | (a), and the USARTs left stock (`timer dma usart` unrestated) | yes | 22 / 22 | the same three | 3 | passes against its 22 | 737,292 | 88.65: **DShot runs, 7,355 transfers** (stock 6,788); usart1 out 8,238 B (stock 8,303) |
+| R5 bisect, **(a′)** | (a), and the USARTs left stock (`timer dma usart` unrestated) | yes | 22 / 22 | the same three | 3 | passes against its 22 | 737,292 | 88.65: **DShot transfers run**, the first at 5.874 s (stock 6.346 s), 7,355 in all (stock 6,788); usart1 out 8,238 B (stock 8,303). Frames and arming are not judged here (no CLI judge ran), and `check` is still 3 |
 | R5 bisect | (a), and DMAMUX1 left stock | yes | 29 / 29 | the same three | 3 | — | 737,748 | 48.14: no DShot; usart1 out 523 B |
 | R5 diagnostic | (a), with `pacedRequests "15,41"`, then `"15,41–46,71,72"` (every USART request) | yes | 30 / 30 | the same three | 3 | — | 736,108 / 779,856 | 50.56 / 55.61: no DShot; usart1 out 523 B, then 0 B |
 | **The scar:** `sentinel-02-bench`'s generated firmware with SPI1 `CFG2` = `0x8040_0000` (`SSM` cleared, `board.rs:613`), `simulate --for 100000000ns` (`sh/modf.sh`) | stock | yes | — | — | — | — | 512,280 sampled | 4.12; **the CLI's `simulate`: `pass`, no finding** |
@@ -73,6 +73,10 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 **Void and redone:**
 - My first replays held Renode's stdin at `/dev/null`. The stock R5 then peaked at 3,812,724 KiB, against the CLI's 778,564. That is `4400j` D1's console queue, which the CLI's `HELD_STDIN` exists to avoid. Every row above is from replays with a held pipe carrying `quit\n`.
 - A first `check` over R1, R2 and the scar named `spi2`, which those platforms never declare, and so read 1. Those rows were rerun with the instance rule above.
+
+**Beyond the records, the same behaviour?** A clean record set is not the same behaviour: (a) had 30 of 30 witnesses and a dead link. So:
+- **R1/R2:** the boot block (`AETHELGARD-BOOT-BEGIN`…`END`) differs stock against guarded in three words only: `GPIOA/B/D.MODER`, `0x00002800` against `0xABFFEBFF` and so on. The guard resets every unused pin to RM0433's analog `0b11`, where stock resets to 0. Every solved pin's two bits agree, and the judge reads `MODER` only under each solved pin's mask (`boot.rs:1100–1108`). The RCC read lines are identical, names included. **So B9 moved no judged value on these boots.**
+- **R4:** ArduPilot's USART1 output, stock 2,888 B (96 frames) against guarded 3,036 B (99 frames). Both print "ArduPilot Ready", find the SPI flash, run AHRS, and refuse the arm with "Arm: System not initialised". The guarded run is a few frames further, as Tviburi `1306a`'s "about 0.46 s ahead" says. **The command link works under the full map.**
 
 **Under option (a), DShot never starts, and the cause is narrowed to one pair.**
 - **What happens:** the access log (`timer1`, `dmamux1` logged, a diagnostic run) shows ArduPilot set TIM1 up as plain PWM (`CR1` 0x85, `ARR` 0x4E1F, `CCR1–4` 0x6868, `DIER` 0). It never wrote request 15 into a DMAMUX channel. ArduPilot's own USART1 output is 523 bytes against stock's 8,303, so its MAVLink link is down in both directions. `dshot12.json` sets `MOT_PWM_TYPE` 6 over that link.
@@ -113,11 +117,18 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 |---|---|---|---|
 | `TVI-RCC-HSE` | R5, foreign, HSE board | **ours (C1)** | `platform.rs:1107` `emit_hse` writes `hseFrequency` only on generated platforms. Sentinel-03's foreign platform declares none, so on the **stock** twin ArduPilot's 16 MHz HSE silently runs at Renode's 8 MHz default. The crystal is held (`mcu.hse.crystal`, 16 MHz). The guarded emitter declares it on `tviburiRcc`; the stock platform's bytes stay |
 | `TVI-ADC-LEVEL` ch 10 | R5 (VBAT_SENSE, ADC1 INP10) | **ours (C3), and a ruling** | On the stock twin ArduPilot reads 0 V. The divider is held (`power.sense`: R50 100 kΩ over R51 10 kΩ, so 1/11), and so is the pack's range (3S–4S, 3.000–4.350 V a cell, so 0.818–1.582 V at the pin). **Which level a run presents is held nowhere.** That's a §7 condition: the run needs a declared level, never a default (`INV-06`) |
-| `TVI-RCC-FIELD` `RCC_CFGR.MCO1` = 010 (HSE) | R5, PC `0x081088B8` | **Tviburi** | ChibiOS writes the HSE to MCO1 whenever `OSCILLATOR_HZ` is set. The guard models only 000. Every guarded ArduPilot run on an HSE board refuses at 0 s. FEEDBACK, for a Tviburi work order |
-| `TVI-RCC-FIELD` `RCC_APB2ENR.USART6EN` | R5 | **Tviburi** | "a kernel-clocked peripheral the query does not cover (`TVI-WO-1300` (4))". USART6 is behaves-as-disabled under the guard, and Sentinel-03 uses it. FEEDBACK |
+| `TVI-RCC-FIELD` `RCC_CFGR.MCO1` = 010 (HSE) | R5, PC `0x081088B8` | **Tviburi** | The guard's table allows 000 only (`GuardedSTM32H7_RCC.cs:1569`, "its reset value (stock tag)"). ArduPilot's own `libraries/AP_HAL_ChibiOS/hwdef/common/stm32h7_mcuconf.h`, in the pinned ArduPilot image, sets `STM32_MCO1SEL` to `HSI_CK` only under `#if STM32_HSECLK == 0U` (lines 113–121), and otherwise defaults to `HSE_CK` (300–301). **So every ArduPilot H7 build with an HSE refuses at 0 s under v0.1.0.** FEEDBACK, for a Tviburi work order |
+| `TVI-RCC-FIELD` `RCC_APB2ENR.USART6EN` | R5 | **Tviburi** | Allowed 0 only (`GuardedSTM32H7_RCC.cs:2035`): "a kernel-clocked peripheral the query does not cover (`TVI-WO-1300` (4))". USART6 behaves as disabled under the guard, and Sentinel-03 carries its WIFI MAVLink port there (`SERIAL_ORDER … USART6`). FEEDBACK |
 | `TVI-DMA-REQUEST` req 71/72 (usart6) | R5, Tviburi's DMA | **Tviburi** | "which no model raises": USART6's guard raises no DMA request, as `replay-1301.sh`'s `ACCEPT_USART_DMA` note says |
 | `TVI-TIM-*`, `TVI-DMA-*` on TIM1_UP | R5, Tviburi's timer | **the seam** (§4) | DShot under the timer guard |
 | `TVI-SPI-MODF` | the planted scar | **the gate working** | The first scar, refused by name where stock passes it |
+
+**Reconciled with Tviburi's own verdict.** `TVI-WO-1205.verdict.md` says the armed Sentinel-03 run "arms at 9.3 s with no record". That run (`spike/1205/harness/replay-armed.sh`) had:
+- every guard in **recorded** mode;
+- a stand-in battery level (`ACCEPT_ADC_LEVELS="adcM1S2:10:1.40"`, "a test value: no consumer property declares it");
+- **4400h's Sentinel-03 ELF `dbf598d8`**, an HSI build (`STM32_HSECLK 0U`, read from its `hwdef.h`) with no USART6.
+
+Today's Sentinel-03 ELF (`ffec68c5`, CI run 46270076486) runs a 16 MHz HSE (`OSCILLATOR_HZ 16000000`) and adds USART6. So `MCO1` and `USART6EN` are new with the board, not missed by Tviburi, and the two results agree.
 
 **What this means for the stop (§7):**
 - **A refusal-free guarded pass on a Sentinel-02 that carries an HSE crystal and DShot is blocked today** by two Tviburi rows (`MCO1`, `USART6EN` if it uses USART6), one ruling of ours (the VBAT level), and the seam.
@@ -132,7 +143,7 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 | A1 | **Slice** | The pin in the image (binding check at build), and the release and ledger hashes in the verdict and trace header. Acceptance names it |
 | A2 | **Slice** (the hash half) | The overlay's bytes hashed against the `MANIFEST` before `include`. The cache half is **held today** (`renode.rs:77`); a test pins it |
 | A3 | **Slice** | Missing witness or end, wrong release constant, recorded mode: each a named failure. `tviburi-check` is the reference |
-| A4 | **Slice**, held today | `BOOT_BOUNDS.rss_kib` is 1,572,864 KiB. Every guarded run peaked at 588,412–779,856 KiB (§3); the worst CLI-equivalent figure is about 0.84 GiB |
+| A4 | **Slice**, held today | `BOOT_BOUNDS.rss_kib` is 1,572,864 KiB. Every guarded run peaked at 589,208–779,856 KiB `VmHWM` (§3); the worst CLI-equivalent figure is about 0.77 GiB |
 | B1 | **Slice** | Cancel and restate, with the three consumer rules §4 measured: the RCC registrations of names the platform restates itself, the GPIO restatement's timer variables, and `rcc RegistrationPeripheralAlias` repointed in our own declarations (`retype.rs`'s too) |
 | B2 | **Slice** | spi1/spi2 only. A `retype` instance is guarded only where the platform declares it (`spi2` on R1/R2) |
 | B3 | **Slice** | R2's 8 MHz and R5's 16 MHz on `tviburiRcc`. Left on `rcc:`, R5 refused `TVI-RCC-HSE` |
@@ -196,7 +207,7 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 | **Image size** | +1,904,640 B (the tarball) + 26,384 B (the ten restate files) + one check script, about 1.9 MB against about 4.96 GB (0.04 %) |
 | **CI time** | **On an opted-in board, the guarded run replaces its stock boot**, so the verdict is the guarded twin's. Per boot: R1 −0.5 s, R2 +0.7 s, R3 +0.7 s, R4 +5.3 s under load, (a′) R5 1.4× its 62 s stock. New planted tests: about 12 short boots (A3 ×3, D3, D4, D5, D6, the scar, B6, C2, the release mismatch, the absent field) at about 5 s each, so +1–2 min of runner time spread over the shards, weighted by the REFIT RULE. The image's binding check is under 1 s at build. **Tviburi's timer on DShot is 6.9× stock (496 s)**, so it can't be a CI run before (c) |
 | **Lines** (Rust and tests, by stage) | Stage 1 (pin) about 150 · stage 2 (class map emitter) about 450 · stage 3 (records reader and gate) about 500 · stage 4 (opt-in field, fixtures, CI, scar) about 350. About 1,450 in all |
-| **Peak memory** | Guarded over stock: +94 to +118 MiB on every row. Worst about 0.84 GiB CLI-equivalent, against 1.5 GiB |
+| **Peak memory** | Guarded over stock: +46 to +103 MiB on the generated and unarmed-foreign runs, and −11 to +30 MiB on R5's guarded variants. Worst about 0.77 GiB CLI-equivalent, against 1.5 GiB |
 
 ## 9. Predictions, graded
 
@@ -208,7 +219,7 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 | P2.3 | R2 needs `hseFrequency` on the guard | **right** (and R5 refused without it) |
 | P2.4 | `optionBytes` from our block | **right** |
 | P2.5 | revision held for the Nucleo, nowhere for Sentinel-02 | **right** |
-| P2.6 | under 400 MiB; wall within 1.5× | **wrong on memory** (about 602 MiB; the 400 was a guess with no basis), right on wall |
+| P2.6 | under 400 MiB; wall within 1.5× | **wrong on memory** (602 MiB `VmHWM`; the 400 was a guess with no basis), right on wall |
 | P3.1–P3.3 | R3/R4 load, witness, no refusal | **right** |
 | P3.4 | peak 0.7–1.1 GiB | **wrong:** about 0.6 GiB (my range came from the void `/dev/null` figures' scale) |
 | P4.1 | full map + `retype.rs` fails to load | **right** (E39) |
@@ -228,11 +239,11 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 
 | Stage | PR | What | Green on its own because |
 |---|---|---|---|
-| **1. The pin** | `4417` (this PR's build half) | The image fetches the tarball and the ten restate files by sha256 and runs the binding check at build (`container/check-tviburi.sh`, a port of `consumer-verify.sh`). A one-byte change fails the build (a fixture test). `aethelgard-twin` holds the release and ledger hashes as constants. `doctor` reports the pin. A new tools image, and `container/IMAGE` bumped. A4/D1/A2-cache pinned by test | No verdict reads the pin yet. Every board is byte-identical |
-| **2. The class map** | `4417a` | `aethelgard-twin::tviburi`: one pass over an emitted platform text, from the `MANIFEST`'s `class`/`restate`/`retype`/`property` lines and the board's properties. B1–B8, C1, C2, C3 (refused when undeclared), C5, C6, and §4's three consumer rules. Tier-1 tests: no untyped update left on a cancelled name (`retype.rs`'s rule, extended), each property on the guard, the `as "<stock name>"` trap planted | Called by nothing in the CLI yet. Byte-identical |
-| **3. The run and the gate** | `4417b` | The CLI includes the hashed `Tviburi.cs` for an opted-in board. The records reader (D2), and D4, D5, D6 `keep`s, B6's kinds. The named failures (A3, D3): `tviburi_refusal` with code, register and PC; `tviburi_witness_missing`, `tviburi_end_missing`, `tviburi_release_mismatch`, `tviburi_recorded`. The verdict's twin field and two trace-header rows (A1). Each failure is planted, with a mutant | Only an opted-in board takes the path, and none is opted in yet |
-| **4. Opt-in** | `4417c` | The `twin.tviburi` and `mcu.revision` fields (a specification bump). The three Sentinel-02 fixtures opt in. Their verdicts move to the guarded twin; every other board's hash list holds. CI runs them, weighted by the REFIT RULE. The scar test. One guarded campaign. `ci/shard.sh plan` passes | The acceptance's whole list |
-| **5. DShot boards** | `4417d`, after the ruling on §4 | (a′) for Sentinel-03 and Sentinel-02's DShot shape, with the C3 level ruled. Or nothing, if (c) is ruled first | Blocked on rulings Q1–Q3 and two Tviburi rows |
+| **1. The pin** | `4417a` | The image fetches the tarball and the ten restate files by sha256 and runs the binding check at build (`container/check-tviburi.sh`, a port of `consumer-verify.sh`). A one-byte change fails the build (a fixture test). `aethelgard-twin` holds the release and ledger hashes as constants. `doctor` reports the pin. A new tools image, and `container/IMAGE` bumped. A4/D1/A2-cache pinned by test | No verdict reads the pin yet. Every board is byte-identical |
+| **2. The class map** | `4417b` | `aethelgard-twin::tviburi`: one pass over an emitted platform text, from the `MANIFEST`'s `class`/`restate`/`retype`/`property` lines and the board's properties. B1–B8, C1, C2, C3 (refused when undeclared), C5, C6, and §4's three consumer rules. Tier-1 tests: no untyped update left on a cancelled name (`retype.rs`'s rule, extended), each property on the guard, the `as "<stock name>"` trap planted | Called by nothing in the CLI yet. Byte-identical |
+| **3. The run and the gate** | `4417c` | The CLI includes the hashed `Tviburi.cs` for an opted-in board. The records reader (D2), and D4, D5, D6 `keep`s, B6's kinds. The named failures (A3, D3): `tviburi_refusal` with code, register and PC; `tviburi_witness_missing`, `tviburi_end_missing`, `tviburi_release_mismatch`, `tviburi_recorded`. The verdict's twin field and two trace-header rows (A1). Each failure is planted, with a mutant | Only an opted-in board takes the path, and none is opted in yet |
+| **4. Opt-in** | `4417d` | The `twin.tviburi` and `mcu.revision` fields (a specification bump). The three Sentinel-02 fixtures opt in. Their verdicts move to the guarded twin; every other board's hash list holds. CI runs them, weighted by the REFIT RULE. The scar test. One guarded campaign. `ci/shard.sh plan` passes | The acceptance's whole list |
+| **5. DShot boards** | `4417e`, after the ruling on §4 | (a′) for Sentinel-03 and Sentinel-02's DShot shape, with the C3 level ruled. Or nothing, if (c) is ruled first | Blocked on rulings Q1–Q3 and two Tviburi rows |
 
 ## 11. Leans, and what I need ruled
 
@@ -248,7 +259,13 @@ The replays are each one Renode invocation `aethelgard` made (`sh/capture.sh`), 
 - **Q3 (§5, Tviburi):** `MCO1` = HSE and `USART6EN` refuse on every ArduPilot HSE board, and `E1` forbids excusing them. Both go to Tviburi FEEDBACK. Until a release models them, an HSE Sentinel-02 with ArduPilot can't pass guarded. Is that `4500`'s constraint to know now?
 - **Q4 (C2, a §7 condition):** Sentinel-02's silicon revision is held nowhere until a part is bought. Declare "V" with the Nucleo's measurement as its source, or refuse until the purchased part's marking is read?
 - **Q5:** how does the acceptance plant the MODF scar through `verify`, when `verify` builds the firmware? A test-only planted crate through the `simulate` gate's own arguments, as measured here, or a hidden `verify` input?
-- **Q6:** the WO file isn't on `main` (`e31be4f9`). Does this PR carry it?
+- **Q6 (answered by the architect, 18:02Z):** the WO landed on `main` in #432 (`8f4a6eee`); `main` is merged into this branch, and its WO is byte-identical to the copy I worked from.
+- **Q7: where the restatement comes from.** Stage 1 as proposed fetches Tviburi's ten restate files by sha256 (each a `MANIFEST` `source` line). That's a second fetch from Tviburi's repository at `53478fa`, beside the release asset. Is it inside "the Tviburi release is the one new input, by its hash"? The alternative is to emit the restatement in `aethelgard-twin` from the stock file and the class map, as Tviburi's `*.awk` generators do. That moves about 200 lines into stage 2 and fetches nothing more.
+- **Q8: opt-in under `INV-06`.**
+  - An opted-in board in a tool environment with no release (a crates.io install, no image) must refuse by name, never fall back to stock.
+  - A board without the field takes the stock twin, so its bytes don't move. But northstar §3.1 asks that stock be "a declaration the verdict names". The verdict's existing twin field could name `stock` with no new byte only if that field is already in every verdict; it isn't today.
+  - So: name stock in the verdict (every board's verdict bytes move, against `INV-08`'s hash list), or leave the absent field as today's unnamed stock until the README's guarded/unguarded line?
+- **Q5, sharpened:** my plant (`sh/modf.sh`) also rewrote the generated `proofs.rs` asserts. An honest plant would fail `verify` at `prove` on either twin, so the scar can only show at the `simulate` gate. That argues for the plant through the `simulate` gate's own arguments, as measured here.
 
 ## 12. Findings for Tviburi (FEEDBACK, for a Tviburi work order; nothing is changed there)
 
