@@ -1,0 +1,8 @@
+# INV-08 for AET-WO-4416 at specification 34, 2026-11-29: spike/4416/probe/inv08.sh on all committed specifications,
+# main 294e1071's binary on main's files (inv08-base-294e1071.tsv) against this branch's binary on its files (inv08-p34.tsv).
+specifications: 44
+exit codes differing: []
+byte-identical files: 89 ; among them every emitted schematic, BOM and board: 81 files
+files differing only by a sha256 value or the --out path: 58 (emit.json and solve.json)
+refusals differing by the version 34 row alone ('not 34', one more change lacked, the row in message and entries): 22
+files differing otherwise: []

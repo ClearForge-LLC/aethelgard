@@ -17,6 +17,12 @@
 //!   falling minimum** (`aethelgard_ir::supervisor`, ruled D12);
 //! - **a condition no `acknowledge_conditions` entry names**.
 //!
+//! A part bound to its rail monitor (`AET-WO-4416` (2)) is credited
+//! conditionally (`Judgement::Conditional`): its condition,
+//! `monitor_tap_judged:<device>`, states that the credit rests on
+//! `extract`'s tap judgement, which runs after this gate; `--fab-out` writes
+//! only when `extract` passed on the same hashes (ruled 2026-11-29T12:52Z).
+//!
 //! [`stale`] (any `verify`) refuses an entry no condition produces.
 
 use std::collections::BTreeMap;

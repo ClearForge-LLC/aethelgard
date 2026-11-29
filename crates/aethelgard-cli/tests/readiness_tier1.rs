@@ -518,3 +518,30 @@ fn a_zone_the_specification_does_not_declare_is_refused_as_planes_disagree() {
         .expect("must refuse");
     assert_eq!(e.kind, "PlanesDisagree", "{}", e.message);
 }
+
+/// `AET-WO-4416` (2), ruled 2026-11-29T08:02Z Q2 R1: with U30 bound to U32
+/// (`monitor_bound`), readiness credits U30 at its own pins and names only
+/// U31's B side, which one monitor cannot also tap. The credit rests on the
+/// tap `extract` judges: `--fab-out` writes a package only when every gate,
+/// `extract` among them, passed on the same hashes, and Sentinel-03's
+/// copper does not tap it (`supply_tier1`).
+#[test]
+fn a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named() {
+    let (_, t, c) = base();
+    let mut v = base_json();
+    v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);
+    let g = readiness::check(&spec_of(&v), t, c).expect_err("U31.B is named");
+    assert_eq!(g.id, "U31.B");
+    assert!(
+        g.message
+            .contains("no package: 1 powered part(s) whose supply nothing guarantees"),
+        "{}",
+        g.message
+    );
+    assert!(
+        g.message.contains("U31.B (TXU0304PW) on `VDD_3V3_RF`: monitored by U32, but U32 does not sense at U31's pin"),
+        "{}",
+        g.message
+    );
+    assert!(!g.message.contains("U30 ("), "{}", g.message);
+}

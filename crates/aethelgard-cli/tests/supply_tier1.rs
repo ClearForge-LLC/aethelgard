@@ -261,6 +261,16 @@ fn a_specification_without_a_drop_limit_has_no_supplies() {
     assert_eq!(part(&v, "extract.lines")["judged"], lines, "{v}");
     assert_eq!(part(&v, "extract.pairs")["off"], "diff_pairs");
     assert_eq!(part(&v, "extract.oscillator")["off"], "mcu.hse.crystal");
+    // `AET-WO-4416` (2): no part binds a monitor, so no tap row and no taps.
+    assert!(v.get("taps").is_none(), "{v}");
+    assert!(
+        v["ran"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["gate"] != "extract.taps"),
+        "{v}"
+    );
     let mut s = s03();
     s["power"]["drop_limits"] = json!([]);
     let (code, r) = extract(s03_board(), &write("s03-nolimit", &s));
@@ -748,6 +758,46 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
             .remove(key);
         assert_eq!(rule(&v), None, "{key}");
     }
+}
+
+/// `AET-WO-4416` (2), ruled 2026-11-29T08:02Z Q2 R1, planted case (d): the
+/// declaration is not believed. Sentinel-03's board with U30 declared bound
+/// to U32: the copper does not tap it (U32.3 sits mid-tree on
+/// `VDD_3V3_RF`, U32.1 on its own via to the In1 plane, and the outer
+/// layers poured), so `extract` refuses the binding by name, both sides,
+/// beside its two drop limits. Without the key the report has no tap row at
+/// all (`a_specification_without_a_drop_limit_has_no_supplies`).
+#[test]
+fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
+    let mut v = s03();
+    v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);
+    let spec = write("s03-bound", &v);
+    let (code, r) = extract(s03_board(), &spec);
+    assert_eq!(code, 1, "{r}");
+    let untapped: Vec<&Value> = r["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["kind"] == "monitor_untapped")
+        .collect();
+    assert_eq!(untapped.len(), 1, "{r}");
+    let m = untapped[0]["message"].as_str().unwrap();
+    assert!(
+        m.starts_with("U30 binds U32 (`monitor_bound`), and the copper does not tap it at U30's pads, so its credit is refused: rail: U32.3's copper on `VDD_3V3_RF`, apart from U30.1, reaches 12 other pad(s)"),
+        "{m}"
+    );
+    assert!(m.contains("U31.14") || m.contains("and 6 more"), "{m}");
+    assert!(
+        m.contains("; ground: U32.1's copper on `GND`, apart from U30.9,"),
+        "{m}"
+    );
+    let taps = r["taps"].as_array().unwrap();
+    assert_eq!(taps.len(), 1);
+    assert_eq!(taps[0]["verdict"], "fail");
+    assert_eq!(taps[0]["rail"]["net"], "VDD_3V3_RF");
+    assert_eq!(taps[0]["ground"]["net"], "GND");
+    assert_eq!(part(&r, "extract.taps")["judged"], 1);
+    fs::remove_file(&spec).unwrap();
 }
 
 /// `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): a domain's

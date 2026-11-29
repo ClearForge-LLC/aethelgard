@@ -360,6 +360,11 @@ pub struct Control {
         skip_serializing_if = "Option::is_none"
     )]
     pub monitor: Option<String>,
+    /// `AET-WO-4416` (2), ruled Q1 (B): the `monitor` is bound at this
+    /// part's pins on the monitor's rail (see `Enable::monitor_bound`).
+    /// Absent is `false`, and `false` is not written back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub monitor_bound: bool,
 }
 
 /// An enable held by another regulator's power-good (`AET-WO-4411` (iii)).

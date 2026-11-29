@@ -168,8 +168,11 @@ use sha2::{Digest, Sha256};
 /// reference's output hashes to `5cc6ff70…c671`, and with `ea2b9b28…6628`
 /// the stress fixture's to `1c1c1801…5f67`, the digests before, exactly
 /// (measured).
-const REFERENCE_DIGEST: &str = "434fc6e42a64204bdf55f77a9cd7eb3b39386f60c757410188023d45e62613f3";
-const STRESS_DIGEST: &str = "4804b2421bba4b5fb27c370bc55d50973084edd2fab224997f0d76cb18a9013f";
+/// Moved by `AET-WO-4416` (specification 34) the same way: each solve by its
+/// specification's sha256 alone (this test's own back-check, every file's
+/// sha256 at specification 24 put back, still meets the digests before).
+const REFERENCE_DIGEST: &str = "01b13db9d8e67c5b8b84b9ce8896e4cdac46a5965545f9cdf6c50d78534fd0f2";
+const STRESS_DIGEST: &str = "049f2f6d73961f89ac63a91c76fb6bedcb232d9c07d50c552fe82074f7018194";
 /// `1211c`'s digests, with each file's sha256 at specification 24.
 const REFERENCE_DIGEST_24: &str =
     "651e9e56b0a4f91782dfe44100b5f69ed30357c7d329f248a4a9f0a18ca47e9d";
