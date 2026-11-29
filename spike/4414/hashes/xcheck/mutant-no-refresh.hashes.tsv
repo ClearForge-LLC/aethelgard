@@ -1,0 +1,14 @@
+x-no-refresh	invalid-zero-domain	2	stdout	091a3916fc772248a5dd64bf5ae2856418dac1c0d831ab984bb17a3040811f15
+x-no-refresh	invalid-zero-domain	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-01-ext-bmp581	2	stdout	a719efb51feb7a1534d39526c980ef687d82d37de91929e9ddcec0031c71f349
+x-no-refresh	sentinel-01-ext-bmp581	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-01	2	stdout	a719efb51feb7a1534d39526c980ef687d82d37de91929e9ddcec0031c71f349
+x-no-refresh	sentinel-01	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-01-minimal	2	stdout	2c78c2a3dd30ec9c0251fec18b48069b7e163aa8c3e9ab4a1ef13a7144b78e04
+x-no-refresh	sentinel-01-minimal	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-02-bench-hse8	2	stdout	98451c44db4e173bff6d2b9681250391ba1bc10c38c42f8171cb3c52b29046c1
+x-no-refresh	sentinel-02-bench-hse8	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-02-bench	2	stdout	17d4308ca118eecd2142629ef3886967354bafcb977c00f1855c12ad8c0c1e03
+x-no-refresh	sentinel-02-bench	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+x-no-refresh	sentinel-03	2	stdout	df4fc5906e720561b1850de54b9f74ad0d5bc96d6e2bb8da53ec9cc14a534e97
+x-no-refresh	sentinel-03	2	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
