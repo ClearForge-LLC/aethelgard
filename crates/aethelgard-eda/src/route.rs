@@ -460,6 +460,9 @@ impl Pad {
 // ---- the grid ----
 
 const FREE: u32 = 0;
+/// A tile of the maps' rebuild is `1 << TILE` nodes square
+/// ([`Router::refresh`]).
+const TILE: usize = 4;
 /// A search state with no predecessor.
 const SOURCE: u8 = u8::MAX;
 const BLOCKED: u32 = u32::MAX;
@@ -509,6 +512,31 @@ impl Grid {
         Grid::range(self.y0, self.ny, r.y0, r.y1)
             .flat_map(move |iy| xs.clone().map(move |ix| iy * self.nx + ix))
     }
+    /// How many tiles of `1 << TILE` nodes square cover the grid.
+    fn tiles(&self) -> usize {
+        ((self.nx >> TILE) + 1) * ((self.ny >> TILE) + 1)
+    }
+    /// The tile node `n` is in.
+    fn tile(&self, n: usize) -> usize {
+        ((n / self.nx) >> TILE) * ((self.nx >> TILE) + 1) + ((n % self.nx) >> TILE)
+    }
+    /// The tiles holding a node of the closed box.
+    fn box_tiles(&self, r: Rect) -> impl Iterator<Item = usize> + '_ {
+        let xs = Grid::range(self.x0, self.nx, r.x0, r.x1);
+        let ys = Grid::range(self.y0, self.ny, r.y0, r.y1);
+        let row = (self.nx >> TILE) + 1;
+        let txs = if xs.is_empty() {
+            0..0
+        } else {
+            xs.start >> TILE..((xs.end - 1) >> TILE) + 1
+        };
+        let tys = if ys.is_empty() {
+            0..0
+        } else {
+            ys.start >> TILE..((ys.end - 1) >> TILE) + 1
+        };
+        tys.flat_map(move |ty| txs.clone().map(move |tx| ty * row + tx))
+    }
     /// The columns and rows `nodes` span: (first column, last, first row,
     /// last).
     fn span(&self, nodes: &[usize]) -> Option<(usize, usize, usize, usize)> {
@@ -532,8 +560,23 @@ impl Grid {
 
 /// Which nets may put copper at each node: free, one net, or none.
 fn claim(map: &mut [u32], grid: &Grid, shape: Shape, reach: i64, owner: u32) {
+    claim_within(map, grid, shape, reach, owner, None);
+}
+
+/// [`claim`], with `within` only at the nodes it holds.
+fn claim_within(
+    map: &mut [u32],
+    grid: &Grid,
+    shape: Shape,
+    reach: i64,
+    owner: u32,
+    within: Option<&[bool]>,
+) {
     let r = shape.r + reach;
     for n in grid.nodes(shape.rect.grow(r)) {
+        if within.is_some_and(|w| !w[n]) {
+            continue;
+        }
         let (x, y) = grid.at(n);
         if gap2(shape.rect, Rect::point(x, y)) < r * r {
             map[n] = match map[n] {
@@ -778,6 +821,12 @@ struct Router<'a> {
     /// The same with every routed net's copper.
     track: Vec<[Vec<u32>; 2]>,
     via: Vec<Vec<u32>>,
+    /// The nodes copper taken up since the maps were last rebuilt claimed
+    /// ([`Router::unlay`]): by node, as a list, and by tile of
+    /// `1 << TILE` nodes square (`AET-WO-4414`).
+    dirty: Vec<bool>,
+    dirty_nodes: Vec<usize>,
+    dirty_tiles: Vec<bool>,
     nets: Vec<String>,
     /// Per net, per layer, unit edges `(a, b)` with `a < b`.
     edges: Vec<[BTreeSet<(usize, usize)>; 2]>,
@@ -1394,6 +1443,9 @@ impl<'a> Router<'a> {
             via: via.clone(),
             hard_track: track,
             hard_via: via,
+            dirty: vec![false; n],
+            dirty_nodes: Vec::new(),
+            dirty_tiles: vec![false; grid.tiles()],
             edges: vec![Default::default(); count],
             nets,
             vias: BTreeMap::new(),
@@ -1949,15 +2001,22 @@ impl<'a> Router<'a> {
             }
             if la == lb {
                 self.edges[net][la.index()].insert((a.min(b), a.max(b)));
-                self.claim_edge(net, la, a, b);
+                self.claim_edge(net, la, a, b, None);
             } else if let std::collections::btree_map::Entry::Vacant(e) = self.vias.entry(a) {
                 e.insert(net);
-                self.claim_via(net, a);
+                self.claim_via(net, a, None);
             }
         }
     }
 
-    fn claim_edge(&mut self, net: usize, layer: Layer, a: usize, b: usize) {
+    fn claim_edge(
+        &mut self,
+        net: usize,
+        layer: Layer,
+        a: usize,
+        b: usize,
+        within: Option<&[bool]>,
+    ) {
         let shape = Shape {
             rect: span(self.grid.at(a), self.grid.at(b)),
             r: self.rule(net).width_nm / 2,
@@ -1965,18 +2024,29 @@ impl<'a> Router<'a> {
         let who = owner(net);
         for (k, &r) in self.kinds.iter().enumerate() {
             let (track_reach, via_reach) = (self.board.track_reach(r), self.board.via_reach(r));
-            claim(
+            claim_within(
                 &mut self.track[k][layer.index()],
                 &self.grid,
                 shape,
                 track_reach,
                 who,
+                within,
             );
-            claim(&mut self.via[k], &self.grid, shape, via_reach, who);
+            claim_within(&mut self.via[k], &self.grid, shape, via_reach, who, within);
         }
     }
 
-    fn claim_via(&mut self, net: usize, node: usize) {
+    /// The box every claim of `net`'s edge `(a, b)` lies in.
+    fn edge_box(&self, net: usize, a: usize, b: usize) -> Rect {
+        let reach = self
+            .kinds
+            .iter()
+            .map(|&r| self.board.track_reach(r).max(self.board.via_reach(r)));
+        span(self.grid.at(a), self.grid.at(b))
+            .grow(self.rule(net).width_nm / 2 + reach.max().unwrap_or(0))
+    }
+
+    fn claim_via(&mut self, net: usize, node: usize, within: Option<&[bool]>) {
         let (x, y) = self.grid.at(node);
         if let Some(j) = &mut self.junction[net] {
             for &(a, b) in &j.meet {
@@ -1998,31 +2068,133 @@ impl<'a> Router<'a> {
         for (k, &r) in self.kinds.iter().enumerate() {
             let (track_reach, via_reach) = (self.board.track_reach(r), self.board.via_reach(r));
             for l in 0..2 {
-                claim(&mut self.track[k][l], &self.grid, shape, track_reach, who);
+                claim_within(
+                    &mut self.track[k][l],
+                    &self.grid,
+                    shape,
+                    track_reach,
+                    who,
+                    within,
+                );
             }
-            claim(&mut self.via[k], &self.grid, shape, via_reach, who);
-            claim(
+            claim_within(&mut self.via[k], &self.grid, shape, via_reach, who, within);
+            claim_within(
                 &mut self.via[k],
                 &self.grid,
                 centre,
                 hole_reach(own, r),
                 BLOCKED,
+                within,
             );
         }
+    }
+
+    /// The box every claim of `net`'s via at `node` lies in.
+    fn via_box(&self, net: usize, node: usize) -> Rect {
+        let own = self.rule(net);
+        let reach = self.kinds.iter().map(|&r| {
+            (own.via_nm / 2 + self.board.track_reach(r).max(self.board.via_reach(r)))
+                .max(hole_reach(own, r))
+        });
+        let (x, y) = self.grid.at(node);
+        Rect::point(x, y).grow(reach.max().unwrap_or(0))
     }
 
     /// Takes `net`'s copper up and makes its corridors pending again.
     fn rip(&mut self, net: usize) {
         self.unlay(net);
-        self.remap();
+        self.refresh();
     }
 
     /// [`Router::rip`] without the maps: they are the caller's to rebuild
-    /// ([`Router::remap`]) before anything reads them (`AET-WO-4414`).
+    /// ([`Router::refresh`]) before anything reads them (`AET-WO-4414`).
+    /// Every node the copper claimed is marked dirty, and the net's
+    /// junction holds only its fixed nodes again, as it has no via left.
     fn unlay(&mut self, net: usize) {
-        self.edges[net] = Default::default();
+        let edges = std::mem::take(&mut self.edges[net]);
+        for set in &edges {
+            for &(a, b) in set {
+                self.mark(self.edge_box(net, a, b));
+            }
+        }
+        let vias: Vec<usize> = self
+            .vias
+            .iter()
+            .filter(|&(_, &n)| n == net)
+            .map(|(&v, _)| v)
+            .collect();
+        for v in vias {
+            self.mark(self.via_box(net, v));
+        }
         self.vias.retain(|_, n| *n != net);
+        if let Some(j) = &mut self.junction[net] {
+            j.near.clone_from(&j.fixed);
+        }
         self.release(net, false);
+    }
+
+    /// Marks every node of the box dirty.
+    fn mark(&mut self, r: Rect) {
+        let grid = self.grid;
+        for n in grid.nodes(r) {
+            if !std::mem::replace(&mut self.dirty[n], true) {
+                self.dirty_nodes.push(n);
+                self.dirty_tiles[grid.tile(n)] = true;
+            }
+        }
+    }
+
+    /// The routed maps again after [`Router::unlay`], rebuilt only at the
+    /// dirty nodes, equal to [`Router::remap`]'s (`AET-WO-4414`). A node's
+    /// value is its bare value joined with every claim on it, in any order
+    /// (`claim` is commutative and idempotent). So a node no taken-up claim
+    /// reached keeps its value, and a dirty one is its bare value joined with
+    /// every remaining claim whose box meets a dirty tile, clipped to the
+    /// dirty nodes.
+    fn refresh(&mut self) {
+        let nodes = std::mem::take(&mut self.dirty_nodes);
+        for &n in &nodes {
+            for k in 0..self.kinds.len() {
+                for l in 0..2 {
+                    self.track[k][l][n] = self.hard_track[k][l][n];
+                }
+                self.via[k][n] = self.hard_via[k][n];
+            }
+        }
+        let dirty = std::mem::take(&mut self.dirty);
+        let tiles = std::mem::take(&mut self.dirty_tiles);
+        let meets = |r: Rect| self.grid.box_tiles(r).any(|t| tiles[t]);
+        let mut edges = Vec::new();
+        for (other, layers) in self.edges.iter().enumerate() {
+            for l in [Layer::F, Layer::B] {
+                for &(a, b) in &layers[l.index()] {
+                    if meets(self.edge_box(other, a, b)) {
+                        edges.push((other, l, a, b));
+                    }
+                }
+            }
+        }
+        let vias: Vec<(usize, usize)> = self
+            .vias
+            .iter()
+            .map(|(&n, &v)| (n, v))
+            .filter(|&(n, v)| meets(self.via_box(v, n)))
+            .collect();
+        for (other, l, a, b) in edges {
+            self.claim_edge(other, l, a, b, Some(&dirty));
+        }
+        for (node, other) in vias {
+            self.claim_via(other, node, Some(&dirty));
+        }
+        let (mut dirty, mut tiles) = (dirty, tiles);
+        for &n in &nodes {
+            dirty[n] = false;
+            tiles[self.grid.tile(n)] = false;
+        }
+        self.dirty = dirty;
+        self.dirty_tiles = tiles;
+        self.dirty_nodes = nodes;
+        self.dirty_nodes.clear();
     }
 
     /// The routed maps again, from the bare ones and every net's edges and
@@ -2038,13 +2210,13 @@ impl<'a> Router<'a> {
                 let edges: Vec<(usize, usize)> =
                     self.edges[other][l.index()].iter().copied().collect();
                 for (a, b) in edges {
-                    self.claim_edge(other, l, a, b);
+                    self.claim_edge(other, l, a, b, None);
                 }
             }
         }
         let vias: Vec<(usize, usize)> = self.vias.iter().map(|(&n, &v)| (n, v)).collect();
         for (node, other) in vias {
-            self.claim_via(other, node);
+            self.claim_via(other, node, None);
         }
     }
 
@@ -2800,7 +2972,7 @@ pub fn route_measured(board: &Board, rung: Rung, limit: u64) -> Result<(Routed, 
                     r.unlay(b);
                     queue.push_front(b);
                 }
-                r.remap();
+                r.refresh();
             }
         }
         // Each stitched net's fill must be one piece holding its vias.
