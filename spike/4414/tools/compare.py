@@ -6,12 +6,16 @@ labels, each board's counts.tsv (tools/apply-counts.py). It prints a markdown
 table and exits non-zero if any board's exit code, emitted file, stdout or
 stderr hash, or any router's (rung, work, rip-ups) differs, or if a file
 is present on one side only.
+
+With AET4414_HL=spike/4414/hashes it reads the committed copies instead:
+<label>.tsv, and counts/<board>.<label>.tsv for the counts labels.
 """
-import collections
+import os
 import pathlib
 import sys
 
-HL = pathlib.Path.home() / ".cache/aet-4414/hl"
+COMMITTED = "AET4414_HL" in os.environ
+HL = pathlib.Path(os.environ["AET4414_HL"]) if COMMITTED else pathlib.Path.home() / ".cache/aet-4414/hl"
 
 
 def rows(label):
@@ -23,7 +27,7 @@ def rows(label):
 
 
 def counts(label, board):
-    p = HL / label / board / "counts.tsv"
+    p = HL / "counts" / f"{board}.{label}.tsv" if COMMITTED else HL / label / board / "counts.tsv"
     return p.read_text().splitlines() if p.exists() else []
 
 
