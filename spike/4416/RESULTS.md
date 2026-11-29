@@ -8,7 +8,7 @@
 **Score.**
 - **Wrong:** P3.1's join rule; P3.5; P9's size; P8.2's count (44, not about 40).
 - **Missed:** the outer-layer ground pours (P4.3, P5.2).
-- **Not yet measured:** P8.1 and P8.4, which are part (2)'s.
+- **P8.1 and P8.4** are measured at the stop's head, and are re-run in part (2).
 - **Every other prediction held.**
 
 | # | prediction | result |
@@ -36,7 +36,7 @@
 | (after the stop's review) | the probe joined no pad–via, via–via or pad–pad pair | **fixed**: a via in U32.1's pad with no track was a missed join (the class of (m)). With the arms added, planted (p) is refused, and every earlier verdict is unchanged |
 | P7.1 | U31.B stays named | **held** (analysis) |
 | P7.2 | a drop-bounded credit would pass U31.B | **held**: U31.B's judged minimum is TXU0304's VCCB operating minimum, 1,080 mV, so it needs a drop to U31.14 of at most 1,923 mV. U30 fails it (2,858 < 3,000) |
-| P8.1, P8.4 | no emitted byte moves | **not yet measured** (part (2)); the baseline is `out/inv08-base-6be7d1ee.tsv` |
+| P8.1, P8.4 | no emitted byte moves | **held at the stop's head** (`out/inv08-compare.txt`). All 44 specifications emit and solve byte-identical to `6be7d1ee`, except emit's stdout, which names its own `--out` path. Part (2) re-runs the comparison against the same baseline |
 | P8.2 | about 40 specifications move | the count is **44** committed specifications (27 drawn, 17 refused), not 43 |
 | P8.3 | `examples/sentinel-03.json`'s version line and S01-bench's package move with a bump | stand, for the ruling |
 | P9 | the tap check 150–250 lines | **wrong, low**: overlap geometry in exact integers, with pours, is about 300–400 lines |
