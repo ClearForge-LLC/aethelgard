@@ -1,0 +1,24 @@
+VDD_3V3 with the split (limit 110 mV): 0.750*(S+R11) + 0.505*min(R11,42.5) + 0.261*min(R11,39.2)
+counted width / r(W) mOhm/mm at k fit (k 1.0-1.25): 200: 125 um / 8.56 (8.56-8.56), 300: 125 um / 8.56 (7.67-9.59), 400: 250 um / 4.28 (3.83-4.79), 500: 375 um / 2.85 (2.56-3.20), 750: 500 um / 2.14 (1.92-2.40), 1000: 750 um / 1.43 (1.28-1.60)
+split alone (today's copper)                             S  71.8 R11  70.1 |  138.2 mV  band   73.8- 207.2 / 110  FAIL
+(1) VDD_3V3 class 300 um, neck 0.6 mm                    S  71.8 R11  70.1 |  138.2 mV  band   72.7- 214.6 / 110  FAIL
+(1) VDD_3V3 class 400 um, neck 0.6 mm                    S  47.6 R11  70.1 |  120.0 mV  band   67.9- 179.9 / 110  FAIL
+(1) VDD_3V3 class 500 um, neck 0.6 mm                    S  39.6 R11  70.1 |  114.0 mV  band   66.3- 168.4 / 110  FAIL
+(2) GND class 300 um, neck 0.6 mm                        S  71.8 R11  70.1 |  138.2 mV  band   71.7- 215.0 / 110  FAIL
+(2) GND class 400 um, neck 0.6 mm                        S  71.8 R11  43.8 |  118.4 mV  band   59.5- 178.5 / 110  FAIL
+(2) GND class 500 um, neck 0.6 mm                        S  71.8 R11  35.0 |  107.0 mV  band   55.3- 166.4 / 110  pass at point, FAILS in band
+(1)+(2) both 400 um, neck                                S  47.6 R11  43.8 |  100.3 mV  band   53.6- 151.3 / 110  pass at point, FAILS in band
+(1)+(2) both 500 um, neck                                S  39.6 R11  35.0 |   82.8 mV  band   47.9- 127.5 / 110  pass at point, FAILS in band
+L-V1 cap 1.0 mm, U1's power pins                         S  33.3 R11  39.1 |   84.2 mV  band   68.2- 100.1 / 110  PASS across band (or refused by name)
+L-V1 cap 1.5 mm, U1's power pins                         S  37.6 R11  43.4 |   92.4 mV  band   68.2- 109.2 / 110  PASS across band (or refused by name)
+L-V1 cap 2.0 mm, U1's power pins                         S  41.9 R11  47.7 |   98.8 mV  band   68.2- 116.5 / 110  pass at point, FAILS in band (or refused by name)
+L-V1 cap 1.5 mm, U1's pins + L2.2 + U11.1                S  37.6 R11  38.0 |   85.8 mV  band   61.2- 101.7 / 110  PASS across band (or refused by name)
+L-V1 cap 2.0 mm, U1's pins + L2.2 + U11.1                S  41.9 R11  46.6 |   98.0 mV  band   67.1- 115.7 / 110  pass at point, FAILS in band (or refused by name)
+L-V1 cap 2.0 (pins + terminals) + (1)+(2) 400 um         S  32.7 R11  31.5 |   72.2 mV  band   49.5-  91.7 / 110  PASS across band (or refused by name)
+
+VDD_3V3_RF with the split (limit 145 mV): 0.505*(S+R11) + (0.750+0.352)*R11
+fitted: via 6.97 mOhm, base 8.18 mOhm, r(500) 2.853 mOhm/mm
+split alone, 500 um (today)                              S 179.4 |  133.2 mV  band  109.6- 166.1 / 145  pass at point, FAILS in band
+L-RF2 neck-down, class 750 um, necks 0.6 mm at 500       S 140.9 |  113.8 mV  band   93.2- 143.1 / 145  PASS across band
+L-RF2 neck-down, class 1000 um, necks 0.6 mm at 500      S 102.5 |   94.3 mV  band   76.8- 120.1 / 145  PASS across band
+L-RF3 U13 at U30's pin, 15 mm at 500 um [inferred]       S  64.9 |   75.4 mV  band   48.9- 112.5 / 145  PASS across band
