@@ -440,6 +440,7 @@ fn a_keepout_is_read_routed_around_and_judged() {
             layer: route::Layer::F,
             start: (95_000_000, y),
             end: (96_000_000, y),
+            width_nm: board.stack.rule("/X").width_nm,
         }],
         ..Default::default()
     };

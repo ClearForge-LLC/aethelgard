@@ -939,6 +939,7 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             layer: layer_of(&s, "a segment")?,
             start: xy_of(one(&s, "start")?, "segment")?,
             end: xy_of(one(&s, "end")?, "segment")?,
+            width_nm: rule.width_nm,
         });
     }
     for v in board.all("via") {

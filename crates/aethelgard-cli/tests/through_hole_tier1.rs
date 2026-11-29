@@ -280,11 +280,13 @@ fn walled(wall: bool) -> (Board, Routed) {
             .collect();
         parts.push(part("W", holes));
     }
+    let width_nm = th::stack(false).rule("GND").width_nm;
     let seg = |a: (i64, i64), b: (i64, i64)| Segment {
         net: "GND".into(),
         layer: Layer::F,
         start: a,
         end: b,
+        width_nm,
     };
     let routed = Routed {
         segments: vec![

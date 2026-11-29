@@ -192,7 +192,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
                     x1: s.start.0.max(s.end.0),
                     y1: s.start.1.max(s.end.1),
                 },
-                r: rule.width_nm / 2,
+                r: s.width_nm / 2,
             },
             on: On::of(s.layer),
         });

@@ -748,7 +748,6 @@ pub fn copper(
         if outer {
             let layer = if name == "F.Cu" { Layer::F } else { Layer::B };
             let mut shapes = Vec::new();
-            let w = i128::from(rule.width_nm);
             for s in routed
                 .segments
                 .iter()
@@ -760,7 +759,8 @@ pub fn copper(
                 shapes.push(Shape::Stadium {
                     a,
                     b,
-                    hw: S * w * i128::from(1000 - m.track_etch_permille) / 2000,
+                    hw: S * i128::from(s.width_nm) * i128::from(1000 - m.track_etch_permille)
+                        / 2000,
                 });
             }
             for v in &vias {
@@ -2606,12 +2606,14 @@ mod tests {
         }
     }
 
+    /// A `VDD` track at [`board`]'s 0.25 mm.
     fn seg(layer: Layer, a: (i64, i64), b: (i64, i64)) -> Segment {
         Segment {
             net: "VDD".into(),
             layer,
             start: a,
             end: b,
+            width_nm: 250_000,
         }
     }
 
@@ -3449,6 +3451,7 @@ mod tests {
             layer,
             start: a,
             end: b,
+            width_nm: 250_000,
         }
     }
 

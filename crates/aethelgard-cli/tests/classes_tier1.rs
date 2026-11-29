@@ -264,6 +264,7 @@ fn jog(r: &mut Routed, i: usize, out: (i64, i64)) {
             layer: s.layer,
             start: p,
             end: q,
+            width_nm: s.width_nm,
         });
     }
 }
@@ -285,6 +286,7 @@ fn hop(r: &mut Routed, i: usize, hops: i64) {
             layer: if k % 2 == 1 { Layer::B } else { Layer::F },
             start: at(k),
             end: at(k + 1),
+            width_nm: s.width_nm,
         });
         if k > 0 {
             r.vias.push(Via {
@@ -387,6 +389,7 @@ fn the_pair_judge_refuses_each_breakage() {
             layer: s.layer,
             start: p,
             end: q,
+            width_nm: s.width_nm,
         });
     }
     r.segments.sort();

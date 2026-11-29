@@ -326,6 +326,9 @@ pub struct Segment {
     pub layer: Layer,
     pub start: (i64, i64),
     pub end: (i64, i64),
+    /// The track's own width, nm (`AET-WO-4415c`): every judge reads it here,
+    /// never from the net's class.
+    pub width_nm: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -2906,6 +2909,7 @@ impl<'a> Router<'a> {
                         layer,
                         start: self.grid.at(a),
                         end: self.grid.at(end),
+                        width_nm: self.rule(net).width_nm,
                     });
                 }
             }
@@ -2918,6 +2922,7 @@ impl<'a> Router<'a> {
                     layer: Layer::F,
                     start: w[0],
                     end: w[1],
+                    width_nm: self.rule(e.net).width_nm,
                 });
             }
         }
@@ -4948,7 +4953,7 @@ fn items<'a>(board: &'a Board, routed: &'a Routed) -> Vec<Item<'a>> {
             net: Some(&s.net),
             shape: Shape {
                 rect: span(s.start, s.end),
-                r: board.rule(&s.net).width_nm / 2,
+                r: s.width_nm / 2,
             },
             layers: [s.layer == Layer::F, s.layer == Layer::B],
         });
@@ -5385,7 +5390,7 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
                 .filter(|s| b_cu && s.layer == Layer::B && s.net != *net)
                 .map(|s| Shape {
                     rect: span(s.start, s.end),
-                    r: board.rule(&s.net).width_nm / 2,
+                    r: s.width_nm / 2,
                 }),
             routed
                 .vias
@@ -5822,6 +5827,7 @@ mod tests {
                 layer: Layer::F,
                 start: (2 * MM, y),
                 end: (8 * MM, y),
+                width_nm: 200_000,
             }],
             ..Routed::default()
         };
@@ -5836,12 +5842,14 @@ mod tests {
         assert!(check(&b2, &r).is_err());
     }
 
+    /// A track at the reference stack's 0.2 mm.
     fn seg(net: &str, layer: Layer, a: (i64, i64), b: (i64, i64)) -> Segment {
         Segment {
             net: net.into(),
             layer,
             start: a,
             end: b,
+            width_nm: 200_000,
         }
     }
 
