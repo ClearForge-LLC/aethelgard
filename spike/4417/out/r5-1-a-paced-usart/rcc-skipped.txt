@@ -1,0 +1,1 @@
+timer1 dma2 dma1 

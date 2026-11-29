@@ -1,0 +1,1 @@
+cap=r3 n=1 mode=stock tag=stock rc=0 wall_s=9.40 peak_tree_vmrss_kib=513952 vmhwm_kib=539700 error_lines=2418 load_errors=0 check=- witnessed_all=- witnessed_ran=- instances=34 load=0.42 2.06 3.94

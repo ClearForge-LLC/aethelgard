@@ -1,0 +1,37 @@
+{
+ "ok": true,
+ "verdict": "pass",
+ "reason": null,
+ "error": null,
+ "memory": {
+  "peak_rss_kib": 559796,
+  "bound_kib": 1572864,
+  "share_permille": 355
+ },
+ "findings": [
+  {
+   "kind": "locked_peripheral_access",
+   "severity": "info",
+   "message": "22 distinct accesses to a peripheral whose clock was off, each in boot.locked; silicon ignores them, so the foreign judge reports them and does not fail",
+   "where": []
+  },
+  {
+   "kind": "serial_pull",
+   "severity": "info",
+   "message": "CONSOLE TX (PA9, USART1): PUPDR pull-up (01) at the run's end, read back; not judged (roadmap \u00a77.1 L1054)",
+   "where": []
+  },
+  {
+   "kind": "serial_pull",
+   "severity": "info",
+   "message": "CONSOLE RX (PA10, USART1): PUPDR pull-up (01) at the run's end, read back; not judged (roadmap \u00a77.1 L1054)",
+   "where": []
+  },
+  {
+   "kind": "device_unmodelled",
+   "severity": "info",
+   "message": "U3 (TMP117) at I2C address 0x48 has no Renode 1.17.0 model, so its identity was not read",
+   "where": []
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+kinds {'witness': 33, 'end': 33}
+witness_modes ['enforcing'] witnesses 33 ends 33

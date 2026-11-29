@@ -1,0 +1,1 @@
+cap=r5 n=1 mode=guarded tag=a-stockusart rc=0 wall_s=88.65 peak_tree_vmrss_kib=733956 vmhwm_kib=737292 error_lines=31647 load_errors=0 check=3 witnessed_all=1 witnessed_ran=0 instances=22 load=2.34 3.22 5.48

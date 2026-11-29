@@ -1,0 +1,1 @@
+witnessed: no witness for adc3 adcM1S2 dma1 dma2 dmamux1 flashController i2c2 i2c3 pwr timer1 uart4 uart5 uart7 uart8 usart1 usart2 usart3 usart6 (of 34 instances under a guard)
