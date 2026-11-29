@@ -8,7 +8,10 @@
 - **No placement rule is needed for the credit.** The test is independent of distance: an 83 mm tap is certified, and a branch that joins 1 mm from the pad is refused.
 - **Two findings change the work:**
   1. **A tap cannot be judged by `route::connectivity`'s rule.** That rule joins tracks only at their ends, so a load's track crossing the sense trace mid-body is certified falsely (planted (m)). The test must join by overlap.
-  2. **On any board with a buck, a ground tap cannot be drawn without a pour keep-out.** `4300k` (ii-a) pours GND on every outer layer no plane fills, and KiCad's refill floods a ground sense trace into current-carrying ground (planted (n)). Sentinel-03 is such a board.
+  2. **On every board that carries a thermal pad, a ground tap cannot be drawn without a pour keep-out.**
+     - `4300k` (ii-a) pours GND on every outer layer no plane fills whenever `stack.thermal` is non-empty (`stack.rs:503`): a buck, or the radio module itself, whose pad 19 declares thermal vias.
+     - So every baseline board carrying the module pours GND on F.Cu and B.Cu (`sentinel-03`, `sentinel-03-radio`), and every two-layer board has its B.Cu ground zone.
+     - Same-net fill joins a ground sense trace into current-carrying ground. Planted (n) shows the test refusing a modelled pour; KiCad's own fill was not measured.
 - **The credit cannot be read by readiness where it runs today.** `readiness::check` runs before any gate in `--fab-out` (`verify.rs:2516`, `4300k` (c)), so it never sees the copper.
 - **Two stop conditions are near but do not fire:**
   - "the copper model can't certify a Kelvin tap": it can;
@@ -68,6 +71,12 @@ For each side, the side's net is read from the guarded part's own pad P on the r
 
 ### 2.3 Where the credit is read (Q2)
 
+- **Every consumer of the credit, checked:**
+  - `readiness::check` runs in `--fab-out` only, before every gate.
+  - `radio::not_judged` writes the verdict's `radio` lines (`verify.rs:2344`, `:4961`). They are text from the declaration, and part (2) words a bound part's line as the tap's, not as a credit.
+  - A re-bind packages only on a passing run: `package` returns at `!report.ok` (`verify.rs:2817`), and `passes` needs every gate (`:2763`).
+  - No MCP, campaign or chaos code reads `supervisor`.
+  - **One edge for part (2):** on a board not drawn, `extract` may be `not_applicable` (`:2765`). A bound credit must not pass by that excuse.
 - **(R1), lean.** `extract` judges every declared binding with the test of §2.2 and refuses an untapped one by name.
   - The finding names the side, the monitor, the part and what the copper shows: the pads its piece holds, its plane, or its zone.
   - Readiness credits a bound part as `floor(min, the monitor's VIT− minimum)`.
@@ -102,7 +111,8 @@ Planted copper, synthetic, judged by `probe/tap.rs` (`out/m2-planted-and-s03.txt
 | (k) bound, the sense trace joining the supply trace 1 mm from U30.1 | near, not Kelvin | refused: L3.2, X.1 | tapped | refused by name |
 | (l) bound, an 83 mm Kelvin tap | far, Kelvin | **tapped** | tapped | credited |
 | (m) bound, a load Y's track crossing the sense trace mid-body | joined by overlap | **refused**: L3.2, X.1, Y.1 (**tapped under ends-only: false**) | tapped | refused by name |
-| (n) bound, (a) on a board with GND poured on F.Cu | flooded | tapped | refused: the pour | refused by name |
+| (n) bound, (a) on a board with GND poured on F.Cu | flooded (the test's pour rule, not KiCad's fill) | tapped | refused: the pour | refused by name |
+| (p) bound, (a) with a GND via in U32.1's pad and no track | the via-in-pad | tapped | refused: the plane | refused by name |
 | (g) bound at a part the monitor doesn't drive | — | — | — | inexpressible under (B); a validation refusal under (A) |
 | (o) two parts bound to one monitor | — | — | — | refused in validation (`RailMonitorInvalid`) |
 | **Sentinel-03 at `6be7d1ee`**, U32.3 → U30.1 and U32.1 → U30.9 | as emitted | refused: 12 pads, L3.2 and U31.14 among them, 124 tracks, 24 vias | refused: 120 pads, the plane | not bound: named as today (acceptance: still refused for U30 and U31.B) |
@@ -161,4 +171,9 @@ Planted copper, synthetic, judged by `probe/tap.rs` (`out/m2-planted-and-s03.txt
 - **Q4.** (V1) with leave for `examples/sentinel-03.json`'s version line and your S01-bench dispatch, or (V2)? Lean **(V1)**.
 - **Q5.** Drawing the tap (the router's two branches, the pour keep-out): the board follow-up's, or 4415's? I name it and build none of it.
 - **Q6.** U31.B: lean **(b)** as its own row.
+- **Q8.** The credited case cannot be real copper yet: every board with the radio module is poured (above). Is the evidence for it in part (2) acceptable as follows?
+  - the tap module's synthetic boards;
+  - one planted `.kicad_pcb` on a four-layer fixture with no thermal pad (only In1 is GND), with a monitor on a translator's `OE`, if such a planted tap passes `extract::read`.
+
+  Lean **yes**.
 - **Q7.** The window's unbound-monitor gap (§1): a row? Lean **yes**. For a bound monitor, the residual is named as a condition and the figure is unchanged.

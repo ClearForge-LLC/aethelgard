@@ -29,10 +29,11 @@
 | P4.3 | the ground side refused, U32.1 on its own via | **held**: U32.1's track runs to its own GND via at (73.75, 98.25). **Missed:** Sentinel-03's GND is also poured on F.Cu and B.Cu across the outline (below) |
 | P4.4 | the emitted board unchanged | **held**: the probe's board has the baseline's hash, `cfd948e5…` |
 | P5.1 | the copper model can certify a tap | **held,** with the overlap join and the pour rule |
-| P5.2 | the router cannot draw one | **held, and worse.** With a buck declared, GND is poured on every outer layer that no plane fills (`stack.rs:503`, `4300k` (a) (ii-a)). KiCad's refill joins same-net copper, so a ground sense trace on F.Cu or B.Cu is flooded into current-carrying ground. **On any board with a buck, a ground tap is undrawable without a pour keep-out around the monitor, its bypass and its tap.** That is pours, 4415's fence. Planted (n) is refused |
+| P5.2 | the router cannot draw one | **held, and worse.** With a buck declared, GND is poured on every outer layer that no plane fills (`stack.rs:503`, `4300k` (a) (ii-a)). KiCad's refill joins same-net copper, so a ground sense trace on F.Cu or B.Cu is flooded into current-carrying ground. The trigger is any thermal pad (`stack.thermal`), and U30's pad 19 declares thermal vias. So **on every board carrying the radio module, a ground tap is undrawable without a pour keep-out around the monitor, its bypass and its tap.** That is pours, 4415's fence. Planted (n) is refused by the test's pour rule (KiCad's fill was not measured) |
 | P5.3 | no placement rule required | **held** (the credit is distance-free); anchoring U32 at U30 is untested |
 | P6 (a)–(f) | as tabled | **held**, once P3.1's join was fixed: (a) credited; (b)/(d) copper refused on both sides; (c) `WrongNet`; (e) the piece holds X.1; (f) the piece holds U30.19 |
 | P6 (g), (h) | validation | design only, part (2) |
+| (after the stop's review) | the probe joined no pad–via, via–via or pad–pad pair | **fixed**: a via in U32.1's pad with no track was a missed join (the class of (m)). With the arms added, planted (p) is refused, and every earlier verdict is unchanged |
 | P7.1 | U31.B stays named | **held** (analysis) |
 | P7.2 | a drop-bounded credit would pass U31.B | **held**: U31.B's judged minimum is TXU0304's VCCB operating minimum, 1,080 mV, so it needs a drop to U31.14 of at most 1,923 mV. U30 fails it (2,858 < 3,000) |
 | P8.1, P8.4 | no emitted byte moves | **not yet measured** (part (2)); the baseline is `out/inv08-base-6be7d1ee.tsv` |

@@ -154,6 +154,16 @@ pub fn piece(board: &Board, routed: &Routed, net: &str, m: (&str, &str), p: (&st
                 (Geo::Seg(s, _), Geo::Via(v)) | (Geo::Via(v), Geo::Seg(s, _)) => {
                     d_seg_seg(*s, (*v, *v)) <= half + via_r + 2.0 * GROW && meet(&geo[i], &geo[j], &p_rect, half, via_r)
                 }
+                // a via spans every layer: it meets any pad, via or track it
+                // overlaps outside P (`meet` tests the copper itself)
+                (Geo::Via(_), Geo::Pad(..)) | (Geo::Pad(..), Geo::Via(_)) | (Geo::Via(_), Geo::Via(_)) => {
+                    meet(&geo[i], &geo[j], &p_rect, half, via_r)
+                }
+                // two pads meet where their copper overlaps on a shared layer
+                (Geo::Pad(_, ta), Geo::Pad(_, tb)) => {
+                    let _ = (ta, tb); // SMD pads are all F.Cu here; THT on every layer
+                    meet(&geo[i], &geo[j], &p_rect, half, via_r)
+                }
                 (Geo::Via(_), Geo::Plane) | (Geo::Plane, Geo::Via(_)) => has_plane,
                 (Geo::Pad(_, true), Geo::Plane) | (Geo::Plane, Geo::Pad(_, true)) => has_plane,
                 // a zone of the net on an outer layer floods every item of
@@ -490,6 +500,10 @@ mod planted {
         let mut n = a.clone();
         n.zones.push((G.into(), "F.Cu".into()));
         out.push(("n-ground-poured-fcu", RF, n));
+        // (p): (a), and a GND via in U32.1's pad with no track of its own
+        let mut q = a.clone();
+        q.vias.push(via(G, (230, 30)));
+        out.push(("p-ground-via-in-pad", RF, q));
         out
     }
 }
