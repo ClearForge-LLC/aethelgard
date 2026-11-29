@@ -1,0 +1,152 @@
+tviburi-release-manifest 2
+sources every file the release reads is a source line, its generator included, so that one release hash names one overlay and one ledger (northstar invariant 3)
+properties each property line is one public constructor parameter of a guard, in pins.tsv's order, which the consumer's platform declares by that name on the guard's entry: required, without it the guard refuses or the platform does not load; optional, its meaning says what absence does (Renode supplies the first parameter, machine, itself); a stock entry's property that no line names for the guard is not the guard's, and the restated entry drops it (the canned pwr's size, initable and script)
+builds the consumer's Renode must be this build: `renode` is Renode.dll and `infrastructure` Infrastructure.dll, under the Renode root; check each file's sha256, because the strings alone cannot name a rebuilt assembly
+build renode 1.17.0+20260907gitf1dd1b4af.aet1605 5734eb0cd95a2e6b84f2c0d449cf51e73a63a301db4098cbc40d2fcbe789f633
+build infrastructure 1.0.0+cd4b002aac2398994c4a61a34a8b31b5700facf2 ddb19d7bf7224525677cbcf77e7890901412eed4ea014e23618dd94f6cd524b5
+stock 13c5571ea3c2a66d23d7dc5e49d09c6013d31c946abdbfc450aebb08929d10ce platforms/cpus/stm32h753.repl
+stock 86b2c2c5f524a3f2b65da8ce20101c7a83690b1fb8c98a8cff96d399c15f231c platforms/cpus/stm32h743.repl
+stock b85cb4af7a7e98f784ed822941ddc2ec4ddc0c3928c3efe7ef7bb4702764251e platforms/cpus/stm32h7.repl
+class SPI.STM32H7_SPI Tviburi.GuardedSTM32H7_SPI
+retype SPI.STM32H7_SPI spi1
+retype SPI.STM32H7_SPI spi2
+class Miscellaneous.STM32H7_RCC Tviburi.GuardedSTM32H7_RCC
+restate Miscellaneous.STM32H7_RCC rcc platforms/cpus/stm32h7.repl
+class GPIOPort.STM32_GPIOPort Tviburi.GuardedSTM32_GPIOPort
+restate GPIOPort.STM32_GPIOPort gpioPortK platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortJ platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortI platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortH platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortG platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortF platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortE platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortD platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortC platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortB platforms/cpus/stm32h7.repl
+restate GPIOPort.STM32_GPIOPort gpioPortA platforms/cpus/stm32h7.repl
+class Timers.STM32_Timer Tviburi.GuardedSTM32_Timer
+restate Timers.STM32_Timer timer8 platforms/cpus/stm32h7.repl
+restate Timers.STM32_Timer timer1 platforms/cpus/stm32h7.repl
+class DMA.STM32DMA Tviburi.GuardedSTM32DMA
+restate DMA.STM32DMA dma2 platforms/cpus/stm32h7.repl
+restate DMA.STM32DMA dma1 platforms/cpus/stm32h7.repl
+class MTD.STM32H7_FlashController Tviburi.GuardedSTM32H7_Flash
+restate MTD.STM32H7_FlashController flashController platforms/cpus/stm32h7.repl
+class UART.STM32F7_USART Tviburi.GuardedSTM32F7_USART
+restate UART.STM32F7_USART usart6 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART usart1 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART uart8 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART uart7 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART uart5 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART uart4 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART usart3 platforms/cpus/stm32h7.repl
+restate UART.STM32F7_USART usart2 platforms/cpus/stm32h7.repl
+class I2C.STM32F7_I2C Tviburi.GuardedSTM32F7_I2C
+restate I2C.STM32F7_I2C i2c3 platforms/cpus/stm32h7.repl
+restate I2C.STM32F7_I2C i2c2 platforms/cpus/stm32h7.repl
+restate I2C.STM32F7_I2C i2c1 platforms/cpus/stm32h7.repl
+class Analog.STM32H7_ADC Tviburi.GuardedSTM32H7_ADC
+restate Analog.STM32H7_ADC adc3 platforms/cpus/stm32h7.repl
+restate Analog.STM32H7_ADC adcM1S2 platforms/cpus/stm32h7.repl
+class Miscellaneous.STM32_DMAMUX Tviburi.GuardedSTM32H7_DMAMUX
+restate Miscellaneous.STM32_DMAMUX dmamux1 platforms/cpus/stm32h7.repl
+class Python.PythonPeripheral Tviburi.GuardedSTM32H7_PWR
+restate Python.PythonPeripheral pwr platforms/cpus/stm32h7.repl
+property Tviburi.GuardedSTM32H7_SPI mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_RCC systick optional the stock entry's (stm32h7.repl `systick: nvic`), passed through to the owned stock RCC; none -> the stock model's own null default
+property Tviburi.GuardedSTM32H7_RCC hseFrequency optional the board's HSE in Hz; none declared (or 0) -> TVI-RCC-HSE unmodeled at the HSE's start (rcc-hse-none, rcc-hse-zero), never a default
+property Tviburi.GuardedSTM32H7_RCC csiFrequency optional the CSI in Hz, passed through to the owned stock RCC; none -> 4000000, the stock model's default
+property Tviburi.GuardedSTM32H7_RCC mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32_GPIOPort modeResetValue required RM0433 Rev 9's GPIOx_MODER reset value (p541): port A 0xABFFFFFF, port B 0xFFFFFEBF, ports C-K 0xFFFFFFFF; no stock entry declares it, so the consumer states it; the default 0 is no port's, so without it TVI-GPIO-CONFIG unmodeled refuses every access (gpio-config)
+property Tviburi.GuardedSTM32_GPIOPort outputSpeedResetValue required RM0433 Rev 9's GPIOx_OSPEEDR reset value (p542): port A 0x0C000000, port B 0x000000C0, ports C-K 0x00000000; no stock entry declares it, so the consumer states it; the default 0 is right for ports C-K only: on port A or B, TVI-GPIO-CONFIG unmodeled refuses every access without it (spike/2100/gpio-reset.sh: ospeedrreset)
+property Tviburi.GuardedSTM32_GPIOPort pullUpPullDownResetValue required RM0433 Rev 9's GPIOx_PUPDR reset value (p542): port A 0x64000000, port B 0x00000100, ports C-K 0x00000000; no stock entry declares it, so the consumer states it; the default 0 is right for ports C-K only: on port A or B, TVI-GPIO-CONFIG unmodeled refuses every access without it (spike/2100/gpio-reset.sh: pupdrreset)
+property Tviburi.GuardedSTM32_GPIOPort numberOfAFs optional the stock entry's; none -> 16, DS12117 Table 9's; any other value -> TVI-GPIO-CONFIG at every access
+property Tviburi.GuardedSTM32_GPIOPort invertedAFPins optional the stock entry's, passed through and read by the guard's AF levels; none -> no AF input inverted
+property Tviburi.GuardedSTM32_GPIOPort mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32_GPIOPort package optional the part's package, "LQFP144" (the one bonding the guard holds); none -> the package rule off (gpio-nopackage); another -> TVI-GPIO-CONFIG at every access
+property Tviburi.GuardedSTM32_GPIOPort external optional the board's levels on this port's pins, "PB6:up PB7:up"; none -> a pin nothing drives takes PUPDR's pull (not in analog mode, p539), else reads low; a form the guard cannot read -> TVI-GPIO-CONFIG (gpio-externalbad)
+property Tviburi.GuardedSTM32_Timer frequency required the stock entry's, unless the consumer's own platform updates it (as Aethelgard's does), when the consumer's value moves onto the guard: an untyped update binds to the cancelled entry (RUL-09 (b)); no default: the platform does not load without it
+property Tviburi.GuardedSTM32_Timer initialLimit required the stock entry's, 0xFFFF; no default: the platform does not load without it; any other value -> TVI-TIM-CONFIG at every access (timer-config)
+property Tviburi.GuardedSTM32_Timer mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32DMA dmamux required the DMAMUX1 entry that routes this controller's requests (the stock dmamux1, or its guard where one is declared); none -> TVI-DMA-CONFIG unmodeled at every access (dma-config)
+property Tviburi.GuardedSTM32DMA mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_Flash flash1 required the stock entry's bank 1 memory, passed through; no default: the platform does not load without it
+property Tviburi.GuardedSTM32H7_Flash flash2 required the stock entry's bank 2 memory, passed through; no default: the platform does not load without it
+property Tviburi.GuardedSTM32H7_Flash optionBytes optional the part's whole FLASH_OPTSR_CUR word; no stock entry declares it: it is the consumer's own (Aethelgard's flashController init writes it to OPTSR_PRG), and an init on the cancelled entry fails to load (E29), so the word moves here; none (-1) -> TVI-FLASH-OPTSR unmodeled at an OPTSR_CUR read (flash-optsrnone), never a default; outside 32 bits -> TVI-FLASH-CONFIG at every access
+property Tviburi.GuardedSTM32H7_Flash mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32F7_USART frequency required the stock entry's, unless the consumer's own platform updates it (as Aethelgard's does), when the consumer's value moves onto the guard: an untyped update binds to the cancelled entry (RUL-09 (b)); no default: the platform does not load without it
+property Tviburi.GuardedSTM32F7_USART lowPowerMode optional the stock entry's; none -> false; true (LPUART1, which the guard does not model) -> TVI-USART-CONFIG at every access
+property Tviburi.GuardedSTM32F7_USART mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32F7_I2C mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_ADC referenceVoltage required the stock entry's VREF+ in volts, passed through and used to convert the declared levels; no default: the platform does not load without it
+property Tviburi.GuardedSTM32H7_ADC externalEventFrequency required the stock entry's, passed through; no default: the platform does not load without it
+property Tviburi.GuardedSTM32H7_ADC dmaChannel optional the stock entry's DMAMUX1 request id, passed through; none -> 0; ADSTART with DMNGT = 01 and no DMA guard stream selecting this request -> TVI-ADC-DMNGT
+property Tviburi.GuardedSTM32H7_ADC dmaPeripheral optional the stock entry's (dmamux1), passed through; none -> no DMA request is raised, and ADSTART with DMNGT = 01 -> TVI-ADC-DMNGT (no stream serves it)
+property Tviburi.GuardedSTM32H7_ADC mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_ADC revision required the part's silicon revision, "V" or "Y"; none or another -> TVI-ADC-CONFIG unmodeled at every access (adc-norevision), never a default
+property Tviburi.GuardedSTM32H7_ADC levels optional the board's levels at this instance's pins, "<channel>:<volts> ..." (adcM1S2 is the ADC1/ADC2 pair at 0x40022000, its channels ADC1's; adc3 is ADC3); none -> a DR read holding the conversion of a channel neither levels nor SetVoltage declared refuses TVI-ADC-LEVEL (adc-undeclared), never 0 V; a form the guard cannot read -> TVI-ADC-CONFIG (adc-badlevels)
+property Tviburi.GuardedSTM32H7_DMAMUX numberOfInputRequestChannels required the stock entry's, passed through; no default: the platform does not load without it
+property Tviburi.GuardedSTM32H7_DMAMUX numberOfOutputRequestChannels required the stock entry's, 16; no default: the platform does not load without it; any other value -> TVI-DMAMUX-CONFIG at every access
+property Tviburi.GuardedSTM32H7_DMAMUX numberOfRequestGeneratorChannels required the stock entry's, 8; no default: the platform does not load without it; any other value -> TVI-DMAMUX-CONFIG at every access
+property Tviburi.GuardedSTM32H7_DMAMUX mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_PWR mode optional "enforcing" when none is declared, or "recorded" (RUL-19); any other value -> TVI-LOAD at every access (load)
+property Tviburi.GuardedSTM32H7_PWR revision required the part's silicon revision, "V" or "Y"; none or another -> TVI-PWR-CONFIG unmodeled at load and at every access after (pwr-norev), never a default
+source b580971d9c4b66a26d61828d338d8fc0d6f737db4a95f8fb810e087cb6f371b0 model/GuardedSTM32DMA.cs
+source 65f6ec1125d93d34d2cacebf54e363172cbd008a9b1b2b4ff8e50745b6ad60d7 model/GuardedSTM32F7_I2C.cs
+source 4445f61cd39161fbac6551c68138070752273fa9533709399a30d51b3babd5f5 model/GuardedSTM32F7_USART.cs
+source b9e9459a6d7df7ce15167014693c9072d57da0f644e6ef70e03b2fc6ffc519a3 model/GuardedSTM32H7_ADC.cs
+source ca4015e144557b1f033dfbff0641a1edda94090962c2bdc3fe8ca607ce315e07 model/GuardedSTM32H7_DMAMUX.cs
+source 2e60913da329a458e427570f2c5e39d05362eb648d342bcdb6f766d6aedf928f model/GuardedSTM32H7_Flash.cs
+source 996d51c1b36ad3863651353abde054e8a11a75db82167a7efe3f9a3272a10b83 model/GuardedSTM32H7_PWR.cs
+source 41ff98c4a98acbc4e65cbf1e5e2f461f016ca7efca6b1f677944180404a28d70 model/GuardedSTM32H7_RCC.cs
+source c97475b844f48e8776aee099a65b15723cf2f1dd4cc016da733f7b707a1487a7 model/GuardedSTM32H7_SPI.cs
+source f52b7a61f9ea9d9dc9ed01d447c587900573b5ce40f5fda300e9112ee0d77328 model/GuardedSTM32_GPIOPort.cs
+source a24d43778e5773eef8e309cbb4d7144388f2448a26854ca3cf1ee170324e01fb model/GuardedSTM32_Timer.cs
+source dd7a8cac7ffe7443c00825caeb4be049a9ac9d4681e20c186dd938a438d8ba62 model/Refusal.cs
+source f8f21d2d1fbec04daf20b36e7ef05aad4dc9c13d8a47c7df02d22be2c01c3715 model/bench-checks.tsv
+source 586e60a9c0991d8b67b4d4d8c83290d5132b363549be5e7a8431650fec494a83 model/ds12117-rev10-lqfp144.tsv
+source a1d3f623b5c01be9f0ce817b505c68e432f944bfa905d6207a4bb2009fb679af model/ds12117-rev10-table9.tsv
+source 567ac8c058778b67899467c3fa41df0c8be059583a8306c55bc279164b9bbe61 model/stm32h7-adc-restate.awk
+source 10f40e740c9036d9382e315239dedff4ac1db9e0c5b6a638bc073e962906452c model/stm32h7-adc-restate.repl
+source e4049842f7ab2902a8fd918671703a3f1b03a7964e82d643c74f2e81b35feb85 model/stm32h7-dma-restate.awk
+source 567944970aa57f64dc59fb51a6a729e5396721bc97f00246779b628f720cd56c model/stm32h7-dma-restate.repl
+source 0fc70598a2e9d4c205bf443759564011a158247e9c975317cfb46d4a46ddbec2 model/stm32h7-dmamux-restate.awk
+source 74a022be21cddb73df8a742d81cb5c057f51574540a12d69f905c9cb92b90fba model/stm32h7-dmamux-restate.repl
+source 2dfeccfc42adbcb615f2b4a14aa052e7cefaa8f883b151140a359505c7c71dfb model/stm32h7-flash-restate.awk
+source 492432340662afac4e31da9196958d50ffbc42e9901d42f24ffc6a033d0c00c3 model/stm32h7-flash-restate.repl
+source 9712b0c4ea52702881ed4ad96155606ade30740239d6dd750446682c3dfd4abd model/stm32h7-gpio-restate.awk
+source b924004aafe3306acd22f9abff9a8e85ce804de62eb84a65387ad2a397e6da4e model/stm32h7-gpio-restate.repl
+source f5a4d5e3f030e9b772e82c6248ddd7e5093d72bc1fed3d5b3c98405afd1870cd model/stm32h7-i2c-restate.awk
+source 303de8c5473a3c23a6da87bd9958d6328af6a8748fb9bc51fca4763b78e3ba89 model/stm32h7-i2c-restate.repl
+source 449a9a33482b6dde7e363726a1af69a1a4b518fe77ada7f3cc7d04f0aa13142c model/stm32h7-pwr-restate.awk
+source 3f679ed21d9612a6e75d0aee79a5864f0c4e222bf45c901234b4c7dc24d678db model/stm32h7-pwr-restate.repl
+source 42da4ba1b5331cb44e1c71f65d3f9c536ef1428736c391ce3ac4fc22c55fe451 model/stm32h7-rcc-restate.awk
+source 9e637db96e8435760260bcfdc966e39f92bd2a9e695cbb2e4c35e717cb408cee model/stm32h7-rcc-restate.repl
+source 34def97251056bd6f5985dbee97bec4d9429115b7ab5f2325df28cbe7735bd18 model/stm32h7-timer-restate.awk
+source 9e2486c632b0b45e65a727a5aa7aea5354915d8c71407eca54d0f81fbe0e21bb model/stm32h7-timer-restate.repl
+source 05e3250a35a0c1e695843df270eccdc6b8c4c358b393804f68584ae253790f39 model/stm32h7-usart-restate.awk
+source c3db8c7a15e32edb1f05f779a9b2842250e0d100e837d983680c1900314586e9 model/stm32h7-usart-restate.repl
+source f9b19e0e577e8d0de30323636300f22c62d5e454af00950a6eb4181b3c3d74ba model/tviburi-nucleo-h753zi.repl
+source ef7390332af33abc4817c856e963035d46920f6918a09a5ed6b912c166750d60 tools/tviburi-release/Cargo.lock
+source e66edff8efeaaac706b06d4c5cd92218879160fc841c0617737d2f21e471e6cd tools/tviburi-release/Cargo.toml
+source 2a90d7e9e0a51983318663016d724bd493073d94a7f3b7be2e85ac721d36cabe tools/tviburi-release/TviburiRelease.cs.template
+source de4b98a043d82d65cf9e7904c599239829d4d3b7a01bd44933db4fa0cf93e92d tools/tviburi-release/pins.tsv
+source ad3ad60c03971a4b9f944bd467e5091b2869be68300d0a45c105f3f92800538a tools/tviburi-release/src/fields.rs
+source 49279bdef58a6e34550a34c7a83b0fd87a9c1cd63cf3cbbe35a5c90b7192f5e2 tools/tviburi-release/src/ledger.rs
+source 0b45ca583af7cf5bac2870ebb96a76d0c7b22f11c54912b1d19b6cfa981cb01d tools/tviburi-release/src/main.rs
+source 8e518bbf7a0a5366eb07011e6f4a4c686fc55cd212230ed77386cc881406cbe4 tools/tviburi-release/src/overlay.rs
+source 5277775e5e9588062cc2305fcaa75422fac4dd1b4f0555d31909870310e5ce55 tools/tviburi-release/src/props.rs
+source b5c317223573b7d43adfb0c94f2d46bde3bea2bcdd0aebe00dcda664d847c204 tools/tviburi-release/src/sha256.rs
+source 7ce5704a560a1292468d1bb7432f3980b07913db721bcbef4916d027478ed593 tools/tviburi-release/src/stock.rs
+source 8e241eff7335d2b66bf1228c974ca25827d42efc324490fd572e155b8ad12fca tools/tviburi-release/src/tar.rs
+source 18bd4dd06a20067171151eef7e79e278e285b2b6a3c2e9aedc235710de1512e7 tests/1301/replay-1301.sh
+source 3927f28afb26240215f9d98771963efa8b7e03f788805faac9d5b8b2c0b6c39d tests/1301/fixtures/aet-1c32c8ea-ardupilot/varlib/aethelgard-252-1795452107197056044/tool/platform-booted.repl
+source 12caaf135268d0553563a560e4c0e31d4949682c2ae881f012051fd8364cd204 tools/tviburi-check/src/json.rs
+source f9d561aa7dd2a095734e36483a87d45a57616db1d08412e0da6ec2bf9be4b484 docs/work-orders/TVI-WO-0100b.rm0433.md
+source 36927250120c75365cb2a97211ef33fafa577af76f9624b7834fb3d762b86d82 docs/work-orders/TVI-WO-1300.rm0433.md
+source deea4eee0f9c913196721df3408253b3374183863b25e0b892d62c3167a7f5d9 docs/work-orders/TVI-WO-1206.rm0433.md
+file 2a90d7e9e0a51983318663016d724bd493073d94a7f3b7be2e85ac721d36cabe TviburiRelease.cs.template
+overlay d05469dbc858700890007229ecb5657658dd4954adba1902c597a730311ce9d6 1065729 Tviburi.cs
+excluded Tviburi.cs the overlay's 1065729 bytes above, then TviburiRelease.cs.template with its placeholder replaced by this manifest's sha256
+ledger-rows 413ad37bcebd5045a1242da7ea8151de955b78b241990ed5c4ff2e29368d4e90 LEDGER.jsonl
+excluded LEDGER.jsonl its first line names this manifest's sha256; the lines after it are the ledger-rows above, and its own sha256 is reported beside the manifest's

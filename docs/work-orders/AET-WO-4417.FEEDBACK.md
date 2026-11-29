@@ -88,3 +88,34 @@ Q1–Q8 are ruled on the bus.
 - **Not cut:** the shell and Rust checks overlap by design. One binds the image at build; the other binds what the CLI reads at run time.
 
 **Byte identity:** all 40 committed specifications generate byte-identical output against stage a's CLI. Stage b changes no emitter.
+
+## Stage c (`4417c`): the class map
+
+**F11. Where an untyped block sits relative to its guard's declaration matters, and I nearly cut the move that places it.**
+- Renode applies an update wherever it stands. My measurement on `sentinel-02-bench-hse8` with `tviburiRcc:` ahead of its declaration witnessed 33/33 and took the 8 MHz.
+- So I removed the move as redundant in the reduction pass. That was wrong. A guard's declaration carries routes (the GPIO guards' `[0-15] -> syscfg#0@[0-15]`), and a declaration's routes replace earlier ones.
+- On Sentinel-03 under (a′), with our observer and TIM1 input blocks ahead of the GPIO restatement, ArduPilot ran **no DShot frame** and sent 4,578 bytes, not 8,238. R3's console grew from 3,268 to 38,907 error lines.
+- Restored, both are as the spike measured. A tier-1 assertion now holds the order (TIM1's PA8 route after `tviburiGpioA`'s declaration), and its mutant is killed.
+- **The lesson:** a measurement that exercises one class of update (properties) doesn't show another (routes) is order-free.
+
+**F12. The class-map test reads the release's own `MANIFEST` and ten restate files**, vendored in `crates/aethelgard-cli/tests/fixtures/tviburi-0.1.0/` (about 900 lines, Tviburi's, MIT OR Apache-2.0). The test holds them to the pinned release hash and their `source` lines, so they're the release's bytes or the test fails.
+
+**F13. C3's level is computed by the caller.** `guard::full_charge_level` takes the held divider and the pack's declared full charge (Q2). The pack's figures are in the specification, not the solved topology, so stage d passes them in. A sense input with no level is refused (`TviburiPropertyUndeclared`). A pin device's input keeps the twin's own `SetVoltage`, which the guard honours.
+
+**F14. Measured in Renode, beyond the tier-1 test:** the pass's output on the platforms the spike captured, replayed with the release.
+- **R1** `sentinel-02-bench`: 33/33, `tviburi-check` PASS.
+- **R3** `sentinel-02-own`: 34/34, PASS.
+- **R5** Sentinel-03 under (a′) with the ruled level: 22/22, DShot 7,355 transfers, usart1 out 8,238 B. Only `MCO1` and `USART6EN` refuse (T1, T2), and the battery level no longer does.
+- The R5 platform captured before stage a is refused by the pass's C1 check (no `hseFrequency`), as it should be.
+
+**For Tviburi: T8.** A restate file's guard declaration carries whole route sets, so a consumer's own routes for that guard must follow it in the file. Nothing in the release says so. The order a consumer must keep is worth a line in its notes.
+
+**Adversarial pass, done:** one mutant per guard of the pass, **20 of 20 killed** after the B8 and order assertions were added.
+- **Guards covered:** C1, C2 (refusal and property), C3, C5 (refusal and property), C6; B1 (the move), B2, B8; the rename; the three consumer rules; the double-restate refusal; the DMA-subset refusal; the guard-set check; the modes; the checker; the level arithmetic.
+- **The planted traps:** an untyped `rcc:` update, a `-> dmamux1@N` route, a sensor `@ i2c1`, a `dmamux: dmamux1`, and a release whose files declare other than its `MANIFEST`. Each is named.
+
+**Reduction pass:**
+- The retype lookup is computed once, and the property match lost its unused instance.
+- The move was cut and restored (F11). Nothing else can go without losing a ruled item.
+
+**Byte identity:** all 40 committed specifications generate byte-identical output against stage b. The pass has no caller yet.

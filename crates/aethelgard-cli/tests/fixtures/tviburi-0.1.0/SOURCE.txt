@@ -1,0 +1,5 @@
+Tviburi v0.1.0's MANIFEST and its ten restate files, for aethelgard-twin's class map tests (AET-WO-4417c).
+MANIFEST: from the GitHub Release asset tviburi-release.tar (sha256 f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1);
+its sha256 is the release hash, sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003.
+model/*.repl: Tviburi commit 53478facc2aff62d1591a86c2bdb8de422259fd9, each the sha256 its MANIFEST `source` line names.
+tviburi_class_map_tier1.rs holds all eleven to those hashes. Tviburi is MIT OR Apache-2.0 (ClearForge LLC).
