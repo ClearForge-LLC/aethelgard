@@ -2022,7 +2022,7 @@ pub fn supplies(
                 // its own ground pin, and the load leaves at `r`'s
                 // (`AET-WO-4415` §2.1).
                 let mut exit = Vec::new();
-                if let (Some(n1), Some(_)) = (n1, &split) {
+                if let Some(n1) = n1 {
                     for q in power
                         .regulators
                         .iter()
@@ -2349,17 +2349,20 @@ fn joins<'a>(
         Vec::new(),
     );
     for part in &board.parts {
-        let on = |n: &str| {
-            part.pads
-                .iter()
-                .filter(|p| p.net.as_deref() == Some(n))
-                .count()
-        };
-        let (zero, one) = (on("GND"), on(n1));
-        if zero > 0 && one > 0 {
-            split.joins += zero.min(one);
+        let zero: Vec<&Pad> = part
+            .pads
+            .iter()
+            .filter(|p| p.net.as_deref() == Some("GND"))
+            .collect();
+        let one = part
+            .pads
+            .iter()
+            .filter(|p| p.net.as_deref() == Some(n1))
+            .count();
+        if !zero.is_empty() && one > 0 {
+            split.joins += zero.len().min(one);
             split.parts.push(part.reference.clone());
-            pads.extend(part.pads.iter().filter(|p| p.net.as_deref() == Some("GND")));
+            pads.extend(zero);
         }
     }
     if split.joins == 0 {
@@ -2786,6 +2789,11 @@ mod tests {
 
     const PWR: &str = "GND_PWR";
 
+    /// A planted pad whose place the stub ignores.
+    fn gp(number: &str, net: &str) -> Pad {
+        pad(number, net, 0, 0, 1, 1)
+    }
+
     /// The planted board (`PREDICTIONS-d.md` D2), as pads: the load U1, the
     /// return pin's regulator U20, the tie R70, the buck U10 with PGND on
     /// the power ground, J4's and J6's grounds on it, a logic part U5 on
@@ -2793,29 +2801,14 @@ mod tests {
     /// number is unique, so the stub below answers by number.
     fn split_board(extra: Vec<Part>) -> Board {
         let mut parts = vec![
-            part("U1", vec![pad("u1v", "GND", 0, 0, 1, 1)]),
-            part("U20", vec![pad("b", "GND", 0, 0, 1, 1)]),
-            part(
-                "R70",
-                vec![pad("t0", "GND", 0, 0, 1, 1), pad("t1", PWR, 0, 0, 1, 1)],
-            ),
-            part(
-                "U10",
-                vec![pad("pg", PWR, 0, 0, 1, 1), pad("sw", "SW", 0, 0, 1, 1)],
-            ),
-            part(
-                "J4",
-                vec![pad("j4g", PWR, 0, 0, 1, 1), pad("j4v", "VBAT", 0, 0, 1, 1)],
-            ),
-            part(
-                "J6",
-                vec![
-                    pad("j6g", PWR, 0, 0, 1, 1),
-                    pad("j6v", "VDD_5V", 0, 0, 1, 1),
-                ],
-            ),
-            part("U5", vec![pad("u5g", "GND", 0, 0, 1, 1)]),
-            part("U6", vec![pad("u6g", PWR, 0, 0, 1, 1)]),
+            part("U1", vec![gp("u1v", "GND")]),
+            part("U20", vec![gp("b", "GND")]),
+            part("R70", vec![gp("t0", "GND"), gp("t1", PWR)]),
+            part("U10", vec![gp("pg", PWR), gp("sw", "SW")]),
+            part("J4", vec![gp("j4g", PWR), gp("j4v", "VBAT")]),
+            part("J6", vec![gp("j6g", PWR), gp("j6v", "VDD_5V")]),
+            part("U5", vec![gp("u5g", "GND")]),
+            part("U6", vec![gp("u6g", PWR)]),
         ];
         parts.extend(extra);
         board(parts)
@@ -2902,7 +2895,7 @@ mod tests {
         // 5: J6.6 left on GND makes J6 a join itself (J = 2, counted as a
         // capacitor is): no zero, and its own bound is under R70.1's.
         let mut b6 = b.clone();
-        b6.parts[5].pads.push(pad("j66", "GND", 0, 0, 1, 1));
+        b6.parts[5].pads.push(gp("j66", "GND"));
         assert_eq!(joins(&b6, PWR, &["U1"]).unwrap().0.parts, ["R70", "J6"]);
         let o = split_charged(&b6, &[("J6", None)], &[("U10", None)], Some(65_000));
         assert_eq!(o.entry_bound_microohms, Some(30_000));
@@ -2955,10 +2948,7 @@ mod tests {
         let cap = |r: &str, n: &str| {
             part(
                 r,
-                vec![
-                    pad(&format!("{n}0"), "GND", 0, 0, 1, 1),
-                    pad(&format!("{n}1"), PWR, 0, 0, 1, 1),
-                ],
+                vec![gp(&format!("{n}0"), "GND"), gp(&format!("{n}1"), PWR)],
             )
         };
         // 7: a capacitor beside the tie: J = 2, both named; 1 x 45 mOhm.
@@ -2991,10 +2981,10 @@ mod tests {
         let mut b = split_board(vec![part(
             "RN1",
             vec![
-                pad("x0", "GND", 0, 0, 1, 1),
-                pad("x1", "GND", 0, 0, 1, 1),
-                pad("x2", PWR, 0, 0, 1, 1),
-                pad("x3", PWR, 0, 0, 1, 1),
+                gp("x0", "GND"),
+                gp("x1", "GND"),
+                gp("x2", PWR),
+                gp("x3", PWR),
             ],
         )]);
         b.parts.retain(|p| p.reference != "R70");
@@ -3003,11 +2993,7 @@ mod tests {
         // A part with two pads on GND and one beyond is one bridge.
         b.parts.push(part(
             "U7",
-            vec![
-                pad("y0", "GND", 0, 0, 1, 1),
-                pad("y1", "GND", 0, 0, 1, 1),
-                pad("y2", PWR, 0, 0, 1, 1),
-            ],
+            vec![gp("y0", "GND"), gp("y1", "GND"), gp("y2", PWR)],
         ));
         assert_eq!(joins(&b, PWR, &["U1"]).unwrap().0.joins, 3);
         b.parts.pop();
@@ -3034,10 +3020,7 @@ mod tests {
             (Some(130_000), vec!["no ground pad on the board".to_owned()])
         );
         // A join pad the gate cannot read: its bound may be the worst.
-        let b = split_board(vec![part(
-            "C97",
-            vec![pad("q0", "GND", 0, 0, 1, 1), pad("q1", PWR, 0, 0, 1, 1)],
-        )]);
+        let b = split_board(vec![part("C97", vec![gp("q0", "GND"), gp("q1", PWR)])]);
         let o = split_charged(&b, &[("J6", Some("j6g"))], &[("U10", None)], Some(65_000));
         assert_eq!(o.charge_microvolts, Some(130_000));
         assert_eq!(o.unread, ["join pad q0: not on GND"]);
@@ -3072,12 +3055,11 @@ mod tests {
         assert_eq!(ends(&b, PWR, &[("R70", Some("t1"))])[0].number, "t1");
         assert_eq!(ends(&b, PWR, &[("R70", Some("t1"))]).len(), 1);
         // With no power ground, a pad with no net is no ground pad.
-        let mut nc = pad("nc", "GND", 0, 0, 1, 1);
+        let mut nc = gp("nc", "GND");
         nc.net = None;
-        b.parts
-            .push(part("U8", vec![pad("u8g", "GND", 0, 0, 1, 1), nc]));
+        b.parts.push(part("U8", vec![gp("u8g", "GND"), nc]));
         assert_eq!(grounds(&b, "U8", None).len(), 1);
-        b.parts.push(part("M1", vec![pad("m1g", PWR, 0, 0, 1, 1)]));
+        b.parts.push(part("M1", vec![gp("m1g", PWR)]));
         let e = joins(&b, PWR, &["U1", "M1"]).unwrap_err();
         assert_eq!(e.kind, "GroundSplitLoadPin");
         assert!(e.message.contains("M1.m1g"), "{}", e.message);

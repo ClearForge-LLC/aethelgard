@@ -4,10 +4,10 @@ root = "/home/forge/aethelgard-4415"
 S = "crates/aethelgard-eda/src/supply.rs"
 EDA = ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", "supply::tests"]
 M = [
- ("joins-min", "split.joins += zero.min(one);", "split.joins += 1;"),
- ("joins-both", "if zero > 0 && one > 0 {", "if zero > 0 || one > 0 {"),
- ("joins-pads-gnd", 'pads.extend(part.pads.iter().filter(|p| p.net.as_deref() == Some("GND")));',
-  "pads.extend(part.pads.iter().filter(|p| p.net.as_deref() == Some(n1)));"),
+ ("joins-min", "split.joins += zero.len().min(one);", "split.joins += 1;"),
+ ("joins-both", "if !zero.is_empty() && one > 0 {", "if !zero.is_empty() || one > 0 {"),
+ ("joins-pads-gnd", '.filter(|p| p.net.as_deref() == Some("GND"))\n            .collect();\n        let one',
+  '.filter(|p| p.net.as_deref() != Some("GND"))\n            .collect();\n        let one'),
  ("unjoined", "    if split.joins == 0 {\n", "    if false {\n"),
  ("load-pin", "    for r in guarded {\n", "    for r in guarded.iter().take(0) {\n"),
  ("ends-n1", "(n1.is_some() && p.net.as_deref() == n1)", "false"),
@@ -24,7 +24,7 @@ M = [
  ("condition-beyond", "let condition = (!beyond.is_empty() && entry_bound", "let condition = (true && entry_bound"),
  ("condition-below", "entry_bound.is_some_and(|e| r11.is_some_and(|r| e < r)))", "entry_bound.is_some())"),
  ("min-r11", "let ohms = entry.map_or(r, |e| e.min(r));", "let ohms = entry.map_or(r, |e| e);"),
- ("joins-max", "split.joins += zero.min(one);", "split.joins += zero.max(one);"),
+ ("joins-max", "split.joins += zero.len().min(one);", "split.joins += zero.len().max(one);"),
  ("grounds-none", "(n1.is_some() && p.net.as_deref() == n1)", "p.net.as_deref() == n1"),
  ("near-skipped", "if unread.is_empty() && !near.is_empty() {", "if unread.is_empty() && !near.is_empty() && beyond.is_empty() {"),
  ("crossings-beyond", "if unread.is_empty() && !beyond.is_empty() && crossings > 0 {", "if unread.is_empty() && crossings > 0 {"),
