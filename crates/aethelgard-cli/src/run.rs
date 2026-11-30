@@ -504,6 +504,13 @@ pub struct LogFilter {
     /// (`AET-WO-4400e` D7 (a)): the first line of a key is kept; each later
     /// one is counted in [`Output::summaries`] and dropped uncounted.
     pub summarise: fn(&str) -> Option<String>,
+    /// A guarded run's (`AET-WO-4417d2`): Tviburi's records
+    /// ([`aethelgard_cli::records`]) pass no `discard`, summary or budget, so
+    /// every witness and end reaches the judge, and every other record (a
+    /// refusal) under the budget and the first past it (`D6`). The rest are
+    /// dropped and counted: a refusal flood cannot pass [`MAX_CAPTURE`].
+    /// `false` everywhere else.
+    pub records: bool,
 }
 
 /// Never summarise: every line is kept as written.
@@ -754,6 +761,9 @@ struct Filtered {
     /// A line not yet ended by a newline, once past the budget.
     partial: Vec<u8>,
     kept_once: Vec<bool>,
+    /// Whether a record other than a witness or an end was kept past the
+    /// budget.
+    other_record_past_budget: bool,
     dropped: u64,
     overflow: bool,
     summaries: Vec<Summary>,
@@ -779,6 +789,7 @@ impl Filtered {
             buf: Vec::new(),
             partial: Vec::new(),
             kept_once: vec![false; keep],
+            other_record_past_budget: false,
             dropped: 0,
             overflow: false,
             summaries: Vec::new(),
@@ -838,6 +849,9 @@ impl Filtered {
             return self.keep(&line);
         }
         let text = String::from_utf8_lossy(&line);
+        if filter.records && aethelgard_cli::records::is_record(&text) {
+            return self.record(filter, &line);
+        }
         if (filter.discard)(text.trim_end_matches(['\n', '\r'])) {
             return;
         }
@@ -865,6 +879,20 @@ impl Filtered {
             return self.emitted(filter, out);
         }
         self.admit(filter, &line);
+    }
+
+    /// A record line of a guarded run, by [`LogFilter::records`]' rule.
+    fn record(&mut self, filter: LogFilter, line: &[u8]) {
+        if self.buf.len() < filter.budget
+            || aethelgard_cli::records::lasting(&String::from_utf8_lossy(line))
+        {
+            return self.keep(line);
+        }
+        if !self.other_record_past_budget {
+            self.other_record_past_budget = true;
+            return self.keep(line);
+        }
+        self.dropped += 1;
     }
 
     /// What a [`Summarise`] emitted: each kept line admitted, in order, and
@@ -1961,6 +1989,7 @@ mod tests {
         keep: &["aborted", "locked"],
         discard: |l| l.ends_with("discarded"),
         summarise: summarise_none,
+        records: false,
     };
 
     fn read(filter: Option<LogFilter>, chunks: &[&[u8]]) -> Option<(Vec<u8>, u64)> {
@@ -1969,6 +1998,61 @@ mod tests {
             f.push(c);
         }
         f.finish().map(|c| (c.kept, c.dropped))
+    }
+
+    /// `AET-WO-4417d2` (`D6`): a guarded run's records pass `discard`, the
+    /// summary and the budget. Every witness and end is kept, a refusal
+    /// under the budget and the first past it; later ones are dropped and
+    /// counted. A stock filter reads the same lines as any other.
+    #[test]
+    fn a_guarded_filter_keeps_every_witness_and_end_and_one_refusal_past_the_budget() {
+        let rec = |level: &str, kind: &str, seq: u32| {
+            format!(
+                "[00:00:00.000000001] [{level}] spi1: {{\"tviburi\":\"{kind}\",\"seq\":{seq}}}\n"
+            )
+        };
+        let filler = "[00:00:00.000000000] [INFO] cpu: filler past the budget\n".repeat(4);
+        let lines = [
+            rec("INFO", "witness", 0),
+            filler.clone(),
+            rec("ERROR", "refusal", 1),
+            rec("ERROR", "refusal", 2),
+            rec("INFO", "end", 3),
+        ]
+        .concat();
+        let filter = |records| LogFilter {
+            budget: 64,
+            keep: &[],
+            discard: |l| l.contains("discarded") || l.contains("tviburi"),
+            summarise: |l| l.contains("tviburi").then(|| "t".to_owned()),
+            records,
+        };
+        let run = |records| {
+            let mut f = Filtered::new(Some(filter(records)));
+            f.push(lines.as_bytes());
+            let c = f.finish().unwrap();
+            (
+                String::from_utf8(c.kept).unwrap(),
+                c.dropped,
+                c.summaries.len(),
+            )
+        };
+        let (kept, dropped, summaries) = run(true);
+        assert_eq!(
+            kept,
+            [
+                rec("INFO", "witness", 0),
+                rec("ERROR", "refusal", 1),
+                rec("INFO", "end", 3)
+            ]
+            .concat()
+        );
+        assert_eq!(summaries, 0, "no record is summarised");
+        // The four fillers past the budget, and the second refusal.
+        assert_eq!(dropped, 5);
+        // Stock: the same `discard` takes every record, and none is kept.
+        let (kept, _, _) = run(false);
+        assert!(!kept.contains("tviburi"), "{kept}");
     }
 
     /// `AET-WO-4400e` D7 (a): lines with one summary key are kept once and
@@ -1981,6 +2065,7 @@ mod tests {
             keep: &[],
             discard: |_| false,
             summarise: |l| l.contains("Unhandled").then(|| "u".to_owned()),
+            records: false,
         };
         let mut f = Filtered::new(Some(filter));
         f.push(
@@ -2014,6 +2099,7 @@ mod tests {
             keep: &[],
             discard: |_| false,
             summarise: |l| Some(l.get(21..).unwrap_or_default().to_owned()),
+            records: false,
         };
         let mut f = Filtered::new(Some(filter));
         for k in 0..=MAX_SUMMARIES {

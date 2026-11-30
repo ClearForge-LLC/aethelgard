@@ -1085,6 +1085,16 @@ pub fn regions_report(
         .collect()
 }
 
+/// [`FOREIGN_LOG_FILTER`], reading a guarded boot's records by
+/// [`LogFilter::records`] (`AET-WO-4417d2`, `D6`); a stock boot's is the
+/// constant's.
+pub fn log_filter(plan: &BootPlan<'_>) -> LogFilter {
+    LogFilter {
+        records: plan.tviburi.is_some(),
+        ..FOREIGN_LOG_FILTER
+    }
+}
+
 /// The foreign boot's log filter (D7 (a)): today's, with Renode's own
 /// `Unhandled write` warnings summarised by [`unhandled_write_key`].
 pub const FOREIGN_LOG_FILTER: LogFilter = LogFilter {
@@ -1375,7 +1385,7 @@ pub fn commands(
         format!("emulation SetSeed {}", aethelgard_twin::boot::SEED),
         QUANTUM.to_owned(),
     ];
-    c.extend(plan.models.iter().map(|m| include(m)));
+    c.extend(plan.includes());
     c.extend([
         "mach create".to_owned(),
         format!(
@@ -2158,7 +2168,7 @@ pub fn judge(
         return Err(untrusted(format!("renode exited {code}")));
     }
     let frame = frame_bits()?;
-    let lines = clean_lines(&text);
+    let lines = plan.stock_lines(&text);
     if let Some(stop) = model_load_failed(&lines) {
         return Err(stop);
     }

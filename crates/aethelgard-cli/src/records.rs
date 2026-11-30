@@ -62,6 +62,23 @@ pub fn is_record(line: &str) -> bool {
     line.contains("{\"tviburi\"")
 }
 
+/// Whether a record line is a witness or an end: kept whole past a log
+/// budget, since a guarded instance gives one of each (`D6`).
+pub fn lasting(line: &str) -> bool {
+    line.contains("{\"tviburi\":\"witness\"") || line.contains("{\"tviburi\":\"end\"")
+}
+
+/// What a guarded boot carries into its commands and its judge
+/// (`AET-WO-4417d2`): the bound overlay's copy in the scratch, included
+/// before the platform loads (`A2`), the pinned release, and each guarded
+/// instance with its guard's type, from the class map's output.
+#[derive(Debug, Clone)]
+pub struct GuardedRun {
+    pub overlay: std::path::PathBuf,
+    pub release: String,
+    pub guarded: BTreeMap<String, String>,
+}
+
 /// The source and message of a framed log line: a stamp (Renode's host
 /// `[HH:MM:SS.ffff]` or virtual `[hh:mm:ss.nnnnnnnnn]`), one or more spaces,
 /// `[LEVEL] `, then `<source>: `. A carriage return around the line is not
