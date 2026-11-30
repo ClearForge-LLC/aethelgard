@@ -103,7 +103,7 @@ fn tviburi() -> TviburiLine {
         crate::tviburi::Found::Absent => {}
         crate::tviburi::Found::Bound(b) => {
             line.verdict = "bound";
-            line.restates = Some(b.restates);
+            line.restates = Some(b.bound.restates);
         }
         crate::tviburi::Found::Unbound(why) => {
             line.verdict = "unbound";

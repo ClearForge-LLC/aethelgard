@@ -84,6 +84,10 @@ pub struct Verdict {
     /// every finding and from the campaign's archive.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory: Option<MemoryReport>,
+    /// A guarded boot only (`AET-WO-4417` A1): the Tviburi release that ran
+    /// and its ledger; absent on every stock verdict.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tviburi: Option<TviburiReport>,
     /// `simulate --wall-bound-ms` only (`AET-WO-1918` (2)): the test's
     /// wall-clock hang guard in place of `renode::BOOT_BOUNDS`'s; absent on
     /// every other verdict, and so on every verdict `verify` or `campaign`
@@ -136,6 +140,14 @@ impl From<aethelgard_eda::route::PairReport> for PairRecord {
             uncoupled_max_nm: aethelgard_eda::route::PAIR_BREAKOUT_NM,
         }
     }
+}
+
+/// The pinned Tviburi release a guarded boot ran and its ledger, each
+/// `sha256:…` (`AET-WO-4417` A1).
+#[derive(Serialize)]
+pub struct TviburiReport {
+    pub release: String,
+    pub ledger: String,
 }
 
 /// A boot's peak tree RSS and its share of the reaper's bound
@@ -1174,6 +1186,7 @@ impl Verdict {
             faults: None,
             droop: None,
             memory: None,
+            tviburi: None,
             wall_bound_ms: None,
             ran: Vec::new(),
             findings,
