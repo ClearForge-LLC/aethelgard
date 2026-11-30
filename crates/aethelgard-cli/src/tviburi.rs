@@ -147,11 +147,20 @@ mod tests {
         let absent = release(&root).err().unwrap();
         assert_eq!(
             (absent.kind, absent.code, absent.id.as_deref()),
-            ("TviburiAbsent", crate::EXIT_TOOL_UNAVAILABLE, Some("tviburi"))
+            (
+                "TviburiAbsent",
+                crate::EXIT_TOOL_UNAVAILABLE,
+                Some("tviburi")
+            )
         );
         assert!(absent.message.ends_with("tviburi, and there is none"));
         std::fs::create_dir_all(root.join("tviburi/model")).unwrap();
-        for f in ["MANIFEST", "Tviburi.cs", "TviburiRelease.cs.template", "LEDGER.jsonl"] {
+        for f in [
+            "MANIFEST",
+            "Tviburi.cs",
+            "TviburiRelease.cs.template",
+            "LEDGER.jsonl",
+        ] {
             std::fs::write(root.join("tviburi").join(f), "x").unwrap();
         }
         for f in ["Renode.dll", "Infrastructure.dll"] {
@@ -162,7 +171,11 @@ mod tests {
             (unbound.kind, unbound.code),
             ("TviburiUnbound", crate::EXIT_TOOL_UNAVAILABLE)
         );
-        assert!(unbound.message.contains("not the pinned"), "{}", unbound.message);
+        assert!(
+            unbound.message.contains("not the pinned"),
+            "{}",
+            unbound.message
+        );
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

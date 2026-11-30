@@ -8827,13 +8827,20 @@ mod tests {
         assert_eq!(f.len(), 15);
         assert!(f.iter().all(|f| f.kind == aethelgard_cli::records::REFUSAL
             && f.message.starts_with("the undisturbed boot: ")));
-        assert!(f[0].message.starts_with("the undisturbed boot: spi1: TVI-SPI-MODF"));
+        assert!(
+            f[0].message
+                .starts_with("the undisturbed boot: spi1: TVI-SPI-MODF")
+        );
         // No begin marker: the stop names the guards.
-        let stop = undisturbed(&p, &output(log.into_bytes(), 0), wall).err().unwrap();
+        let stop = undisturbed(&p, &output(log.into_bytes(), 0), wall)
+            .err()
+            .unwrap();
         assert!(
             stop.message.contains("printed 0 begin markers")
                 && stop.message.contains("15 refusal(s)")
-                && stop.message.contains("the undisturbed boot: spi1: TVI-SPI-MODF"),
+                && stop
+                    .message
+                    .contains("the undisturbed boot: spi1: TVI-SPI-MODF"),
             "{}",
             stop.message
         );
