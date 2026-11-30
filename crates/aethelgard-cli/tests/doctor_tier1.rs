@@ -616,19 +616,18 @@ fn the_tviburi_pin_is_reported_absent_or_unbound_and_blocks_nothing() {
 }
 
 /// `AET-WO-4417b`: the release the tools image carries binds, and one byte of
-/// its overlay changed does not. It runs where that release is
-/// (`/opt/renode/tviburi`, the image `tools-image.yml` builds and tests in);
-/// elsewhere it has nothing to bind and says so.
+/// its overlay changed does not. Built with `with-tools`, so it runs in the
+/// pinned image (`container/IMAGE`), where `/opt/renode/tviburi` must be:
+/// absent there, it fails (FEEDBACK F8, closed by the `IMAGE` bump).
+#[cfg(feature = "with-tools")]
 #[test]
 fn the_image_s_tviburi_release_binds_and_a_changed_byte_is_named() {
     let image = Path::new("/opt/renode/tviburi");
-    if !image.is_dir() {
-        eprintln!(
-            "no Tviburi release at {}: nothing to bind here",
-            image.display()
-        );
-        return;
-    }
+    assert!(
+        image.is_dir(),
+        "no Tviburi release at {}: the pinned image must carry it",
+        image.display()
+    );
     let cli = cli(Some(VERSION_BRIDGE), true);
     let tb = toolbox(&[]);
     let tmp = private_tmp("doctor-tviburi-image");
