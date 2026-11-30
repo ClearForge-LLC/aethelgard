@@ -116,3 +116,19 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **For the weights refit work order (the 02:17Z ruling): refuse before the bound.** `a_limit_on_a_domain_the_load_does_not_use_is_refused` spends a full Sentinel-03 extract (2162–2193 s on CI) to reach `SupplyTerminalMissing`.
   - That is the shape of `bench-package-s03-bound`'s 42-minute refusal: a refusal that arrives after the expensive work.
   - A missing terminal can be refused before the bound runs.
+  - **Refit (the 05:02Z ruling, in c2):** #437's green run 46350292627 (039b0d69) measured `supply_tier1` 1192.27 s and `supply_four_layer_tier1` 304.70 s (libtest `finished in`). The rows are 1193 and 305. That run sat at 1.09× and 1.00× Furnace, where the whole block's worst `main` run sat at 2.07×: one sample each, so the next refit keeps the worse.
+
+**F15. With the RF class declared, the capped ladder loses every bounded-first rung** (c2; F11's standing rule, `spike/4415/4415c/RESULTS-c2.md` E5).
+- **Capped 1.5 mm, `VDD_3V3_RF` at 1,000 µm necked at U31:** 7 of 16 calls route, all not bounded-first. The ladder chooses **rung 2 at step 1**, where `main` chose rung 7 at step 1.
+  - Seven bounded-first calls refuse at `/EXT_SDA` ("only held fan-outs of `VDD_3V3` stand in the way"), and rung 7 at step 1, F11's lone survivor, at `/NRST`.
+- **Uncapped, the same class:** 10 of 16 route (`main`: 15), and the ladder still chooses rung 7 at step 1. The wider track takes room: `VDD_3V3_RF` cannot reach C94 pad 1 on two calls, and three more pass the work bound.
+- **This is F11 come due.** F9's lever (scoring a run's uncovered neighbours) is what would give the bounded-first rungs back. The board follow-up that adopts the class and the cap together should weigh it before adopting them.
+
+**F16. The keep-clear covers B.Cu, which KiCad's rule may not** (c2).
+- `route::necks` and the reader judge a track on either layer against a part's F.CrtYd courtyard, so the router keeps the class off both layers there.
+- MEASURE-Q2 measured `intersectsCourtyard` on F.Cu only. If KiCad does not count a B.Cu track against a front courtyard, the B.Cu keep-clear costs routing room under the part and is never wrong. A one-case measurement in the image would settle it.
+
+**F17. `NeckUndeclared` also fires for a pad beside a listed courtyard, where listing its part is not the remedy** (c2, the adversarial pass).
+- The check refuses any pad of a necked class that no track of the class's width can end at, on an unlisted part. A pad within the class's half-width of a listed courtyard (a decoupling capacitor tight against U31, say) meets it too: a track of the class's width ending there would meet U31's courtyard.
+- The refusal names the part and pad, as ruled, but says the neck does not list it. Listing it would neck at its own courtyard and leave U31's yard in the way. The remedy there is placement. The message could say which courtyard is in the way.
+- Sentinel-03 has no such pad: E1 drew with U31 alone.
