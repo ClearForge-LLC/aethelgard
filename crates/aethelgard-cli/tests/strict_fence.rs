@@ -181,6 +181,9 @@ const MODULES: &[(&str, Role)] = &[
     // MANIFEST, overlay, template, ledger and restate files) and hands them
     // to `aethelgard_twin::tviburi::bind`; no KiCad file.
     ("aethelgard-cli/src/tviburi.rs", Role::Other),
+    // `AET-WO-4417d1`: reads Tviburi's records from a guarded run's Renode
+    // output; no KiCad file.
+    ("aethelgard-cli/src/records.rs", Role::Other),
     ("aethelgard-cli/src/verdict.rs", Role::Other),
 ];
 

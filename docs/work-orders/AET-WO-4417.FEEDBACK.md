@@ -124,3 +124,30 @@ Q1–Q8 are ruled on the bus.
 - The move was cut and restored (F11). Nothing else can go without losing a ruled item.
 
 **Byte identity:** all 40 committed specifications generate byte-identical output against stage b. The pass has no caller yet.
+
+## Stage d1 (`4417d1`): the records reader
+
+Stage d was over 600 lines before it was written, so I proposed two PRs (bus, 2026-11-30): d1 (this one) and d2 (the run).
+
+**F16. The reader holds a run to `tviburi-check`'s contract, each failure under its own name.**
+- The reader is `aethelgard_cli::records::judge`. It ports the contract of Tviburi's reference check (`tools/tviburi-check`, `53478fa`).
+- It names six kinds: `tviburi_refusal` (rule, kind, register, bit, value, offset, PC, virtual time), `tviburi_witness_missing`, `tviburi_end_missing`, `tviburi_release_mismatch`, `tviburi_recorded`, and `tviburi_record_invalid`.
+- A refusal with `pc: "none"` fails like any other (E1).
+- **The guarded set is the class map's output, never the sources the run logged.** A guard that never loaded is missed, and an empty set is refused, so "no guard ran" cannot pass.
+- **Checked against the reference on all 25 of the spike's guarded replays.** Verdict, refusal count and problem count are the same on each (`spike/4417/out/d1-records-vs-check.txt`): 11 PASS, 12 REFUSED (from 2 to 29,751 refusals), 2 FAIL.
+
+**F17. D4 moved to d2.** Taking record lines out of the stock `[ERROR]` judgements (`renode_error_log`, foreign's `error_lines`) needs the guarded switch that d2 brings. In d1 it would be a branch nothing can reach.
+
+**Adversarial pass, done:** one mutant per guard of the reader, **19 of 19 killed**, each restored by copy and checked by sha256.
+- **Guards covered:** framing (record, stamp, level); the empty set; the unframed record; the unguarded source; the malformed record; a missing kind; the refusal and its kind; the sequence; after the end; a second witness; the release; enforcing; would-refuse; an unknown kind; a missing witness; a missing end.
+- The level guard first survived, because no test framed a record under an unknown level. The test now has one.
+
+**Reduction pass:** the not-an-object branch went. A message that opens with `{` reads as an object or as an error, so that branch couldn't be reached. Its mutant was the other survivor. Nothing else can go without losing a named failure.
+
+**Byte identity:** the reader has no caller, and no emitter or judge changed.
+
+**F18. #439's `tools-shard (8)` went red on a log race, not a test (ci run 46351692270, backlog).**
+- `attribute_seeded.rs`'s `every_committed_proposal_is_pull_up_changes_named_for_its_scenario` (`AET-WO-1909`) writes `ANSWER 3200` straight to `/dev/stderr`, past libtest's capture. `ci/shard.sh` runs `cargo test … 2>&1`.
+- The write landed between another test's `ok` and its newline, so the shard's parser refused its own log.
+- On `main`'s last green run, the same two tests sat side by side in one shard, with the line whole.
+- Any shard holding those tests can race this way. The fix is `1909`'s or `ci/`'s, outside this work order: whole-line writes the parser skips, or a parser that tolerates the glued line.

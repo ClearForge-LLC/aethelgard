@@ -10,3 +10,4 @@ pub mod generate;
 pub mod identity;
 pub mod ledger;
 pub mod readiness;
+pub mod records;
