@@ -2055,6 +2055,12 @@ mod archived {
             judged_records("ca-tvi-other", &h, guarded([9; 32])).unwrap_err(),
             "the header's Tviburi hashes are not the release and ledger kind 41 names"
         );
+        let mut other_ledger = h.clone();
+        other_ledger.tool_sha256[2].1 = [5; 32];
+        assert_eq!(
+            judged_records("ca-tvi-other-ledger", &other_ledger, guarded([3; 32])).unwrap_err(),
+            "the header's Tviburi hashes are not the release and ledger kind 41 names"
+        );
         // Twice: refused.
         let mut twice = guarded([3; 32]);
         twice.insert(2, kind41([3; 32]));
@@ -2074,6 +2080,9 @@ mod archived {
             guarded: g.iter().map(|(i, t)| ((*i).into(), (*t).into())).collect(),
         };
         assert_eq!(k(&[("spi1", "Tviburi.G")]).check(), Ok(()));
+        // Decided before the boot: archived at virtual time 0.
+        assert!(k(&[("spi1", "Tviburi.G")]).before_boot());
+        assert_eq!(k(&[("spi1", "Tviburi.G")]).timestamp(100_000_000), 0);
         assert_eq!(k(&[]).check(), Err("a guarded run guards no instance"));
         for g in [
             &[("spi1", "Tviburi.G"), ("rcc", "Tviburi.G")][..],
