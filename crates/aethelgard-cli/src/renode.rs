@@ -400,6 +400,25 @@ pub fn guards(plan: &BootPlan<'_>, out: &Output) -> Vec<Finding> {
     f
 }
 
+/// The undisturbed boot's word ([`undisturbed_boot_word_ns`]) and its guards'
+/// findings, each named as that boot's: it loads the guarded platform too,
+/// so its records are judged as the boot's are (`AET-WO-4417` F22).
+pub fn undisturbed(
+    plan: &BootPlan<'_>,
+    out: &Output,
+    wall: std::time::Duration,
+) -> Result<(Option<u64>, Vec<Finding>), Stop> {
+    let guards = guards(plan, out)
+        .into_iter()
+        .map(|mut f| {
+            f.message = format!("the undisturbed boot: {}", f.message);
+            f
+        })
+        .collect();
+    let judged = undisturbed_boot_word_ns(out, wall).map(|w| (w, Vec::new()));
+    with_guards(judged, guards, |(_, f)| f)
+}
+
 /// A boot's judgement with its guards' findings: added to its findings, or,
 /// where the run was stopped, named in the stop, so no stop hides a refusal.
 pub fn with_guards<T>(
@@ -8786,6 +8805,44 @@ mod tests {
                 && f[0].message.contains("pc 0x08000C92"),
             "{}",
             f[0].message
+        );
+    }
+
+    /// `AET-WO-4417d2b` (F22): the undisturbed boot loads the guarded
+    /// platform, so its records are judged as the boot's are: each finding
+    /// named as that boot's, and named in its stop when it stops. A stock
+    /// plan's undisturbed boot is as before.
+    #[test]
+    fn the_undisturbed_boot_s_records_are_judged_and_named_as_its() {
+        let (log, g) = modf();
+        let image = image();
+        let mut p = plan(&image, &[]);
+        let wall = std::time::Duration::from_secs(1);
+        let ran = format!("{log}{BEGIN}\n");
+        let (word, f) = undisturbed(&p, &output(ran.clone().into_bytes(), 0), wall).unwrap();
+        assert!(word.is_none() && f.is_empty());
+        p.tviburi = Some(&g);
+        let (word, f) = undisturbed(&p, &output(ran.into_bytes(), 0), wall).unwrap();
+        assert_eq!(word, None);
+        assert_eq!(f.len(), 15);
+        assert!(f.iter().all(|f| f.kind == aethelgard_cli::records::REFUSAL
+            && f.message.starts_with("the undisturbed boot: ")));
+        assert!(
+            f[0].message
+                .starts_with("the undisturbed boot: spi1: TVI-SPI-MODF")
+        );
+        // No begin marker: the stop names the guards.
+        let stop = undisturbed(&p, &output(log.into_bytes(), 0), wall)
+            .err()
+            .unwrap();
+        assert!(
+            stop.message.contains("printed 0 begin markers")
+                && stop.message.contains("15 refusal(s)")
+                && stop
+                    .message
+                    .contains("the undisturbed boot: spi1: TVI-SPI-MODF"),
+            "{}",
+            stop.message
         );
     }
 

@@ -10,11 +10,21 @@ use aethelgard_twin::tviburi::{self, Bound, Release};
 
 use crate::input::MAX_INPUT_BYTES;
 
+/// A bound release's bytes, as a guarded run uses them (`AET-WO-4417d2b`):
+/// the class map's `MANIFEST` and restate files, and the overlay it includes.
+pub struct Loaded {
+    pub bound: Bound,
+    pub manifest: String,
+    pub overlay: Vec<u8>,
+    /// Each file of the release's `model/`, by its name there.
+    pub restates: Vec<(String, String)>,
+}
+
 /// What `<root>/tviburi` holds, judged.
 pub enum Found {
     /// No release directory there.
     Absent,
-    Bound(Bound),
+    Bound(Loaded),
     /// It is there, and the first part that does not bind.
     Unbound(String),
 }
@@ -80,8 +90,92 @@ fn read_release(root: &Path, dir: &Path) -> Result<Found, String> {
             .collect(),
         assemblies: [&renode, &infrastructure],
     };
-    Ok(match tviburi::bind(&release) {
-        Ok(b) => Found::Bound(b),
-        Err(e) => Found::Unbound(e.to_string()),
-    })
+    let bound = match tviburi::bind(&release) {
+        Ok(b) => b,
+        Err(e) => return Ok(Found::Unbound(e.to_string())),
+    };
+    let text = |(name, bytes): (String, Vec<u8>)| {
+        String::from_utf8(bytes)
+            .map(|t| (name.clone(), t))
+            .map_err(|_| format!("{name} is not UTF-8"))
+    };
+    let restates = restates.into_iter().map(text).collect::<Result<_, _>>()?;
+    Ok(Found::Bound(Loaded {
+        bound,
+        // `bind` held the MANIFEST to be UTF-8.
+        manifest: String::from_utf8_lossy(&manifest).into_owned(),
+        overlay,
+        restates,
+    }))
+}
+
+/// The release a guarded run needs (Q8, ruled 2026-11-29T18:59Z), or the
+/// run stops as an unusable tool, exit 4, as a Renode of another build does:
+/// `TviburiAbsent` when there is none, `TviburiUnbound` when it does not
+/// bind. A guarded run never runs stock in its place.
+pub fn release(root: &Path) -> Result<Loaded, crate::run::Stop> {
+    let stop = |kind, message| crate::run::Stop {
+        code: crate::EXIT_TOOL_UNAVAILABLE,
+        kind,
+        id: Some(tviburi::DIR.to_owned()),
+        message,
+    };
+    match find(root) {
+        Found::Bound(l) => Ok(l),
+        Found::Unbound(why) => Err(stop("TviburiUnbound", why)),
+        Found::Absent => Err(stop(
+            "TviburiAbsent",
+            format!(
+                "a guarded run needs the Tviburi release at {}, and there is none",
+                root.join(tviburi::DIR).display()
+            ),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Q8 (`AET-WO-4417d2b`): a guarded run with no release is refused as
+    /// `TviburiAbsent`, and one with a release that does not bind as
+    /// `TviburiUnbound`, each an unusable tool (exit 4), never a stock run.
+    #[test]
+    fn a_guarded_run_refuses_an_absent_or_unbound_release_by_name() {
+        let root = std::env::temp_dir().join(format!("aet-4417d2b-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let absent = release(&root).err().unwrap();
+        assert_eq!(
+            (absent.kind, absent.code, absent.id.as_deref()),
+            (
+                "TviburiAbsent",
+                crate::EXIT_TOOL_UNAVAILABLE,
+                Some("tviburi")
+            )
+        );
+        assert!(absent.message.ends_with("tviburi, and there is none"));
+        std::fs::create_dir_all(root.join("tviburi/model")).unwrap();
+        for f in [
+            "MANIFEST",
+            "Tviburi.cs",
+            "TviburiRelease.cs.template",
+            "LEDGER.jsonl",
+        ] {
+            std::fs::write(root.join("tviburi").join(f), "x").unwrap();
+        }
+        for f in ["Renode.dll", "Infrastructure.dll"] {
+            std::fs::write(root.join(f), "x").unwrap();
+        }
+        let unbound = release(&root).err().unwrap();
+        assert_eq!(
+            (unbound.kind, unbound.code),
+            ("TviburiUnbound", crate::EXIT_TOOL_UNAVAILABLE)
+        );
+        assert!(
+            unbound.message.contains("not the pinned"),
+            "{}",
+            unbound.message
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }
