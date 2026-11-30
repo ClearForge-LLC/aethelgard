@@ -1603,10 +1603,7 @@ fn header_tools(
     // (`AET-WO-4417d2c`).
     for (n, v) in &tools {
         if n == rules::TVIBURI || n == rules::TVIBURI_LEDGER {
-            let hex = v
-                .strip_prefix("sha256:")
-                .ok_or_else(|| format!("{n}'s version `{v}` is not sha256:…"))?;
-            hashes.push((n.clone(), unhex(hex)?));
+            hashes.push((n.clone(), sha256(v)?));
         }
     }
     hashes.sort();
@@ -1621,16 +1618,18 @@ fn guarded_record(verdict: &crate::verdict::Verdict) -> Result<Option<Record>, S
     let Some(t) = &verdict.tviburi else {
         return Ok(None);
     };
-    let hash = |s: &str| {
-        s.strip_prefix("sha256:")
-            .ok_or_else(|| format!("`{s}` is not sha256:…"))
-            .and_then(unhex)
-    };
     Ok(Some(Record::TviburiGuarded {
-        release: hash(&t.release)?,
-        ledger: hash(&t.ledger)?,
+        release: sha256(&t.release)?,
+        ledger: sha256(&t.ledger)?,
         guarded: t.guarded.clone(),
     }))
+}
+
+/// A `sha256:` and 64 lower-case hex digits as 32 bytes.
+fn sha256(s: &str) -> Result<[u8; 32], String> {
+    s.strip_prefix("sha256:")
+        .ok_or_else(|| format!("`{s}` is not sha256:…"))
+        .and_then(unhex)
 }
 
 /// 64 lower-case hex digits as 32 bytes.
