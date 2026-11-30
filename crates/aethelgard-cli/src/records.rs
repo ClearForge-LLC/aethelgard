@@ -12,15 +12,15 @@
 //! - any refusal fails, one fault each, carrying its rule, register and PC.
 //!   A refusal with `pc: "none"` (a harness's or a DMA's access) fails like
 //!   any other (`E1`): nothing excuses one;
-//! - every guarded instance gives exactly one witness, in enforcing mode and
-//!   naming the pinned release, then an end, with its sequence unbroken
-//!   from 0;
+//! - every guarded instance gives exactly one witness, in enforcing mode,
+//!   naming the pinned release and the guard the class map put on it, then
+//!   an end naming the release, with its sequence unbroken from 0;
 //! - a record from a source that is not guarded, a record that cannot be
 //!   framed, and a malformed one each fail: any of them could be a refusal
 //!   read past.
 //!
-//! The guarded set is the class map's own output
-//! (`aethelgard_twin::guard::Guarded::guarded`), never the sources the run
+//! The guarded set, each instance with its guard's type, is the class map's
+//! own output (`aethelgard_twin::guard::Guarded::guarded`), never the sources the run
 //! happened to log, so a run where no guard loaded cannot pass; an empty
 //! set is refused for the same reason.
 
@@ -34,11 +34,19 @@ pub const REFUSAL: &str = "tviburi_refusal";
 pub const WITNESS_MISSING: &str = "tviburi_witness_missing";
 /// A guarded instance gave no end: Renode did not tear it down (`A3`).
 pub const END_MISSING: &str = "tviburi_end_missing";
-/// A witness names a release other than the pinned one (`A3`, `RUL-10`).
+/// A witness or an end names a release other than the pinned one (`A3`,
+/// `RUL-10`).
 pub const RELEASE_MISMATCH: &str = "tviburi_release_mismatch";
 /// A witness not in enforcing mode, or a would-refuse record: a recorded
 /// run is never a pass (`A3`, `RUL-19`).
 pub const RECORDED: &str = "tviburi_recorded";
+/// A witness from a guard other than the one the class map put on its
+/// instance, or a class-map type that names no Tviburi guard.
+pub const GUARD_MISMATCH: &str = "tviburi_guard_mismatch";
+/// Record lines a guarded run's log cut past its budget (the CLI's capture
+/// keeps a bounded few there): what was cut is never read, so the run is
+/// refused, with the count (`D6`).
+pub const RECORDS_CUT: &str = "tviburi_records_cut";
 /// A record that cannot be framed or read, out of sequence, after its end,
 /// a second witness, or from a source that is not guarded.
 pub const RECORD_INVALID: &str = "tviburi_record_invalid";
@@ -56,6 +64,23 @@ const LEVELS: [&str; 5] = ["NOISY", "DEBUG", "INFO", "WARNING", "ERROR"];
 /// lines must leave to [`judge`] (`D4`, `D5`).
 pub fn is_record(line: &str) -> bool {
     line.contains("{\"tviburi\"")
+}
+
+/// Whether a record line is a witness or an end: kept whole past a log
+/// budget, since a guarded instance gives one of each (`D6`).
+pub fn lasting(line: &str) -> bool {
+    line.contains("{\"tviburi\":\"witness\"") || line.contains("{\"tviburi\":\"end\"")
+}
+
+/// What a guarded boot carries into its commands and its judge
+/// (`AET-WO-4417d2`): the bound overlay's copy in the scratch, included
+/// before the platform loads (`A2`), the pinned release, and each guarded
+/// instance with its guard's type, from the class map's output.
+#[derive(Debug, Clone)]
+pub struct GuardedRun {
+    pub overlay: std::path::PathBuf,
+    pub release: String,
+    pub guarded: BTreeMap<String, String>,
 }
 
 /// The source and message of a framed log line: a stamp (Renode's host
@@ -89,7 +114,9 @@ fn split_line(line: &str) -> Option<(&str, &str)> {
 }
 
 #[derive(Default)]
-struct Channel {
+struct Channel<'g> {
+    /// The guard the class map put on the instance, as its witness names it.
+    guard: Option<&'g str>,
     next: u64,
     witness: bool,
     end: bool,
@@ -124,18 +151,38 @@ fn refused(source: &str, r: &serde_json::Map<String, Value>) -> String {
 }
 
 /// The faults of a guarded run's output against the pinned `release`
-/// (`sha256:…`) and the instances the class map guarded. Empty only if every
-/// guarded instance gave one enforcing witness of `release` and an end, in
-/// sequence, and nothing refused. Refusals come first, in log order.
+/// (`sha256:…`) and the instances the class map guarded, each to its guard's
+/// type (`Tviburi.<guard>`). Empty only if every guarded instance gave one
+/// enforcing witness of `release` from its own guard and an end of
+/// `release`, in sequence, and nothing refused. Refusals come first, in log
+/// order.
 pub fn judge<'l>(
     lines: impl IntoIterator<Item = &'l str>,
     release: &str,
-    guarded: &[&str],
+    guarded: &BTreeMap<String, String>,
 ) -> Vec<Fault> {
-    let mut channels: BTreeMap<&str, Channel> =
-        guarded.iter().map(|g| (*g, Channel::default())).collect();
     let mut refusals = Vec::new();
     let mut faults = Vec::new();
+    let mut channels: BTreeMap<&str, Channel> = BTreeMap::new();
+    for (instance, ty) in guarded {
+        // Exactly the `Tviburi.` namespace, then one plain name.
+        let guard = ty
+            .strip_prefix("Tviburi.")
+            .filter(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+        if guard.is_none() {
+            faults.push(Fault {
+                kind: GUARD_MISMATCH,
+                message: format!("{instance}: the class map's type {ty:?} is not Tviburi.<guard>"),
+            });
+        }
+        channels.insert(
+            instance,
+            Channel {
+                guard,
+                ..Channel::default()
+            },
+        );
+    }
     if guarded.is_empty() {
         faults.push(Fault {
             kind: WITNESS_MISSING,
@@ -220,10 +267,32 @@ pub fn judge<'l>(
                         ),
                     );
                 }
+                if let Some(want) = ch.guard
+                    && text(&record, "guard") != Some(want)
+                {
+                    fail(
+                        GUARD_MISMATCH,
+                        format!(
+                            "{source}: the witness is from {}, not the class map's {want}",
+                            text(&record, "guard").unwrap_or("no guard")
+                        ),
+                    );
+                }
                 ch.witness = true;
             }
             "refusal" => {}
-            "end" => ch.end = true,
+            "end" => {
+                if text(&record, "model_version") != Some(release) {
+                    fail(
+                        RELEASE_MISMATCH,
+                        format!(
+                            "{source}: the end names {}, not the pinned {release}",
+                            text(&record, "model_version").unwrap_or("no release")
+                        ),
+                    );
+                }
+                ch.end = true;
+            }
             "would-refuse" => fail(
                 RECORDED,
                 format!("{source}: a would-refuse record (a recorded-mode run)"),
@@ -286,8 +355,17 @@ mod tests {
             ),
         )
     }
+    fn typed(lines: &[String], guarded: &[(&str, &str)]) -> Vec<Fault> {
+        let map = guarded
+            .iter()
+            .map(|(i, t)| ((*i).to_owned(), (*t).to_owned()))
+            .collect();
+        judge(lines.iter().map(String::as_str), V, &map)
+    }
+    /// Each instance guarded by `Tviburi.G`, the guard the fixtures' records name.
     fn run(lines: &[String], guarded: &[&str]) -> Vec<Fault> {
-        judge(lines.iter().map(String::as_str), V, guarded)
+        let typed_: Vec<(&str, &str)> = guarded.iter().map(|i| (*i, "Tviburi.G")).collect();
+        typed(lines, &typed_)
     }
     fn kinds(faults: &[Fault]) -> Vec<&'static str> {
         faults.iter().map(|f| f.kind).collect()
@@ -367,6 +445,48 @@ mod tests {
         );
         let f = run(&[witness("spi1", 0), would, end("spi1", 2)], &["spi1"]);
         assert_eq!(kinds(&f), [RECORDED]);
+    }
+
+    #[test]
+    fn a_witness_from_another_guard_and_an_end_of_another_release_fail_by_name() {
+        let log = [witness("spi1", 0), end("spi1", 1)];
+        let f = typed(&log, &[("spi1", "Tviburi.GuardedSTM32H7_SPI")]);
+        assert_eq!(kinds(&f), [GUARD_MISMATCH]);
+        assert!(
+            f[0].message
+                .contains("from G, not the class map's GuardedSTM32H7_SPI"),
+            "{f:?}"
+        );
+        let guardless = witness("spi1", 0).replace(r#""guard":"G","#, "");
+        assert_eq!(
+            kinds(&run(&[guardless, end("spi1", 1)], &["spi1"])),
+            [GUARD_MISMATCH]
+        );
+        let other_end = end("spi1", 1).replace(&V[7..], &"0".repeat(64));
+        let f = run(&[witness("spi1", 0), other_end], &["spi1"]);
+        assert_eq!(kinds(&f), [RELEASE_MISMATCH]);
+        assert!(f[0].message.contains("the end names sha256:000"), "{f:?}");
+    }
+
+    #[test]
+    fn a_class_map_type_that_is_not_exactly_tviburi_and_one_name_is_refused() {
+        let log = [witness("spi1", 0), end("spi1", 1)];
+        for ty in [
+            "G",
+            "tviburi.G",
+            "Tviburi.",
+            "Tviburi.A.G",
+            "Other.G",
+            "Tviburi.G ",
+        ] {
+            let f = typed(&log, &[("spi1", ty)]);
+            assert_eq!(kinds(&f), [GUARD_MISMATCH], "{ty:?}");
+            assert!(
+                f[0].message.starts_with("spi1: the class map's type"),
+                "{ty:?}"
+            );
+        }
+        assert_eq!(typed(&log, &[("spi1", "Tviburi.G")]), []);
     }
 
     #[test]

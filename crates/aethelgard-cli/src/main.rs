@@ -2631,6 +2631,9 @@ fn simulate_with(
                 pwr: r.pwr.as_ref(),
                 clock: r.clock.as_ref(),
                 pins: &r.pins,
+                // Stock, until stage e sets it from the specification's
+                // opt-in (`AET-WO-4417`, ruled 2026-11-30T05:41Z).
+                tviburi: None,
             })
     };
     let resets = droop
@@ -2755,7 +2758,7 @@ fn simulate_with(
             let summary = renode::foreign::ForeignSummary::of(plan, &parts, &rest_witnesses)?;
             run.run_bounded_summarised(
                 bounds,
-                renode::foreign::FOREIGN_LOG_FILTER,
+                renode::foreign::log_filter(plan),
                 Box::new(summary),
             )?
         }
@@ -2783,75 +2786,85 @@ fn simulate_with(
         })
     });
     let mut foreign_report = None;
-    let (code, (mut findings, machine, observed)) = match (&plan, &out.ended) {
-        // Killed at a bound: a fail that names it, with nothing read. A killed
-        // tool has no exit code, so the verdict records -1.
-        (Some(plan), run::Ended::Bounded(bound)) => {
-            if let Some((firmware, spec, regions, _, clock, panic)) = foreign_inputs.clone() {
-                foreign_report = Some(renode::foreign::report(
-                    plan,
-                    firmware,
-                    spec,
-                    regions,
-                    clock,
-                    panic,
-                    declared.is_some(),
-                ));
+    // A guarded boot's records, judged over its whole output whatever ends it
+    // (`AET-WO-4417d2`): added to its findings, or named in its stop.
+    let guards = plan
+        .as_ref()
+        .map(|p| renode::guards(p, &out))
+        .unwrap_or_default();
+    let judged = (|| -> Result<_, run::Stop> {
+        Ok(match (&plan, &out.ended) {
+            // Killed at a bound: a fail that names it, with nothing read. A killed
+            // tool has no exit code, so the verdict records -1.
+            (Some(plan), run::Ended::Bounded(bound)) => {
+                if let Some((firmware, spec, regions, _, clock, panic)) = foreign_inputs.clone() {
+                    foreign_report = Some(renode::foreign::report(
+                        plan,
+                        firmware,
+                        spec,
+                        regions,
+                        clock,
+                        panic,
+                        declared.is_some(),
+                    ));
+                }
+                // A plain wall kill is the host's: refused, never a verdict
+                // (`AET-WO-1918` (2)), even with a foreign fault in the log, since
+                // a faster host would have reached the judge with more findings.
+                let named = renode::bounded(&out, *bound, bounds.wall)?;
+                // A fault the hook caught before the bound is named too
+                // (`AET-WO-2314`): the run ended two ways.
+                let mut findings = vec![named];
+                if let Some(r) = ready.as_ref().filter(|_| foreign_inputs.is_some()) {
+                    findings.extend(renode::foreign::fault_finding(&out.text(), &r.faults));
+                }
+                (-1, (findings, None, None))
             }
-            // A plain wall kill is the host's: refused, never a verdict
-            // (`AET-WO-1918` (2)), even with a foreign fault in the log, since
-            // a faster host would have reached the judge with more findings.
-            let named = renode::bounded(&out, *bound, bounds.wall)?;
-            // A fault the hook caught before the bound is named too
-            // (`AET-WO-2314`): the run ended two ways.
-            let mut findings = vec![named];
-            if let Some(r) = ready.as_ref().filter(|_| foreign_inputs.is_some()) {
-                findings.extend(renode::foreign::fault_finding(&out.text(), &r.faults));
-            }
-            (-1, (findings, None, None))
-        }
-        (Some(plan), _) if foreign_inputs.is_some() => {
-            let code = out.code("renode")?;
-            let (firmware, spec, regions, parts, clock, panic) =
-                foreign_inputs.clone().expect("the guard holds it");
-            let r = ready.as_ref().expect("foreign is ready's");
-            let (findings, machine, report) = renode::foreign::judge(
-                code,
-                &out,
-                plan,
-                renode::foreign::report(
+            (Some(plan), _) if foreign_inputs.is_some() => {
+                let code = out.code("renode")?;
+                let (firmware, spec, regions, parts, clock, panic) =
+                    foreign_inputs.clone().expect("the guard holds it");
+                let r = ready.as_ref().expect("foreign is ready's");
+                let (findings, machine, report) = renode::foreign::judge(
+                    code,
+                    &out,
                     plan,
-                    firmware,
-                    spec,
-                    regions,
-                    clock,
-                    panic,
-                    declared.is_some(),
-                ),
-                &parts,
-                &r.flash,
-                &r.topology.clock,
-                &foreign_serial,
-                &r.faults,
-                &rest_witnesses,
-                &renode::motors(&r.topology).map_err(twin_stop)?,
-            )?;
-            foreign_report = Some(report);
-            (code, (findings, machine, None))
-        }
-        (Some(plan), _) => {
-            let code = out.code("renode")?;
-            let captured = plan.capture.map(read_capture).unwrap_or_default();
-            (code, renode::judge_boot(code, &out, plan, &captured)?)
-        }
-        // A load killed at its guard is the host's: refused, never a verdict.
-        (None, run::Ended::Bounded(_)) => return Err(renode::hung("its load", bounds.wall)),
-        (None, _) => {
-            let code = out.code("renode")?;
-            let (findings, machine) = renode::judge(code, &out)?;
-            (code, (findings, machine, None))
-        }
-    };
+                    renode::foreign::report(
+                        plan,
+                        firmware,
+                        spec,
+                        regions,
+                        clock,
+                        panic,
+                        declared.is_some(),
+                    ),
+                    &parts,
+                    &r.flash,
+                    &r.topology.clock,
+                    &foreign_serial,
+                    &r.faults,
+                    &rest_witnesses,
+                    &renode::motors(&r.topology).map_err(twin_stop)?,
+                )?;
+                foreign_report = Some(report);
+                (code, (findings, machine, None))
+            }
+            (Some(plan), _) => {
+                let code = out.code("renode")?;
+                let captured = plan.capture.map(read_capture).unwrap_or_default();
+                (code, renode::judge_boot(code, &out, plan, &captured)?)
+            }
+            // A load killed at its guard is the host's: refused, never a verdict.
+            (None, run::Ended::Bounded(_)) => return Err(renode::hung("its load", bounds.wall)),
+            (None, _) => {
+                let code = out.code("renode")?;
+                let (findings, machine) = renode::judge(code, &out)?;
+                (code, (findings, machine, None))
+            }
+        })
+    })();
+    let (code, (mut findings, machine, observed)) =
+        renode::with_guards(judged, guards, |(_, (f, _, _))| f)?;
     // A declared input's run (`AET-WO-4400i`): the witness from the port's
     // own transmission, never from the input (`INV-07`), and the archive,
     // only of a run that reached its end. Without one, each IMU left at a

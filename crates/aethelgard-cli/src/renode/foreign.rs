@@ -1085,6 +1085,16 @@ pub fn regions_report(
         .collect()
 }
 
+/// [`FOREIGN_LOG_FILTER`], reading a guarded boot's records by
+/// [`LogFilter::records`] (`AET-WO-4417d2`, `D6`); a stock boot's is the
+/// constant's.
+pub fn log_filter(plan: &BootPlan<'_>) -> LogFilter {
+    LogFilter {
+        records: plan.tviburi.is_some(),
+        ..FOREIGN_LOG_FILTER
+    }
+}
+
 /// The foreign boot's log filter (D7 (a)): today's, with Renode's own
 /// `Unhandled write` warnings summarised by [`unhandled_write_key`].
 pub const FOREIGN_LOG_FILTER: LogFilter = LogFilter {
@@ -1375,7 +1385,7 @@ pub fn commands(
         format!("emulation SetSeed {}", aethelgard_twin::boot::SEED),
         QUANTUM.to_owned(),
     ];
-    c.extend(plan.models.iter().map(|m| include(m)));
+    c.extend(plan.includes());
     c.extend([
         "mach create".to_owned(),
         format!(
@@ -2158,7 +2168,7 @@ pub fn judge(
         return Err(untrusted(format!("renode exited {code}")));
     }
     let frame = frame_bits()?;
-    let lines = clean_lines(&text);
+    let lines = plan.stock_lines(&text);
     if let Some(stop) = model_load_failed(&lines) {
         return Err(stop);
     }
@@ -6328,5 +6338,72 @@ mod tests {
         assert!(most <= SUMMARY_QUEUE, "{most}");
         let (_, whole, summary) = both(&raw);
         assert_eq!(summary, whole);
+    }
+
+    /// `AET-WO-4417d2` (`D4`): on a guarded boot a refusal's `[ERROR]` is a
+    /// record, not the foreign judge's `renode_error_log`; on a stock boot
+    /// the same line is judged as it was.
+    #[test]
+    fn a_guarded_foreign_boot_s_refusal_is_no_renode_error_log() {
+        let image = crate::renode::tests::image();
+        let mut p = crate::renode::tests::plan(&image, &[]);
+        let refusal = r#"[00:00:00.000016880] [ERROR] spi1: {"tviburi":"refusal","seq":1,"rule":"TVI-SPI-MODF","kind":"unmodeled"}"#;
+        let wanted = reads(&p, &[]).unwrap();
+        let mut text = format!("{refusal}\n");
+        for _ in 0..END_READS {
+            text.push_str(&format!("{BEGIN}\n"));
+            for _ in &wanted {
+                text.push_str("0x0\n");
+            }
+            text.push_str(&format!("{END}\n"));
+        }
+        text.push_str("Available peripherals:\n  \u{251c}\u{2500}\u{2500} cpu (CortexM)\n  \u{2502}       Slot: 0\n  \u{251c}\u{2500}\u{2500} u2 (BME280)\n");
+        let out = crate::renode::tests::output(text.into_bytes(), 0);
+        let clock = aethelgard_ir::motor::SolvedForeignClock {
+            apb1_timers_hz: 200_000_000,
+            apb2_timers_hz: 200_000_000,
+            usarts: std::collections::BTreeMap::new(),
+            vos: aethelgard_ir::vos::Vos::Scale1,
+        };
+        let judged = |p: &BootPlan<'_>| -> Vec<String> {
+            let firmware = FirmwareReport {
+                path: "/w/firmware.elf".to_owned(),
+                sha256: "0".repeat(64),
+                image_sha256: "0".repeat(64),
+            };
+            let report = report(
+                p,
+                firmware,
+                "0".repeat(64),
+                Vec::new(),
+                ClockReport::of(&clock, vec![]),
+                0x0800_0000,
+                false,
+            );
+            let (f, _, _) = judge(
+                0,
+                &out,
+                p,
+                report,
+                &std::collections::BTreeMap::new(),
+                &[],
+                &aethelgard_ir::SolvedClock::reset(),
+                &[],
+                &[],
+                &std::collections::BTreeMap::new(),
+                &[],
+            )
+            .unwrap_or_else(|s| panic!("a stop, {}: {}", s.kind, s.message));
+            f.into_iter().map(|f| f.kind).collect()
+        };
+        assert!(judged(&p).contains(&"renode_error_log".to_owned()));
+        let g = aethelgard_cli::records::GuardedRun {
+            overlay: std::path::PathBuf::from("/w/tviburi/Tviburi.cs"),
+            release: aethelgard_twin::tviburi::RELEASE_SHA256.to_owned(),
+            guarded: [("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())].into(),
+        };
+        p.tviburi = Some(&g);
+        let kinds = judged(&p);
+        assert!(!kinds.contains(&"renode_error_log".to_owned()), "{kinds:?}");
     }
 }

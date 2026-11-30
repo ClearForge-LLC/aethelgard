@@ -318,6 +318,7 @@ pub const LOG_FILTER: LogFilter = LogFilter {
     ],
     discard: unjudged_access_line,
     summarise: crate::run::summarise_none,
+    records: false,
 };
 
 /// A whole log line of Renode's access log the judge never reads.
@@ -342,9 +343,91 @@ impl BootPlan<'_> {
     /// The filter this boot's log is read through: [`LOG_FILTER_HSE`] with
     /// the HSE rule, else [`LOG_FILTER`].
     pub fn log_filter(&self) -> LogFilter {
-        match self.clock {
+        let filter = match self.clock {
             Some(_) => LOG_FILTER_HSE,
             None => LOG_FILTER,
+        };
+        LogFilter {
+            records: self.tviburi.is_some(),
+            ..filter
+        }
+    }
+
+    /// The overlay's `include`, first of a guarded boot's (`A2`); none for a
+    /// stock boot.
+    pub fn includes(&self) -> Vec<String> {
+        self.tviburi
+            .map(|g| include(&g.overlay))
+            .into_iter()
+            .chain(self.models.iter().map(|m| include(m)))
+            .collect()
+    }
+
+    /// The lines a stock judgement reads: on a guarded boot, every line but
+    /// Tviburi's records, which [`guards`] judges (`D4`, `D5`): a refusal's
+    /// `[ERROR]` is not `renode_error_log`, and a guard's `[INFO]` record is
+    /// no access line.
+    pub fn stock_lines<'t>(&self, text: &'t str) -> Vec<&'t str> {
+        let mut lines = clean_lines(text);
+        if self.tviburi.is_some() {
+            lines.retain(|l| !aethelgard_cli::records::is_record(l));
+        }
+        lines
+    }
+}
+
+/// A guarded boot's findings from its records, over its whole output
+/// (`D2`, `D3`, `A3`); none for a stock boot.
+pub fn guards(plan: &BootPlan<'_>, out: &Output) -> Vec<Finding> {
+    let Some(g) = plan.tviburi else {
+        return Vec::new();
+    };
+    let mut f: Vec<Finding> =
+        aethelgard_cli::records::judge(out.text().lines(), &g.release, &g.guarded)
+            .into_iter()
+            .map(|f| Finding::plain(f.kind, f.message))
+            .collect();
+    // D6: a cut record is never judged, so the cut fails the run by name.
+    if out.records_cut > 0 {
+        f.push(Finding::plain(
+            aethelgard_cli::records::RECORDS_CUT,
+            format!(
+                "{} of the guards' record lines past the log budget were cut, unread",
+                out.records_cut
+            ),
+        ));
+    }
+    f
+}
+
+/// A boot's judgement with its guards' findings: added to its findings, or,
+/// where the run was stopped, named in the stop, so no stop hides a refusal.
+pub fn with_guards<T>(
+    judged: Result<T, Stop>,
+    guards: Vec<Finding>,
+    findings: impl FnOnce(&mut T) -> &mut Vec<Finding>,
+) -> Result<T, Stop> {
+    if guards.is_empty() {
+        return judged;
+    }
+    match judged {
+        Ok(mut t) => {
+            findings(&mut t).extend(guards);
+            Ok(t)
+        }
+        Err(mut stop) => {
+            let refused = guards
+                .iter()
+                .filter(|f| f.kind == aethelgard_cli::records::REFUSAL)
+                .count();
+            stop.message.push_str(&format!(
+                "; and the guards: {} refusal(s) and {} other record fault(s), the first {}: {}",
+                refused,
+                guards.len() - refused,
+                guards[0].kind,
+                guards[0].message
+            ));
+            Err(stop)
         }
     }
 }
@@ -466,6 +549,12 @@ pub struct BootPlan<'a> {
     /// (`AET-WO-1211c`, [`aethelgard_twin::pins`]); empty for a board with
     /// none, whose commands are then exactly what they were before.
     pub pins: &'a aethelgard_twin::pins::Pins,
+    /// A guarded boot's overlay, release and guarded instances
+    /// (`AET-WO-4417d2`): its overlay is included first, its log read through
+    /// [`LogFilter::records`], record lines kept from every stock judgement,
+    /// and the records judged by [`aethelgard_cli::records::judge`]. `None`
+    /// for every stock boot, whose commands, log and verdict are as before.
+    pub tviburi: Option<&'a aethelgard_cli::records::GuardedRun>,
 }
 
 /// The sentinels around the read after a release (`AET-WO-2301` §2.3), one
@@ -995,7 +1084,7 @@ impl BootPlan<'_> {
             format!("emulation SetSeed {}", aethelgard_twin::boot::SEED),
             QUANTUM.to_owned(),
         ];
-        c.extend(self.models.iter().map(|m| include(m)));
+        c.extend(self.includes());
         c.extend([
             "mach create".to_owned(),
             format!(
@@ -2544,7 +2633,7 @@ pub fn judge_boot(
     if code != 0 {
         return Err(untrusted(format!("renode exited {code}")));
     }
-    let lines = clean_lines(&text);
+    let lines = plan.stock_lines(&text);
     // A model that did not compile stops the line before the platform loads,
     // and Renode still exits 0: judged before any marker (`AET-WO-4220` F2).
     if let Some(stop) = model_load_failed(&lines) {
@@ -4647,7 +4736,7 @@ mod tests {
         }
     }
 
-    fn image() -> aethelgard_twin::boot::Image {
+    pub(crate) fn image() -> aethelgard_twin::boot::Image {
         let topology: aethelgard_ir::SolvedTopology = serde_json::from_str(
             r#"{"schema_version":20,"specification_sha256":"acd60081f2d111b1b1ed0d974078fff45ccf2a967ec5f42317417f8ce68149d1","assignments":{"I2C_SCL":{"pin":"PB6","peripheral":"I2C1","signal":"I2C1_SCL","alternate_function":4},"I2C_SDA":{"pin":"PB7","peripheral":"I2C1","signal":"I2C1_SDA","alternate_function":4}},"gpio":{},"adc_inputs":{},"i2c_ceilings":{"SENSORS":400000},"i2c_speeds":{"SENSORS":400000},"analog_lines":{"I2C_SCL":{"bus":"SENSORS","pull_up_ohms":2200,"capacitance_femtofarads":100000,"ceiling_ns":300,"domain_millivolts":3300},"I2C_SDA":{"bus":"SENSORS","pull_up_ohms":2200,"capacitance_femtofarads":100000,"ceiling_ns":300,"domain_millivolts":3300}},"i2c_devices":{"U2":{"index":0,"part":"BME280","bus":"SENSORS","peripheral":"I2C1","address":118},"U3":{"index":1,"part":"TMP117","bus":"SENSORS","peripheral":"I2C1","address":72}},"spi_devices":{},"spi_lines":{},"clock":{"source":"HSI","sysclk_hz":64000000,"hse_hz":0,"d1cpre":1,"hpre":1,"d1ppre":1,"d2ppre1":1,"d2ppre2":1,"d3ppre":1,"timpre":false,"vos":"scale2"},"motor_outputs":{},"power":null,"serial_ports":{},"spi_controllers":{},"i2c_timings":{"I2C1":{"kernel_hz":64000000,"cr1":0,"timingr":{"Fast400k":281481788,"FastPlus1M":11669037,"Standard100k":1356016192}}},"bor_level":0,"core_supply":"ldo","mcu":"STM32H753ZITx","pin_speeds":{"I2C_SCL":0,"I2C_SDA":0},"foreign_clock":null}"#,
         )
@@ -4670,7 +4759,7 @@ mod tests {
 
     /// A tool run that ended with code 0 and printed `stdout`, `dropped`
     /// log lines lost.
-    fn output(stdout: Vec<u8>, dropped: u64) -> Output {
+    pub(crate) fn output(stdout: Vec<u8>, dropped: u64) -> Output {
         Output {
             ended: crate::run::Ended::Code(0),
             stdout,
@@ -4688,6 +4777,7 @@ mod tests {
             summaries: Vec::new(),
             noted: Vec::new(),
             summary_capped: false,
+            records_cut: 0,
         }
     }
 
@@ -4724,7 +4814,7 @@ mod tests {
     static INSTANCES: std::sync::LazyLock<Vec<(String, String)>> =
         std::sync::LazyLock::new(|| vec![("u2".to_owned(), "BME280".to_owned())]);
 
-    fn plan<'a>(
+    pub(crate) fn plan<'a>(
         image: &'a aethelgard_twin::boot::Image,
         resets: &'a [power::Reset],
     ) -> BootPlan<'a> {
@@ -4750,6 +4840,7 @@ mod tests {
             pwr: None,
             clock: None,
             pins: &NO_PINS,
+            tviburi: None,
         }
     }
 
@@ -8636,5 +8727,233 @@ mod tests {
             .map(|m| format!("{m:?}"))
             .collect();
         assert_eq!(covered, all);
+    }
+
+    /// `AET-WO-4417d2`: part (1)'s guarded run of the SPI1 MODF scar, its
+    /// record lines as the guards wrote them, and its 33 guarded instances,
+    /// each with its guard's type from the release's own `MANIFEST`.
+    fn modf() -> (String, aethelgard_cli::records::GuardedRun) {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let log = std::fs::read_to_string(dir.join("tviburi-records/modf-records.log")).unwrap();
+        let manifest = std::fs::read_to_string(dir.join("tviburi-0.1.0/MANIFEST")).unwrap();
+        let words = |l: &str| l.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+        let class: std::collections::BTreeMap<String, String> = manifest
+            .lines()
+            .map(words)
+            .filter(|w| w.len() == 3 && w[0] == "class")
+            .map(|w| (w[1].clone(), w[2].clone()))
+            .collect();
+        let guarded: std::collections::BTreeMap<String, String> = manifest
+            .lines()
+            .map(words)
+            .filter(|w| w.len() >= 3 && (w[0] == "restate" || w[0] == "retype") && w[2] != "spi2")
+            .map(|w| (w[2].clone(), class[&w[1]].clone()))
+            .collect();
+        assert_eq!(guarded.len(), 33);
+        let run = aethelgard_cli::records::GuardedRun {
+            overlay: std::path::PathBuf::from("/w/tviburi/Tviburi.cs"),
+            release: aethelgard_twin::tviburi::RELEASE_SHA256.to_owned(),
+            guarded,
+        };
+        (log, run)
+    }
+
+    /// `AET-WO-4417d2` (`D2`, `D3`): the scar's fifteen refusals are named,
+    /// rule, register and PC; nothing else is wrong with its records. A stock
+    /// boot reads none.
+    #[test]
+    fn a_guarded_boot_names_each_refusal_and_a_stock_boot_reads_no_record() {
+        let (log, g) = modf();
+        let image = image();
+        let mut p = plan(&image, &[]);
+        let out = output(log.into_bytes(), 0);
+        assert!(guards(&p, &out).is_empty());
+        p.tviburi = Some(&g);
+        let f = guards(&p, &out);
+        assert_eq!(
+            f.len(),
+            15,
+            "{:?}",
+            f.iter().map(|f| &f.message).collect::<Vec<_>>()
+        );
+        assert!(
+            f.iter()
+                .all(|f| f.kind == aethelgard_cli::records::REFUSAL && f.severity == "error")
+        );
+        assert!(
+            f[0].message
+                .starts_with("spi1: TVI-SPI-MODF (unmodeled) on SPI_CR1 / SPI_CFG2")
+                && f[0].message.contains("pc 0x08000C92"),
+            "{}",
+            f[0].message
+        );
+    }
+
+    /// `AET-WO-4417d2` (`D6`, ruled 11:37Z): a record cut past the log
+    /// budget is never read, so the boot fails by name, with the count; a
+    /// stock boot's cut count is 0 and names nothing.
+    #[test]
+    fn a_record_cut_past_the_budget_fails_the_boot_by_name() {
+        let (log, g) = modf();
+        let image = image();
+        let mut p = plan(&image, &[]);
+        p.tviburi = Some(&g);
+        let out = Output {
+            records_cut: 3,
+            ..output(log.into_bytes(), 3)
+        };
+        let f = guards(&p, &out);
+        let cut: Vec<&Finding> = f
+            .iter()
+            .filter(|f| f.kind == aethelgard_cli::records::RECORDS_CUT)
+            .collect();
+        assert_eq!(cut.len(), 1);
+        assert_eq!(cut[0].severity, "error");
+        assert!(
+            cut[0].message.starts_with("3 of the guards' record lines"),
+            "{}",
+            cut[0].message
+        );
+        let out = output(Vec::new(), 0);
+        assert!(
+            guards(&p, &out)
+                .iter()
+                .all(|f| f.kind != aethelgard_cli::records::RECORDS_CUT)
+        );
+    }
+
+    /// `AET-WO-4417d2`: a judgement that stops still names the guards: the
+    /// stop carries their count and the first; one that reaches its verdict
+    /// carries each as a finding. A stock boot's stop is as it was.
+    #[test]
+    fn a_stop_names_the_guards_and_a_verdict_carries_them() {
+        let (log, g) = modf();
+        let image = image();
+        let mut p = plan(&image, &[]);
+        p.tviburi = Some(&g);
+        let out = output(log.into_bytes(), 0);
+        let stopped = judge_boot(0, &out, &p, &Captured::default());
+        let bare = stopped
+            .as_ref()
+            .err()
+            .expect("no boot markers: a stop")
+            .message
+            .clone();
+        let named = with_guards(stopped, guards(&p, &out), |t| &mut t.0)
+            .err()
+            .expect("still a stop");
+        assert_eq!(
+            named.message,
+            format!(
+                "{bare}; and the guards: 15 refusal(s) and 0 other record fault(s), the first tviburi_refusal: {}",
+                guards(&p, &out)[0].message
+            )
+        );
+        let unchanged = with_guards(
+            judge_boot(0, &out, &plan(&image, &[]), &Captured::default()),
+            Vec::new(),
+            |t| &mut t.0,
+        );
+        assert_eq!(unchanged.err().expect("a stop").message, bare);
+        let judged: Result<Judged, Stop> = Ok((Vec::new(), None, None));
+        let Ok((f, _, _)) = with_guards(judged, guards(&p, &out), |t| &mut t.0) else {
+            panic!("a verdict stays one");
+        };
+        assert_eq!(f.len(), 15);
+    }
+
+    /// `AET-WO-4417d2` (`A2`, `D6`): a guarded boot includes its overlay
+    /// before our models and the platform, and reads its log through a
+    /// filter that keeps its records; a stock boot's commands and filters are
+    /// as they were.
+    #[test]
+    fn a_guarded_boot_includes_its_overlay_first_and_keeps_its_records() {
+        let (_, g) = modf();
+        let image = image();
+        let models = [std::path::PathBuf::from("/w/models/BMP581.cs")];
+        let mut p = plan(&image, &[]);
+        p.models = &models;
+        let stock = (
+            p.commands(),
+            foreign::commands(&p, &[], &[], PANIC_AT, &[], None, None).unwrap(),
+        );
+        assert!(!stock.0.contains("Tviburi") && !stock.1.contains("Tviburi"));
+        assert!(!p.log_filter().records && !foreign::log_filter(&p).records);
+        p.tviburi = Some(&g);
+        for c in [
+            p.commands(),
+            foreign::commands(&p, &[], &[], PANIC_AT, &[], None, None).unwrap(),
+        ] {
+            let at = |what: &str| c.find(what).unwrap_or_else(|| panic!("{what} not in {c}"));
+            assert!(at("include @/w/tviburi/Tviburi.cs") < at("include @/w/models/BMP581.cs"));
+            assert!(at("include @/w/models/BMP581.cs") < at("mach create"));
+            assert_eq!(c.matches("Tviburi.cs").count(), 1);
+        }
+        assert!(p.log_filter().records && foreign::log_filter(&p).records);
+        p.clock = None;
+        assert_eq!(p.log_filter().keep, LOG_FILTER.keep);
+    }
+
+    /// `AET-WO-4417d2` (`D4`, `D5`): a refusal's `[ERROR]` and a guard's
+    /// `[INFO]` are records, kept from every stock judgement of a guarded
+    /// boot: no `renode_error_log`, and no access reader failing closed on
+    /// them. On a stock boot the same lines are judged as they were.
+    #[test]
+    fn a_guarded_boot_s_records_are_no_stock_finding() {
+        let (log, g) = modf();
+        let refusal = log
+            .lines()
+            .find(|l| l.contains(r#""tviburi":"refusal""#))
+            .unwrap();
+        let witness = "[00:00:00.000000000] [INFO] usart1: {\"tviburi\":\"witness\",\"seq\":0}";
+        let image = image();
+        let mut p = plan(&image, &[]);
+        let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
+        let mut text = format!("{flash}\n{witness}\n{refusal}\nAETHELGARD-BOOT-BEGIN\n");
+        for (_, read) in p.reads() {
+            let v = match read {
+                Read::BootWord => u64::from(aethelgard_twin::boot::BOOT_MAGIC),
+                Read::Instructions => 10_000_000,
+                Read::Mips => 100,
+                Read::Pc => 0x0800_0010,
+                Read::Icsr => 0x800,
+                Read::Loop(_, 0) => 0xBF10,
+                Read::Loop(_, _) => 0xE7FD,
+                Read::BrownOut => 0x0406_AAF0,
+                Read::Register(i) => u64::from(image.registers[i].value),
+                Read::Record(_, 0) | Read::Unwitnessable(_, 0) => {
+                    u64::from(aethelgard_twin::boot::STATUS_OK)
+                }
+                Read::Record(_, _) | Read::Unwitnessable(_, _) => 0x60,
+                Read::Idr(_) | Read::Dr(_) => 0,
+            };
+            text.push_str(&format!("{v:#x}\n"));
+        }
+        text.push_str("AETHELGARD-BOOT-END\nAvailable peripherals:\n  \u{251c}\u{2500}\u{2500} cpu (CortexM)\n  \u{2502}       Slot: 0\n  \u{251c}\u{2500}\u{2500} u2 (BME280)\n");
+        let out = output(text.clone().into_bytes(), 0);
+        let kinds = |p: &BootPlan<'_>| -> Vec<String> {
+            let (f, _, _) = judge_boot(0, &out, p, &Captured::default())
+                .unwrap_or_else(|s| panic!("a stop, {}: {}", s.kind, s.message));
+            f.into_iter().map(|f| f.kind).collect()
+        };
+        assert!(kinds(&p).contains(&"renode_error_log".to_owned()));
+        let stock = p.stock_lines(&text);
+        assert_eq!(access_boots(&[stock], &["usart1"]), None);
+        p.tviburi = Some(&g);
+        assert!(
+            !kinds(&p).contains(&"renode_error_log".to_owned()),
+            "{:?}",
+            kinds(&p)
+        );
+        let guarded = p.stock_lines(&text);
+        assert!(
+            !guarded
+                .iter()
+                .any(|l| aethelgard_cli::records::is_record(l))
+        );
+        assert_eq!(
+            access_boots(&[guarded], &["usart1"]),
+            Some(vec![Vec::new()])
+        );
     }
 }
