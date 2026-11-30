@@ -1,5 +1,12 @@
 # Releasing 0.3.0: Scotty's checklist
 
+> **Known issue in 0.3.0 (found 2026-11-30, independent audit, finding D1).** 0.3.0 was published from `ec440f71`, one day before `AET-WO-4310` (#414, `ef8c46f5`) made every powered part answer to its own rail's monitor.
+> - **What it means:** 0.3.0 passes Sentinel-03's package. `main` withdrew that package and refuses it twice, by name:
+>   - readiness names U30 and U31.B, which no monitor senses at their pins;
+>   - `extract` fails both drop limits, VDD_3V3 at ≤ 286.7 mV against 110 and VDD_3V3_RF at ≤ 220.8 mV against 145.
+> - **More generally,** a 0.3.0 verdict on any board does not include the per-part supply judgements `main` makes. Don't fabricate from a 0.3.0 verdict. Use the engine image by its digest, as the README says.
+> - **The fix:** a corrected release follows the false-pass fixes the same audit found.
+
 **Published 2026-11-28 from `ec440f71`, all eleven crates,** from a cloud session whose network proxy held the token (never in a file, the environment or an argument); the token was revoked afterward. The table below is corrected: as first written it put `aethelgard-twin` (step 6) before `aethelgard-chaos`, which twin depends on. That publish stopped at twin with `failed to select a version for the requirement aethelgard-chaos = "^0.3.0"`, before any upload, and went on in this order. The step 0 workspace dry run did not catch it, because `cargo publish --workspace` orders the crates itself. `aethelgard --version` from the crates.io install printed `aethelgard 0.3.0 (commit unknown)`, and `validate` of `examples/sentinel-03.json` exited 0.
 
 Run this from your own workstation, never Furnace, with your own crates.io token. `docs/releasing.md` is the procedure behind each step, and `AET-WO-1802` prepared it. Each command is followed by what it should print.

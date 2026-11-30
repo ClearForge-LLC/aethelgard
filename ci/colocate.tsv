@@ -60,8 +60,11 @@ tests/four_layer_fab_tier2.rs	931
 # time: supply_tier1 1095.74 s, supply_four_layer_tier1 303.36 s (the whole was 1506.68). Both rows are ESTIMATES, each its
 # Furnace time times the whole block's CI-worst / Furnace ratio (3115.10 / 1506.68 = 2.068), rounded up, to be refit from
 # #437's first CI run (REFIT RULE 3 and 5).
-tests/supply_tier1.rs	2266
-tests/supply_four_layer_tier1.rs	628
+# AET-WO-4415c c2 (REFIT RULE 3 and 5; the 2026-11-30T05:02Z ruling): both ESTIMATES refit at their libtest `finished in` on #437's
+# green run 46350292627 (head 039b0d69), rounded up: supply_tier1 1192.27 (shard 1, alone), supply_four_layer_tier1 304.70 (shard 4).
+# One sample each, and the first of either block; it ran at 1.09x and 1.00x Furnace, where the whole block's worst main run was 2.07x.
+tests/supply_tier1.rs	1193
+tests/supply_four_layer_tier1.rs	305
 tests/via_ring_tier1.rs	367
 # AET-WO-1911 merge of main 52a2d62e: the three blocks AET-WO-3303b re-measured after the schedule split keep its rows (attribute_seeded 479,
 # verify_47k_tier2 228, four_layer_fab_tier2 582): 1911's refit runs predate the split. The other five keep 1911's refit.

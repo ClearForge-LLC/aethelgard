@@ -694,3 +694,5 @@ tests/package_built_4310_tier1.rs	a_package_whose_notes_state_neither_built_line
 # AET-WO-4415b (REFIT RULE 5): fanout_tier1's two tests, each run alone on Furnace (dev, 1 thread; libtest `finished in` 55.30 and 112.28 s, load 5.8-6.5), times 2.8 (AET-WO-1310's factor) as an ESTIMATE of CI, rounded up; replace them at the next refit.
 tests/fanout_tier1.rs	a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	155
 tests/fanout_tier1.rs	a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it	315
+# AET-WO-4415c c2 (REFIT RULE 5): neck_tier1's Sentinel-03 emit, run alone on Furnace (dev, 1 thread; libtest `finished in` 87.01 s, load 7.2-7.5), times 2.8 (AET-WO-1310's factor) as an ESTIMATE of CI, rounded up; replace it at the next refit. Its other tests refuse before routing, under a second.
+tests/neck_tier1.rs	sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it	244

@@ -192,9 +192,8 @@ pub enum EmitError {
     /// gate's.
     #[error("{}", .0.message)]
     Fanout(crate::extract::Refused),
-    /// `AET-WO-4415c`: a declared neck the emit cannot draw: a listed part
-    /// with no pad on the class's nets (`NeckPartOffClass`), or, until the
-    /// router necks (4415c2), any neck at all (`NeckUndrawn`).
+    /// `AET-WO-4415c`: a declared neck the emit cannot draw, by its kind
+    /// ([`crate::route::necks`]; `NeckUndeclared` from the router).
     #[error("{message}")]
     Neck {
         kind: &'static str,
@@ -1033,34 +1032,21 @@ pub fn emit_moved(
     })
 }
 
-/// `AET-WO-4415c` (c1): a declared neck is refused before routing. A listed
-/// part with no pad on the class's nets is `NeckPartOffClass`; any other is
-/// `NeckUndrawn`, naming the class and its parts, since no router here draws
-/// one. With no neck declared, nothing is read.
+/// `AET-WO-4415c`: a declared neck's parts are judged before routing: a
+/// listed part with no pad on the class's nets (`NeckPartOffClass`) or no
+/// courtyard (`NeckPartNoCourtyard`, c2) is refused. With no neck declared,
+/// nothing is read.
 fn necked(
     stack: &crate::stack::Stack,
     footprints: &[crate::sexpr::Sx],
     outline: crate::pcb::Rect,
 ) -> Result<(), EmitError> {
-    let Some(c) = stack.classes.iter().find(|c| c.neck.is_some()) else {
+    if stack.classes.iter().all(|c| c.neck.is_none()) {
         return Ok(());
-    };
+    }
     let board = crate::pcb::placed_board(footprints, outline, stack)?;
     crate::route::necks(&board, &crate::route::Routed::default())
-        .map_err(|(kind, id, message)| EmitError::Neck { kind, id, message })?;
-    let parts = c
-        .neck
-        .as_ref()
-        .map(|n| n.parts.join(", "))
-        .unwrap_or_default();
-    Err(EmitError::Neck {
-        kind: "NeckUndrawn",
-        id: c.name.clone(),
-        message: format!(
-            "net class `{}` declares a neck at {parts}, and this engine's router draws no neck yet (AET-WO-4415c2): the class's tracks are refused rather than laid wider than the declaration",
-            c.name
-        ),
-    })
+        .map_err(|(kind, id, message)| EmitError::Neck { kind, id, message })
 }
 
 /// `AET-WO-4415b`: where a domain declares `fanout_max_um`, `stack` with
