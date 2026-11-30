@@ -196,6 +196,7 @@ fn the_net_copper_through_every_libm_call_is_the_golden() {
         layer: Layer::F,
         start: a,
         end: z,
+        width_nm: 250_000,
     };
     let routed = Routed {
         vias: vec![

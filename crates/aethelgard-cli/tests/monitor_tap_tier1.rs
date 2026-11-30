@@ -59,6 +59,7 @@ fn seg(net: &str, l: Layer, a: (i64, i64), b: (i64, i64)) -> Segment {
         layer: l,
         start: (a.0 * MM / 10, a.1 * MM / 10),
         end: (b.0 * MM / 10, b.1 * MM / 10),
+        width_nm: stack().rule(net).width_nm,
     }
 }
 fn via(net: &str, a: (i64, i64)) -> Via {

@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"Unroutable","id":"VDD_3V3_RF","message":"the router cannot complete net `VDD_3V3_RF`: U31 pad 14 has no node clear to end a track"}}

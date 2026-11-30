@@ -433,6 +433,7 @@ fn a_via_in_a_courtyard_is_refused_but_in_the_dense_parts_own_ring() {
         layer: route::Layer::F,
         start: from,
         end: (from.0 + 1_000_000, from.1),
+        width_nm: board.stack.rule(pad.net.as_deref().unwrap()).width_nm,
     });
     let e = route::connectivity(&board, &stub).unwrap_err();
     assert!(e.contains("joined to nothing"), "{e}");

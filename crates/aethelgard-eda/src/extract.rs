@@ -1009,6 +1009,11 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
     let (board, routed) = route::read(tree, stack).map_err(|e| refused("BoardUnreadable", e))?;
     route::connectivity(&board, &routed).map_err(|e| refused("NetLabelsDisagree", e))?;
     route::check(&board, &routed).map_err(|e| refused("ClearanceViolated", e))?;
+    route::necks(&board, &routed).map_err(|(kind, class, message)| Refused {
+        kind,
+        id: Some(class),
+        message,
+    })?;
     Ok(ReadBoard {
         board,
         routed,

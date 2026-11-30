@@ -926,7 +926,33 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             .map(|w| nm_at(&w, 1, "segment"))
             .transpose()?;
         let rule = rule_of(&s)?;
-        if width != Some(rule.width_nm) {
+        let net = net(&s, "a segment")?;
+        let (start, end) = (
+            xy_of(one(&s, "start")?, "segment")?,
+            xy_of(one(&s, "end")?, "segment")?,
+        );
+        // A declared neck (`AET-WO-4415c`): a track of the class whose copper,
+        // at its own width, meets a listed part's courtyard is the neck's
+        // width, and every other is the class's, as KiCad's rules judge it.
+        let neck = crate::route::neck_of(stack, &net).and_then(|n| {
+            let w = width?;
+            n.parts
+                .iter()
+                .find(|r| {
+                    parts
+                        .iter()
+                        .filter(|p| &&p.reference == r)
+                        .any(|p| crate::route::track_meets(&p.courtyard, start, end, w / 2))
+                })
+                .map(|r| (r, n.width_nm))
+        });
+        let want = neck.as_ref().map_or(rule.width_nm, |&(_, w)| w);
+        if width != Some(want) {
+            if let Some((part, w)) = neck {
+                return Err(format!(
+                    "a segment {width:?} wide meets `{part}`'s courtyard, where its class necks to {w} nm"
+                ));
+            }
             let class = named(&s, rule)?;
             return Err(if class.is_empty() {
                 format!("a segment {width:?} wide")
@@ -935,10 +961,11 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             });
         }
         routed.segments.push(Segment {
-            net: net(&s, "a segment")?,
+            net,
             layer: layer_of(&s, "a segment")?,
-            start: xy_of(one(&s, "start")?, "segment")?,
-            end: xy_of(one(&s, "end")?, "segment")?,
+            start,
+            end,
+            width_nm: want,
         });
     }
     for v in board.all("via") {

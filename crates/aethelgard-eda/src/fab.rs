@@ -1595,6 +1595,7 @@ mod tests {
     fn each_via_is_counted_at_its_rules_drill() {
         let mut st = crate::stack::reference();
         st.classes = vec![crate::stack::Class {
+            neck: None,
             name: "power".into(),
             rule: crate::stack::Rule {
                 width_nm: 500_000,

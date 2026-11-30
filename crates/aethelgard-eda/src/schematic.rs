@@ -192,6 +192,15 @@ pub enum EmitError {
     /// gate's.
     #[error("{}", .0.message)]
     Fanout(crate::extract::Refused),
+    /// `AET-WO-4415c`: a declared neck the emit cannot draw: a listed part
+    /// with no pad on the class's nets (`NeckPartOffClass`), or, until the
+    /// router necks (4415c2), any neck at all (`NeckUndrawn`).
+    #[error("{message}")]
+    Neck {
+        kind: &'static str,
+        id: String,
+        message: String,
+    },
     /// `AET-WO-4240c` Q4 (a): an external clock's net has no declared other
     /// end until a connector pin or test point can carry it.
     #[error(
@@ -272,6 +281,7 @@ impl EmitError {
             Self::CapacitanceOverBound { .. } => "CapacitanceOverBound",
             Self::BuckPourShort { .. } => "BuckPourShort",
             Self::LadderRefused(r) | Self::Fanout(r) => r.kind,
+            Self::Neck { kind, .. } => kind,
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
@@ -306,6 +316,7 @@ impl EmitError {
             Self::CapacitanceOverBound { over } => over.first().map(|(n, _, _)| n.as_str()),
             Self::BuckPourShort { short } => short.first().map(|(b, _, _, _)| b.as_str()),
             Self::LadderRefused(r) | Self::Fanout(r) => r.id.as_deref(),
+            Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
@@ -988,6 +999,7 @@ pub fn emit_moved(
         footprints,
         outline,
     } = place(spec, solved, table, moves)?;
+    necked(&stack, &footprints, outline)?;
     let stack = fanned(spec, &parts, stack, &footprints, outline)?;
     let (board, ladder) = if ruled {
         let (board, ladder) = laddered(spec, solved, table, &stack, footprints, outline)?;
@@ -1018,6 +1030,36 @@ pub fn emit_moved(
         board,
         ladder,
         notes: stack.notes.clone(),
+    })
+}
+
+/// `AET-WO-4415c` (c1): a declared neck is refused before routing. A listed
+/// part with no pad on the class's nets is `NeckPartOffClass`; any other is
+/// `NeckUndrawn`, naming the class and its parts, since no router here draws
+/// one. With no neck declared, nothing is read.
+fn necked(
+    stack: &crate::stack::Stack,
+    footprints: &[crate::sexpr::Sx],
+    outline: crate::pcb::Rect,
+) -> Result<(), EmitError> {
+    let Some(c) = stack.classes.iter().find(|c| c.neck.is_some()) else {
+        return Ok(());
+    };
+    let board = crate::pcb::placed_board(footprints, outline, stack)?;
+    crate::route::necks(&board, &crate::route::Routed::default())
+        .map_err(|(kind, id, message)| EmitError::Neck { kind, id, message })?;
+    let parts = c
+        .neck
+        .as_ref()
+        .map(|n| n.parts.join(", "))
+        .unwrap_or_default();
+    Err(EmitError::Neck {
+        kind: "NeckUndrawn",
+        id: c.name.clone(),
+        message: format!(
+            "net class `{}` declares a neck at {parts}, and this engine's router draws no neck yet (AET-WO-4415c2): the class's tracks are refused rather than laid wider than the declaration",
+            c.name
+        ),
     })
 }
 
