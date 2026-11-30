@@ -260,7 +260,7 @@ d2b plus Q1's header rows came to over 600 lines again, so I proposed one more s
 
 ## Stage d2c (`4417d2c`): the header (Q1)
 
-Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarded run, with `TRACE_VERSION` measured before the bump (bus, 14:03Z). It's stacked on d2b (#448).
+Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarded run, with `TRACE_VERSION` measured before the bump (bus, 14:03Z). It's against `main`, with d2b (#448, `4463cf3c`) and 4415d (`011aef57`) merged in. `main`'s copies of the three files d2b and d2c share are exactly d2b's head, so the merge took d2c's side of each.
 
 **F35. `aethelgard-chaos` is outside the work order's fence.** The Q1 ruling authorises it: kind 41, trace 21, `tools_of` and `check_archived`. Nothing else in the crate changed.
 
@@ -282,10 +282,10 @@ Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarde
 
 **F39. The hand campaign.** The script is `spike/4417/sh/hand-d2c.sh`, run on d2c's code head with the local switch (every run guarded), never committed.
 - One scenario on `sentinel-02-bench` (no override), through `campaign`, then `replay --archive` of its run, which `check_archived` judges.
-- **Results:** campaign `pass`, and replay `pass`. The replayed header names `tviburi` `sha256:0b9fff7e…9676003` and `tviburi-ledger` `sha256:6275b2c6…8f5b`, each with its `tool_sha256`. HAND_RESULT
-- **H1:** the same campaign with the verdict's two tool rows removed in `main.rs` replays as `NotACampaignRun`: "the header's tools are not the ones its records say judged the run". HAND_H1
+- **Results:** campaign `pass`, and replay `pass`. The replayed header names `tviburi` `sha256:0b9fff7e…9676003` and `tviburi-ledger` `sha256:6275b2c6…8f5b`, each with its `tool_sha256`. The state sequence hash is `7c985e3a…e947`, the same at `3790711b` and at the final code head. The record is `spike/4417/out/d2c-hand.txt`.
+- **H1:** the same campaign with the verdict's two tool rows removed in `main.rs` replays as `NotACampaignRun`: "the header's tools are not the ones its records say judged the run". The script is `spike/4417/sh/hand-mutants-d2c.sh`.
 
-**Adversarial pass, done:** one mutant per guard d2c adds (`mutants-d2c.sh`), MUTANTS.
+**Adversarial pass, done:** one mutant per guard d2c adds (`mutants-d2c.sh`), **15 of 15 killed** on the final code.
 - 13 of 15 first. The two survivors became tests:
   - M6: the ledger's bytes held. The fix is a header naming another ledger.
   - M13: kind 41 archived before the boot. The fix is kind 41 at virtual time 0.
@@ -294,4 +294,7 @@ Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarde
 **Reduction pass:** one cut. `guarded_record` and `header_tools` each parsed a `sha256:` version, so they now share `sha256()`.
 - The reader's `Tviburi.<plain>` check repeats the CLI's `records::guard_name`. They stay apart because `aethelgard-chaos` can't depend on the CLI.
 
-**Stock verdicts:** STOCK_D2C
+**Stock verdicts:** d2c's CLI against d2b's (`a40b9041`), each built in its own target directory, in the pinned image.
+- **`verify --against-fab fab/sentinel-01-bench/package`:** exactly seven keys differ. Six are the campaign runs' `state_sequence_hash`; the header seeds the chain and carries the version byte. The seventh is `fab.files.MANIFEST.json`, which derives from them (F38). Nothing else in the JSON moved.
+- **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond `main`'s own run-to-run noise. The one exception is reboot's `memory.share_permille`, peak RSS over the bound, as on d2a and d2b. The generated foreign platform hashes the same (`96656715…886e`).
+- A stock `simulate` verdict's `tools` doesn't change. Only a guarded one gains the two rows.
