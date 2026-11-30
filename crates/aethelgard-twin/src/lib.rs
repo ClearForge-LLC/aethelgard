@@ -39,6 +39,7 @@
 pub mod analog;
 pub mod boot;
 pub mod dshot;
+pub mod guard;
 pub mod hse;
 pub mod mavlink;
 pub mod model;
@@ -58,6 +59,10 @@ use aethelgard_svd_hal::cmsis::RegisterError;
 pub enum TwinError {
     #[error("the Tviburi release is not the pinned one: {what} (AET-WO-4417b)")]
     TviburiUnbound { what: String },
+    #[error("the platform cannot take Tviburi's class map: {what} (AET-WO-4417c)")]
+    TviburiClassMap { what: String },
+    #[error("the board does not declare what a guard needs: {what} (AET-WO-4417c)")]
+    TviburiPropertyUndeclared { what: String },
     #[error("the solved topology is malformed: {0}")]
     InvalidTopology(IrValidationError),
     #[error("pin `{pin}` is not a GPIO pin name (`P[A-K]` and 0 to 15)")]
@@ -173,6 +178,8 @@ impl TwinError {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::TviburiUnbound { .. } => "TviburiUnbound",
+            Self::TviburiClassMap { .. } => "TviburiClassMap",
+            Self::TviburiPropertyUndeclared { .. } => "TviburiPropertyUndeclared",
             Self::InvalidTopology(_) => "InvalidTopology",
             Self::InvalidPin { .. } => "InvalidPin",
             Self::UnsupportedPeripheral { .. } => "UnsupportedPeripheral",
