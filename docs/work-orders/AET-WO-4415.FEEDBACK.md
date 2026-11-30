@@ -132,3 +132,32 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - The check refuses any pad of a necked class that no track of the class's width can end at, on an unlisted part. A pad within the class's half-width of a listed courtyard (a decoupling capacitor tight against U31, say) meets it too: a track of the class's width ending there would meet U31's courtyard.
 - The refusal names the part and pad, as ruled, but says the neck does not list it. Listing it would neck at its own courtyard and leave U31's yard in the way. The remedy there is placement. The message could say which courtyard is in the way.
 - Sentinel-03 has no such pad: E1 drew with U31 alone.
+
+**F18. Stage d's split path in `supplies()` is unreached until stage e** (Q-d4, ruled 10:47Z: "name the one unreached line").
+- **The one line:** `power_ground()` returns `None` (`supply.rs`, `fn power_ground`). Stage e replaces its body with `power.ground_split`'s net.
+- **What it leaves unreached, named rather than hidden:** the `Some(n1)` arms in `supplies()`, 30 lines of glue:
+  - the `joins()` call with its guarded list (the load, and the shared module);
+  - each domain's child regulators' ground pins added to its entry, and its regulator's ground pin as its exit;
+  - a battery-fed regulator's entry on either net, with `power.input`'s connector ground pads as its exit;
+  - the dispatch to `split_charge`, and `Gate::split`.
+- **Every rule below that seam is reached by planted boards:** `joins` (the count, the per-part minimum, `GroundSplitUnjoined`, `GroundSplitLoadPin`), `ends` and `split_charge`. Their mutants are killed (`spike/4415/4415d/RESULTS-d.md`).
+- The glue's mutants are listed for stage e to kill, on its planted specification and at h's fixture.
+
+**F19. Today's charge leaves a child regulator's input at its parent's other consumers' pads** (D6; a finding on `main`'s model, not a d change, `INV-08`).
+- `supplies()` charges another domain k's load at its consumers' ground pads, and its consumers exclude any regulator fed from k. k's load includes that regulator's input, which enters at the child's own ground pin. So the charge can be under the truth when the child's pin is farther from the return pin than every other consumer's.
+- **No committed specification reaches it:** of the 195, three declare `drop_limits`, two of them with a `GND` plane, and neither has a regulator fed from another's output. The one chained tree, `sentinel-02-power.json` (U12 from `VDD_3V3`), has no `GND` plane, so the gate charges no other current there.
+- **d's split path includes the children** (their ground pins enter k's load). The fix on `main`'s path moves no committed byte today, but it is a change to the charge, for a work order that owns it.
+
+**F20. A connector with ground pins on both nets counts as a join** (D2 case 5, a prediction missed).
+- I predicted J6.6 left on `GND` would keep J = 1. `joins` counts every part with pads on both nets, so J6 itself becomes a join: J = 2, and its current is charged at R70.1's bound, not 0.
+- That is conservative, as a capacitor is (Q-d2). A connector's pins are not joined on the board, but its peer may join them, so the count must hold it.
+- It costs the zero on any board that leaves one ground pin of a split port on `GND`. The board follow-up should put a port's ground pins all on one net.
+
+**F21. In d's split path, a child regulator whose ground pin is missing from the table, or on neither ground, drops out of its parent's entry unnamed** (d's adversarial pass; for stage e).
+- The glue follows today's pattern (`continue`, `if !g.is_empty()`): the parent's load is then charged at its other consumers' pads.
+- The sound choice is to name it as unread and charge the load at the return's own bound. It is unreached until e, and e should do it there, with a planted specification to prove it.
+- **Also for e:** the judged regulator's ground pin, or the load's, on the power ground is refused today as `TerminalMissing` or `SupplyTerminalMissing`, before `GroundSplitLoadPin` can name it. e's `GroundSplitGateReturn` refuses the first from the declaration.
+
+**Stage d, the passes** (`spike/4415/4415d/RESULTS-d.md`):
+- **Adversarial (a fresh reviewer, from the commit's git objects):** one latent bug fixed. The judged regulator, fed from another domain, was an entry of that domain's load, at the return pin itself, which reads as disconnected and overcharges. It is now excluded: a current at the reference pin raises nothing. Six test gaps closed, each with a mutant.
+- **Reduction pass (diff):** −18 net, nearly all in the planted tests (their pads through one helper) · 1 duplicate removed (the join's `GND` filter, once) · 1 dead guard removed (the split's `Some` re-checked beside `n1`) · 0 protected kept · F21 above.

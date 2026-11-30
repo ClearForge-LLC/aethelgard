@@ -1956,7 +1956,20 @@ struct Ready {
     clock: Option<aethelgard_twin::hse::ClockRule>,
     /// What the twin drives and reads of the pin devices (`AET-WO-1211c`).
     pins: aethelgard_twin::pins::Pins,
+    /// A guarded run's opt-in (`AET-WO-4417`); `None` for a stock run.
+    tviburi: Option<Opted>,
 }
+
+/// A guarded run's opt-in (`AET-WO-4417`): what the board declares that the
+/// guards need, and the restate files a subset leaves out. It is the run's
+/// one stock-or-guarded switch, and every guarded step keys off it.
+struct Opted {
+    board: aethelgard_twin::guard::Board,
+    skip: std::collections::BTreeSet<&'static str>,
+}
+
+/// A guarded run's opt-in with its bound release; `None` for a stock run.
+type Guard<'a> = Option<(&'a Opted, &'a tviburi::Loaded)>;
 
 /// The topology asks for what the twin cannot lower (exit 2), or the
 /// vendored header failed its own check (a corrupted build, as for `solve`).
@@ -2173,6 +2186,9 @@ fn ready(
             pwr,
             clock,
             pins: boot.pins,
+            // Stock, until stage e sets it from the specification's opt-in
+            // (`AET-WO-4417`, ruled 2026-11-30T05:41Z).
+            tviburi: None,
         },
     ))
 }
@@ -2534,8 +2550,19 @@ fn simulate_with(
     };
     // The analog pre-pass runs before Renode is looked for, and its fault
     // decision fixes the platform the boot loads (AET-WO-2200 §1.4).
+    // A guarded run's release, bound before the pass writes the platform it
+    // rewrites (Q8). Only a guarded run looks for Renode this early, so a
+    // stock run's first refusal is as before.
+    let release = match ready.as_ref().and_then(|(_, r)| r.tviburi.as_ref()) {
+        Some(_) => Some(tviburi::release(&renode_tool()?.root)?),
+        None => None,
+    };
     let analog = match &ready {
-        Some((_, r)) => Some(analog_pass(r, &scratch)?),
+        Some((_, r)) => Some(analog_pass(
+            r,
+            &scratch,
+            r.tviburi.as_ref().zip(release.as_ref()),
+        )?),
         None => None,
     };
     let Renode {
@@ -2631,9 +2658,7 @@ fn simulate_with(
                 pwr: r.pwr.as_ref(),
                 clock: r.clock.as_ref(),
                 pins: &r.pins,
-                // Stock, until stage e sets it from the specification's
-                // opt-in (`AET-WO-4417`, ruled 2026-11-30T05:41Z).
-                tviburi: None,
+                tviburi: booted.guarded.as_ref(),
             })
     };
     let resets = droop
@@ -2644,6 +2669,7 @@ fn simulate_with(
     // reset, through the same bridge, and its boot word's instant plus one
     // quantum bounds each recovery. Its own capture directory, so the
     // droop's boot opens its files new.
+    let mut undisturbed_guards = Vec::new();
     let undisturbed = match plan_with(
         &[],
         None,
@@ -2660,7 +2686,10 @@ fn simulate_with(
                 base.log_filter(),
                 bounds,
             )?;
-            Some(renode::undisturbed_boot_word_ns(&out, bounds.wall)?)
+            // Its guards' findings are named in the run's verdict (F22).
+            let (word, found) = renode::undisturbed(&base, &out, bounds.wall)?;
+            undisturbed_guards = found;
+            Some(word)
         }
         _ => None,
     };
@@ -2689,7 +2718,12 @@ fn simulate_with(
         serial_wire_fits(&r.serial, i)?;
     }
     if let (Some(r), Some((pass, booted))) = (&ready, &analog) {
-        booted_is_emitted(&booted.path, r, pass)?;
+        booted_is_emitted(
+            &booted.path,
+            r,
+            pass,
+            r.tviburi.as_ref().zip(release.as_ref()),
+        )?;
     }
     let foreign = ready.as_ref().and_then(|r| r.foreign.as_ref());
     // Each declared serial port's CR2 options, from the topology alone
@@ -2788,10 +2822,14 @@ fn simulate_with(
     let mut foreign_report = None;
     // A guarded boot's records, judged over its whole output whatever ends it
     // (`AET-WO-4417d2`): added to its findings, or named in its stop.
-    let guards = plan
-        .as_ref()
-        .map(|p| renode::guards(p, &out))
-        .unwrap_or_default();
+    let guards: Vec<_> = undisturbed_guards
+        .into_iter()
+        .chain(
+            plan.as_ref()
+                .map(|p| renode::guards(p, &out))
+                .unwrap_or_default(),
+        )
+        .collect();
     let judged = (|| -> Result<_, run::Stop> {
         Ok(match (&plan, &out.ended) {
             // Killed at a bound: a fail that names it, with nothing read. A killed
@@ -2908,7 +2946,9 @@ fn simulate_with(
                     &captured,
                     &r.firmware.sha256,
                     &r.specification_sha256,
-                    &input.sha256,
+                    analog
+                        .as_ref()
+                        .map_or(&input.sha256, |(_, b)| b.archived(&input.sha256)),
                     // As a campaign's header names them (`AET-WO-2205` §1.1).
                     vec![
                         // The version alone: the header seeds the state-sequence hash,
@@ -3016,6 +3056,10 @@ fn simulate_with(
     // A test's hang guard is on the verdict, a boot's or a load's
     // (`AET-WO-1919` (2)), so no run with one passes for a run without
     // (`simulate --wall-bound-ms`).
+    v.tviburi = release.map(|l| verdict::TviburiReport {
+        release: l.bound.release,
+        ledger: l.bound.ledger,
+    });
     v.wall_bound_ms = (bounds.wall != default)
         .then(|| u64::try_from(bounds.wall.as_millis()).unwrap_or(u64::MAX));
     if let Some(r) = &ready {
@@ -3063,8 +3107,24 @@ fn simulate_with(
 #[derive(Clone)]
 struct Booted {
     path: PathBuf,
-    /// Every solved peripheral, and each device the fault decision left in.
+    /// Every solved peripheral, and each device the fault decision left in,
+    /// each by the kind Renode lists it as: a guarded instance by its guard's
+    /// (B6, `spi1 (GuardedSTM32H7_SPI)`).
     instances: Vec<(String, String)>,
+    /// A guarded run's overlay copy, release and guarded instances.
+    guarded: Option<aethelgard_cli::records::GuardedRun>,
+    /// A guarded run's loaded text's sha256, which a foreign archive names
+    /// as its `platform` (Q2, ruled 2026-11-30T11:37Z): what ran, never the
+    /// stock file's. `None` for a stock run, whose archive names its input.
+    guarded_sha256: Option<String>,
+}
+
+impl Booted {
+    /// The `platform` a foreign archive names (Q2): the guarded text's hash
+    /// on a guarded run, else `input`'s, the file given.
+    fn archived<'a>(&'a self, input: &'a String) -> &'a String {
+        self.guarded_sha256.as_ref().unwrap_or(input)
+    }
 }
 
 /// Measures every I2C line, then writes the platform the boot loads: the
@@ -3073,7 +3133,11 @@ struct Booted {
 /// devices, so the boot's expected reads keep them (`AET-WO-2202`'s judge
 /// then sees the timeout). The bridge works in a directory of its own, so
 /// it can touch none of the copies Renode reads.
-fn analog_pass(r: &Ready, scratch: &Scratch) -> Result<(analog::Pass, Booted), run::Stop> {
+fn analog_pass(
+    r: &Ready,
+    scratch: &Scratch,
+    guard: Guard<'_>,
+) -> Result<(analog::Pass, Booted), run::Stop> {
     let held = analog::Held {
         scenario: &r.scenario,
         lines: &r.held,
@@ -3085,14 +3149,15 @@ fn analog_pass(r: &Ready, scratch: &Scratch) -> Result<(analog::Pass, Booted), r
         &scratch.root.join("status-bridge"),
     )?;
     let faulted = pass.faulted();
-    let text =
-        aethelgard_twin::platform::emit_opened(&r.topology, &faulted, &r.absent, &r.motors_open)
-            .map_err(twin_stop)?;
-    let instances = aethelgard_twin::platform::instances(&r.topology, &faulted, &r.absent)
-        .map_err(twin_stop)?
-        .into_iter()
-        .map(|i| (i.name, i.model))
-        .collect();
+    let (text, guarded) = booted_text(r, &faulted, guard)?;
+    let guarded_sha256 = guarded
+        .as_ref()
+        .map(|_| input::hex(<sha2::Sha256 as sha2::Digest>::digest(text.as_bytes())));
+    let instances = listed(
+        aethelgard_twin::platform::instances(&r.topology, &faulted, &r.absent)
+            .map_err(twin_stop)?,
+        guarded.as_ref().map(|g| &g.guarded),
+    );
     let booted = scratch.tool.join("platform-booted.repl");
     fs::write(&booted, text).map_err(|e| {
         run::Stop::tool_error(
@@ -3100,13 +3165,120 @@ fn analog_pass(r: &Ready, scratch: &Scratch) -> Result<(analog::Pass, Booted), r
             format!("cannot write the booted platform: {e}"),
         )
     })?;
+    let guarded = match (guarded, guard) {
+        (Some(g), Some((_, release))) => Some(aethelgard_cli::records::GuardedRun {
+            overlay: overlay_copy(&scratch.tool, &release.overlay)?,
+            release: release.bound.release.clone(),
+            guarded: g.guarded,
+        }),
+        _ => None,
+    };
     Ok((
         pass,
         Booted {
             path: booted,
             instances,
+            guarded,
+            guarded_sha256,
         },
     ))
+}
+
+/// Each instance by the kind Renode lists it as: a guarded one by its
+/// guard's (B6). A type not of the form `Tviburi.<guard>` is the records'
+/// own `tviburi_guard_mismatch`, and the listing then lacks it as well.
+fn listed(
+    instances: Vec<aethelgard_twin::platform::Instance>,
+    guarded: Option<&std::collections::BTreeMap<String, String>>,
+) -> Vec<(String, String)> {
+    instances
+        .into_iter()
+        .map(|i| match guarded.and_then(|g| g.get(&i.name)) {
+            Some(ty) => {
+                let kind = aethelgard_cli::records::guard_name(ty).unwrap_or(ty);
+                (i.name, kind.to_owned())
+            }
+            None => (i.name, i.model),
+        })
+        .collect()
+}
+
+/// The text the boot loads (`AET-WO-2200` §1.4): the emission for the
+/// specification with the fault decision, and on a guarded run that text
+/// rewritten by the release's class map, with no line of ours left on a name
+/// it cancels. The writer and [`booted_is_emitted`] both build it here.
+fn booted_text(
+    r: &Ready,
+    faulted: &std::collections::BTreeSet<String>,
+    guard: Guard<'_>,
+) -> Result<(String, Option<aethelgard_twin::guard::Guarded>), run::Stop> {
+    let text =
+        aethelgard_twin::platform::emit_opened(&r.topology, faulted, &r.absent, &r.motors_open)
+            .map_err(twin_stop)?;
+    let Some((opted, release)) = guard else {
+        return Ok((text, None));
+    };
+    let map = aethelgard_twin::guard::ClassMap {
+        manifest: &release.manifest,
+        restates: &release.restates,
+    };
+    let g = aethelgard_twin::guard::guard(&text, &r.topology, &map, &opted.board, &opted.skip)
+        .map_err(twin_stop)?;
+    none_left(&g)?;
+    Ok((g.text.clone(), Some(g)))
+}
+
+/// `TviburiLeftOnCancelled` (B1, B7): a line of ours that names an entry the
+/// class map cancels binds to it with no error (Tviburi `RUL-09` (b)), so
+/// the run is refused, naming the first.
+fn none_left(g: &aethelgard_twin::guard::Guarded) -> Result<(), run::Stop> {
+    match aethelgard_twin::guard::left_on_cancelled(&g.text, &g.own).as_slice() {
+        [] => Ok(()),
+        left => Err(run::Stop {
+            code: EXIT_INVALID_SPEC,
+            kind: "TviburiLeftOnCancelled",
+            id: None,
+            message: format!(
+                "{} line(s) of ours name an entry the class map cancels, the first `{}`",
+                left.len(),
+                left[0]
+            ),
+        }),
+    }
+}
+
+/// The bound overlay (`A2`), written into the scratch beside our models and
+/// read back: the copy Renode includes must be the bytes [`tviburi::find`]
+/// bound to the `MANIFEST`, as the work order's acceptance asks before the
+/// `include`.
+fn overlay_copy(dir: &Path, bound: &[u8]) -> Result<PathBuf, run::Stop> {
+    let path = dir.join("Tviburi.cs");
+    let written = |e: io::Error| {
+        run::Stop::tool_error(
+            "aethelgard",
+            format!("cannot write Tviburi's overlay into the scratch: {e}"),
+        )
+    };
+    fs::write(&path, bound).map_err(written)?;
+    same_overlay(&fs::read(&path).map_err(written)?, bound)?;
+    Ok(path)
+}
+
+/// `TviburiUnbound`: the overlay's copy hashes to other than the bound bytes.
+fn same_overlay(copy: &[u8], bound: &[u8]) -> Result<(), run::Stop> {
+    let sha = |b: &[u8]| input::hex(<sha2::Sha256 as sha2::Digest>::digest(b));
+    let (copy, bound) = (sha(copy), sha(bound));
+    if copy == bound {
+        return Ok(());
+    }
+    Err(run::Stop {
+        code: EXIT_TOOL_UNAVAILABLE,
+        kind: "TviburiUnbound",
+        id: Some(aethelgard_twin::tviburi::DIR.to_owned()),
+        message: format!(
+            "the overlay's copy hashes to sha256 `{copy}`, not the bound overlay's `{bound}`"
+        ),
+    })
 }
 
 /// The models of our own `platform` declares (`AET-WO-4220` D6), each written
@@ -3168,16 +3340,16 @@ fn own_models(platform: &Path, dir: &Path) -> Result<Vec<PathBuf>, run::Stop> {
 
 /// `PlatformNotEmitted` for the file the boot loads: it must be the
 /// emission for the specification plus the fault decision as recorded in
-/// the verdict's `faults`, read again just before Renode starts.
-fn booted_is_emitted(booted: &Path, r: &Ready, pass: &analog::Pass) -> Result<(), run::Stop> {
+/// the verdict's `faults`, on a guarded run rewritten by the class map
+/// ([`booted_text`]), read again just before Renode starts.
+fn booted_is_emitted(
+    booted: &Path,
+    r: &Ready,
+    pass: &analog::Pass,
+    guard: Guard<'_>,
+) -> Result<(), run::Stop> {
     let topology = &r.topology;
-    let want = aethelgard_twin::platform::emit_opened(
-        topology,
-        &pass.faulted(),
-        &r.absent,
-        &r.motors_open,
-    )
-    .map_err(twin_stop)?;
+    let want = booted_text(r, &pass.faulted(), guard)?.0;
     let have = fs::read(booted)
         .map_err(|e| run::Stop::unreadable(format!("cannot read the booted platform: {e}")))?;
     if have != want.as_bytes() {
@@ -4577,5 +4749,115 @@ mod tests {
             );
         }
         fs::remove_dir_all(&copy).unwrap();
+    }
+
+    /// `AET-WO-4417d2b`: a guarded run's own refusals, each by name. A line
+    /// of ours on a cancelled name is `TviburiLeftOnCancelled`, naming the
+    /// first; the overlay's copy is the bound bytes, or `TviburiUnbound`.
+    #[test]
+    fn a_guarded_run_refuses_a_name_left_on_a_cancelled_entry_and_a_changed_overlay() {
+        let g = |own: &str| aethelgard_twin::guard::Guarded {
+            text: "rcc: @none\ntviburiRcc: Tviburi.GuardedSTM32H7_RCC @ sysbus 0x58024400\n"
+                .to_owned(),
+            guarded: Default::default(),
+            own: own.to_owned(),
+        };
+        assert!(none_left(&g("tviburiRcc:\n    hseFrequency: 8000000\n")).is_ok());
+        let left = none_left(&g("// rcc: a comment\nrcc:\n    x: 1\nspi1: @ rcc\n"))
+            .err()
+            .unwrap();
+        assert_eq!(
+            (left.kind, left.code),
+            ("TviburiLeftOnCancelled", EXIT_INVALID_SPEC)
+        );
+        assert!(
+            left.message.starts_with("2 line(s)") && left.message.ends_with("the first `rcc:`")
+        );
+
+        assert!(same_overlay(b"overlay", b"overlay").is_ok());
+        let changed = same_overlay(b"overlaY", b"overlay").err().unwrap();
+        assert_eq!(
+            (changed.kind, changed.code, changed.id.as_deref()),
+            ("TviburiUnbound", EXIT_TOOL_UNAVAILABLE, Some("tviburi"))
+        );
+        let scratch = Scratch::new().unwrap();
+        let copy = overlay_copy(&scratch.tool, b"overlay").unwrap();
+        assert_eq!(
+            (copy.file_name(), fs::read(&copy).unwrap()),
+            (Some("Tviburi.cs".as_ref()), b"overlay".to_vec())
+        );
+    }
+
+    /// `AET-WO-4417d2b`: B6, Q2 and A1. A guarded instance is listed by its
+    /// guard's short type; a guarded run's archive names the text that ran;
+    /// the verdict names the release and ledger, and a stock verdict has no
+    /// such key.
+    #[test]
+    fn a_guarded_run_lists_its_guards_archives_what_ran_and_names_its_release() {
+        let instance = |name: &str, model: &str| aethelgard_twin::platform::Instance {
+            peripheral: name.to_uppercase(),
+            name: name.to_owned(),
+            model: model.to_owned(),
+            added: false,
+        };
+        let stock = || {
+            vec![
+                instance("spi1", "STM32H7_SPI"),
+                instance("gpioPortA", "STM32_GPIOPort"),
+            ]
+        };
+        let typed = [("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())].into();
+        let kinds = |l: Vec<(String, String)>| l.into_iter().map(|(_, k)| k).collect::<Vec<_>>();
+        assert_eq!(
+            kinds(listed(stock(), None)),
+            ["STM32H7_SPI", "STM32_GPIOPort"]
+        );
+        assert_eq!(
+            kinds(listed(stock(), Some(&typed))),
+            ["GuardedSTM32H7_SPI", "STM32_GPIOPort"]
+        );
+
+        let booted = |guarded_sha256: Option<&str>| Booted {
+            path: PathBuf::new(),
+            instances: Vec::new(),
+            guarded: None,
+            guarded_sha256: guarded_sha256.map(str::to_owned),
+        };
+        let input = "stock".to_owned();
+        assert_eq!(booted(None).archived(&input), "stock");
+        assert_eq!(booted(Some("guarded")).archived(&input), "guarded");
+
+        let mut v = verdict::Verdict::new(
+            "simulate",
+            &input::Input {
+                original: PathBuf::from("/p.repl"),
+                copy: PathBuf::from("/w/p.repl"),
+                sha256: input.clone(),
+            },
+            &run::Tool {
+                name: "renode",
+                path: PathBuf::from("/renode"),
+            },
+            "1".to_owned(),
+            0,
+            run::SandboxReport {
+                landlock_abi: 0,
+                tcp_confined: false,
+                scoped: false,
+                sockets_denied: true,
+                uid_boundary: false,
+                uid_boundary_unmet: None,
+            },
+            Vec::new(),
+        );
+        assert!(serde_json::to_value(&v).unwrap().get("tviburi").is_none());
+        v.tviburi = Some(verdict::TviburiReport {
+            release: "sha256:r".to_owned(),
+            ledger: "sha256:l".to_owned(),
+        });
+        assert_eq!(
+            serde_json::to_value(&v).unwrap()["tviburi"],
+            serde_json::json!({"release": "sha256:r", "ledger": "sha256:l"})
+        );
     }
 }

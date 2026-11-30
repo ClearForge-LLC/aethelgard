@@ -1,0 +1,25 @@
+AET-WO-4417d2b's hand run (Q3, ruled 2026-11-30T11:37Z), 2026-11-30, in the pinned tools image (sha256:5072d92f...), which carries Tviburi v0.1.0 at /opt/renode/tviburi.
+CLI: d2b (f1d18fd6) with Ready's switch set locally, never committed: every run guarded, the full map (no subset), revision V, no battery level:
+    tviburi: Some(Opted { board: Board { revision: "V", levels: {} }, skip: {} })
+Stock CLI: d2a's head (64a5e583), BootPlan.tviburi None. Script: spike/4417/sh/hand-d2b.sh.
+
+Inputs (sha256):
+  c54862d7ad07d6adf4a1969c31522bb5d1176df30a8d80bd76b73ae784ddadf4    gen/hand-s02b/board/sentinel-02-bench.repl
+  2a9c44f0accda4e1ced88f6f47f7e7606f3d7153ebf0b74dc77b04f616b660eb    hand/s02b.elf
+  758f2f3036c81ff036a0319327c657f6cab031a6ced5a9b05c9b2b4ff972a3f0    hand/s02b-modf.elf
+  0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003  /opt/renode/tviburi/MANIFEST
+  6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b  /opt/renode/tviburi/LEDGER.jsonl
+
+Command, each run: aethelgard simulate --platform <generated sentinel-02-bench.repl> --firmware <elf> --spec examples/sentinel-02-bench.json --for 100000000ns
+
+  guarded-clean pass None tviburi: {'release': 'sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003', 'ledger': 'sha256:6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b'} memory: {'peak_rss_kib': 781872, 'bound_kib': 1572864, 'share_permille': 497}
+    findings above info: none
+  guarded-modf fail None tviburi: {'release': 'sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003', 'ledger': 'sha256:6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b'} memory: {'peak_rss_kib': 783696, 'bound_kib': 1572864, 'share_permille': 498}
+    findings above info: tviburi_refusal 15, spi_timeout 5 (under the guard, the firmware's SPI1 reads never complete)
+  stock-modf pass None tviburi: None memory: {'peak_rss_kib': 546420, 'bound_kib': 1572864, 'share_permille': 347}
+    findings above info: none (stock Renode passes the scar)
+
+  guarded-modf's first refusal: spi1: TVI-SPI-MODF (unmodeled) on SPI_CR1 / SPI_CFG2: CFG2.SSM (bit 26) = 0, CFG2.SSOE (bit 29) = 0; the access: 0x1001 at offset 0x0, pc 0x08000C92, virtual time 00:00:00.000016880
+  wall: guarded-clean rc=0 wall_s=5
+  wall: guarded-modf rc=1 wall_s=6
+  wall: stock-modf rc=0 wall_s=4

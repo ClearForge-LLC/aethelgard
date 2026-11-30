@@ -192,10 +192,17 @@ fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
                 if !o.unread.is_empty() {
                     x["unread"] = o.unread.clone().into();
                 }
+                if let Some(c) = &o.condition {
+                    x["condition"] = c.clone().into();
+                }
                 x
             })
             .collect::<Vec<_>>()
             .into();
+    }
+    // `AET-WO-4415` §2: the power ground as read, and its bridge count.
+    if let Some(s) = &g.split {
+        v["ground_split"] = json!({"net": s.net, "joins": s.joins, "parts": s.parts});
     }
     if let Some(n) = &g.note {
         v["note"] = n.clone().into();

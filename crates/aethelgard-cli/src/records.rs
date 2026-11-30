@@ -150,6 +150,14 @@ fn refused(source: &str, r: &serde_json::Map<String, Value>) -> String {
     )
 }
 
+/// A guard's name from the class map's type for it: exactly the `Tviburi.`
+/// namespace, then one plain name, as its witnesses and Renode's listing
+/// name it (`GuardedSTM32H7_SPI`); `None` for any other form.
+pub fn guard_name(ty: &str) -> Option<&str> {
+    ty.strip_prefix("Tviburi.")
+        .filter(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+}
+
 /// The faults of a guarded run's output against the pinned `release`
 /// (`sha256:…`) and the instances the class map guarded, each to its guard's
 /// type (`Tviburi.<guard>`). Empty only if every guarded instance gave one
@@ -165,10 +173,7 @@ pub fn judge<'l>(
     let mut faults = Vec::new();
     let mut channels: BTreeMap<&str, Channel> = BTreeMap::new();
     for (instance, ty) in guarded {
-        // Exactly the `Tviburi.` namespace, then one plain name.
-        let guard = ty
-            .strip_prefix("Tviburi.")
-            .filter(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+        let guard = guard_name(ty);
         if guard.is_none() {
             faults.push(Fault {
                 kind: GUARD_MISMATCH,

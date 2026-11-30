@@ -196,3 +196,64 @@ d2 was also over 600 lines, so I proposed two PRs (bus, 2026-11-30): d2a (this o
   - Both report `differs` against the committed package. On Furnace both derive the same `MANIFEST.json` (`537a1a3e…`), so the difference is this host's, not d2a's. CI's bench-package job holds the committed one.
 - **`s03.sh`, Sentinel-03's three foreign runs:** `main` twice, to find what moves run to run, and d2a once. d2a's verdicts differ from `main`'s in nothing beyond the fields `main`'s own two runs disagree on.
   - Those fields are 3 on reboot, 4 on DShot and 1,677 on arm. Arm's are the DShot transfer stamps, instructions, PC and kept log bytes that `4412` names `not_rerun_stable`. So on the arm run the comparison is weaker, and that rests on the code instead: every new path keys off a field that is `None`.
+
+## Stage d2b (`4417d2b`): the run
+
+d2b plus Q1's header rows came to over 600 lines again, so I proposed one more split (bus, 2026-11-30, about 13:55Z): d2b (this one, the run) and d2c (Q1's trace header rows and `aethelgard-chaos`'s verifier). d2c waits on one question, F31.
+
+**F25. One switch.** `Ready.tviburi: Option<Opted>` holds the board's properties for the guards and a subset's skipped restate files. It's `None` until stage e sets it from the specification (ruled 05:41Z), and every guarded step keys off it.
+- `BootPlan.tviburi` now comes from what the analog pass built, so the judges see exactly the run that was rewritten.
+- Only a guarded run looks up Renode's root before the analog pass. A stock run's first refusal doesn't move.
+
+**F26. The release, refused by name (Q8).** `tviburi::find` now returns the bound bytes: the `MANIFEST`, the overlay and the restate files.
+- A guarded run with no release stops as `TviburiAbsent`. One whose release doesn't bind stops as `TviburiUnbound`.
+- Each is exit 4 with id `tviburi`, an unusable tool, as `RenodeBuildNotPinned` is. A guarded run never runs stock in its place.
+- `doctor`'s report is unchanged.
+
+**F27. One text, two readers.** `booted_text` builds what the boot loads. `analog_pass` writes it, and `booted_is_emitted` rebuilds it just before Renode starts, so the two can't disagree.
+- On a guarded run it applies `guard()` and then `left_on_cancelled`.
+- A line of ours left on a cancelled name is refused as **`TviburiLeftOnCancelled`**, which names the count and the first line. It's exit 2, as the class map's own refusals are.
+
+**F28. B6.** A guarded instance is listed by its guard's short type (`spi1 (GuardedSTM32H7_SPI)`). The listing check reads that.
+- `records::guard_name` is the one place that strips `Tviburi.`. The reader's form check uses it too.
+
+**F29. The overlay (A2).** It's written into the tool's scratch beside the booted platform, read back, and held to the bytes `bind` checked against the `MANIFEST`. Any difference is `TviburiUnbound`, naming both hashes.
+
+**F30. F22 closed: the undisturbed boot is judged, not unguarded.** It loads the guarded platform, so `renode::undisturbed` judges its records as the boot's are.
+- Each finding is prefixed "the undisturbed boot: " and joins the run's verdict. A stop names them.
+- So every Renode run of the guarded platform passes through `records::judge`.
+
+**F31. Q2 and A1, and the question that holds d2c.**
+- **Q2:** a guarded run's foreign archive names the loaded guarded text's sha256 as `platform`. A stock archive names its input, as before, and I didn't keep a stock-hash row.
+- **A1:** the verdict carries `tviburi: {release, ledger}` on a guarded run and has no such key on stock.
+- **The question for the trace header's rows:** `check_archived` sees only the header and the records, and **no record kind says a run was guarded**. Kind 14 carries findings only, and a passing guarded run has none. So "the rows exactly when the run was guarded" has nothing to key on. The options are on the bus:
+  - (a) a new record kind, at the cost of trace version 21;
+  - (b) a header-only pair check;
+  - (c) waiting for stage e's opt-in.
+
+**F32. The new refusal names aren't in the CLI's README yet.** Nothing in production reaches them until stage e, which documents them: `TviburiAbsent`, `TviburiUnbound`, `TviburiLeftOnCancelled`, `TviburiClassMap` and `TviburiPropertyUndeclared`.
+
+**F33. The work order's run acceptance on the compiler cache and the logger is already held.** `renode::config` sets `compiler-cache-enabled = False` and `use-synchronous-logging = true` on every run, and `tviburi_s_items_a2_d1_and_a4_hold_on_every_run` holds both. No stage owes them.
+
+**F34. The hand run (Q3).** The record is `spike/4417/out/d2b-hand.txt` and the script `spike/4417/sh/hand-d2b.sh`.
+- **Setup:** d2b's CLI with the switch set locally, never committed: the full map, revision V, no battery level. It ran in the pinned image, against release `sha256:0b9fff7e…9676003` and ledger `sha256:6275b2c6…8f5b`.
+- **Command:** `simulate --platform <generated sentinel-02-bench.repl> --firmware <elf> --spec examples/sentinel-02-bench.json --for 100000000ns`.
+- **The generated firmware, guarded:** `pass`, with no finding above info, `tviburi` naming the release and ledger, and a peak of 781,872 KiB.
+- **The same firmware with SPI1's `CFG2.SSM` cleared (`modf.sh`'s plant), guarded:** `fail`, with 15 `tviburi_refusal` and 5 `spi_timeout`. The first refusal is `spi1: TVI-SPI-MODF … pc 0x08000C92`. The peak was 783,696 KiB.
+- **That MODF firmware on d2a's stock CLI:** `pass`.
+- So the scar fails on the guarded twin where stock passes it, as the work order's acceptance asks. Stage e makes this a committed end-to-end test.
+
+**Adversarial pass, done:** one mutant per guard d2b adds, **15 of 15 killed**.
+- **11 by unit tests:** `guard_name`'s form, each Q8 name, `none_left`, the overlay compared and written, B6's kinds, Q2's `archived`, A1 absent on stock, and F22's judgement and its prefix.
+- **Four call sites no unit test reaches, killed by the hand run itself** (`hand-mutants-d2b.sh`, run on the MODF firmware):
+  - the plan's switch: a fail with no refusals read;
+  - the writer's guard and `booted_is_emitted`'s guard: each `PlatformNotEmitted`;
+  - A1's assignment: no `tviburi` key.
+- **Not mutated here:** Q2's and F22's call sites need a foreign archive and a droop under the guards. Stage e's end-to-end fixtures reach them.
+
+**Reduction pass:** nothing was cut. `booted_text`, `listed`, `none_left`, `same_overlay` and `Booted::archived` each carry a guard that a test or a mutant reaches. `records::guard_name` replaced the reader's own copy of the strip.
+
+**Byte identity, on real stock runs**, in the pinned image: d2b's CLI against `main`'s (`6b065f47`, d2a's base), by the same sweep as d2a's.
+- **`verify --against-fab fab/sentinel-01-bench/package`:** the whole JSON verdict is byte-identical to `main`'s CLI's.
+- **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond the fields `main`'s own two runs disagree on (3, 4 and 1,677).
+- **The generated foreign platform** hashes the same.
