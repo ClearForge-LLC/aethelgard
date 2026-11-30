@@ -392,7 +392,7 @@ BRIDGE=(--manifest-path bridge/Cargo.toml --locked --offline)
 # The archive's epoch (AET-WO-1911): every checked-out path's mtime on a shard, older than any build.
 EPOCH=946684800
 # Canary files (AET-WO-1900): the tier-2 test binaries, as cargo prints them.
-TIER2_RE='^tests/(with_tools|twin_tier2|board_tier2|verify_2k2_tier2|against_fab_tier2|four_layer_fab_tier2|verify_47k_tier2|campaign_tier2|models_tier2|attribute_seeded|adversarial_1301_tools|adversarial_1302_tools)[.]rs$'
+TIER2_RE='^tests/(with_tools|twin_tier2|board_tier2|verify_2k2_tier2|against_fab_tier2|four_layer_fab_tier2|verify_47k_tier2|campaign_tier2|models_tier2|attribute_seeded|adversarial_1301_tools|adversarial_1302_tools|doctor_tier1)[.]rs$'
 # The binaries whose tests serialise on one lock (ONE_AT_A_TIME, RENODE_TURN): every test of one carries a weight row (AET-WO-1910 D6).
 LOCKED='tests/board_tier2.rs tests/against_fab_tier2.rs tests/twin_tier2.rs'
 # Fixed work shard 0 does besides tests (the in-image cargo fmt and clippy), in seconds, measured on CI: 30-37 s over the four
