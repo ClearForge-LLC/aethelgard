@@ -151,3 +151,46 @@ Stage d was over 600 lines before it was written, so I proposed two PRs (bus, 20
 - The write landed between another test's `ok` and its newline, so the shard's parser refused its own log.
 - On `main`'s last green run, the same two tests sat side by side in one shard, with the line whole.
 - Any shard holding those tests can race this way. The fix is `1909`'s or `ci/`'s, outside this work order: whole-line writes the parser skips, or a parser that tolerates the glued line.
+
+## Stage d2a (`4417d2a`): the judges read a guarded boot's records
+
+d2 was also over 600 lines, so I proposed two PRs (bus, 2026-11-30): d2a (this one, the judges) and d2b (the run). Everything here keys off one `BootPlan` field, `tviburi`. Production sets it to `None` until stage e.
+
+**F19. The reader gained the two checks the Tviburi audit named (its F25), each named.** Ruled 09:37Z and 10:08Z.
+- An end naming another release is `tviburi_release_mismatch`.
+- A witness from a guard other than the class map's is `tviburi_guard_mismatch`. So is a type that is not exactly `Tviburi.` plus one plain name.
+- `judge` now takes `Guarded.guarded` itself, instance to type.
+- On all 25 replays it still matches `tviburi-check` (`spike/4417/out/d2-records-vs-check.txt`). No honest run trips either check.
+
+**F20. A guarded run's records go around the log filter, not just past its budget.**
+- `admit` keeps only the first match of each `keep` pattern past the budget.
+- The foreign summary's SPI-cycle logic holds and releases `[ERROR] spi1:` lines, and a refusal from `spi1` is exactly such a line.
+- So with `LogFilter::records`, a record bypasses `discard`, the summary and the budget. Every witness and end is kept. Refusals are kept under the budget, plus the first one past it.
+- The rest are dropped and counted, because keeping them all can overflow `MAX_CAPTURE`. One replay had 29,751 refusals, about 27 MB against 16 MiB, and an overflow loses the whole output.
+
+**F21. No stop hides a refusal.** `judge_boot` and `foreign::judge` stop on many paths before they return findings. The records are judged over the whole output first.
+- If the judgement stops, the stop's message carries the refusal count and the first fault.
+- If it reaches a verdict, each record fault is a finding.
+- A unit test drives the real MODF scar's records (fixture `tests/fixtures/tviburi-records/`) through `judge_boot`'s stop.
+
+**F22. For d2b: the droop's undisturbed boot is a second Renode run of the booted platform** (`main.rs`, `undisturbed_boot_word_ns`). It reads only the boot word's time. d2b must judge its records, or not guard it, and say which. Every Renode invocation that loads the guarded platform must pass through `records::judge`.
+
+**F23. Two pre-push steps can't run in the tools image** (2026-11-30).
+- `ci/gates.sh run` needs `jq`, and `ci/test-shard.sh` needs `zstd`. CI runs both on the bare runner.
+- On Furnace they run on the host, in a capped scope, with inherited descriptors closed. The architect ruled that for every builder (08:51Z).
+
+**Adversarial pass, done:** one mutant per guard d2 adds, **19 of 19 killed**.
+- **Guards covered:** the type's namespace and name, the witness's guard, the end's release, `lasting`, the filter's record path, the record path keeping witnesses and ends and the first refusal past the budget, the plan's two filters, both overlay includes, both judges' stock lines, the records judged, the stop named, and the verdict carrying them.
+- **The first run's survivor:** the foreign judge's stock lines. No unit test drove `foreign::judge`. A test now does, sharing `renode`'s test helpers.
+
+**Reduction pass:** `main.rs`'s judgement moved inside one closure, so its stops can be named. That re-indents 67 unchanged lines. A labelled block or a separate function would not have been smaller, so I kept it.
+
+**F24. The D6 bound refuses by name** (ruled 11:37Z).
+- Past the log budget, a guarded run keeps up to 256 record lines (`MAX_RECORDS_PAST_BUDGET`): its witnesses and ends, and the first refusal. Under v0.1.0 that's 34 instances × 2, plus one, with room.
+- Every record past that is cut and counted, and the boot fails as `tviburi_records_cut` ("N of the guards' record lines past the log budget were cut, unread"). A flood of refusals is a fail with its count, never a silent drop.
+
+**Byte identity, on real stock runs** (`spike/4417/out/d2a-stock.txt`), in the pinned image, `main`'s CLI against d2a's:
+- **`verify --against-fab fab/sentinel-01-bench/package`** (six scenarios through `judge_boot`): every gate passes on both, and the 17 derived package files are byte-identical between the two CLIs.
+  - Both report `differs` against the committed package. On Furnace both derive the same `MANIFEST.json` (`537a1a3e…`), so the difference is this host's, not d2a's. CI's bench-package job holds the committed one.
+- **`s03.sh`, Sentinel-03's three foreign runs:** `main` twice, to find what moves run to run, and d2a once. d2a's verdicts differ from `main`'s in nothing beyond the fields `main`'s own two runs disagree on.
+  - Those fields are 3 on reboot, 4 on DShot and 1,677 on arm. Arm's are the DShot transfer stamps, instructions, PC and kept log bytes that `4412` names `not_rerun_stable`. So on the arm run the comparison is weaker, and that rests on the code instead: every new path keys off a field that is `None`.

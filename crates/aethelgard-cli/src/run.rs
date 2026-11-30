@@ -442,6 +442,9 @@ pub struct Output {
     /// Whether that [`Summarise`] reached its cap of keys, past which it keeps
     /// every line as written.
     pub summary_capped: bool,
+    /// A guarded run's record lines cut past the log budget
+    /// ([`LogFilter::records`]); 0 for every other run.
+    pub records_cut: u64,
 }
 
 /// Identical log lines summarised (`AET-WO-4400e` D7 (a)): the first is kept
@@ -507,8 +510,10 @@ pub struct LogFilter {
     /// A guarded run's (`AET-WO-4417d2`): Tviburi's records
     /// ([`aethelgard_cli::records`]) pass no `discard`, summary or budget, so
     /// every witness and end reaches the judge, and every other record (a
-    /// refusal) under the budget and the first past it (`D6`). The rest are
-    /// dropped and counted: a refusal flood cannot pass [`MAX_CAPTURE`].
+    /// refusal) under the budget and the first past it, up to
+    /// [`MAX_RECORDS_PAST_BUDGET`] (`D6`). The rest are cut and counted in
+    /// [`Output::records_cut`], which the judge refuses by name: a refusal
+    /// flood cannot pass [`MAX_CAPTURE`], and no record goes silently.
     /// `false` everywhere else.
     pub records: bool,
 }
@@ -715,6 +720,7 @@ impl Invocation<'_> {
             summaries: stdout.summaries,
             noted: stdout.noted,
             summary_capped: stdout.capped,
+            records_cut: stdout.records_cut,
         })
     }
 }
@@ -751,6 +757,7 @@ struct Captured {
     summaries: Vec<Summary>,
     noted: Vec<Summary>,
     capped: bool,
+    records_cut: u64,
 }
 
 /// The bytes a capture keeps: all of them without a filter; with one, every
@@ -764,6 +771,9 @@ struct Filtered {
     /// Whether a record other than a witness or an end was kept past the
     /// budget.
     other_record_past_budget: bool,
+    /// Records kept past the budget, and those cut there.
+    records_past_budget: usize,
+    records_cut: u64,
     dropped: u64,
     overflow: bool,
     summaries: Vec<Summary>,
@@ -775,6 +785,12 @@ struct Filtered {
     noted: Vec<Summary>,
     noted_at: std::collections::HashMap<String, usize>,
 }
+
+/// The most record lines a guarded run keeps past its log budget
+/// ([`LogFilter::records`]): its witnesses and ends, two per guarded instance
+/// (34 under Tviburi v0.1.0), and one refusal, with room to spare. Past it a
+/// record is cut, counted, and the run refused by name.
+pub const MAX_RECORDS_PAST_BUDGET: usize = 256;
 
 /// The most kinds a capture summarises (`AET-WO-4400e` adversarial pass,
 /// F5); a line of a further kind is kept or dropped as any other line, so
@@ -790,6 +806,8 @@ impl Filtered {
             partial: Vec::new(),
             kept_once: vec![false; keep],
             other_record_past_budget: false,
+            records_past_budget: 0,
+            records_cut: 0,
             dropped: 0,
             overflow: false,
             summaries: Vec::new(),
@@ -883,15 +901,18 @@ impl Filtered {
 
     /// A record line of a guarded run, by [`LogFilter::records`]' rule.
     fn record(&mut self, filter: LogFilter, line: &[u8]) {
-        if self.buf.len() < filter.budget
-            || aethelgard_cli::records::lasting(&String::from_utf8_lossy(line))
+        if self.buf.len() < filter.budget {
+            return self.keep(line);
+        }
+        let lasting = aethelgard_cli::records::lasting(&String::from_utf8_lossy(line));
+        if self.records_past_budget < MAX_RECORDS_PAST_BUDGET
+            && (lasting || !self.other_record_past_budget)
         {
+            self.other_record_past_budget |= !lasting;
+            self.records_past_budget += 1;
             return self.keep(line);
         }
-        if !self.other_record_past_budget {
-            self.other_record_past_budget = true;
-            return self.keep(line);
-        }
+        self.records_cut += 1;
         self.dropped += 1;
     }
 
@@ -966,6 +987,7 @@ impl Filtered {
             summaries: self.summaries,
             noted: self.noted,
             capped,
+            records_cut: self.records_cut,
         })
     }
 }
@@ -2035,9 +2057,10 @@ mod tests {
                 String::from_utf8(c.kept).unwrap(),
                 c.dropped,
                 c.summaries.len(),
+                c.records_cut,
             )
         };
-        let (kept, dropped, summaries) = run(true);
+        let (kept, dropped, summaries, cut) = run(true);
         assert_eq!(
             kept,
             [
@@ -2048,11 +2071,24 @@ mod tests {
             .concat()
         );
         assert_eq!(summaries, 0, "no record is summarised");
-        // The four fillers past the budget, and the second refusal.
-        assert_eq!(dropped, 5);
+        // The four fillers past the budget, and the second refusal, cut.
+        assert_eq!((dropped, cut), (5, 1));
         // Stock: the same `discard` takes every record, and none is kept.
-        let (kept, _, _) = run(false);
+        let (kept, _, _, cut) = run(false);
         assert!(!kept.contains("tviburi"), "{kept}");
+        assert_eq!(cut, 0);
+        // A flood past the budget: the first `MAX_RECORDS_PAST_BUDGET` kept,
+        // every one past them cut and counted.
+        let mut f = Filtered::new(Some(filter(true)));
+        f.push(filler.as_bytes());
+        f.push(filler.as_bytes());
+        for seq in 0..300 {
+            f.push(rec("INFO", "witness", seq).as_bytes());
+        }
+        let c = f.finish().unwrap();
+        let kept = String::from_utf8(c.kept).unwrap();
+        assert_eq!(kept.matches("tviburi").count(), MAX_RECORDS_PAST_BUDGET);
+        assert_eq!(c.records_cut, 300 - MAX_RECORDS_PAST_BUDGET as u64);
     }
 
     /// `AET-WO-4400e` D7 (a): lines with one summary key are kept once and

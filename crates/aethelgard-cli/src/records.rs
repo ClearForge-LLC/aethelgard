@@ -43,6 +43,10 @@ pub const RECORDED: &str = "tviburi_recorded";
 /// A witness from a guard other than the one the class map put on its
 /// instance, or a class-map type that names no Tviburi guard.
 pub const GUARD_MISMATCH: &str = "tviburi_guard_mismatch";
+/// Record lines a guarded run's log cut past its budget (the CLI's capture
+/// keeps a bounded few there): what was cut is never read, so the run is
+/// refused, with the count (`D6`).
+pub const RECORDS_CUT: &str = "tviburi_records_cut";
 /// A record that cannot be framed or read, out of sequence, after its end,
 /// a second witness, or from a source that is not guarded.
 pub const RECORD_INVALID: &str = "tviburi_record_invalid";

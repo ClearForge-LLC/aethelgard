@@ -382,10 +382,22 @@ pub fn guards(plan: &BootPlan<'_>, out: &Output) -> Vec<Finding> {
     let Some(g) = plan.tviburi else {
         return Vec::new();
     };
-    aethelgard_cli::records::judge(out.text().lines(), &g.release, &g.guarded)
-        .into_iter()
-        .map(|f| Finding::plain(f.kind, f.message))
-        .collect()
+    let mut f: Vec<Finding> =
+        aethelgard_cli::records::judge(out.text().lines(), &g.release, &g.guarded)
+            .into_iter()
+            .map(|f| Finding::plain(f.kind, f.message))
+            .collect();
+    // D6: a cut record is never judged, so the cut fails the run by name.
+    if out.records_cut > 0 {
+        f.push(Finding::plain(
+            aethelgard_cli::records::RECORDS_CUT,
+            format!(
+                "{} of the guards' record lines past the log budget were cut, unread",
+                out.records_cut
+            ),
+        ));
+    }
+    f
 }
 
 /// A boot's judgement with its guards' findings: added to its findings, or,
@@ -4765,6 +4777,7 @@ mod tests {
             summaries: Vec::new(),
             noted: Vec::new(),
             summary_capped: false,
+            records_cut: 0,
         }
     }
 
@@ -8773,6 +8786,39 @@ mod tests {
                 && f[0].message.contains("pc 0x08000C92"),
             "{}",
             f[0].message
+        );
+    }
+
+    /// `AET-WO-4417d2` (`D6`, ruled 11:37Z): a record cut past the log
+    /// budget is never read, so the boot fails by name, with the count; a
+    /// stock boot's cut count is 0 and names nothing.
+    #[test]
+    fn a_record_cut_past_the_budget_fails_the_boot_by_name() {
+        let (log, g) = modf();
+        let image = image();
+        let mut p = plan(&image, &[]);
+        p.tviburi = Some(&g);
+        let out = Output {
+            records_cut: 3,
+            ..output(log.into_bytes(), 3)
+        };
+        let f = guards(&p, &out);
+        let cut: Vec<&Finding> = f
+            .iter()
+            .filter(|f| f.kind == aethelgard_cli::records::RECORDS_CUT)
+            .collect();
+        assert_eq!(cut.len(), 1);
+        assert_eq!(cut[0].severity, "error");
+        assert!(
+            cut[0].message.starts_with("3 of the guards' record lines"),
+            "{}",
+            cut[0].message
+        );
+        let out = output(Vec::new(), 0);
+        assert!(
+            guards(&p, &out)
+                .iter()
+                .all(|f| f.kind != aethelgard_cli::records::RECORDS_CUT)
         );
     }
 
