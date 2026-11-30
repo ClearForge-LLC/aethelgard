@@ -1900,7 +1900,8 @@ pub fn check_run(records: &[Record]) -> Result<RunSummary, &'static str> {
             | Record::MotorTimingCheck { .. }
             | Record::SerialPortSolved { .. }
             | Record::PinGpioDeclared { .. }
-            | Record::PinAdcDeclared { .. } => 3,
+            | Record::PinAdcDeclared { .. }
+            | Record::TviburiGuarded { .. } => 3,
             Record::RiseComputed { .. } | Record::LineStuckHigh { .. } => 4,
             Record::BusFault { .. } => 5,
             Record::RailDeclared { .. }
@@ -1951,6 +1952,15 @@ pub fn check_run(records: &[Record]) -> Result<RunSummary, &'static str> {
     }
     if !(count_rank(0) == 1 && count_rank(2) == 1 && count_rank(8) == 1 && count_rank(18) == 1) {
         return Err("a run holds exactly one scenario, topology, boot and verdict");
+    }
+    // Kind 41 sits with the solved buses, at most once (`AET-WO-4417d2c`).
+    if records
+        .iter()
+        .filter(|r| matches!(r, Record::TviburiGuarded { .. }))
+        .count()
+        > 1
+    {
+        return Err("a run names its Tviburi release more than once");
     }
     // Kind 32 shares rank 6 after the rail; it is held to once by
     // `check_droop_records` (`AET-WO-2305` §1.2).
@@ -4731,6 +4741,11 @@ pub const NGSPICE: &str = "ngspice";
 pub const RUST_TOOLCHAIN: &str = "rust-toolchain";
 /// [`RUST_TOOLCHAIN`]'s version on a host with none, with no hash.
 pub const TOOLCHAIN_ABSENT: &str = "absent";
+/// A guarded run's Tviburi release and its ledger (`AET-WO-4417d2c`, ruled
+/// 2026-11-30): each named, with its sha256, exactly when the run archived
+/// kind 41.
+pub const TVIBURI: &str = "tviburi";
+pub const TVIBURI_LEDGER: &str = "tviburi-ledger";
 
 /// The tools a campaign run's header names, sorted: every run names the
 /// host's Rust toolchain too (`AET-WO-2310`).
@@ -4756,6 +4771,10 @@ pub fn tools_of(records: &[Record]) -> Vec<&'static str> {
     }
     tools.push(RENODE);
     tools.push(RUST_TOOLCHAIN);
+    if any(|r| matches!(r, Record::TviburiGuarded { .. })) {
+        tools.push(TVIBURI);
+        tools.push(TVIBURI_LEDGER);
+    }
     tools
 }
 
@@ -4783,18 +4802,36 @@ pub fn check_archived(header: &Header, state: &State) -> Result<RunSummary, &'st
     }
     // The content hashes (`AET-WO-2310`): ngspice's library whenever ngspice
     // judged the run, and the toolchain's sysroot unless the host had none;
-    // no other tool's.
+    // a guarded run's release and ledger, which `tools_of` named exactly when
+    // kind 41 is archived (`AET-WO-4417d2c`); no other tool's.
     let hashed: Vec<&str> = header.tool_sha256.iter().map(|(n, _)| n.as_str()).collect();
     let want: Vec<&str> = header
         .tools
         .iter()
-        .filter(|(n, v)| n == NGSPICE || (n == RUST_TOOLCHAIN && v != TOOLCHAIN_ABSENT))
+        .filter(|(n, v)| {
+            n == NGSPICE
+                || (n == RUST_TOOLCHAIN && v != TOOLCHAIN_ABSENT)
+                || n == TVIBURI
+                || n == TVIBURI_LEDGER
+        })
         .map(|(n, _)| n.as_str())
         .collect();
     if hashed != want {
         return Err(
             "the header's tool hashes are not ngspice's library and the toolchain's sysroot",
         );
+    }
+    let guarded = state.records.iter().find_map(|r| match r {
+        Record::TviburiGuarded {
+            release, ledger, ..
+        } => Some((release, ledger)),
+        _ => None,
+    });
+    if let Some((release, ledger)) = guarded
+        && (header.sha256_of(TVIBURI) != Some(release)
+            || header.sha256_of(TVIBURI_LEDGER) != Some(ledger))
+    {
+        return Err("the header's Tviburi hashes are not the release and ledger kind 41 names");
     }
     let hash = |i: usize| &header.artifacts[i].1;
     // The topology follows the scenario, and its expected counts if any.

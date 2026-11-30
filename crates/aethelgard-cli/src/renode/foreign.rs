@@ -3939,7 +3939,7 @@ fn digest(hex: &str) -> Option<[u8; 32]> {
     unhex(hex)?.try_into().ok()
 }
 
-/// The run archived under `archive` (trace 20, kinds 38 to 40), named by
+/// The run archived under `archive` (trace 21, kinds 38 to 40), named by
 /// its id, a function of the input, the specification and the firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn archive(

@@ -424,7 +424,7 @@ sed '/ReceiveDmaRequest -> dmamux1@41/d' "$platform" > "$work/no-usart1-rx-dma.r
 run no-usart1-rx-dma 3 'v["error"]["kind"] == "PlatformNotEmitted"' \
   --platform "$work/no-usart1-rx-dma.repl" --firmware "$elf" --foreign "$window" --input "$inputs/arm5.json"
 
-# D6 (R1): the input run archived (trace 20), then re-judged by `replay` from its run directory alone, with
+# D6 (R1): the input run archived (trace 21), then re-judged by `replay` from its run directory alone, with
 # no input file and no Renode, to the same witness.
 mkdir "$work/archive"
 run input-archive 0 'v["verdict"] == "pass" and len(boot["input"]["run_id"]) == 32' \

@@ -214,7 +214,7 @@ enum Command {
         #[arg(long, value_name = "FILE", requires = "foreign")]
         input: Option<PathBuf>,
         /// Archive the input run in DIR, a new directory named by its run id
-        /// (trace 20), which `replay --archive` re-judges with no file. Needs
+        /// (trace 21), which `replay --archive` re-judges with no file. Needs
         /// --input.
         #[arg(long, value_name = "DIR", requires = "input")]
         archive: Option<PathBuf>,
@@ -3055,6 +3055,11 @@ fn simulate_with(
     v.tviburi = release.map(|l| verdict::TviburiReport {
         release: l.bound.release,
         ledger: l.bound.ledger,
+        guarded: booted
+            .as_ref()
+            .and_then(|b| b.guarded.as_ref())
+            .map(|g| g.guarded.clone().into_iter().collect())
+            .unwrap_or_default(),
     });
     v.wall_bound_ms = (bounds.wall != default)
         .then(|| u64::try_from(bounds.wall.as_millis()).unwrap_or(u64::MAX));
@@ -3095,6 +3100,12 @@ fn simulate_with(
         ));
     }
     v.tools.extend(tools);
+    // A guarded run's release and ledger judged it too (`AET-WO-4417d2c`).
+    if let Some(t) = &v.tviburi {
+        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        v.tools.push((TVIBURI, t.release.clone()));
+        v.tools.push((TVIBURI_LEDGER, t.ledger.clone()));
+    }
     v.tools.sort();
     Ok(v)
 }
@@ -4831,6 +4842,7 @@ mod tests {
         v.tviburi = Some(verdict::TviburiReport {
             release: "sha256:r".to_owned(),
             ledger: "sha256:l".to_owned(),
+            guarded: Vec::new(),
         });
         assert_eq!(
             serde_json::to_value(&v).unwrap()["tviburi"],

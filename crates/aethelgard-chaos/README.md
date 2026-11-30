@@ -55,12 +55,15 @@ leaves behind; it must not orphan a committed run).
     each version as the tool reported it (`AET-WO-2205` §1.1), and `hash` `[]`
     or `[sha256]`, the bytes the tool ran (`AET-WO-2310`; the profile's optional,
     as every other in the trace, since RUL-06 admits no null). A campaign run
-    hashes exactly two: `ngspice`, the library file the bridge's loader mapped
+    hashes exactly these: `ngspice`, the library file the bridge's loader mapped
     (named by `dladdr`, hashed by the CLI), and `rust-toolchain`, the host's
     active sysroot (`rustc --print sysroot`, every file, link and length,
     `bridge/build.rs`'s recipe). **The toolchain is the host's, not proven to be
     the one that built the ELF:** a campaign judges an ELF it did not build; on a
-    host with none it is `["rust-toolchain", "absent", []]`. A tool name is 1 to
+    host with none it is `["rust-toolchain", "absent", []]`. A guarded run
+    (one that archived kind 41) also names `tviburi` and `tviburi-ledger`,
+    each `sha256:…` and hashed with kind 41's own 32 bytes (`AET-WO-4417d2c`);
+    any other run names neither. A tool name is 1 to
     64 printable ASCII bytes with no space, a version 1 to 256 with spaces
     allowed. Replay reports them and never compares them with the replaying
     host's.
@@ -89,7 +92,7 @@ leaves behind; it must not orphan a committed run).
 
 ## Version rule
 
-The trace header carries version 20; every version from 2 and what it
+The trace header carries version 21; every version from 2 and what it
 changed is a row of `event::TRACE_CHANGES`, and an older trace is refused
 `UnknownVersion` with the rows since it (`AET-WO-2310`, `AET-WO-1215`'s
 pattern). `AET-WO-2300` added kinds 5 to 14 at
@@ -134,8 +137,10 @@ specification's level (judged against kind 10's), and kind 32, the
 reference, is archived for every planted run; the golden trace's bytes
 changed in the version byte only. Version 20 (`AET-WO-4400i`) added kinds 38
 to 40, a foreign input run's (below); the golden trace's bytes changed in the
-version byte only. An older trace is refused by name
-(`event::TRACE_VERSION`), never read under version 20's rules. The mirror record
+version byte only. Version 21 (`AET-WO-4417d2c`, ruled 2026-11-30) added kind
+41, a guarded run's Tviburi release (below); the golden trace's bytes changed
+in the version byte only. An older trace is refused by name
+(`event::TRACE_VERSION`), never read under version 21's rules. The mirror record
 carries version 1, and the manifest version 2 (`AET-WO-0400a` changed what
 `state_hash` means, the trace's bytes not at all). A reader refuses any other
 version (`UnknownVersion`), judged before the item's shape. A change to the
@@ -223,6 +228,16 @@ The record goes through the same temporary file, `sync_all`, rename and
 directory sync as the manifest. The step removes a stale `mirror.cbor.tmp`
 before writing its own, so a crash between the two never orphans the run
 (`mirror_step_observed` lets a test stop it there).
+
+## A guarded run's release
+
+Kind 41 (`AET-WO-4417d2c`) is a guarded campaign run's Tviburi release: the
+sha256 of its `MANIFEST` and of its ledger, 32 bytes each, and every guarded
+instance by its stock name, sorted, each once, with its guard's type, exactly
+`Tviburi.` and one plain name. It sits with the solved buses, before the boot,
+at most once, and only a guarded run writes it, so the archive says what ran:
+`campaign::tools_of` names `tviburi` and `tviburi-ledger` exactly when it is
+there, and `check_archived` holds their hashes to it.
 
 ## Foreign input runs
 
@@ -486,7 +501,10 @@ refuses:
   override's offset, or a kind 16 level other than kind 10's; a run with
   nothing planted holding a kind 32 (`AET-WO-2310`);
 - a header whose tool hashes are not exactly ngspice's (whenever it judged)
-  and `rust-toolchain`'s (unless `absent`) (`AET-WO-2310`);
+  and `rust-toolchain`'s (unless `absent`) (`AET-WO-2310`), and on a guarded
+  run `tviburi`'s and `tviburi-ledger`'s, each the bytes its kind 41 names; a
+  run naming either without kind 41, or holding kind 41 twice
+  (`AET-WO-4417d2c`);
 - a verdict whose anchors' or judge's stop's findings (`AET-WO-2302`) the
   records do not give, once the boot word is set, and any before it:
   `motor_anchor_unobserved` once per kind 26 `unanchored`;

@@ -119,6 +119,11 @@ pub const TRACE_CHANGES: &[TraceChange] = &[
         "AET-WO-4400i",
         "kinds 38 to 40, a foreign run's declared input (the file verbatim), its stimuli and the firmware's transmitted bytes",
     ),
+    row(
+        21,
+        "AET-WO-4417d2c",
+        "kind 41, a guarded run's Tviburi release, ledger and guarded instances; the header names tviburi and tviburi-ledger, each hashed, exactly when kind 41 is archived",
+    ),
 ];
 
 /// The rows after `found`, oldest first: what an archive of `found` lacks.
