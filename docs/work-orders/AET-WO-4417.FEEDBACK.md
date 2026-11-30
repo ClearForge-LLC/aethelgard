@@ -145,3 +145,9 @@ Stage d was over 600 lines before it was written, so I proposed two PRs (bus, 20
 **Reduction pass:** the not-an-object branch went. A message that opens with `{` reads as an object or as an error, so that branch couldn't be reached. Its mutant was the other survivor. Nothing else can go without losing a named failure.
 
 **Byte identity:** the reader has no caller, and no emitter or judge changed.
+
+**F18. #439's `tools-shard (8)` went red on a log race, not a test (ci run 46351692270, backlog).**
+- `attribute_seeded.rs`'s `every_committed_proposal_is_pull_up_changes_named_for_its_scenario` (`AET-WO-1909`) writes `ANSWER 3200` straight to `/dev/stderr`, past libtest's capture. `ci/shard.sh` runs `cargo test … 2>&1`.
+- The write landed between another test's `ok` and its newline, so the shard's parser refused its own log.
+- On `main`'s last green run, the same two tests sat side by side in one shard, with the line whole.
+- Any shard holding those tests can race this way. The fix is `1909`'s or `ci/`'s, outside this work order: whole-line writes the parser skips, or a parser that tolerates the glued line.
