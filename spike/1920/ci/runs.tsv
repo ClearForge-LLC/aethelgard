@@ -1,0 +1,82 @@
+run_id	sha	date	job	duration_s	cpu	notes	conclusion
+46439125591	e4b32485	2026-11-30	bench-package	384			success
+46439125591	e4b32485	2026-11-30	bench-package-s03	2680			success
+46439125591	e4b32485	2026-11-30	bench-package-s03-bound	2419			success
+46439125591	e4b32485	2026-11-30	gates	3846		cargo_test_step=3555s	success
+46439125591	e4b32485	2026-11-30	route	15			success
+46439125591	e4b32485	2026-11-30	tools	26			success
+46439125591	e4b32485	2026-11-30	tools-build	619			success
+46439125591	e4b32485	2026-11-30	tools-shard (0)	952	AMD EPYC 9V45 96-Core Processor	run_step=686s setup_before=262s 234 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (1)	920	AMD EPYC 9V45 96-Core Processor	run_step=691s setup_before=224s 4 tests planned 1715 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (10)	1125	AMD EPYC 9V74 80-Core Processor	run_step=748s setup_before=371s 213 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (11)	879	AMD EPYC 7763 64-Core Processor	run_step=605s setup_before=268s 210 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (12)	1651	INTEL(R) XEON(R) PLATINUM 8573C	run_step=1340s setup_before=305s 212 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (13)	1178	AMD EPYC 7763 64-Core Processor	run_step=920s setup_before=253s 206 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (14)	2037	AMD EPYC 7763 64-Core Processor	run_step=1889s setup_before=145s 220 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (15)	1121	AMD EPYC 7763 64-Core Processor	run_step=869s setup_before=246s 214 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (16)	1036	AMD EPYC 7763 64-Core Processor	run_step=888s setup_before=145s 212 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (17)	898	AMD EPYC 7763 64-Core Processor	run_step=752s setup_before=142s 213 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (18)	832	AMD EPYC 9V45 96-Core Processor	run_step=613s setup_before=214s 215 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (19)	1379	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	run_step=1171s setup_before=202s 229 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (2)	2102	AMD EPYC 9V74 80-Core Processor	run_step=1861s setup_before=237s 11 tests planned 1193 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (3)	739	AMD EPYC 9V45 96-Core Processor	run_step=528s setup_before=206s 2 tests planned 931 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (4)	669	AMD EPYC 9V74 80-Core Processor	run_step=460s setup_before=205s 214 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (5)	1727	AMD EPYC 7763 64-Core Processor	run_step=1580s setup_before=143s 209 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (6)	2236	AMD EPYC 9V74 80-Core Processor	run_step=1950s setup_before=281s 225 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (7)	1663	AMD EPYC 9V74 80-Core Processor	run_step=1435s setup_before=224s 214 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (8)	949	AMD EPYC 9V74 80-Core Processor	run_step=665s setup_before=278s 223 tests planned 838 s	success
+46439125591	e4b32485	2026-11-30	tools-shard (9)	619	AMD EPYC 9V45 96-Core Processor	run_step=401s setup_before=214s 221 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	bench-package	378			success
+46439109392	22dd6072	2026-11-30	bench-package-s03	2706			success
+46439109392	22dd6072	2026-11-30	bench-package-s03-bound	2551			success
+46439109392	22dd6072	2026-11-30	gates	3078		cargo_test_step=2846s	success
+46439109392	22dd6072	2026-11-30	route	17			success
+46439109392	22dd6072	2026-11-30	tools	27			success
+46439109392	22dd6072	2026-11-30	tools-build	474			success
+46439109392	22dd6072	2026-11-30	tools-shard (0)	1370	INTEL(R) XEON(R) PLATINUM 8573C	run_step=1008s setup_before=357s 234 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (1)	1024	AMD EPYC 7763 64-Core Processor	run_step=864s setup_before=156s 4 tests planned 1715 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (10)	1065	INTEL(R) XEON(R) PLATINUM 8573C	run_step=810s setup_before=251s 213 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (11)	726	AMD EPYC 9V45 96-Core Processor	run_step=455s setup_before=265s 210 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (12)	1055	AMD EPYC 9V45 96-Core Processor	run_step=809s setup_before=242s 212 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (13)	1106	AMD EPYC 7763 64-Core Processor	run_step=917s setup_before=184s 206 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (14)	2205	AMD EPYC 9V74 80-Core Processor	run_step=2008s setup_before=192s 220 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (15)	906	Intel(R) Xeon(R) 6975P-C	run_step=721s setup_before=182s 214 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (16)	1026	AMD EPYC 9V74 80-Core Processor	run_step=813s setup_before=209s 212 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (17)	970	AMD EPYC 9V74 80-Core Processor	run_step=687s setup_before=277s 213 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (18)	1106	AMD EPYC 7763 64-Core Processor	run_step=948s setup_before=154s 215 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (19)	1308	Intel(R) Xeon(R) 6975P-C	run_step=843s setup_before=459s 229 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (2)	1380	AMD EPYC 9V45 96-Core Processor	run_step=1124s setup_before=251s 11 tests planned 1193 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (3)	821	AMD EPYC 9V45 96-Core Processor	run_step=585s setup_before=231s 2 tests planned 931 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (4)	599	AMD EPYC 7763 64-Core Processor	run_step=436s setup_before=159s 214 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (5)	1214	AMD EPYC 9V45 96-Core Processor	run_step=957s setup_before=253s 209 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (6)	1624	AMD EPYC 9V45 96-Core Processor	run_step=1388s setup_before=232s 225 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (7)	1597	AMD EPYC 9V74 80-Core Processor	run_step=1385s setup_before=209s 214 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (8)	1115	AMD EPYC 9V74 80-Core Processor	run_step=712s setup_before=398s 223 tests planned 838 s	success
+46439109392	22dd6072	2026-11-30	tools-shard (9)	781	INTEL(R) XEON(R) PLATINUM 8573C	run_step=527s setup_before=250s 221 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	bench-package	405			success
+46417873412	fa63cd95	2026-11-30	bench-package-s03	1983			success
+46417873412	fa63cd95	2026-11-30	bench-package-s03-bound	2485			success
+46417873412	fa63cd95	2026-11-30	gates	3676		cargo_test_step=3392s	success
+46417873412	fa63cd95	2026-11-30	route	17			success
+46417873412	fa63cd95	2026-11-30	tools	23			success
+46417873412	fa63cd95	2026-11-30	tools-build	535			success
+46417873412	fa63cd95	2026-11-30	tools-shard (0)	924	AMD EPYC 9V45 96-Core Processor	run_step=613s setup_before=306s 233 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (1)	978	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	run_step=831s setup_before=143s 4 tests planned 1715 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (10)	1203	AMD EPYC 7763 64-Core Processor	run_step=836s setup_before=362s 213 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (11)	770	AMD EPYC 7763 64-Core Processor	run_step=619s setup_before=147s 209 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (12)	1106	AMD EPYC 9V45 96-Core Processor	run_step=854s setup_before=247s 211 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (13)	1064	AMD EPYC 7763 64-Core Processor	run_step=917s setup_before=144s 206 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (14)	1624	AMD EPYC 9V45 96-Core Processor	run_step=1332s setup_before=288s 220 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (15)	1088	AMD EPYC 7763 64-Core Processor	run_step=869s setup_before=215s 214 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (16)	985	AMD EPYC 9V45 96-Core Processor	run_step=650s setup_before=331s 211 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (17)	1145	INTEL(R) XEON(R) PLATINUM 8573C	run_step=834s setup_before=306s 212 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (18)	1216	AMD EPYC 7763 64-Core Processor	run_step=897s setup_before=314s 214 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (19)	1230	AMD EPYC 7763 64-Core Processor	run_step=1076s setup_before=151s 228 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (2)	1898	AMD EPYC 9V74 80-Core Processor	run_step=1696s setup_before=198s 11 tests planned 1193 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (3)	939	AMD EPYC 7763 64-Core Processor	run_step=718s setup_before=216s 2 tests planned 931 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (4)	733	AMD EPYC 9V74 80-Core Processor	run_step=345s setup_before=382s 214 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (5)	1324	AMD EPYC 9V45 96-Core Processor	run_step=992s setup_before=327s 208 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (6)	2346	AMD EPYC 7763 64-Core Processor	run_step=2195s setup_before=147s 225 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (7)	1400	AMD EPYC 9V45 96-Core Processor	run_step=1111s setup_before=285s 213 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (8)	927	AMD EPYC 7763 64-Core Processor	run_step=777s setup_before=146s 223 tests planned 838 s	success
+46417873412	fa63cd95	2026-11-30	tools-shard (9)	730	AMD EPYC 7763 64-Core Processor	run_step=547s setup_before=178s 221 tests planned 838 s	success
