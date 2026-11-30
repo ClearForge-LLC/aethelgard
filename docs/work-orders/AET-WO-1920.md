@@ -19,7 +19,9 @@
 - **Flakes with known causes:**
   - `attribute_seeded.rs`'s `ANSWER` lines go to `/dev/stderr` past libtest's capture (lines 393, 401, 491, 842). One landed after another test's `ok`, and `ci/shard.sh`'s parser (line 293) refused the log (#439's run 46351692270, shard 8; the same pair passed on `main`);
   - `cli_backlog_tier1`'s reaper timing under load (`4416` FEEDBACK).
-- **The pre-push gate**, ruled 2026-11-30 and written into `CLAUDE.md`: `ci/gates.sh run`, plus each `ci/tools-only.tsv` target in a touched crate, under `flock ~/.cache/aet-architect/full-suite.lock`. It is applied by hand today.
+- **The pre-push gate**, ruled 2026-11-30 and written into `CLAUDE.md`: `ci/gates.sh run`, plus each `ci/tools-only.tsv` target in a touched crate, under `flock -o ~/.cache/aet-architect/full-suite.lock`. It is applied by hand today.
+  - **Two traps found applying it (2026-11-30):** plain `flock` leaks the lock's descriptor into the tests, and `adversarial_1300`'s symlink test refuses `SandboxUnavailable` ("inherited without close-on-exec: [3]"), stopping `gates.sh` early; and `ci/gates.sh` and `ci/test-shard.sh` need jq and zstd, which the tools image lacks, so they are host steps.
+  - **The audit's measurements** (4-core container, 60 min, 62 of 184 binaries): `outline_tier1` 1,136 s, `fanout_tier1` 431 s and `hot_plug_tier1` 250 s repeat Sentinel-03's emit (1,818 s for 24 tests); 11 tests in six binaries fail `ScratchUnsafe` when `TMPDIR` is under `/tmp`.
 - `INV-07`, `INV-08`; `RUL-12`; `ci/shard.sh`'s REFIT RULE.
 
 > **What this is.**
@@ -58,7 +60,7 @@
 - **Every committed board is byte-identical,** by a hash list. `ORDERED.sha256` holds 10 of 10.
 - **The saving is measured,** by binary, before and after, in time and peak memory on Furnace, and on this PR's CI against `main`'s last three runs.
 - **No tools shard over 20 minutes** on this PR's CI, or the remaining one named with its cause.
-- **`ci/prepush.sh`** is tested: it picks a touched crate's tools-only targets and no others, and it refuses to run without the lock.
+- **`ci/prepush.sh`** is tested: it picks a touched crate's tools-only targets and no others, and it refuses to run without the lock. It takes the lock with `flock -o`, runs the host steps on the host and the image steps in the image, and pins `TMPDIR` so no test depends on the caller's.
 - **CI is green.** `ci/shard.sh plan` passes before every push.
 
 ## 3. Fences
