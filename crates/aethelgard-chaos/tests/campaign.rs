@@ -2034,11 +2034,17 @@ mod archived {
         };
         assert!(summary.matched && summary.pass);
         // A stock run, no kind 41, whose header names the guards: refused.
-        assert_eq!(judged_records("ca-tvi-stock", &h, records()).unwrap_err(), TOOLS);
+        assert_eq!(
+            judged_records("ca-tvi-stock", &h, records()).unwrap_err(),
+            TOOLS
+        );
         let mut one = header();
         one.tools.push((TVIBURI.into(), "sha256:03".into()));
         one.tool_sha256.push((TVIBURI.into(), [3; 32]));
-        assert_eq!(judged_records("ca-tvi-one", &one, records()).unwrap_err(), TOOLS);
+        assert_eq!(
+            judged_records("ca-tvi-one", &one, records()).unwrap_err(),
+            TOOLS
+        );
         // A guarded run whose header names neither: refused.
         assert_eq!(
             judged_records("ca-tvi-unnamed", &header(), guarded([3; 32])).unwrap_err(),

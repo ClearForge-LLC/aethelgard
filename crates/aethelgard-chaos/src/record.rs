@@ -3399,7 +3399,10 @@ impl Record {
                     Err("a guarded run guards no instance")
                 } else if !guarded.windows(2).all(|w| w[0].0 < w[1].0) {
                     Err("a guarded run's instances are not sorted, each once")
-                } else if !guarded.iter().all(|(i, ty)| name_ok(i) && name_ok(ty) && guard(ty)) {
+                } else if !guarded
+                    .iter()
+                    .all(|(i, ty)| name_ok(i) && name_ok(ty) && guard(ty))
+                {
                     Err("a guarded instance's name or its guard's type is malformed")
                 } else {
                     Ok(())

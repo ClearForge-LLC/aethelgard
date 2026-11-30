@@ -3298,7 +3298,10 @@ mod tests {
     #[test]
     fn a_guarded_verdict_names_its_release_in_the_header_and_in_kind_41() {
         use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
-        let (r, l) = (format!("sha256:{}", "a".repeat(64)), format!("sha256:{}", "b".repeat(64)));
+        let (r, l) = (
+            format!("sha256:{}", "a".repeat(64)),
+            format!("sha256:{}", "b".repeat(64)),
+        );
         let header = || aethelgard_chaos::Header {
             run_id: [1; 16],
             artifacts: Vec::new(),
