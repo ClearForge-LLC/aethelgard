@@ -4724,7 +4724,7 @@ mod tests {
         }
     }
 
-    fn image() -> aethelgard_twin::boot::Image {
+    pub(crate) fn image() -> aethelgard_twin::boot::Image {
         let topology: aethelgard_ir::SolvedTopology = serde_json::from_str(
             r#"{"schema_version":20,"specification_sha256":"acd60081f2d111b1b1ed0d974078fff45ccf2a967ec5f42317417f8ce68149d1","assignments":{"I2C_SCL":{"pin":"PB6","peripheral":"I2C1","signal":"I2C1_SCL","alternate_function":4},"I2C_SDA":{"pin":"PB7","peripheral":"I2C1","signal":"I2C1_SDA","alternate_function":4}},"gpio":{},"adc_inputs":{},"i2c_ceilings":{"SENSORS":400000},"i2c_speeds":{"SENSORS":400000},"analog_lines":{"I2C_SCL":{"bus":"SENSORS","pull_up_ohms":2200,"capacitance_femtofarads":100000,"ceiling_ns":300,"domain_millivolts":3300},"I2C_SDA":{"bus":"SENSORS","pull_up_ohms":2200,"capacitance_femtofarads":100000,"ceiling_ns":300,"domain_millivolts":3300}},"i2c_devices":{"U2":{"index":0,"part":"BME280","bus":"SENSORS","peripheral":"I2C1","address":118},"U3":{"index":1,"part":"TMP117","bus":"SENSORS","peripheral":"I2C1","address":72}},"spi_devices":{},"spi_lines":{},"clock":{"source":"HSI","sysclk_hz":64000000,"hse_hz":0,"d1cpre":1,"hpre":1,"d1ppre":1,"d2ppre1":1,"d2ppre2":1,"d3ppre":1,"timpre":false,"vos":"scale2"},"motor_outputs":{},"power":null,"serial_ports":{},"spi_controllers":{},"i2c_timings":{"I2C1":{"kernel_hz":64000000,"cr1":0,"timingr":{"Fast400k":281481788,"FastPlus1M":11669037,"Standard100k":1356016192}}},"bor_level":0,"core_supply":"ldo","mcu":"STM32H753ZITx","pin_speeds":{"I2C_SCL":0,"I2C_SDA":0},"foreign_clock":null}"#,
         )
@@ -4747,7 +4747,7 @@ mod tests {
 
     /// A tool run that ended with code 0 and printed `stdout`, `dropped`
     /// log lines lost.
-    fn output(stdout: Vec<u8>, dropped: u64) -> Output {
+    pub(crate) fn output(stdout: Vec<u8>, dropped: u64) -> Output {
         Output {
             ended: crate::run::Ended::Code(0),
             stdout,
@@ -4801,7 +4801,7 @@ mod tests {
     static INSTANCES: std::sync::LazyLock<Vec<(String, String)>> =
         std::sync::LazyLock::new(|| vec![("u2".to_owned(), "BME280".to_owned())]);
 
-    fn plan<'a>(
+    pub(crate) fn plan<'a>(
         image: &'a aethelgard_twin::boot::Image,
         resets: &'a [power::Reset],
     ) -> BootPlan<'a> {
