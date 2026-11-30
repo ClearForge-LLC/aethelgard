@@ -2944,13 +2944,21 @@ fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::
 }
 
 /// The router's refusal as the emitter's: its work past the bound
-/// (`AET-WO-1323` D1), a run with no escape by its part and pads
+/// (`AET-WO-1323` D1), a declared neck by its kind (`AET-WO-4415c` c2), a
+/// run with no escape by its part and pads
 /// (`AET-WO-1310` D1), else the net, else the board.
 pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
     if e.work_bound.is_some() {
         return EmitError::RouterWorkExceeded {
             net: e.net,
             why: e.why,
+        };
+    }
+    if let Some((kind, id)) = e.neck.map(|n| *n) {
+        return EmitError::Neck {
+            kind,
+            id,
+            message: e.why,
         };
     }
     match (e.exhausted, e.net.is_empty()) {
@@ -4217,6 +4225,7 @@ mod tests {
             why: "w".into(),
             exhausted: Some(("U1".into(), vec!["7".into(), "8".into(), "9".into()])),
             work_bound: None,
+            neck: None,
         });
         assert_eq!(e.kind(), "PadEscapeExhausted");
         assert_eq!(e.id(), Some("U1"));
@@ -4229,6 +4238,7 @@ mod tests {
             why: "w".into(),
             exhausted: None,
             work_bound: None,
+            neck: None,
         });
         assert_eq!((e.kind(), e.id()), ("Unroutable", Some("N")));
         let e = unroutable(route::Unroutable {
@@ -4236,6 +4246,7 @@ mod tests {
             why: "w".into(),
             exhausted: None,
             work_bound: None,
+            neck: None,
         });
         assert_eq!((e.kind(), e.id()), ("Unroutable", None));
         // `AET-WO-1323` D1: the work bound, by its own kind and the net.
@@ -4244,6 +4255,7 @@ mod tests {
             why: "w".into(),
             exhausted: None,
             work_bound: Some(route::WORK),
+            neck: None,
         });
         assert_eq!((e.kind(), e.id()), ("RouterWorkExceeded", Some("N")));
         assert_eq!(e.to_string(), "the router gave up on net `N`: w");

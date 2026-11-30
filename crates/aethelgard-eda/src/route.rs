@@ -383,6 +383,9 @@ pub struct Unroutable {
     /// Set when the routing is refused for its work (`AET-WO-1323` D1): the
     /// bound it passed.
     pub work_bound: Option<u64>,
+    /// Set when the board is refused for a declared neck (`AET-WO-4415c`
+    /// c2): the refusal's kind and the class.
+    pub neck: Option<Box<(&'static str, String)>>,
 }
 
 // ---- geometry ----
@@ -946,6 +949,10 @@ struct Router<'a> {
     held_v: BTreeSet<usize>,
     /// Each pad's off-grid escape (`AET-WO-1310`), by the pad's box.
     escapes: BTreeMap<BoxKey, Escape>,
+    /// `AET-WO-4415c` c2: per net of a necked class, the nodes too near a
+    /// listed courtyard for its width ([`in_yard`]), on both layers, as its
+    /// reader judges a track on either; `None` for every other net.
+    yard: Vec<Option<Vec<bool>>>,
     /// The first run of pads that has no escape, if any: the board is refused.
     exhausted: Option<(String, Vec<String>)>,
     /// Per net the supply gate judges, its junction regions
@@ -1253,6 +1260,36 @@ pub(crate) fn track_meets(edges: &[Edge], a: (i64, i64), b: (i64, i64), r: i64) 
         })
 }
 
+/// True when a node at `p` is too near the closed outline `yard` for a
+/// track of half-width `half` to leave it on a grid edge without putting
+/// copper in it (`AET-WO-4415c` c2): every point of an edge lies within half
+/// a pitch of one of its nodes, so a node this far out leaves clear on any.
+fn in_yard(yard: &[Edge], p: (i64, i64), half: i64) -> bool {
+    under(yard, p) || near(yard, p, half + PITCH_NM / 2)
+}
+
+/// The neck `net` takes at `part`, by its width and the part's courtyard:
+/// where its class lists the part (`AET-WO-4415c` c2).
+fn neck_at<'b>(board: &'b Board, part: &'b Part, net: &str) -> Option<(i64, &'b [Edge])> {
+    neck_of(&board.stack, net)
+        .filter(|n| n.parts.contains(&part.reference) && !part.courtyard.is_empty())
+        .map(|n| (n.width_nm, part.courtyard.as_slice()))
+}
+
+/// The side a necked pad leaves by (`AET-WO-4415c` c2): the one whose
+/// straight leg from its centre leaves `yard` soonest for a track of
+/// half-width `half`, so the neck is the shortest; the first such side.
+fn neck_side(pad: &Pad, yard: &[Edge], half: i64) -> Option<usize> {
+    (0..4)
+        .filter_map(|side| {
+            (1..=2 * ESCAPE_STEPS)
+                .find(|&k| !in_yard(yard, outward(side, pad.rect.centre(), k * PITCH_NM), half))
+                .map(|k| (k, side))
+        })
+        .min()
+        .map(|(_, side)| side)
+}
+
 /// The class neck that covers `net`, if any (`AET-WO-4415c`).
 pub(crate) fn neck_of<'s>(
     stack: &'s crate::stack::Stack,
@@ -1266,7 +1303,8 @@ pub(crate) fn neck_of<'s>(
 }
 
 /// A declared neck judged on a routed board (`AET-WO-4415c`): each listed
-/// part has a pad on one of its class's nets (`NeckPartOffClass`), and the
+/// part has a pad on one of its class's nets (`NeckPartOffClass`) and a
+/// courtyard, where the neck is drawn and judged (`NeckPartNoCourtyard`), and the
 /// class's tracks that meet the part's courtyard run at most the neck's
 /// `max_length_nm` in all (`NeckTooLong`). The first refusal's kind, class
 /// and message, in the classes' and the lists' order.
@@ -1293,6 +1331,16 @@ pub fn necks(board: &Board, routed: &Routed) -> Result<(), (&'static str, String
                         ),
                     )
                 })?;
+            if part.courtyard.is_empty() {
+                return Err((
+                    "NeckPartNoCourtyard",
+                    c.name.clone(),
+                    format!(
+                        "net class `{}` necks at `{r}`, which has no courtyard to neck at",
+                        c.name
+                    ),
+                ));
+            }
             let length: f64 = routed
                 .segments
                 .iter()
@@ -1583,6 +1631,33 @@ impl<'a> Router<'a> {
         }
         let (escapes, exhausted) =
             lay_escapes(board, &grid, &nets, &kinds, &kind, &mut track, &mut via);
+        let yard = nets
+            .iter()
+            .zip(&rules)
+            .map(|(name, r)| {
+                let neck = neck_of(&board.stack, name)?;
+                let half = r.width_nm / 2;
+                let mut near_yard = vec![false; n];
+                for part in board
+                    .parts
+                    .iter()
+                    .filter(|p| neck.parts.contains(&p.reference))
+                {
+                    let Some(b) = part
+                        .courtyard
+                        .iter()
+                        .map(|&(a, b)| span(a, b))
+                        .reduce(Rect::union)
+                    else {
+                        continue;
+                    };
+                    for node in grid.nodes(b.grow(half + PITCH_NM)) {
+                        near_yard[node] |= in_yard(&part.courtyard, grid.at(node), half);
+                    }
+                }
+                Some(near_yard)
+            })
+            .collect();
         let mut pending = vec![0; n];
         for list in &corridors {
             for &(node, cost) in list {
@@ -1639,6 +1714,7 @@ impl<'a> Router<'a> {
             held_v: BTreeSet::new(),
             escapes,
             exhausted,
+            yard,
             junction,
             work: 0,
             limit: WORK,
@@ -1683,13 +1759,19 @@ impl<'a> Router<'a> {
     /// routed net's copper, or (`hard`) by pads, fields and the edge alone.
     fn open(&self, layer: Layer, node: usize, net: usize) -> bool {
         opens(self.track[self.kind[net]][layer.index()][node], owner(net))
+            && !self.yarded(net, node)
     }
 
     fn hard_open(&self, layer: Layer, node: usize, net: usize) -> bool {
         opens(
             self.hard_track[self.kind[net]][layer.index()][node],
             owner(net),
-        )
+        ) && !self.yarded(net, node)
+    }
+
+    /// Whether `node` is too near a courtyard `net`'s neck lists.
+    fn yarded(&self, net: usize, node: usize) -> bool {
+        self.yard[net].as_ref().is_some_and(|y| y[node])
     }
 
     fn via_open(&self, node: usize, net: usize) -> bool {
@@ -3006,13 +3088,13 @@ impl<'a> Router<'a> {
         }
         // Each escape's own copper, off the grid (`AET-WO-1310`).
         for e in self.escapes.values() {
-            for w in e.path.windows(2) {
+            for (w, &width_nm) in e.path.windows(2).zip(&e.widths) {
                 out.push(Segment {
                     net: self.nets[e.net].clone(),
                     layer: Layer::F,
                     start: w[0],
                     end: w[1],
-                    width_nm: self.rule(e.net).width_nm,
+                    width_nm,
                 });
             }
         }
@@ -3257,6 +3339,7 @@ fn route_run(
         why,
         exhausted: None,
         work_bound: None,
+        neck: None,
     };
     let over = |net: &str, work: u64| Unroutable {
         net: net.to_owned(),
@@ -3265,6 +3348,7 @@ fn route_run(
         ),
         exhausted: None,
         work_bound: Some(limit),
+        neck: None,
     };
     let grid = Grid::new(board.outline).ok_or_else(|| {
         fail(
@@ -3338,7 +3422,41 @@ fn route_run(
             ),
             exhausted: Some((reference, pads)),
             work_bound: None,
+            neck: None,
         });
+    }
+    // `AET-WO-4415c` c2, (A) as a check (ruled 2026-11-29T20:31Z): a pad of a
+    // necked class's net that no track of the class's width can end at, on a
+    // part its neck does not list, is refused by name and never necked.
+    for &net in &order {
+        let Some(class) = board
+            .stack
+            .classes
+            .iter()
+            .find(|c| c.nets.contains(&nets[net]))
+        else {
+            continue;
+        };
+        let Some(neck) = &class.neck else { continue };
+        for &(p, i) in &pads[net] {
+            let (part, pad) = (&board.parts[p], &board.parts[p].pads[i]);
+            if !neck.parts.contains(&part.reference) && r.ends(pad, net).is_empty() {
+                return Err(Unroutable {
+                    net: nets[net].clone(),
+                    why: format!(
+                        "net class `{}` ends no track of its {} µm width at `{}` pad {}, and its neck does not list `{}`",
+                        class.name,
+                        r.rule(net).width_nm / 1000,
+                        part.reference,
+                        pad.number,
+                        part.reference
+                    ),
+                    exhausted: None,
+                    work_bound: None,
+                    neck: Some(Box::new(("NeckUndeclared", class.name.clone()))),
+                });
+            }
+        }
     }
     // Each declared pair first, whole, on the bare board (`AET-WO-1308`):
     // its copper is fixed, and its nets leave the queue. A board with no
@@ -3567,12 +3685,22 @@ fn route_run(
             ),
             exhausted: None,
             work_bound: Some(limit),
+            neck: None,
         });
     }
     // belt-and-suspenders: the grid's margins already keep the copper clear
     // and joined (no tested board reaches these); the exact judges stand
     // behind them, so a router defect fails closed rather than ships.
     check(board, &routed).map_err(|why| fail("", why))?;
+    // `AET-WO-4415c` c2: a declared neck as drawn, judged as `extract`
+    // judges it: one longer than its `max_length_um` is refused by name.
+    necks(board, &routed).map_err(|(kind, class, why)| Unroutable {
+        net: String::new(),
+        why,
+        exhausted: None,
+        work_bound: None,
+        neck: Some(Box::new((kind, class))),
+    })?;
     connectivity(board, &routed).map_err(|why| fail("", why))?;
     pairs(board, &routed).map_err(|why| fail("", why))?;
     Ok(Outcome::Routed(routed, r.work))
@@ -3614,6 +3742,17 @@ struct Escape {
     net: usize,
     end: usize,
     path: Vec<(i64, i64)>,
+    /// Each leg's width, nm: the class's, but a neck's first leg
+    /// (`AET-WO-4415c` c2).
+    widths: Vec<i64>,
+}
+
+/// An escape's legs as copper, each at its own width.
+fn legs(e: &Escape) -> impl Iterator<Item = Shape> + '_ {
+    e.path.windows(2).zip(&e.widths).map(|(w, &width)| Shape {
+        rect: span(w[0], w[1]),
+        r: width / 2,
+    })
 }
 
 /// Two escapes' lanes are this far apart, centre to centre: the least
@@ -3770,25 +3909,20 @@ fn lay_escapes(
     let open = |track: &[[Vec<u32>; 2]], net: usize, node: usize| {
         opens(track[kind[net]][0][node], owner(net))
     };
-    let claim_path =
-        |track: &mut [[Vec<u32>; 2]], via: &mut [Vec<u32>], net: usize, path: &[(i64, i64)]| {
-            for w in path.windows(2) {
-                let shape = Shape {
-                    rect: span(w[0], w[1]),
-                    r: kinds[kind[net]].width_nm / 2,
-                };
-                for (k, &r) in kinds.iter().enumerate() {
-                    claim(
-                        &mut track[k][0],
-                        grid,
-                        shape,
-                        board.track_reach(r),
-                        owner(net),
-                    );
-                    claim(&mut via[k], grid, shape, board.via_reach(r), owner(net));
-                }
+    let claim_path = |track: &mut [[Vec<u32>; 2]], via: &mut [Vec<u32>], e: &Escape| {
+        for shape in legs(e) {
+            for (k, &r) in kinds.iter().enumerate() {
+                claim(
+                    &mut track[k][0],
+                    grid,
+                    shape,
+                    board.track_reach(r),
+                    owner(e.net),
+                );
+                claim(&mut via[k], grid, shape, board.via_reach(r), owner(e.net));
             }
-        };
+        }
+    };
     let mut escapes = BTreeMap::new();
     let mut exhausted = None;
     // Copper and reserves an escape keeps clear of: the part they belong to,
@@ -3822,8 +3956,14 @@ fn lay_escapes(
                 .nodes(pad.reach())
                 .filter(|&n| open(track, net, n))
                 .collect();
-            let side = side_of(field, pad);
-            if !reached.is_empty() {
+            // A necked pad always escapes, at its neck, by its shortest way
+            // out of the courtyard (`AET-WO-4415c` c2).
+            let neck = neck_at(board, part, &nets[net]);
+            let side = match neck {
+                Some((_, yard)) => neck_side(pad, yard, kinds[kind[net]].width_nm / 2),
+                None => side_of(field, pad),
+            };
+            if !reached.is_empty() && neck.is_none() {
                 // A pad the grid reaches leaves straight out along the grid
                 // line of its terminal nearest its centre: that track is
                 // kept clear, by the grid's margin, of every escape.
@@ -3941,19 +4081,12 @@ fn lay_escapes(
                             lanes[i],
                             JOG_STEP * rank,
                             &avoid,
+                            neck_at(board, part, &nets[net]),
                         ) else {
                             continue 'base;
                         };
-                        let half = kinds[kind[net]].width_nm / 2;
-                        for w in e.path.windows(2) {
-                            let copper = (
-                                net,
-                                Shape {
-                                    rect: span(w[0], w[1]),
-                                    r: half,
-                                },
-                                false,
-                            );
+                        for shape in legs(&e) {
+                            let copper = (net, shape, false);
                             trial.push((part.reference.as_str(), copper, copper));
                         }
                         let at = grid.at(e.end);
@@ -3981,7 +4114,7 @@ fn lay_escapes(
                 };
                 laid = trial;
                 for (rect, e) in got {
-                    claim_path(track, via, e.net, &e.path);
+                    claim_path(track, via, &e);
                     pending.retain(|(r, _, _)| *r != rect);
                     escapes.insert(key(rect), e);
                 }
@@ -4010,8 +4143,11 @@ fn lay_escapes(
             let Some(net) = routed(part, pad) else {
                 continue;
             };
-            if let (false, Some(side)) = (escapes.contains_key(&key(pad.rect)), side_of(field, pad))
-            {
+            if let (false, Some(side), None) = (
+                escapes.contains_key(&key(pad.rect)),
+                side_of(field, pad),
+                neck_at(board, part, &nets[net]),
+            ) {
                 sealed_pads.push((yx(pad), pad, net, side, part.reference.as_str()));
             }
         }
@@ -4047,19 +4183,11 @@ fn lay_escapes(
             &seen_by(&laid, reference),
             &out,
         ) {
-            let half = kinds[k].width_nm / 2;
-            for w in e.path.windows(2) {
-                let copper = (
-                    net,
-                    Shape {
-                        rect: span(w[0], w[1]),
-                        r: half,
-                    },
-                    false,
-                );
+            for shape in legs(&e) {
+                let copper = (net, shape, false);
                 laid.push((reference, copper, copper));
             }
-            claim_path(track, via, net, &e.path);
+            claim_path(track, via, &e);
             escapes.insert(key(pad.rect), e);
         }
     }
@@ -4083,6 +4211,7 @@ fn escape(
     lane: i64,
     depth: i64,
     avoid: &[Avoid],
+    neck: Option<(i64, &[Edge])>,
 ) -> Option<Escape> {
     let half = rule.width_nm / 2;
     let me = pad.net.as_deref();
@@ -4133,27 +4262,27 @@ fn escape(
             rect: span(at, outward(side, at, RESERVE_NM)),
             r: half,
         };
-        if path.windows(2).all(|w| {
-            clear_of(
-                board,
-                me,
-                pad,
-                avoid,
-                net,
-                Shape {
-                    rect: span(w[0], w[1]),
-                    r: half,
-                },
-            )
-        }) && avoid
-            .iter()
-            .all(|&(n, o, _)| n == net || o.clear(lane_on, board.s() + EPS_NM))
+        let mut widths = vec![rule.width_nm; path.len() - 1];
+        // `AET-WO-4415c` c2: a neck runs straight out at its own width to the
+        // bend, where the class's width takes over clear of the courtyard.
+        if let Some((width, yard)) = neck {
+            if in_yard(yard, at, half) || track_meets(yard, bend, at, half) {
+                continue;
+            }
+            widths[0] = width;
+        }
+        let e = Escape {
+            net,
+            end: node,
+            path,
+            widths,
+        };
+        if legs(&e).all(|leg| clear_of(board, me, pad, avoid, net, leg))
+            && avoid
+                .iter()
+                .all(|&(n, o, _)| n == net || o.clear(lane_on, board.s() + EPS_NM))
         {
-            return Some(Escape {
-                net,
-                end: node,
-                path,
-            });
+            return Some(e);
         }
     }
     None
@@ -4308,6 +4437,7 @@ fn channel(
                                 Escape {
                                     net,
                                     end: node,
+                                    widths: vec![rule.width_nm; path.len() - 1],
                                     path,
                                 },
                             ));
@@ -7836,5 +7966,162 @@ mod tests {
         assert_eq!((kind, class.as_str()), ("NeckTooLong", "RF"), "{e}");
         let (kind, _, e) = judged(3 * MM, "U9").unwrap_err();
         assert_eq!(kind, "NeckPartOffClass", "{e}");
+    }
+
+    // ---- `AET-WO-4415c` c2: the router draws a declared neck ----
+
+    /// A rectangle's outline as edges.
+    fn outline_of(r: Rect) -> Vec<Edge> {
+        let c = [(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)];
+        (0..4).map(|i| (c[i], c[(i + 1) % 4])).collect()
+    }
+
+    /// `/A` in class `RF` at 1 mm, necked to 0.2 mm at `listed`: U1's middle
+    /// pad of three, 1.475 x 0.4 mm at 0.65 mm as a TSSOP's, where no 1 mm
+    /// track ends, and J1's 1.5 mm pad 6 mm off.
+    fn neck_board(listed: &[&str], max_length_nm: i64) -> Board {
+        let (c, y) = (10 * MM, 10 * MM);
+        let row = |n: &str, net: &str, dy: i64| {
+            pad(
+                n,
+                Some(net),
+                rect(c - 737_500, y + dy - 200_000, c + 737_500, y + dy + 200_000),
+            )
+        };
+        let part = |reference: &str, pads: Vec<Pad>, courtyard: Vec<Edge>| Part {
+            reference: reference.into(),
+            rotation: 0,
+            pads,
+            courtyard,
+            keepouts: Vec::new(),
+            inner_keepouts: Vec::new(),
+        };
+        let mut stack = crate::stack::reference();
+        stack.classes.push(crate::stack::Class {
+            name: "RF".into(),
+            rule: crate::stack::Rule {
+                width_nm: MM,
+                via_nm: VIA_NM,
+                drill_nm: DRILL_NM,
+            },
+            via_declared: false,
+            nets: vec!["/A".into()],
+            neck: Some(crate::stack::Neck {
+                width_nm: 200_000,
+                max_length_nm,
+                parts: listed.iter().map(|&p| p.to_owned()).collect(),
+            }),
+        });
+        Board {
+            outline: rect(0, 0, 20 * MM, 20 * MM),
+            parts: vec![
+                part(
+                    "U1",
+                    vec![
+                        row("1", "/B", -650_000),
+                        row("2", "/A", 0),
+                        row("3", "/C", 650_000),
+                    ],
+                    outline_of(rect(c - 987_500, y - 1_100_000, c + 987_500, y + 1_100_000)),
+                ),
+                part(
+                    "J1",
+                    vec![pad(
+                        "1",
+                        Some("/A"),
+                        rect(
+                            16 * MM - 750_000,
+                            y - 750_000,
+                            16 * MM + 750_000,
+                            y + 750_000,
+                        ),
+                    )],
+                    Vec::new(),
+                ),
+            ],
+            stack,
+        }
+    }
+
+    #[test]
+    fn the_router_necks_at_a_listed_courtyard_and_lays_the_class_clear_of_it() {
+        let board = neck_board(&["U1"], 2 * MM);
+        let routed = route(&board).unwrap();
+        let yard = &board.parts[0].courtyard;
+        let a: Vec<&Segment> = routed.segments.iter().filter(|s| s.net == "/A").collect();
+        // one neck: straight out of U1 pad 2's centre, at its width
+        let necked: Vec<&&Segment> = a.iter().filter(|s| s.width_nm == 200_000).collect();
+        assert_eq!(necked.len(), 1, "{a:?}");
+        assert_eq!(necked[0].start, (10 * MM, 10 * MM), "{a:?}");
+        // every track at the width KiCad's rule and the reader judge it by
+        for s in &a {
+            assert!(s.width_nm == 200_000 || s.width_nm == MM, "{s:?}");
+            assert_eq!(
+                s.width_nm == 200_000,
+                track_meets(yard, s.start, s.end, s.width_nm / 2),
+                "{s:?}"
+            );
+        }
+        necks(&board, &routed).unwrap();
+        // with no neck the class ends no track at the pad
+        let mut bare = board.clone();
+        bare.stack.classes[0].neck = None;
+        let e = route(&bare).unwrap_err();
+        assert!(e.why.contains("no node clear"), "{e:?}");
+    }
+
+    #[test]
+    fn a_neck_the_board_needs_and_does_not_declare_or_longer_than_declared_is_refused_by_name() {
+        let e = route(&neck_board(&["J1"], 2 * MM)).unwrap_err();
+        assert_eq!(
+            e.neck.as_deref(),
+            Some(&("NeckUndeclared", "RF".into())),
+            "{e:?}"
+        );
+        assert!(e.why.contains("`U1` pad 2"), "{}", e.why);
+        let e = route(&neck_board(&["U1"], MM)).unwrap_err();
+        assert_eq!(
+            e.neck.as_deref(),
+            Some(&("NeckTooLong", "RF".into())),
+            "{e:?}"
+        );
+        // a listed part with no courtyard cannot neck: refused before routing
+        let mut board = neck_board(&["U1"], 2 * MM);
+        board.parts[0].courtyard.clear();
+        let (kind, class, e) = necks(&board, &Routed::default()).unwrap_err();
+        assert_eq!((kind, class.as_str()), ("NeckPartNoCourtyard", "RF"), "{e}");
+    }
+
+    /// A grid edge between two nodes neither of which is in the yard keeps a
+    /// track of the class's width clear of the courtyard, exactly: about a
+    /// diamond whose corner sits between two nodes, 1 um nearer than the
+    /// half-width to their edge's middle.
+    #[test]
+    fn a_track_between_two_nodes_clear_of_the_yard_never_meets_the_courtyard() {
+        let half = 500_000;
+        let (vx, vy) = (10 * MM - half + 1_000, 10 * MM + PITCH_NM / 2);
+        let d = 2 * MM;
+        let yard: Vec<Edge> = {
+            let c = [
+                (vx, vy),
+                (vx - d, vy - d),
+                (vx - 2 * d, vy),
+                (vx - d, vy + d),
+            ];
+            (0..4).map(|i| (c[i], c[(i + 1) % 4])).collect()
+        };
+        let mut judged = 0;
+        for i in 0..80 {
+            for j in 0..80 {
+                let a = (4 * MM + i * PITCH_NM, 5 * MM + j * PITCH_NM);
+                for b in [(a.0 + PITCH_NM, a.1), (a.0, a.1 + PITCH_NM)] {
+                    if !in_yard(&yard, a, half) && !in_yard(&yard, b, half) {
+                        judged += 1;
+                        assert!(!track_meets(&yard, a, b, half), "{a:?} {b:?}");
+                    }
+                }
+            }
+        }
+        assert!(judged > 1000, "{judged}");
     }
 }
