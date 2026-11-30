@@ -14,7 +14,7 @@ Rules that hold in every work order:
 - `aethelgard validate` and every later subcommand refuse malformed input with a JSON error and a nonzero exit; nothing substitutes a default (`INV-06`).
 - Shared specification types live only in `crates/aethelgard-ir` (`INV-01`).
 - The steering documents, `README.md`, `LICENSE-*`, and `docs/inputs/**` are protected: findings about them go in your `FEEDBACK.md`, never in a feature branch.
-- Gates before any PR: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
+- Gates before any PR: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `bash ci/gates.sh run` (every test target but `ci/tools-only.tsv`'s, as CI's `gates` job runs it), and `cargo test --locked -p <pkg> --test <target>` for each `ci/tools-only.tsv` target in a crate the change touches. CI runs the rest before anything merges. A whole-workspace `cargo test` is for cross-cutting changes (a version bump, a moved shared helper). On Furnace, wrap every heavy test run in `flock ~/.cache/aet-architect/full-suite.lock` (Scotty, 2026-11-30).
 - Close every work order with the adversarial pass, the reduction pass, then `docs/work-orders/<id>.FEEDBACK.md`, then one PR left unmerged. The builder never merges.
 - On Furnace: no `sudo`, no system packages, no credentials anywhere. Push with `gh-write`.
 
