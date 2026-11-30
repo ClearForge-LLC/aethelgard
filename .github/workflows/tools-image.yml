@@ -59,6 +59,12 @@ jobs:
       - name: smoke with --network none
         run: docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" bash /container/smoke.sh
 
+      # AET-WO-4417b: the Tviburi release the image carries is bound to container/TVIBURI's hashes; a byte of the tarball,
+      # of its extracted overlay or of a restate file changed, or another release or ledger hash, is refused, each by its
+      # own check (check-tviburi.sh planted).
+      - name: the Tviburi release, bound by its hash
+        run: docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" sh /container/check-tviburi.sh planted /opt/renode/tviburi /container/TVIBURI /opt/renode
+
       # AET-WO-4403: the labels point at the written source offer, and
       # /SOURCES.md names what this image holds.
       - name: the source offer in the built image

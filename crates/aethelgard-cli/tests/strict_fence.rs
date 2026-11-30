@@ -177,6 +177,10 @@ const MODULES: &[(&str, Role)] = &[
     ("aethelgard-cli/src/said.rs", Role::Other),
     ("aethelgard-cli/src/speeds.rs", Role::Other),
     ("aethelgard-cli/src/tree.rs", Role::Other),
+    // `AET-WO-4417b`: reads the Tviburi release beside Renode as bytes (its
+    // MANIFEST, overlay, template, ledger and restate files) and hands them
+    // to `aethelgard_twin::tviburi::bind`; no KiCad file.
+    ("aethelgard-cli/src/tviburi.rs", Role::Other),
     ("aethelgard-cli/src/verdict.rs", Role::Other),
 ];
 

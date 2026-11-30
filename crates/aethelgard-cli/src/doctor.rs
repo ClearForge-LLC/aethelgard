@@ -56,7 +56,61 @@ struct Report {
     /// when it could not run.
     sandbox: Option<SandboxReport>,
     tools: Vec<ToolLine>,
+    tviburi: TviburiLine,
     missing: Vec<Missing>,
+}
+
+/// The Tviburi release beside Renode (`AET-WO-4417b`): the pin this engine
+/// carries, where the release was looked for, and whether its bytes bind to
+/// the pin (`aethelgard_twin::tviburi::bind`). No board opts in to the
+/// guarded twin yet, so its absence blocks nothing.
+#[derive(Serialize)]
+struct TviburiLine {
+    release: &'static str,
+    ledger: &'static str,
+    /// `<renode root>/tviburi`; absent when Renode was not found.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    at: Option<String>,
+    /// `bound`, `absent` (no release there, or no Renode), or `unbound`.
+    verdict: &'static str,
+    /// For `bound`, how many restate files bound with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    restates: Option<usize>,
+    /// For `unbound`, the first part that does not bind.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+}
+
+fn tviburi() -> TviburiLine {
+    let mut line = TviburiLine {
+        release: aethelgard_twin::tviburi::RELEASE_SHA256,
+        ledger: aethelgard_twin::tviburi::LEDGER_SHA256,
+        at: None,
+        verdict: "absent",
+        restates: None,
+        reason: None,
+    };
+    let Ok(r) = crate::renode_tool() else {
+        return line;
+    };
+    line.at = Some(
+        r.root
+            .join(aethelgard_twin::tviburi::DIR)
+            .display()
+            .to_string(),
+    );
+    match crate::tviburi::find(&r.root) {
+        crate::tviburi::Found::Absent => {}
+        crate::tviburi::Found::Bound(b) => {
+            line.verdict = "bound";
+            line.restates = Some(b.restates);
+        }
+        crate::tviburi::Found::Unbound(why) => {
+            line.verdict = "unbound";
+            line.reason = Some(why);
+        }
+    }
+    line
 }
 
 #[derive(Serialize)]
@@ -157,6 +211,7 @@ pub fn doctor() -> ExitCode {
         scratch,
         sandbox,
         tools,
+        tviburi: tviburi(),
         missing,
     };
     crate::emit(&report, if ok { 0 } else { EXIT_FAIL })

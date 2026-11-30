@@ -27,6 +27,7 @@ mod run;
 mod said;
 mod speeds;
 mod tree;
+mod tviburi;
 mod verdict;
 mod verify;
 

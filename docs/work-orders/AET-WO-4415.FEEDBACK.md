@@ -99,3 +99,20 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - Under `AETHELGARD_BLESS=1` the test wrote the new files, and a test in the same run had already compared against the old ones. The second run passes.
 - `set -e` then skipped the remaining blesses, which I finished by hand. `moved-by-version` showed every file moved by its version alone.
 - A later bump should run each bless twice, or bless before comparing.
+
+**F14. `supply_tier1`'s block can run past a 60-minute job, on `main` as on #437** (the 2026-11-30T00:47Z ruling; #437's run 46320500412 cancelled shard 2 at 60 min).
+- **c1 is not the cause:** on Furnace, in the image, 4 test threads, one at a time, the block ran 1506.68 s on `main` dad5ad19 and 1511.14 s on c1 55e97250 (+0.3 %), every test within 10 s of its offset. On CI the same `extract` invocations ran 1–18 % apart between dad5ad19's run and #437's, inside runner noise.
+  - Furnace's 20 cores are not a 4-vCPU runner, and the gate spawns a thread per pad, so this shows c1 adds no cost. It does not explain CI's slow mode (1912 F2, still unmeasured).
+- **Placement did not move:** shard 2 is the block alone, planned 1650 s on both heads.
+- **The block on `main`:** 1078 s before 4415a, then 1458–3115 s over six green runs. dad5ad19's shard 2 took 55 min start to end; #437's was cancelled 3207 s into its step.
+  - The row was 4415a's ESTIMATE, never refit. It is refit here to 3116 s (REFIT RULE 3 and 5), which moves no placement: the block is indivisible and alone.
+- **Why it is long:** the test step is one serial chain. libtest starts the tests in name order on 4 threads, so `sentinel_03_on_rule_sized_vias_bounds_every_return`'s Sentinel-03 extract (about 1900 s on CI) starts only once s024l's three extracts free a thread.
+  - `a_limit_on_a_domain_the_load_does_not_use_is_refused` spends a full Sentinel-03 extract (2192 s on CI) to reach a `SupplyTerminalMissing` refusal.
+- **The fix (ruled (b), 2026-11-30T02:17Z):** the binary is split along its two board families, each its own block.
+  - `supply_tier1` keeps Sentinel-03's 11 tests and `supply_four_layer_tier1` takes s024l's 3. The helpers both use moved to `tests/common/supply.rs`. Every test and helper is byte-identical but for `pub`.
+  - **On Furnace,** in the image, 4 test threads, one at a time: 1095.74 s and 303.36 s, against the whole's 1506.68.
+  - **Their rows are ESTIMATES,** 2266 and 628: each Furnace time times the whole block's CI-worst / Furnace ratio (2.068). They are to be refit from #437's first CI run.
+  - This fixes a `main` condition too.
+- **For the weights refit work order (the 02:17Z ruling): refuse before the bound.** `a_limit_on_a_domain_the_load_does_not_use_is_refused` spends a full Sentinel-03 extract (2162–2193 s on CI) to reach `SupplyTerminalMissing`.
+  - That is the shape of `bench-package-s03-bound`'s 42-minute refusal: a refusal that arrives after the expensive work.
+  - A missing terminal can be refused before the bound runs.

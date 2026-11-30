@@ -59,3 +59,37 @@ Q1–Q8 are ruled on the bus.
 - **An external (bypass) HSE under a foreign clock** writes the same block with `clock.hse_hz`. Generated platforms are held by `hse_clock.rs`; the foreign path shares the one function.
 
 **Reduction pass:** the two tier-1 tests that solved a specification now share one `solved()` (−3 lines). Nothing else in the diff can go: the block is 4240b's, unchanged.
+
+## Stage b (`4417b`): the pin
+
+**F7. The release lives beside the Renode build it is made for: `<renode root>/tviburi/` (`/opt/renode/tviburi` in the image).**
+- The `MANIFEST`'s `build` lines name that Renode's two assemblies.
+- The CLI already resolves the root (`renode_tool`) and grants it read-only to Renode, so stage d needs no new sandbox grant.
+- A test can plant a release beside a fake Renode.
+- The location is only where to look. The pin is the hash, never the path (Tviburi `RUL-10` (c)).
+
+**F8. One `doctor` test binds the real release only where `/opt/renode/tviburi` exists.**
+- That is `tools-image.yml`'s `cargo test` inside the newly built image, and a local run with the release mounted (`the_image_s_tviburi_release_binds_and_a_changed_byte_is_named`).
+- In the image `container/IMAGE` pins today, it prints that there is nothing to bind and returns.
+- **Closed by the `container/IMAGE` bump PR** after this image publishes: there the test drops its condition (ruled 2026-11-29T20:31Z).
+- The pure binding (`aethelgard_twin::tviburi::bind_with`) is unit-tested everywhere on a synthetic release of the same shape, one planted change per part.
+
+**F9. `check-tviburi.sh` needs no check of the tarball's own sha256.** The Dockerfile checks it at build. The member list, the content checks and the byte compare of the four extracted files bind what a run reads. So it was cut in the reduction pass.
+
+**F10. Git does not work inside the tools container here** (the worktree's `.git` points to a path on the host). My first mutant run restored files with `git checkout`, so the restores failed and the mutants accumulated. That run is void. The rerun restores by `cp` and `touch`, and every file's sha256 is checked after.
+
+**Adversarial pass, done:** one mutant per guard this stage adds, 17 of 17 killed. That covers nine checks in `bind`, `doctor`'s unbound verdict, the 16 MiB read cap, the twin's release constant, and five checks in `check-tviburi.sh`.
+- My first plant of an overlay change was caught by the byte compare, not by the overlay's own check (the mutant survived).
+- The plant now changes the tarball and the extracted file alike, so only the overlay check catches it.
+
+**Reduction pass, done:**
+- `TARBALL_SHA256` and `COMMIT` left the twin (only a test read them); `container/TVIBURI` holds them alone.
+- The tarball's own hash check left `check-tviburi.sh` (F9).
+- **Not cut:** the shell and Rust checks overlap by design. One binds the image at build; the other binds what the CLI reads at run time.
+
+**Byte identity:** all 40 committed specifications generate byte-identical output against stage a's CLI. Stage b changes no emitter.
+
+**F15. #436 went red on `98a3aaf4`, and the miss is mine (ci run 46309004435).**
+- `strict_fence.rs`'s `every_module_is_known_and_reads_kicad_files_only_as_its_role_allows` (run by `gates` and by `tools-shard (18)`) refused the new `aethelgard-cli/src/tviburi.rs`, which had no role. It is `Role::Other`: it reads the Tviburi release's files as bytes and no KiCad file, as `rebind.rs` reads a package.
+- My gates ran named tests, not `cargo test --workspace`, so a fence over every module never ran. **From here on the gate before a push is the whole workspace in the image.**
+- **Shard 18's memory:** its combined peak was 1,570,816 KiB at 99 s. That is Kani's `spi2_transfer_is_bounded_and_ordered` (`kani-driver` 1,519,192 KiB) and its `cbmc`, the shard's own prove tests; none of stage b's tests is in that shard's list. The shard's ceiling, `ci/kani-ceiling`'s 12 GiB a harness, held. The 1,572,864 KiB figure is Renode's boot cap (`RUL-13`), which binds a Renode process, not a shard.

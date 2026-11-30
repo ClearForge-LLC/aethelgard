@@ -174,6 +174,36 @@ RUN curl -fsSLo /tmp/renode.tar.gz https://github.com/renode/renode/releases/dow
 # (AET-WO-1605): Renode 1.17.0 with upstream's NVIC fixes, named by its build
 # string. The asset's sha256 above still checks every other byte.
 COPY --from=renode-nvic --chown=0:0 --chmod=0644 /out/Infrastructure.dll /out/Renode.dll /opt/renode/
+# Tviburi v0.1.0 (AET-WO-4417b, ruled 2026-11-29T18:59Z), beside the Renode build it is made for (its MANIFEST's
+# `build` lines name the two assemblies above): the GitHub Release asset, checked by its digest and kept whole, its four
+# files extracted; and the ten restate files from the release commit, each checked against the MANIFEST `source` line
+# that names it, so the pinned release hash binds them. container/TVIBURI holds the hashes; check-tviburi.sh binds the
+# whole on the built image (tools-image.yml).
+RUN mkdir -p /opt/renode/tviburi/model \
+ && curl -fsSLo /opt/renode/tviburi/tviburi-release.tar https://github.com/ClearForge-LLC/tviburi/releases/download/v0.1.0/tviburi-release.tar \
+ && echo "f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1  /opt/renode/tviburi/tviburi-release.tar" | sha256sum -c - \
+ && tar -xf /opt/renode/tviburi/tviburi-release.tar -C /opt/renode/tviburi --no-same-owner \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-adc-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-adc-restate.repl \
+ && echo "10f40e740c9036d9382e315239dedff4ac1db9e0c5b6a638bc073e962906452c  /opt/renode/tviburi/model/stm32h7-adc-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-dma-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-dma-restate.repl \
+ && echo "567944970aa57f64dc59fb51a6a729e5396721bc97f00246779b628f720cd56c  /opt/renode/tviburi/model/stm32h7-dma-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-dmamux-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-dmamux-restate.repl \
+ && echo "74a022be21cddb73df8a742d81cb5c057f51574540a12d69f905c9cb92b90fba  /opt/renode/tviburi/model/stm32h7-dmamux-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-flash-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-flash-restate.repl \
+ && echo "492432340662afac4e31da9196958d50ffbc42e9901d42f24ffc6a033d0c00c3  /opt/renode/tviburi/model/stm32h7-flash-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-gpio-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-gpio-restate.repl \
+ && echo "b924004aafe3306acd22f9abff9a8e85ce804de62eb84a65387ad2a397e6da4e  /opt/renode/tviburi/model/stm32h7-gpio-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-i2c-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-i2c-restate.repl \
+ && echo "303de8c5473a3c23a6da87bd9958d6328af6a8748fb9bc51fca4763b78e3ba89  /opt/renode/tviburi/model/stm32h7-i2c-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-pwr-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-pwr-restate.repl \
+ && echo "3f679ed21d9612a6e75d0aee79a5864f0c4e222bf45c901234b4c7dc24d678db  /opt/renode/tviburi/model/stm32h7-pwr-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-rcc-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-rcc-restate.repl \
+ && echo "9e637db96e8435760260bcfdc966e39f92bd2a9e695cbb2e4c35e717cb408cee  /opt/renode/tviburi/model/stm32h7-rcc-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-timer-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-timer-restate.repl \
+ && echo "9e2486c632b0b45e65a727a5aa7aea5354915d8c71407eca54d0f81fbe0e21bb  /opt/renode/tviburi/model/stm32h7-timer-restate.repl" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/model/stm32h7-usart-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-usart-restate.repl \
+ && echo "c3db8c7a15e32edb1f05f779a9b2842250e0d100e837d983680c1900314586e9  /opt/renode/tviburi/model/stm32h7-usart-restate.repl" | sha256sum -c - \
+ && chmod -R go-w /opt/renode/tviburi
 
 # Rust 1.99.1 (rust-toolchain.toml) through rustup-init 1.29.1 from the
 # versioned archive, checked against static.rust-lang.org's published sha256.
