@@ -20,7 +20,7 @@ The fixture is the predictions' own: Sentinel-03 with `VDD_3V3_RF` moved out of 
 
 | | Predicted | Measured | |
 |---|---|---|---|
-| **E1** it routes | the neck at U31.14 alone (about 80 %); else `NeckUndeclared` at U30.1 | **Routes. One neck, at U31.14 alone.** KiCad's DRC in the pinned image, by the specification's rules (the courtyard rule included): **pass**, no finding. `extract`'s reader reads it back. | hit |
+| **E1** it routes | the neck at U31.14 alone (about 80 %); else `NeckUndeclared` at U30.1 | **Routes. One neck, at U31.14 alone.** KiCad's DRC in the pinned image, by the specification's rules (the courtyard rule included), on the final board `977b1ae3…`: **pass**, no finding (`check drc`, kicad-cli 10.0.7). `extract`'s reader reads it back. | hit |
 | **E2** U31's neck | 0.75–1.25 mm, under 1.5 | **1.30 mm**, straight up from the pad's centre (83.1625, 88.3) to (83.1625, 87.0) | miss, by 0.05 mm |
 | **E3** the RF bound, without the split | 182.0 mV leaf (147.5–207.9); 183.7 on the U13 → U30 path | **176.8 mV**, failing 145 | inside the band, 5.2 mV under my point |
 | **E4** dev emit, uncapped | within ±15 % of 67–69 s | **84–92 s, +11 to +19 % over plain Sentinel-03** on the same binary and load | at the band's edge |
