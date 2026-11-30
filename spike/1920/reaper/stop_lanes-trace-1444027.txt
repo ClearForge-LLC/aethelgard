@@ -1,0 +1,5 @@
+SystemTime { tv_sec: 1796064777, tv_nsec: 696805687 } kill=[Pid(1444055), Pid(1444062), Pid(1444069), Pid(1444071)] wait=[Pid(1444089), Pid(1444056)]
+SystemTime { tv_sec: 1796064777, tv_nsec: 709994895 } kill=[] wait=[Pid(1444056), Pid(1444089)]
+SystemTime { tv_sec: 1796064777, tv_nsec: 721755430 } kill=[] wait=[Pid(1444056)]
+SystemTime { tv_sec: 1796064777, tv_nsec: 735299614 } kill=[] wait=[]
+SystemTime { tv_sec: 1796064777, tv_nsec: 736322618 } joined 2 lanes; after join kill=[] wait=[]

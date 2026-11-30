@@ -1,0 +1,32 @@
+
+running 14 tests
+test a_verify_killed_outright_leaves_no_lane_gate ... ok
+test check_support_runs_only_the_pinned_kicad ... ok
+test solve_prints_the_banner_on_stderr_and_the_topology_alone_on_stdout ... ok
+test prove_spec_judges_the_crate_of_a_specification_whose_board_does_not_route ... ok
+test a_verify_that_stops_early_leaves_no_lane_gate_and_no_late_file ... FAILED
+test the_pinout_verdict_carries_the_banner_of_its_topology ... ok
+test the_private_scratch_is_outside_home ... ok
+test of_two_refusals_in_two_lanes_the_earlier_in_today_s_order_is_reported ... ok
+test the_emit_verdict_carries_the_banner_and_the_files_do_not ... ok
+test the_three_specifications_carry_the_banners_they_are_chosen_for ... ok
+test the_drc_and_support_verdicts_carry_the_banner_of_their_spec ... ok
+test verify_of_a_board_not_drawn_runs_past_its_board_gates ... ok
+test the_prove_verdict_carries_the_banner_of_its_spec ... ok
+test the_prove_lane_and_build_s_lane_run_beside_each_other ... ok
+
+failures:
+
+---- a_verify_that_stops_early_leaves_no_lane_gate_and_no_late_file stdout ----
+ANSWER 1919 scanned 1.302103ms after verify exited: ["[pid 1657255 state/ppid S 1657252; verify 1657003; matched tb=true scratch=false marker=false; own tb /tmp/aet-test-1656977-1607-tb-3 own scratch /run/user/1001/aethelgard-tests/tests-1656977-1919-orphans-tmp-12; parent cmd /scratch/forge/target-1920-host/debug/aethelgard check support --schematic /tmp/aet-test-1656977-1607-emit-5/out/sentine] FULL /scratch/forge/target-1920-host/debug/aethelgard --aethelgard-internal-reaper --cli-pid 1657252 --status /run/user/1001/aethelgard-tests/tests-1656977-1607-43/aethelgard-1657252-1796067008979157810/status-version --ro /usr --ro /lib --ro /lib64 --ro /bin --ro /sbin --ro /etc --ro /tmp/aet-test-1656977-1607-tb-39 --ro /tmp/aet-test-1656977-1607-tb-39 --rw /run/user/1001/aethelgard-tests/tests-1656977-1607-43/aethelgard-1657252-1796067008979157810/tool -- /tmp/aet-test-1656977-1607-tb-39/kicad-cli version "]
+
+thread 'a_verify_that_stops_early_leaves_no_lane_gate_and_no_late_file' (1656979) panicked at crates/aethelgard-cli/tests/cli_backlog_tier1.rs:659:5:
+left running after verify exited: ["[pid 1657255 state/ppid S 1657252; verify 1657003; matched tb=true scratch=false marker=false; own tb /tmp/aet-test-1656977-1607-tb-3 own scratch /run/user/1001/aethelgard-tests/tests-1656977-1919-orphans-tmp-12; parent cmd /scratch/forge/target-1920-host/debug/aethelgard check support --schematic /tmp/aet-test-1656977-1607-emit-5/out/sentine] FULL /scratch/forge/target-1920-host/debug/aethelgard --aethelgard-internal-reaper --cli-pid 1657252 --status /run/user/1001/aethelgard-tests/tests-1656977-1607-43/aethelgard-1657252-1796067008979157810/status-version --ro /usr --ro /lib --ro /lib64 --ro /bin --ro /sbin --ro /etc --ro /tmp/aet-test-1656977-1607-tb-39 --ro /tmp/aet-test-1656977-1607-tb-39 --rw /run/user/1001/aethelgard-tests/tests-1656977-1607-43/aethelgard-1657252-1796067008979157810/tool -- /tmp/aet-test-1656977-1607-tb-39/kicad-cli version "]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_verify_that_stops_early_leaves_no_lane_gate_and_no_late_file
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.49s
+
