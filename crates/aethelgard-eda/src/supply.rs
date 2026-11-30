@@ -2023,7 +2023,11 @@ pub fn supplies(
                 // (`AET-WO-4415` §2.1).
                 let mut exit = Vec::new();
                 if let (Some(n1), Some(_)) = (n1, &split) {
-                    for q in power.regulators.iter().filter(|q| &q.input == k) {
+                    for q in power
+                        .regulators
+                        .iter()
+                        .filter(|q| &q.input == k && q.reference != reg.reference)
+                    {
                         if let Some((_, pin)) = ground_pin(pp, &q.part) {
                             let g = ends(board, n1, &[(&q.reference, Some(pin))]);
                             if !g.is_empty() {
@@ -2420,7 +2424,7 @@ fn split_charge(
     let entry_bound = unread.is_empty().then_some(bound);
     let condition = (!beyond.is_empty() && entry_bound.is_some_and(|e| r11.is_some_and(|r| e < r)))
         .then(|| format!(
-            "supply: {what} enters on `{}`, which joins GND at {} alone on the board as read; no off-board path joins `{}` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
+            "supply: {what}: it enters on `{}`, which joins GND at {} alone on the board as read; no off-board path joins `{}` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
             split.net,
             split.parts.join(", "),
             split.net
@@ -2911,6 +2915,36 @@ mod tests {
             Some(65_000),
         );
         assert_eq!(o.entry_bound_microohms, Some(30_000));
+        // A mixed entry whose GND pad is the worse: that pad's bound, and
+        // the condition, since the rest rests on the lone join.
+        let o = split_charged(
+            &b,
+            &[("U5", None), ("J6", None)],
+            &[("U10", None)],
+            Some(65_000),
+        );
+        assert_eq!(o.entry_bound_microohms, Some(12_000));
+        assert!(o.condition.is_some());
+        // An entry on GND alone, leaving on GND or at no pad: today's bound.
+        for exit in ["U20", "J9"] {
+            let o = split_charged(&b, &[("U5", None)], &[(exit, None)], Some(65_000));
+            assert_eq!(
+                (o.entry_bound_microohms, o.unread.len()),
+                (Some(12_000), 0),
+                "{exit}"
+            );
+        }
+        // A crossing at the load's own bound takes no credit: no condition.
+        let o = split_charged(&b, &[("U6", None)], &[("U20", None)], Some(30_000));
+        assert_eq!((o.charge_microvolts, o.condition), (Some(60_000), None));
+        // An exit on both nets meets GND: one crossing, as in 4.
+        let o = split_charged(
+            &b,
+            &[("J6", None)],
+            &[("U10", None), ("U20", None)],
+            Some(65_000),
+        );
+        assert_eq!(o.entry_bound_microohms, Some(30_000));
     }
 
     /// Cases 7, 8 and 11: J joins, the largest join pad's bound times
@@ -2966,6 +3000,17 @@ mod tests {
         b.parts.retain(|p| p.reference != "R70");
         let (s, _) = joins(&b, PWR, &["U1"]).unwrap();
         assert_eq!(s.joins, 2);
+        // A part with two pads on GND and one beyond is one bridge.
+        b.parts.push(part(
+            "U7",
+            vec![
+                pad("y0", "GND", 0, 0, 1, 1),
+                pad("y1", "GND", 0, 0, 1, 1),
+                pad("y2", PWR, 0, 0, 1, 1),
+            ],
+        ));
+        assert_eq!(joins(&b, PWR, &["U1"]).unwrap().0.joins, 3);
+        b.parts.pop();
         let o = split_charged(&b, &[("J6", Some("j6g"))], &[("U10", None)], Some(65_000));
         assert_eq!(o.charge_microvolts, Some(50_000));
     }
@@ -2996,6 +3041,11 @@ mod tests {
         let o = split_charged(&b, &[("J6", Some("j6g"))], &[("U10", None)], Some(65_000));
         assert_eq!(o.charge_microvolts, Some(130_000));
         assert_eq!(o.unread, ["join pad q0: not on GND"]);
+        // ... unless no crossing is possible: one join, beyond to beyond.
+        let mut b = b;
+        b.parts.retain(|p| p.reference != "R70");
+        let o = split_charged(&b, &[("J6", Some("j6g"))], &[("U10", None)], Some(65_000));
+        assert_eq!((o.charge_microvolts, o.unread.len()), (Some(0), 0));
         // No return bound of the load's own: no charge, so no drop bound.
         let o = split_charged(
             &split_board(vec![]),
@@ -3019,6 +3069,14 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["j6g", "j4g"]
         );
+        assert_eq!(ends(&b, PWR, &[("R70", Some("t1"))])[0].number, "t1");
+        assert_eq!(ends(&b, PWR, &[("R70", Some("t1"))]).len(), 1);
+        // With no power ground, a pad with no net is no ground pad.
+        let mut nc = pad("nc", "GND", 0, 0, 1, 1);
+        nc.net = None;
+        b.parts
+            .push(part("U8", vec![pad("u8g", "GND", 0, 0, 1, 1), nc]));
+        assert_eq!(grounds(&b, "U8", None).len(), 1);
         b.parts.push(part("M1", vec![pad("m1g", PWR, 0, 0, 1, 1)]));
         let e = joins(&b, PWR, &["U1", "M1"]).unwrap_err();
         assert_eq!(e.kind, "GroundSplitLoadPin");
