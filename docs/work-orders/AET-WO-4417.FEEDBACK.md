@@ -179,9 +179,11 @@ d2 was also over 600 lines, so I proposed two PRs (bus, 2026-11-30): d2a (this o
 - `ci/gates.sh run` needs `jq`, and `ci/test-shard.sh` needs `zstd`. CI runs both on the bare runner.
 - On Furnace they run on the host, in a capped scope, with inherited descriptors closed. The architect ruled that for every builder (08:51Z).
 
-**Adversarial pass, done:** one mutant per guard d2 adds, **19 of 19 killed**.
+**Adversarial pass, done:** one mutant per guard d2 adds, **23 of 23 killed**. That's the first 19, with three re-sited on `record` after D6's bound, plus four: the bound, and the cut counted, carried and named.
 - **Guards covered:** the type's namespace and name, the witness's guard, the end's release, `lasting`, the filter's record path, the record path keeping witnesses and ends and the first refusal past the budget, the plan's two filters, both overlay includes, both judges' stock lines, the records judged, the stop named, and the verdict carrying them.
-- **The first run's survivor:** the foreign judge's stock lines. No unit test drove `foreign::judge`. A test now does, sharing `renode`'s test helpers.
+- **The survivors:**
+  - The foreign judge's stock lines: no unit test drove `foreign::judge`. A test now does, sharing `renode`'s test helpers.
+  - The cut count carried into `Output`: only a real run reached that line. `Output` is now built by one function, `Captured::into_output`, which a test drives from the filter.
 
 **Reduction pass:** `main.rs`'s judgement moved inside one closure, so its stops can be named. That re-indents 67 unchanged lines. A labelled block or a separate function would not have been smaller, so I kept it.
 

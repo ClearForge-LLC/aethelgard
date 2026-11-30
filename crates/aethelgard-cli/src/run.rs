@@ -710,18 +710,7 @@ impl Invocation<'_> {
                 sandbox.unmet(Some(Unmet::Toolchain));
             }
         }
-        Ok(Output {
-            ended,
-            stdout: stdout.kept,
-            stderr: stderr.kept,
-            sandbox,
-            dropped_log_lines: stdout.dropped,
-            peak_rss_kib: peak_of(&status),
-            summaries: stdout.summaries,
-            noted: stdout.noted,
-            summary_capped: stdout.capped,
-            records_cut: stdout.records_cut,
-        })
+        Ok(stdout.into_output(ended, stderr.kept, sandbox, peak_of(&status)))
     }
 }
 
@@ -758,6 +747,31 @@ struct Captured {
     noted: Vec<Summary>,
     capped: bool,
     records_cut: u64,
+}
+
+impl Captured {
+    /// A run's [`Output`]: this capture as its stdout, with what it dropped,
+    /// summarised, noted and cut.
+    fn into_output(
+        self,
+        ended: Ended,
+        stderr: Vec<u8>,
+        sandbox: SandboxReport,
+        peak_rss_kib: Option<u64>,
+    ) -> Output {
+        Output {
+            ended,
+            stdout: self.kept,
+            stderr,
+            sandbox,
+            dropped_log_lines: self.dropped,
+            peak_rss_kib,
+            summaries: self.summaries,
+            noted: self.noted,
+            summary_capped: self.capped,
+            records_cut: self.records_cut,
+        }
+    }
 }
 
 /// The bytes a capture keeps: all of them without a filter; with one, every
@@ -2086,9 +2100,22 @@ mod tests {
             f.push(rec("INFO", "witness", seq).as_bytes());
         }
         let c = f.finish().unwrap();
-        let kept = String::from_utf8(c.kept).unwrap();
+        let kept = String::from_utf8(c.kept.clone()).unwrap();
         assert_eq!(kept.matches("tviburi").count(), MAX_RECORDS_PAST_BUDGET);
         assert_eq!(c.records_cut, 300 - MAX_RECORDS_PAST_BUDGET as u64);
+        // The run's output carries the count to the judge, which refuses it.
+        let sandbox = SandboxReport {
+            landlock_abi: 0,
+            tcp_confined: false,
+            scoped: false,
+            sockets_denied: true,
+            uid_boundary: false,
+            uid_boundary_unmet: None,
+        };
+        let out = c.into_output(Ended::Code(0), Vec::new(), sandbox, None);
+        assert_eq!(out.records_cut, 300 - MAX_RECORDS_PAST_BUDGET as u64);
+        // Dropped counts the fillers past the budget too.
+        assert!(out.dropped_log_lines > out.records_cut);
     }
 
     /// `AET-WO-4400e` D7 (a): lines with one summary key are kept once and
