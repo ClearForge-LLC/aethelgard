@@ -1761,10 +1761,11 @@ impl<'a> Router<'a> {
     }
 
     /// Whether `net` may centre a track at `node` on `layer`: by every
-    /// routed net's copper, or (`hard`) by pads, fields and the edge alone.
+    /// routed net's copper, or (`hard`) by pads, fields, the edge and a
+    /// neck's yard alone. Open is hard-open too, so the yard is one fact.
     fn open(&self, layer: Layer, node: usize, net: usize) -> bool {
         opens(self.track[self.kind[net]][layer.index()][node], owner(net))
-            && !self.yarded(net, node)
+            && self.hard_open(layer, node, net)
     }
 
     fn hard_open(&self, layer: Layer, node: usize, net: usize) -> bool {
