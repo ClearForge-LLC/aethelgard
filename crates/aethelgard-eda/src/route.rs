@@ -4143,11 +4143,8 @@ fn lay_escapes(
             let Some(net) = routed(part, pad) else {
                 continue;
             };
-            if let (false, Some(side), None) = (
-                escapes.contains_key(&key(pad.rect)),
-                side_of(field, pad),
-                neck_at(board, part, &nets[net]),
-            ) {
+            if let (false, Some(side)) = (escapes.contains_key(&key(pad.rect)), side_of(field, pad))
+            {
                 sealed_pads.push((yx(pad), pad, net, side, part.reference.as_str()));
             }
         }
