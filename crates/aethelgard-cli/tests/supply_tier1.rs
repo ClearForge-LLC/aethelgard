@@ -12,112 +12,16 @@ mod common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
-const S03: &str = "examples/sentinel-03.json";
-
-fn root() -> PathBuf {
-    fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
-}
-
-fn scratch(label: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("aet-1303b-{label}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
-fn run(args: &[&str]) -> (i32, Value) {
-    let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
-        .args(args)
-        .current_dir(root())
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
-    let stdout = String::from_utf8(out.stdout).unwrap();
-    assert_eq!(stdout.lines().count(), 1, "{stdout}");
-    (
-        out.status.code().unwrap(),
-        serde_json::from_str(&stdout).unwrap(),
-    )
-}
+use common::supply::{S03, emitted, extract, gated, part, pins, root, s03, write};
 
 /// Sentinel-03's own drop limit (`AET-WO-4300k` D6, ruled at most 110 mV):
 /// above 113 mV its supervisor's release would sit at or above the rail's
 /// minimum at its pin, which `validate` refuses (`SupervisorAboveRail`).
 const S03_LIMIT_MV: u32 = 110;
-
-/// The gate's inputs, as a specification declares them.
-/// A bound's `cites` is kept: a stackup that declares a fabricator (Sentinel-03
-/// since `AET-WO-4300k` (b)) refuses an uncited bound.
-fn gated(mut v: Value, limit_mv: u32) -> Value {
-    let st = &mut v["board"]["stackup"];
-    for (key, value, source) in [
-        (
-            "outer_copper_min_um",
-            30,
-            "test: 1 oz foil plus plating, at least",
-        ),
-        ("plane_copper_min_um", 15, "test: 1/2 oz foil, at least"),
-        (
-            "plating_min_um",
-            18,
-            "test: the fabricator's average hole plating",
-        ),
-        (
-            "copper_temperature_max_c",
-            125,
-            "test: the load's junction maximum",
-        ),
-    ] {
-        let cites = st[key]["cites"].clone();
-        st[key] = json!({"value": value, "source": source});
-        if !cites.is_null() {
-            st[key]["cites"] = cites;
-        }
-    }
-    // The MCU's supply's limit replaced; any other domain's kept (the radio
-    // module's own rail's, `AET-WO-4411`).
-    let mut limits =
-        vec![json!({"domain": "VDD_3V3", "max_millivolts": limit_mv, "source": "test: the limit"})];
-    limits.extend(
-        v["power"]["drop_limits"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|l| l["domain"] != "VDD_3V3")
-            .cloned(),
-    );
-    v["power"]["drop_limits"] = Value::Array(limits);
-    v
-}
-
-fn write(label: &str, v: &Value) -> PathBuf {
-    let path = scratch(label).join("spec.json");
-    fs::write(&path, serde_json::to_string_pretty(v).unwrap()).unwrap();
-    path
-}
-
-/// The board `emit` writes for `spec`, once per specification file.
-fn emitted(label: &str, spec: &Path) -> PathBuf {
-    let dir = scratch(&format!("{label}-board"));
-    let (code, v) = run(&[
-        "emit",
-        "--file",
-        spec.to_str().unwrap(),
-        "--out",
-        dir.to_str().unwrap(),
-    ]);
-    assert_eq!(code, 0, "{v}");
-    fs::read_dir(&dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .find(|p| p.extension().is_some_and(|x| x == "kicad_pcb"))
-        .unwrap()
-}
 
 /// Sentinel-03's board, emitted once from its own specification, which
 /// declares no drop limit. The gate's inputs can change a routing: the
@@ -127,58 +31,6 @@ fn emitted(label: &str, spec: &Path) -> PathBuf {
 fn s03_board() -> &'static Path {
     static BOARD: OnceLock<PathBuf> = OnceLock::new();
     BOARD.get_or_init(|| emitted("s03", &root().join(S03)))
-}
-
-fn s03() -> Value {
-    serde_json::from_str(&fs::read_to_string(root().join(S03)).unwrap()).unwrap()
-}
-
-/// s024l: the power fixture (as the CLI tests take it) at Sentinel-03's
-/// four layers and stackup, JLCPCB's tolerances included, as the measured
-/// stop built it (`spike/1303b/build-fixtures.py`, at `81a8e619`); ruling 6976355662 (A)
-/// gates the priced four-layer drop on it.
-fn s024l() -> Value {
-    let mut v = common::power::power_tree();
-    let s3 = s03();
-    for k in ["copper_layers", "layers", "stackup"] {
-        v["board"][k] = s3["board"][k].clone();
-    }
-    v
-}
-
-/// s024l's board, emitted once.
-fn s024l_board() -> &'static Path {
-    static BOARD: OnceLock<PathBuf> = OnceLock::new();
-    BOARD.get_or_init(|| emitted("s024l", &write("s024l-spec", &s024l())))
-}
-
-/// s024l's board gated at 165 mV with no fan-out cap, extracted once: the
-/// four-layer test's verdict and the fan-out test's uncapped twin.
-fn s024l_gated() -> &'static (i32, Value) {
-    static GATED: OnceLock<(i32, Value)> = OnceLock::new();
-    GATED.get_or_init(|| extract(s024l_board(), &write("s024l-pass", &gated(s024l(), 165))))
-}
-
-fn extract(board: &Path, spec: &Path) -> (i32, Value) {
-    run(&[
-        "extract",
-        "--board",
-        board.to_str().unwrap(),
-        "--spec",
-        spec.to_str().unwrap(),
-    ])
-}
-
-/// One part's row of the gate's `ran` table (`AET-WO-1609`).
-fn part<'v>(v: &'v Value, gate: &str) -> &'v Value {
-    v["ran"]
-        .as_array()
-        .and_then(|rows| rows.iter().find(|r| r["gate"] == gate))
-        .unwrap_or_else(|| panic!("no `{gate}` row: {v}"))
-}
-
-fn pins(s: &Value, side: &str) -> Vec<Value> {
-    s[side].as_array().unwrap().clone()
 }
 
 /// `AET-WO-4202` (ruled (a), 21:05Z): each resistor a `power.loads` row of
@@ -351,93 +203,6 @@ fn a_limit_on_a_domain_the_load_does_not_use_is_refused() {
     assert_eq!(r["error"]["kind"], "SupplyTerminalMissing", "{r}");
 }
 
-/// The four-layer board: every MCU supply and return pin bounded, from the
-/// buck's inductor pad and to its PGND pin, every tolerance priced, and the
-/// drop within 165 mV.
-#[test]
-fn the_four_layer_board_bounds_every_supply_pin_within_its_limit() {
-    let (code, v) = s024l_gated().clone();
-    // `AET-WO-4310` (3), ruled D5: the other domains' currents in the ground
-    // copper are charged too, and they take the fixture past its 165 mV
-    // (its 5 V load enters off the board, so it is charged at the MCU's own
-    // largest return bound): the gate fails, by `supply_drop_over_limit`.
-    // Its own drop, every pin bounded, is still within the limit.
-    assert_ne!(code, 0, "{v}");
-    assert_eq!(v["verdict"], "fail", "{v}");
-    assert!(
-        v["findings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|f| f["kind"] == "supply_drop_over_limit"),
-        "{v}"
-    );
-    // The limit declared, the part is judged by its domains (`AET-WO-1609`).
-    assert_eq!(
-        part(&v, "extract.supply"),
-        &json!({"gate": "extract.supply", "judged": 1})
-    );
-    let s = &v["supplies"][0];
-    assert_eq!(s["domain"], "VDD_3V3");
-    assert_eq!(s["source"], json!({"reference": "L2", "pad": "2"}));
-    assert_eq!(s["return"], json!({"reference": "U11", "pad": "1"}));
-    // the MCU's 658 mA from its part row, the 1.8 V LDO's input and the
-    // fixture's other sinks, each cited, derived or declared (the removed
-    // crossing's U13 and R40 no longer among them, `AET-WO-1209` D4)
-    assert_eq!(s["load_milliamps"], 714);
-    let (vdd, vss) = (pins(s, "pins"), pins(s, "returns"));
-    assert_eq!((vdd.len(), vss.len()), (16, 11), "{s}");
-    for p in vdd.iter().chain(&vss) {
-        let r = p["r_bound_microohms"]
-            .as_u64()
-            .unwrap_or_else(|| panic!("{p}"));
-        assert!((10_000..80_000).contains(&r), "{p}");
-    }
-    let worst = |v: &[Value]| {
-        v.iter()
-            .map(|p| p["r_bound_microohms"].as_u64().unwrap())
-            .max()
-            .unwrap()
-    };
-    let drop = s["drop_bound_microvolts"].as_u64().unwrap();
-    let charged: u64 = s["others"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|o| o["charge_microvolts"].as_u64().unwrap())
-        .sum();
-    let own = ((worst(&vdd) + worst(&vss)) * 714).div_ceil(1000);
-    assert_eq!(drop, own + charged);
-    assert!(own <= 165_000 && drop > 165_000, "{own} + {charged}");
-    let conditions: Vec<&str> = s["conditions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c.as_str().unwrap())
-        .collect();
-    // each fabricator's tolerance priced, from its declared source, and the
-    // pads' drawn size named: Sentinel-03's stackup, OSH Park's since
-    // `AET-WO-4300k` (b), its track-width tolerance a declared condition
-    for named in [
-        "+-0.051 mm per axis of its pad (OSH Park",
-        "from 0.064 mm under to 0.064 mm over its drawn size (OSH Park",
-        "every track at 0.8 of its drawn width (a declared condition: OSH Park publishes no track-width tolerance",
-        "pads and via pads at their drawn size",
-    ] {
-        assert!(
-            conditions.iter().any(|c| c.contains(named)),
-            "{named}: {conditions:?}"
-        );
-    }
-    assert!(
-        conditions
-            .iter()
-            .any(|c| c.contains("every other current in the ground copper")
-                && c.contains("the maximum principle, AET-WO-4310 (3)")),
-        "{conditions:?}"
-    );
-}
-
 /// Sentinel-03 on the ring rule's vias (`AET-WO-1314`, ruling 6982875594
 /// D5, inverting `1303b`'s (A)): every supply and return pin bounded, no
 /// `SupplyViaPadTooSmall`, the drop within its limit. Its own specification
@@ -526,25 +291,6 @@ fn a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy() {
             "{p}"
         );
     }
-}
-
-/// The same board against a limit its bound exceeds: a finding, and the
-/// note that the pitch set the margin.
-#[test]
-fn a_drop_over_its_limit_fails_with_the_pitch_note() {
-    let (code, v) = extract(s024l_board(), &write("s024l-fail", &gated(s024l(), 60)));
-    assert_eq!(code, 1, "{v}");
-    assert_eq!(v["verdict"], "fail", "{v}");
-    let s = &v["supplies"][0];
-    assert_eq!(s["verdict"], "fail");
-    assert!(s["note"].as_str().unwrap().contains("pitch"), "{s}");
-    let kinds: Vec<&str> = v["findings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| f["kind"].as_str().unwrap())
-        .collect();
-    assert_eq!(kinds, ["supply_drop_over_limit"], "{v}");
 }
 
 /// The two-layer power fixture: its supply pins bounded, its return refused
@@ -798,86 +544,4 @@ fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
     assert_eq!(taps[0]["ground"]["net"], "GND");
     assert_eq!(part(&r, "extract.taps")["judged"], 1);
     fs::remove_file(&spec).unwrap();
-}
-
-/// `AET-WO-4415a` (L-V1, ruled 2026-11-29T05:42Z): a domain's
-/// `fanout_max_um`. Every pin the gate reads for the domain (the load's on
-/// the domain and on `GND`, the regulator's source and return pads) is
-/// measured on the drawn copper to its plane. A 1 µm cap names each one with
-/// its length. A cap at the longest exit meets it and moves nothing in the
-/// verdict but the specification's hash, and a cap 1 µm under names only
-/// the pins over it.
-#[test]
-fn a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing() {
-    let capped = |um: u64| {
-        let mut v = gated(s024l(), 165);
-        let d = v["voltage_domains"]
-            .as_array_mut()
-            .unwrap()
-            .iter_mut()
-            .find(|d| d["id"] == "VDD_3V3")
-            .unwrap();
-        d["fanout_max_um"] = json!(um);
-        extract(s024l_board(), &write(&format!("s024l-fanout-{um}"), &v))
-    };
-    let lengths = |v: &Value| -> Vec<(String, f64)> {
-        assert_eq!(v["error"]["kind"], "FanoutUnmet", "{v}");
-        let m = v["error"]["message"].as_str().unwrap();
-        m.split(": ")
-            .nth(1)
-            .unwrap()
-            .split("; ")
-            .map(|e| {
-                let (pin, rest) = e
-                    .split_once(" exits to its ")
-                    .unwrap_or_else(|| panic!("{e}"));
-                let mm = rest
-                    .rsplit(" over ")
-                    .next()
-                    .unwrap()
-                    .trim_end_matches(" mm");
-                (pin.to_owned(), mm.parse::<f64>().unwrap())
-            })
-            .collect()
-    };
-    let (code, v) = capped(1);
-    assert_ne!(code, 0, "{v}");
-    let all = lengths(&v);
-    // every pin the gate reads: the load's on both nets and both terminals
-    let pins: Vec<&str> = all.iter().map(|(p, _)| p.as_str()).collect();
-    assert!(
-        pins.contains(&"L2.2") && pins.contains(&"U11.1"),
-        "{pins:?}"
-    );
-    assert!(
-        pins.iter().filter(|p| p.starts_with("U1.")).count() >= 2,
-        "{pins:?}"
-    );
-    let longest_nm = all
-        .iter()
-        .map(|(_, mm)| (mm * 1e6).round() as u64)
-        .max()
-        .unwrap();
-    let cap_um = longest_nm.div_ceil(1000);
-    // met: the verdict is the uncapped one, its hash aside
-    let (code_met, mut met) = capped(cap_um);
-    let (code_un, mut un) = s024l_gated().clone();
-    assert_eq!(code_met, code_un, "{met}");
-    for v in [&mut met, &mut un] {
-        v.as_object_mut().unwrap().remove("specification_sha256");
-    }
-    assert_eq!(met, un);
-    // 1 µm under: exactly the pins over it
-    let (code, v) = capped(cap_um - 1);
-    assert_ne!(code, 0, "{v}");
-    let over: Vec<String> = all
-        .iter()
-        .filter(|(_, mm)| (mm * 1e6).round() as u64 > (cap_um - 1) * 1000)
-        .map(|(p, _)| p.clone())
-        .collect();
-    assert!(!over.is_empty());
-    assert_eq!(
-        lengths(&v).into_iter().map(|(p, _)| p).collect::<Vec<_>>(),
-        over
-    );
 }

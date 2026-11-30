@@ -8,6 +8,7 @@ aethelgard-cli	escape_tier1
 aethelgard-cli	outline_tier1
 aethelgard-cli	power_board_tier1
 aethelgard-cli	supply_tier1
+aethelgard-cli	supply_four_layer_tier1
 aethelgard-cli	via_ring_tier1
 # AET-WO-4310a (2026-11-28): gates' cargo test ran 23-30 min until 4411 (20971352: 1,164 s of binaries), then about 50 min
 # (86a1f280: 2,801 s), and 104 min on 808766ea on a 2.07x slower runner (untouched binaries' ratio). The growth since 4411 is
