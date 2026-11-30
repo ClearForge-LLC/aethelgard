@@ -49,7 +49,7 @@
       "state": "met"
     }
   ],
-  "verdict_sha256": "b2ebc101b516105f8d64377f789db9c8a3b3b77d865c3877f21f69fd71419320",
+  "verdict_sha256": "b6097fae65388381b7f06b46936a6da8b8580121273a07fab3238f3aae6ed5c7",
   "files": {
     "FAB-NOTES.md": "9c6b8c7a7e3164fb305f7a977c9287a6793c9b6e071ecb5493c7e5b3ddb946b9",
     "sentinel-01-bench-B_Cu.gbl": "f62ed503c45239b2a87272f319bd0f3c5868b3a2665862211ba0c07eb732c81d",
