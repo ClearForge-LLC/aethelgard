@@ -1,0 +1,450 @@
+//! Tviburi's records, read from a guarded run's Renode output
+//! (`AET-WO-4417` stage d1; Tviburi `RUL-11`, `RUL-19`). A record is the
+//! message after `<source>: ` on a framed log line, one JSON object:
+//!
+//! ```text
+//! [00:00:00.000016880] [ERROR] spi1: {"tviburi":"refusal","seq":1,"rule":"TVI-SPI-MODF",…}
+//! ```
+//!
+//! [`judge`] holds the run to the contract of Tviburi's reference check
+//! (`tools/tviburi-check`, Tviburi `53478fa`), each failure under its own
+//! name:
+//! - any refusal fails, one fault each, carrying its rule, register and PC.
+//!   A refusal with `pc: "none"` (a harness's or a DMA's access) fails like
+//!   any other (`E1`): nothing excuses one;
+//! - every guarded instance gives exactly one witness, in enforcing mode and
+//!   naming the pinned release, then an end, with its sequence unbroken
+//!   from 0;
+//! - a record from a source that is not guarded, a record that cannot be
+//!   framed, and a malformed one each fail: any of them could be a refusal
+//!   read past.
+//!
+//! The guarded set is the class map's own output
+//! (`aethelgard_twin::guard::Guarded::guarded`), never the sources the run
+//! happened to log, so a run where no guard loaded cannot pass; an empty
+//! set is refused for the same reason.
+
+use std::collections::BTreeMap;
+
+use serde_json::Value;
+
+/// A refusal record: the guard refused an access (`D3`).
+pub const REFUSAL: &str = "tviburi_refusal";
+/// A guarded instance gave no witness: its guard did not load (`A3`).
+pub const WITNESS_MISSING: &str = "tviburi_witness_missing";
+/// A guarded instance gave no end: Renode did not tear it down (`A3`).
+pub const END_MISSING: &str = "tviburi_end_missing";
+/// A witness names a release other than the pinned one (`A3`, `RUL-10`).
+pub const RELEASE_MISMATCH: &str = "tviburi_release_mismatch";
+/// A witness not in enforcing mode, or a would-refuse record: a recorded
+/// run is never a pass (`A3`, `RUL-19`).
+pub const RECORDED: &str = "tviburi_recorded";
+/// A record that cannot be framed or read, out of sequence, after its end,
+/// a second witness, or from a source that is not guarded.
+pub const RECORD_INVALID: &str = "tviburi_record_invalid";
+
+/// One failure of the records contract, under its finding kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fault {
+    pub kind: &'static str,
+    pub message: String,
+}
+
+const LEVELS: [&str; 5] = ["NOISY", "DEBUG", "INFO", "WARNING", "ERROR"];
+
+/// Whether a line holds a record, framed or not: what a judge of stock log
+/// lines must leave to [`judge`] (`D4`, `D5`).
+pub fn is_record(line: &str) -> bool {
+    line.contains("{\"tviburi\"")
+}
+
+/// The source and message of a framed log line: a stamp (Renode's host
+/// `[HH:MM:SS.ffff]` or virtual `[hh:mm:ss.nnnnnnnnn]`), one or more spaces,
+/// `[LEVEL] `, then `<source>: `. A carriage return around the line is not
+/// part of it.
+fn split_line(line: &str) -> Option<(&str, &str)> {
+    let line = line.trim_matches('\r');
+    let close = line.find(']')?;
+    let b = line.as_bytes();
+    let stamp = b[0] == b'['
+        && (close == 14 || close == 19)
+        && b[1..close].iter().enumerate().all(|(i, c)| match i {
+            2 | 5 => *c == b':',
+            8 => *c == b'.',
+            _ => c.is_ascii_digit(),
+        });
+    if !stamp {
+        return None;
+    }
+    let after = &line[close + 1..];
+    let rest = after.trim_start_matches(' ');
+    if rest.len() == after.len() {
+        return None;
+    }
+    let (level, rest) = rest.strip_prefix('[')?.split_once("] ")?;
+    if !LEVELS.contains(&level) {
+        return None;
+    }
+    rest.split_once(": ")
+}
+
+#[derive(Default)]
+struct Channel {
+    next: u64,
+    witness: bool,
+    end: bool,
+}
+
+fn text<'v>(record: &'v serde_json::Map<String, Value>, key: &str) -> Option<&'v str> {
+    record.get(key).and_then(Value::as_str)
+}
+
+/// A refusal's message: its source, rule and kind, then the access.
+fn refused(source: &str, r: &serde_json::Map<String, Value>) -> String {
+    let field = |key: &str| text(r, key).unwrap_or("absent");
+    let access = r.get("access").and_then(Value::as_object);
+    let at = |key: &str| {
+        access
+            .and_then(|a| a.get(key))
+            .map_or("absent".to_owned(), |v| {
+                v.as_str().map_or_else(|| v.to_string(), str::to_owned)
+            })
+    };
+    format!(
+        "{source}: {} ({}) on {}: {}; the access: {} at offset {}, pc {}, virtual time {}",
+        field("rule"),
+        field("kind"),
+        field("register"),
+        field("bit"),
+        at("value"),
+        at("offset"),
+        at("pc"),
+        at("virtual_time"),
+    )
+}
+
+/// The faults of a guarded run's output against the pinned `release`
+/// (`sha256:…`) and the instances the class map guarded. Empty only if every
+/// guarded instance gave one enforcing witness of `release` and an end, in
+/// sequence, and nothing refused. Refusals come first, in log order.
+pub fn judge<'l>(
+    lines: impl IntoIterator<Item = &'l str>,
+    release: &str,
+    guarded: &[&str],
+) -> Vec<Fault> {
+    let mut channels: BTreeMap<&str, Channel> =
+        guarded.iter().map(|g| (*g, Channel::default())).collect();
+    let mut refusals = Vec::new();
+    let mut faults = Vec::new();
+    if guarded.is_empty() {
+        faults.push(Fault {
+            kind: WITNESS_MISSING,
+            message: "no instance is guarded: a guarded run with nothing to witness".to_owned(),
+        });
+    }
+    for (n, line) in lines.into_iter().enumerate() {
+        let n = n + 1;
+        let mut fail = |kind: &'static str, message: String| {
+            faults.push(Fault {
+                kind,
+                message: format!("line {n}: {message}"),
+            });
+        };
+        let Some((source, message)) = split_line(line) else {
+            if is_record(line) {
+                fail(RECORD_INVALID, "a record that cannot be framed".to_owned());
+            }
+            continue;
+        };
+        let Some(ch) = channels.get_mut(source) else {
+            if message.starts_with('{') && is_record(message) {
+                fail(
+                    RECORD_INVALID,
+                    format!("{source}: a record from an instance that is not guarded"),
+                );
+            }
+            continue;
+        };
+        if !message.starts_with('{') {
+            continue;
+        }
+        let Ok(Value::Object(record)) = serde_json::from_str::<Value>(message) else {
+            fail(RECORD_INVALID, format!("{source}: a malformed record"));
+            continue;
+        };
+        let Some(kind) = text(&record, "tviburi") else {
+            fail(RECORD_INVALID, format!("{source}: no \"tviburi\" kind"));
+            continue;
+        };
+        if kind == "refusal" {
+            refusals.push(Fault {
+                kind: REFUSAL,
+                message: refused(source, &record),
+            });
+            if !matches!(text(&record, "kind"), Some("predicted-fault" | "unmodeled")) {
+                fail(
+                    RECORD_INVALID,
+                    format!("{source}: a refusal without a kind (predicted-fault or unmodeled)"),
+                );
+            }
+        }
+        if record.get("seq").and_then(Value::as_u64) == Some(ch.next) {
+            ch.next += 1;
+        } else {
+            fail(
+                RECORD_INVALID,
+                format!("{source}: out of sequence (expected seq {})", ch.next),
+            );
+        }
+        if ch.end {
+            fail(RECORD_INVALID, format!("{source}: a record after its end"));
+        }
+        match kind {
+            "witness" => {
+                if ch.witness {
+                    fail(RECORD_INVALID, format!("{source}: a second witness"));
+                } else if text(&record, "model_version") != Some(release) {
+                    fail(
+                        RELEASE_MISMATCH,
+                        format!(
+                            "{source}: the witness names {}, not the pinned {release}",
+                            text(&record, "model_version").unwrap_or("no release")
+                        ),
+                    );
+                } else if text(&record, "mode") != Some("enforcing") {
+                    fail(
+                        RECORDED,
+                        format!(
+                            "{source}: the witness's mode is {}, not enforcing",
+                            text(&record, "mode").unwrap_or("absent")
+                        ),
+                    );
+                }
+                ch.witness = true;
+            }
+            "refusal" => {}
+            "end" => ch.end = true,
+            "would-refuse" => fail(
+                RECORDED,
+                format!("{source}: a would-refuse record (a recorded-mode run)"),
+            ),
+            other => fail(
+                RECORD_INVALID,
+                format!("{source}: an unknown record kind {other:?}"),
+            ),
+        }
+    }
+    for (name, ch) in &channels {
+        if !ch.witness {
+            faults.push(Fault {
+                kind: WITNESS_MISSING,
+                message: format!("{name}: no witness: its guard did not load"),
+            });
+        }
+        if !ch.end {
+            faults.push(Fault {
+                kind: END_MISSING,
+                message: format!("{name}: no end: Renode did not tear it down (crashed or killed)"),
+            });
+        }
+    }
+    refusals.extend(faults);
+    refusals
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const V: &str = "sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003";
+
+    fn rec(level: &str, src: &str, body: &str) -> String {
+        format!("[00:00:00.000016880] [{level}] {src}: {body}")
+    }
+    fn witness(src: &str, seq: u32) -> String {
+        rec(
+            "INFO",
+            src,
+            &format!(
+                r#"{{"tviburi":"witness","seq":{seq},"guard":"G","model_version":"{V}","mode":"enforcing"}}"#
+            ),
+        )
+    }
+    fn end(src: &str, seq: u32) -> String {
+        rec(
+            "INFO",
+            src,
+            &format!(r#"{{"tviburi":"end","seq":{seq},"guard":"G","model_version":"{V}"}}"#),
+        )
+    }
+    fn refusal(seq: u32, pc: &str) -> String {
+        rec(
+            "ERROR",
+            "spi1",
+            &format!(
+                r#"{{"tviburi":"refusal","seq":{seq},"rule":"TVI-SPI-MODF","kind":"unmodeled","register":"SPI_CR1 / SPI_CFG2","bit":"CFG2.SSM (bit 26) = 0","model_version":"{V}","access":{{"offset":"0x0","value":"0x1001","width":32,"pc":"{pc}","virtual_time":"00:00:00.000016880"}}}}"#
+            ),
+        )
+    }
+    fn run(lines: &[String], guarded: &[&str]) -> Vec<Fault> {
+        judge(lines.iter().map(String::as_str), V, guarded)
+    }
+    fn kinds(faults: &[Fault]) -> Vec<&'static str> {
+        faults.iter().map(|f| f.kind).collect()
+    }
+
+    #[test]
+    fn a_witness_and_an_end_from_each_guarded_instance_pass() {
+        let log = [
+            witness("rcc", 0),
+            witness("spi1", 0),
+            rec("WARNING", "spi1", "Unhandled write to offset 0x0."),
+            "plain console text".to_owned(),
+            end("spi1", 1),
+            end("rcc", 1),
+        ];
+        assert_eq!(run(&log, &["rcc", "spi1"]), []);
+        // A carriage return the console leaves is not part of the line.
+        let crlf = [witness("spi1", 0) + "\r", end("spi1", 1) + "\r"];
+        assert_eq!(run(&crlf, &["spi1"]), []);
+    }
+
+    #[test]
+    fn a_refusal_fails_by_its_rule_register_and_pc_and_one_with_no_pc_fails_alike() {
+        for pc in ["0x08000C92", "none"] {
+            let f = run(
+                &[witness("spi1", 0), refusal(1, pc), end("spi1", 2)],
+                &["spi1"],
+            );
+            assert_eq!(kinds(&f), [REFUSAL], "{pc}");
+            assert_eq!(
+                f[0].message,
+                format!(
+                    "spi1: TVI-SPI-MODF (unmodeled) on SPI_CR1 / SPI_CFG2: CFG2.SSM (bit 26) = 0; \
+                     the access: 0x1001 at offset 0x0, pc {pc}, virtual time 00:00:00.000016880"
+                )
+            );
+        }
+        // Refusals come first, and a refusal with no witness or end still names both.
+        let f = run(&[refusal(0, "none")], &["spi1"]);
+        assert_eq!(kinds(&f), [REFUSAL, WITNESS_MISSING, END_MISSING]);
+    }
+
+    #[test]
+    fn a_missing_witness_or_end_fails_by_name_and_so_does_an_empty_guarded_set() {
+        assert_eq!(kinds(&run(&[], &["spi1"])), [WITNESS_MISSING, END_MISSING]);
+        assert_eq!(kinds(&run(&[end("spi1", 0)], &["spi1"])), [WITNESS_MISSING]);
+        assert_eq!(kinds(&run(&[witness("spi1", 0)], &["spi1"])), [END_MISSING]);
+        // A guard that never loaded is missed by the set the class map gave, not
+        // by the sources the run logged.
+        let f = run(&[witness("rcc", 0), end("rcc", 1)], &["rcc", "spi1"]);
+        assert_eq!(kinds(&f), [WITNESS_MISSING, END_MISSING]);
+        assert!(f[0].message.starts_with("spi1: "), "{f:?}");
+        assert_eq!(kinds(&run(&[], &[])), [WITNESS_MISSING]);
+    }
+
+    #[test]
+    fn another_release_and_a_recorded_mode_fail_by_name() {
+        let other = witness("spi1", 0).replace(&V[7..], &"0".repeat(64));
+        assert_eq!(
+            kinds(&run(&[other, end("spi1", 1)], &["spi1"])),
+            [RELEASE_MISMATCH]
+        );
+        let recorded = witness("spi1", 0).replace("enforcing", "recorded");
+        assert_eq!(
+            kinds(&run(&[recorded, end("spi1", 1)], &["spi1"])),
+            [RECORDED]
+        );
+        let modeless = witness("spi1", 0).replace(r#","mode":"enforcing""#, "");
+        assert_eq!(
+            kinds(&run(&[modeless, end("spi1", 1)], &["spi1"])),
+            [RECORDED]
+        );
+        let would = rec(
+            "WARNING",
+            "spi1",
+            r#"{"tviburi":"would-refuse","seq":1,"rule":"R"}"#,
+        );
+        let f = run(&[witness("spi1", 0), would, end("spi1", 2)], &["spi1"]);
+        assert_eq!(kinds(&f), [RECORDED]);
+    }
+
+    #[test]
+    fn sequence_and_shape_faults_are_invalid_records() {
+        for log in [
+            vec![witness("spi1", 0), end("spi1", 2)],
+            vec![witness("spi1", 0), witness("spi1", 1), end("spi1", 2)],
+            vec![witness("spi1", 0), end("spi1", 1), end("spi1", 2)],
+            vec![witness("spi1", 1), end("spi1", 2)],
+        ] {
+            assert!(
+                kinds(&run(&log, &["spi1"])).contains(&RECORD_INVALID),
+                "{log:?}"
+            );
+        }
+        for bad in [
+            r#"{"tviburi":"witness","seq":0"#,
+            r#"{"tviburi":"witness","seq":0} (2)"#,
+            r#"{"tviburi":"other","seq":0}"#,
+            r#"{"seq":0}"#,
+            r#"{"tviburi":1,"seq":0}"#,
+        ] {
+            let log = [witness("spi1", 0), rec("INFO", "spi1", bad), end("spi1", 1)];
+            let k = kinds(&run(&log, &["spi1"]));
+            assert!(
+                !k.is_empty() && k.iter().all(|k| *k == RECORD_INVALID),
+                "{bad}: {k:?}"
+            );
+        }
+        let kindless = rec(
+            "ERROR",
+            "spi1",
+            r#"{"tviburi":"refusal","seq":1,"rule":"R"}"#,
+        );
+        let f = run(&[witness("spi1", 0), kindless, end("spi1", 2)], &["spi1"]);
+        assert_eq!(kinds(&f), [REFUSAL, RECORD_INVALID]);
+    }
+
+    #[test]
+    fn a_record_from_an_unguarded_source_or_unframed_fails_and_a_forged_uart_line_is_ignored() {
+        let other = witness("spi1", 0).replace("] spi1: ", "] spi2: ");
+        let f = run(&[witness("spi1", 0), other, end("spi1", 1)], &["spi1"]);
+        assert_eq!(kinds(&f), [RECORD_INVALID]);
+        assert!(
+            f[0].message
+                .contains("spi2: a record from an instance that is not guarded")
+        );
+        for noise in [
+            format!("(machine-0) {}", refusal(0, "none")),
+            refusal(0, "none")[1..].to_owned(),
+            "spi1: {\"tviburi\":\"refusal\",\"seq\":0}".to_owned(),
+            refusal(0, "none").replace("[ERROR]", "[FATAL]"),
+        ] {
+            let f = run(
+                &[witness("spi1", 0), noise.clone(), end("spi1", 1)],
+                &["spi1"],
+            );
+            assert_eq!(kinds(&f), [RECORD_INVALID], "{noise}");
+            assert!(f[0].message.contains("cannot be framed"), "{noise}");
+        }
+        // The firmware's own UART line quoting a record is not one.
+        let forged = rec(
+            "INFO",
+            "usart3",
+            &format!("[host: 0.29s|virt: 0s] {}", refusal(0, "none")),
+        );
+        assert_eq!(
+            run(&[witness("spi1", 0), forged, end("spi1", 1)], &["spi1"]),
+            []
+        );
+    }
+
+    #[test]
+    fn is_record_finds_a_record_framed_or_not() {
+        assert!(is_record(&refusal(1, "none")));
+        assert!(is_record("spi1: {\"tviburi\":\"end\"}"));
+        assert!(!is_record(
+            "[00:00:00.000000000] [ERROR] spi1: Unhandled write"
+        ));
+    }
+}
