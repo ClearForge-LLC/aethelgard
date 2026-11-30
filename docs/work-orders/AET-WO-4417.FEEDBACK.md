@@ -253,4 +253,7 @@ d2b plus Q1's header rows came to over 600 lines again, so I proposed one more s
 
 **Reduction pass:** nothing was cut. `booted_text`, `listed`, `none_left`, `same_overlay` and `Booted::archived` each carry a guard that a test or a mutant reaches. `records::guard_name` replaced the reader's own copy of the strip.
 
-**Byte identity, on real stock runs:** STOCK_D2B
+**Byte identity, on real stock runs**, in the pinned image: d2b's CLI against `main`'s (`6b065f47`, d2a's base), by the same sweep as d2a's.
+- **`verify --against-fab fab/sentinel-01-bench/package`:** the whole JSON verdict is byte-identical to `main`'s CLI's.
+- **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond the fields `main`'s own two runs disagree on (3, 4 and 1,677).
+- **The generated foreign platform** hashes the same.

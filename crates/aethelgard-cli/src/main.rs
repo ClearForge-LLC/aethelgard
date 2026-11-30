@@ -2824,7 +2824,11 @@ fn simulate_with(
     // (`AET-WO-4417d2`): added to its findings, or named in its stop.
     let guards: Vec<_> = undisturbed_guards
         .into_iter()
-        .chain(plan.as_ref().map(|p| renode::guards(p, &out)).unwrap_or_default())
+        .chain(
+            plan.as_ref()
+                .map(|p| renode::guards(p, &out))
+                .unwrap_or_default(),
+        )
         .collect();
     let judged = (|| -> Result<_, run::Stop> {
         Ok(match (&plan, &out.ended) {
@@ -4773,8 +4777,13 @@ mod tests {
         let left = none_left(&g("// rcc: a comment\nrcc:\n    x: 1\nspi1: @ rcc\n"))
             .err()
             .unwrap();
-        assert_eq!((left.kind, left.code), ("TviburiLeftOnCancelled", EXIT_INVALID_SPEC));
-        assert!(left.message.starts_with("2 line(s)") && left.message.ends_with("the first `rcc:`"));
+        assert_eq!(
+            (left.kind, left.code),
+            ("TviburiLeftOnCancelled", EXIT_INVALID_SPEC)
+        );
+        assert!(
+            left.message.starts_with("2 line(s)") && left.message.ends_with("the first `rcc:`")
+        );
 
         assert!(same_overlay(b"overlay", b"overlay").is_ok());
         let changed = same_overlay(b"overlaY", b"overlay").err().unwrap();
@@ -4784,7 +4793,10 @@ mod tests {
         );
         let scratch = Scratch::new().unwrap();
         let copy = overlay_copy(&scratch.tool, b"overlay").unwrap();
-        assert_eq!((copy.file_name(), fs::read(&copy).unwrap()), (Some("Tviburi.cs".as_ref()), b"overlay".to_vec()));
+        assert_eq!(
+            (copy.file_name(), fs::read(&copy).unwrap()),
+            (Some("Tviburi.cs".as_ref()), b"overlay".to_vec())
+        );
     }
 
     /// `AET-WO-4417d2b`: B6, Q2 and A1. A guarded instance is listed by its
@@ -4799,11 +4811,22 @@ mod tests {
             model: model.to_owned(),
             added: false,
         };
-        let stock = || vec![instance("spi1", "STM32H7_SPI"), instance("gpioPortA", "STM32_GPIOPort")];
+        let stock = || {
+            vec![
+                instance("spi1", "STM32H7_SPI"),
+                instance("gpioPortA", "STM32_GPIOPort"),
+            ]
+        };
         let typed = [("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())].into();
         let kinds = |l: Vec<(String, String)>| l.into_iter().map(|(_, k)| k).collect::<Vec<_>>();
-        assert_eq!(kinds(listed(stock(), None)), ["STM32H7_SPI", "STM32_GPIOPort"]);
-        assert_eq!(kinds(listed(stock(), Some(&typed))), ["GuardedSTM32H7_SPI", "STM32_GPIOPort"]);
+        assert_eq!(
+            kinds(listed(stock(), None)),
+            ["STM32H7_SPI", "STM32_GPIOPort"]
+        );
+        assert_eq!(
+            kinds(listed(stock(), Some(&typed))),
+            ["GuardedSTM32H7_SPI", "STM32_GPIOPort"]
+        );
 
         let booted = |guarded_sha256: Option<&str>| Booted {
             path: PathBuf::new(),
