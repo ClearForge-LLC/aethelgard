@@ -1260,19 +1260,20 @@ pub(crate) fn track_meets(edges: &[Edge], a: (i64, i64), b: (i64, i64), r: i64) 
         })
 }
 
-/// True when a node at `p` is too near the closed outline `yard` for a
-/// track of half-width `half` to leave it on a grid edge without putting
-/// copper in it (`AET-WO-4415c` c2): every point of an edge lies within half
-/// a pitch of one of its nodes, so a node this far out leaves clear on any.
-fn in_yard(yard: &[Edge], p: (i64, i64), half: i64) -> bool {
-    under(yard, p) || near(yard, p, half + PITCH_NM / 2)
+/// True when a track from `a` to `b` of half-width `half` comes within half
+/// a pitch of putting copper in the closed outline `yard` (`AET-WO-4415c`
+/// c2). Every point of a grid edge lies within half a pitch of one of its
+/// nodes, so an edge between two nodes clear of it (`a == b`) keeps the
+/// track's copper out of the courtyard.
+fn in_yard(yard: &[Edge], a: (i64, i64), b: (i64, i64), half: i64) -> bool {
+    track_meets(yard, a, b, half + PITCH_NM / 2)
 }
 
 /// The neck `net` takes at `part`, by its width and the part's courtyard:
 /// where its class lists the part (`AET-WO-4415c` c2).
 fn neck_at<'b>(board: &'b Board, part: &'b Part, net: &str) -> Option<(i64, &'b [Edge])> {
     neck_of(&board.stack, net)
-        .filter(|n| n.parts.contains(&part.reference) && !part.courtyard.is_empty())
+        .filter(|n| n.parts.contains(&part.reference))
         .map(|n| (n.width_nm, part.courtyard.as_slice()))
 }
 
@@ -1283,7 +1284,10 @@ fn neck_side(pad: &Pad, yard: &[Edge], half: i64) -> Option<usize> {
     (0..4)
         .filter_map(|side| {
             (1..=2 * ESCAPE_STEPS)
-                .find(|&k| !in_yard(yard, outward(side, pad.rect.centre(), k * PITCH_NM), half))
+                .find(|&k| {
+                    let p = outward(side, pad.rect.centre(), k * PITCH_NM);
+                    !in_yard(yard, p, p, half)
+                })
                 .map(|k| (k, side))
         })
         .min()
@@ -1652,7 +1656,8 @@ impl<'a> Router<'a> {
                         continue;
                     };
                     for node in grid.nodes(b.grow(half + PITCH_NM)) {
-                        near_yard[node] |= in_yard(&part.courtyard, grid.at(node), half);
+                        let p = grid.at(node);
+                        near_yard[node] |= in_yard(&part.courtyard, p, p, half);
                     }
                 }
                 Some(near_yard)
@@ -4263,7 +4268,7 @@ fn escape(
         // `AET-WO-4415c` c2: a neck runs straight out at its own width to the
         // bend, where the class's width takes over clear of the courtyard.
         if let Some((width, yard)) = neck {
-            if in_yard(yard, at, half) || track_meets(yard, bend, at, half) {
+            if in_yard(yard, bend, at, half) {
                 continue;
             }
             widths[0] = width;
@@ -8060,6 +8065,32 @@ mod tests {
             );
         }
         necks(&board, &routed).unwrap();
+        // J1 listed too, with a courtyard: its wide pad, which the class's
+        // width could end at, necks as well
+        let mut both = neck_board(&["U1", "J1"], 3 * MM);
+        both.parts[1].courtyard = outline_of(both.parts[1].pads[0].rect.grow(250_000));
+        let routed = route(&both).unwrap();
+        let a: Vec<&Segment> = routed.segments.iter().filter(|s| s.net == "/A").collect();
+        let centres: Vec<(i64, i64)> = both
+            .parts
+            .iter()
+            .map(|p| p.pads[p.pads.len() / 2].rect.centre())
+            .collect();
+        let mut starts: Vec<(i64, i64)> = a
+            .iter()
+            .filter(|s| s.width_nm == 200_000)
+            .map(|s| s.start)
+            .collect();
+        starts.sort();
+        assert_eq!(starts, centres, "{a:?}");
+        for s in &a {
+            let meets = both
+                .parts
+                .iter()
+                .any(|p| track_meets(&p.courtyard, s.start, s.end, s.width_nm / 2));
+            assert_eq!(s.width_nm == 200_000, meets, "{s:?}");
+        }
+        necks(&both, &routed).unwrap();
         // with no neck the class ends no track at the pad
         let mut bare = board.clone();
         bare.stack.classes[0].neck = None;
@@ -8082,6 +8113,28 @@ mod tests {
             Some(&("NeckTooLong", "RF".into())),
             "{e:?}"
         );
+        // a pad 0.1 mm off U1's courtyard, where a track of the class's width
+        // ending in it would meet the courtyard: refused by its own name
+        let mut near = neck_board(&["U1"], 2 * MM);
+        near.parts.push(Part {
+            reference: "C1".into(),
+            rotation: 0,
+            pads: vec![pad(
+                "1",
+                Some("/A"),
+                rect(9_750_000, 11_200_000, 10_250_000, 11_600_000),
+            )],
+            courtyard: Vec::new(),
+            keepouts: Vec::new(),
+            inner_keepouts: Vec::new(),
+        });
+        let e = route(&near).unwrap_err();
+        assert_eq!(
+            e.neck.as_deref(),
+            Some(&("NeckUndeclared", "RF".into())),
+            "{e:?}"
+        );
+        assert!(e.why.contains("`C1` pad 1"), "{}", e.why);
         // a listed part with no courtyard cannot neck: refused before routing
         let mut board = neck_board(&["U1"], 2 * MM);
         board.parts[0].courtyard.clear();
@@ -8112,7 +8165,7 @@ mod tests {
             for j in 0..80 {
                 let a = (4 * MM + i * PITCH_NM, 5 * MM + j * PITCH_NM);
                 for b in [(a.0 + PITCH_NM, a.1), (a.0, a.1 + PITCH_NM)] {
-                    if !in_yard(&yard, a, half) && !in_yard(&yard, b, half) {
+                    if !in_yard(&yard, a, a, half) && !in_yard(&yard, b, b, half) {
                         judged += 1;
                         assert!(!track_meets(&yard, a, b, half), "{a:?} {b:?}");
                     }

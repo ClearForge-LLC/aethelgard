@@ -106,10 +106,30 @@ fn sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it() {
     );
 }
 
+/// c2, (A) as a check (20:31Z): U31 pad 14 needs a neck its class does not
+/// declare there, so the emit is refused by name, naming the part and pad.
 #[test]
-fn a_neck_at_a_part_off_its_class_is_refused_by_name() {
-    // U4, the flash, has no pad on VDD_3V3_RF
+fn a_neck_the_board_needs_at_an_unlisted_part_is_refused_by_name() {
+    let (code, v, _) = emit_necked("undeclared", &["U30"]);
+    assert_ne!(code, 0, "{v}");
+    assert_eq!(v["error"]["kind"], "NeckUndeclared", "{v}");
+    assert_eq!(v["error"]["id"], "SUPPLY_RF", "{v}");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("`U31` pad 14"),
+        "{v}"
+    );
+}
+
+#[test]
+fn a_neck_at_a_part_off_its_class_is_refused_by_name_before_routing() {
+    // U4, the flash, has no pad on VDD_3V3_RF; refused before routing, which
+    // on Sentinel-03 takes over a minute
+    let t = std::time::Instant::now();
     let (code, v, _) = emit_necked("off", &["U31", "U4"]);
+    assert!(t.elapsed().as_secs() < 30, "{:?}", t.elapsed());
     assert_ne!(code, 0, "{v}");
     assert_eq!(v["error"]["kind"], "NeckPartOffClass", "{v}");
     assert!(
