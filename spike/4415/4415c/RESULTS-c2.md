@@ -23,9 +23,9 @@ The fixture is the predictions' own: Sentinel-03 with `VDD_3V3_RF` moved out of 
 | **E1** it routes | the neck at U31.14 alone (about 80 %); else `NeckUndeclared` at U30.1 | **Routes. One neck, at U31.14 alone.** KiCad's DRC in the pinned image, by the specification's rules (the courtyard rule included), on the final board `977b1ae3…`: **pass**, no finding (`check drc`, kicad-cli 10.0.7). `extract`'s reader reads it back. | hit |
 | **E2** U31's neck | 0.75–1.25 mm, under 1.5 | **1.30 mm**, straight up from the pad's centre (83.1625, 88.3) to (83.1625, 87.0) | miss, by 0.05 mm |
 | **E3** the RF bound, without the split | 182.0 mV leaf (147.5–207.9); 183.7 on the U13 → U30 path | **176.8 mV**, failing 145 | inside the band, 5.2 mV under my point |
-| **E4** dev emit, uncapped | within ±15 % of 67–69 s | **84–92 s, +11 to +19 % over plain Sentinel-03** on the same binary and load | at the band's edge |
+| **E4** dev emit, uncapped | within ±15 % of 67–69 s | **84–90 s, +11 to +19 % over plain Sentinel-03** on the same binary and load | at the band's edge |
 | **E5** the capped choice set | rung 7 at step 1 (about 55 %), or a not-bounded-first rung | **rung 2 at step 1, not bounded-first.** Every bounded-first call refuses. | the second branch |
-| **E6** INV-08 | every committed specification byte-identical | **225 of 225 rows identical** against `main` `3ac0c729` | hit |
+| **E6** INV-08 | every committed specification byte-identical | **225 of 225 rows identical** against `main` `3ac0c729`, at `869c8cb2` and again at the head | hit |
 | **E7** the refusals | three, by name | all three, plus the parts' refusals at emit | hit |
 | **E8** size | 300–450 code, 200–300 tests | about 220 code added, 90 removed; about 280 tests | code under |
 
@@ -66,6 +66,8 @@ Each refused call's error (a probe in the ladder, not committed: `~/.cache/aet-4
 `spike/4415/4415b/hashlist-all.sh` over the 195 committed specifications (`~/.cache/aet-4415/b/specs.txt`), each emitted and, where a board is written, extracted, with release builds of `main` `3ac0c729` and c2 `869c8cb2`: **225 of 225 rows identical**. Sentinel-03's files digest is `43068383…`, the one c1 recorded.
 
 The changes after `869c8cb2` touch only a necked net (`neck_at`, the yard, the escape's hand-over) or are equivalent without one: `open` now requires `hard_open` as well. `hard_track` is never written after it is built, and a claim only takes a node from free to an owner or to blocked, so a node open by the routed maps is open by the hard ones.
+
+Measured again at the head (`45c3152a`, the code of `112bb67d`), the same 195 specifications and release build: **225 of 225 rows identical** to `main` `3ac0c729` (1,321 s, `~/.cache/aet-4415/b/hl/c2head/rows.tsv`).
 
 ### E7: the refusals
 
