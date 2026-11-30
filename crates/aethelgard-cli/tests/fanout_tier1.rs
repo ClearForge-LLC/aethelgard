@@ -39,7 +39,10 @@ fn capped(cap_um: u32) -> (PathBuf, Value) {
 }
 
 /// The capped Sentinel-03's routed copper, digested (see the 1.5 mm test).
-const COPPER: &str = "02cf949d369f482ef0921344ebc07639254717f84c296e4c68bfb5379526413c";
+/// Moved in `AET-WO-4415c` by the segment's own width joining its text
+/// alone (`02cf949d…413c` before); the board's file still hashes to
+/// `6e625d36…`, probe P3's.
+const COPPER: &str = "bb0745e6816a4e8ad74c6b30807b97cbe9363b929c8c177c8ee73cfb5d557e4c";
 
 fn emit(dir: &Path) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))

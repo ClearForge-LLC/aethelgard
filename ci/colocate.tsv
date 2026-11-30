@@ -48,7 +48,20 @@ tests/four_layer_fab_tier2.rs	931
 # 6 threads: the test ran 584 s with two)
 # and two refusals that stop before any bound. The block is raised by that extract to an ESTIMATE of 1650, to be refit
 # from this PR's first CI run.
-tests/supply_tier1.rs	1650
+# AET-WO-4415c c1 (REFIT RULE 3 and 5; the 2026-11-30T00:47Z ruling, after #437's run 46320500412 cancelled shard 2 at 60 min):
+# 4415a's ESTIMATE of 1650 refit at the block's worst libtest `finished in` over the seven green main runs from 586438ee to dad5ad19,
+# rounded up: 46246130847 (586438ee, before 4415a) 1078.20, 46270076603 (294e1071) 2715.99, 46285890203 (e31be4f9) 1466.94,
+# 46292809330 (8f4a6eee) 2122.28, 46298142301 (d1edb017) 1458.31, 46302801709 (f831d405) 1779.85, 46308863810 (dad5ad19) 3115.10.
+# #437's own run has no `finished in`: cancelled 3207 s into the step, a sample at least that. On Furnace, in the image at 4 test
+# threads, main dad5ad19 ran the block in 1506.68 s and c1 55e97250 in 1511.14 s (+0.3 %): c1 adds no cost. The block is
+# indivisible and alone in its shard either way, so that row alone moved no placement (FEEDBACK F14).
+# Then split (ruled (b), 2026-11-30T02:17Z) along its two board families, each its own block: supply_tier1 keeps Sentinel-03's
+# 11 tests, supply_four_layer_tier1 takes s024l's 3, every test byte-identical. On Furnace, in the image, 4 test threads, one at a
+# time: supply_tier1 1095.74 s, supply_four_layer_tier1 303.36 s (the whole was 1506.68). Both rows are ESTIMATES, each its
+# Furnace time times the whole block's CI-worst / Furnace ratio (3115.10 / 1506.68 = 2.068), rounded up, to be refit from
+# #437's first CI run (REFIT RULE 3 and 5).
+tests/supply_tier1.rs	2266
+tests/supply_four_layer_tier1.rs	628
 tests/via_ring_tier1.rs	367
 # AET-WO-1911 merge of main 52a2d62e: the three blocks AET-WO-3303b re-measured after the schedule split keep its rows (attribute_seeded 479,
 # verify_47k_tier2 228, four_layer_fab_tier2 582): 1911's refit runs predate the split. The other five keep 1911's refit.

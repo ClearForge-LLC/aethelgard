@@ -99,9 +99,9 @@ fn an_older_specification_lists_every_change_it_lacks() {
     for (version, rows) in [
         (
             20,
-            vec![21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34],
+            vec![21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35],
         ),
-        (1, (2..=34).collect()),
+        (1, (2..=35).collect()),
         (aethelgard_ir::SPECIFICATION_SCHEMA_VERSION + 1, vec![]),
         (0, vec![]),
     ] {

@@ -2870,7 +2870,7 @@ fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::
             Sx::atom("segment"),
             at_sx("start", s.start),
             at_sx("end", s.end),
-            Sx::node("width", &[&mm(stack.rule(&s.net).width_nm)]),
+            Sx::node("width", &[&mm(s.width_nm)]),
             layer(s.layer),
             net(&s.net),
             uuid_sx(&format!(

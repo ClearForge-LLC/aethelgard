@@ -405,6 +405,7 @@ pub const CHANGES: &[VersionChange] = &[
         &[],
         &[],
     ),
+    row(35, "AET-WO-4415c", &[], &["net_classes[].neck"], &[], &[]),
 ];
 
 /// A row with nothing removed; `replaced` is the only other column a version

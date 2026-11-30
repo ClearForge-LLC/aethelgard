@@ -330,6 +330,7 @@ pub mod power;
 pub mod rename;
 pub mod sense;
 pub mod stub;
+pub mod supply;
 pub mod th;
 pub mod verify;
 

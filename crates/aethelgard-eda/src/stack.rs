@@ -331,6 +331,17 @@ pub struct Class {
     /// Whether the class declares its via; otherwise it is the board's.
     pub via_declared: bool,
     pub nets: Vec<String>,
+    /// The class's declared neck (`AET-WO-4415c`), or none.
+    pub neck: Option<Neck>,
+}
+
+/// A class's neck, nm: its width at each listed part's courtyard, and the
+/// longest it may run there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Neck {
+    pub width_nm: i64,
+    pub max_length_nm: i64,
+    pub parts: Vec<String>,
 }
 
 /// A declared coupled pair: its positive and negative nets, the gap between
@@ -452,6 +463,11 @@ impl Stack {
                         .map(|n| board_net(spec, n))
                         .chain(switch_nets(spec, &c.nets))
                         .collect(),
+                    neck: c.neck.as_ref().map(|n| Neck {
+                        width_nm: nm(n.width_um),
+                        max_length_nm: nm(n.max_length_um),
+                        parts: n.parts.clone(),
+                    }),
                 })
                 .collect(),
             pairs: spec
@@ -742,6 +758,7 @@ mod ring_tests {
     fn a_class_via_under_the_rule_is_named() {
         let mut st = reference();
         let class = |name: &str, via_nm: i64, declared: bool| Class {
+            neck: None,
             name: name.into(),
             rule: Rule {
                 width_nm: 200_000,

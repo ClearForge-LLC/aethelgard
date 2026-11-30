@@ -256,7 +256,7 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
             if outer {
                 for s in &routed.segments {
                     if s.layer.name() == layer.as_str() && s.net != *fill_net {
-                        let r = stack.rule(&s.net).width_nm / 2 + margin;
+                        let r = s.width_nm / 2 + margin;
                         g.block(&Shape::Capsule(s.start, s.end, r));
                     }
                 }

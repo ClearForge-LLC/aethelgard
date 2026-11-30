@@ -165,6 +165,10 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// Version 33 (`AET-WO-4415a`, L-V1 ruled 2026-11-29T05:42Z) adds
 /// `voltage_domains[].fanout_max_um`, the longest routed exit to its plane
 /// that a pin the supply gate reads for the domain may take.
+/// Version 35 (`AET-WO-4415c`, L-RF2 ruled 2026-11-29T18:59Z, 19:47Z and 20:31Z) adds
+/// `neck` on a net class (`{width_um, max_length_um, parts}`): where the
+/// class's tracks narrow, at each listed part's courtyard, as KiCad's
+/// courtyard rule judges them.
 /// Version 34 (`AET-WO-4416`, ruled 2026-11-29T08:02Z; renumbered from 33, merging after `4415a`) adds `monitor_bound`
 /// beside each `monitor` (a radio module's `enable`, a translator's `OE`
 /// control): the monitor is bound at the part's pins, its tap judged on the
@@ -172,7 +176,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// the monitor's falling minimum at its own pins.
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 34;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 35;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";
@@ -1691,6 +1695,20 @@ pub enum IrValidationError {
     #[error("net class `{id}` names no nets")]
     ClassNoNets { id: String },
     #[error(
+        "net class `{id}`'s neck is {width_um} um wide, not under the class's own {class_um} um"
+    )]
+    NeckNotNarrower {
+        id: String,
+        width_um: u32,
+        class_um: u32,
+    },
+    #[error("net class `{id}`'s neck declares max_length_um 0: a neck no track can be")]
+    NeckLengthZero { id: String },
+    #[error("net class `{id}`'s neck lists no parts: it would neck nowhere")]
+    NeckNoParts { id: String },
+    #[error("net class `{id}`'s neck lists the part `{part}` twice")]
+    NeckPartTwice { id: String, part: String },
+    #[error(
         "`{class}` names the net `{id}`, which is no declared signal net, voltage domain or `GND`"
     )]
     ClassUnknownNet { id: String, class: String },
@@ -2603,6 +2621,10 @@ impl IrValidationError {
             Self::ThermalViaLayers { .. } => "ThermalViaLayers",
             Self::DuplicateClassName { .. } => "DuplicateClassName",
             Self::ClassNoNets { .. } => "ClassNoNets",
+            Self::NeckNotNarrower { .. } => "NeckNotNarrower",
+            Self::NeckLengthZero { .. } => "NeckLengthZero",
+            Self::NeckNoParts { .. } => "NeckNoParts",
+            Self::NeckPartTwice { .. } => "NeckPartTwice",
             Self::ClassUnknownNet { .. } => "ClassUnknownNet",
             Self::ClassNetNotLiteral { .. } => "ClassNetNotLiteral",
             Self::NetInTwoClasses { .. } => "NetInTwoClasses",
@@ -2832,6 +2854,10 @@ impl IrValidationError {
             Self::ViaRingUnderRules { id, .. }
             | Self::DuplicateClassName { id }
             | Self::ClassNoNets { id }
+            | Self::NeckNotNarrower { id, .. }
+            | Self::NeckLengthZero { id }
+            | Self::NeckNoParts { id }
+            | Self::NeckPartTwice { id, .. }
             | Self::ClassUnknownNet { id, .. }
             | Self::ClassNetNotLiteral { id, .. }
             | Self::NetInTwoClasses { id, .. }
