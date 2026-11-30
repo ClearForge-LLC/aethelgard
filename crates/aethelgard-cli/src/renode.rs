@@ -7699,6 +7699,19 @@ mod tests {
         }
     }
 
+    /// `AET-WO-4417b`: Tviburi's consumer items that every run already meets
+    /// hold on every run: the compiler cache off, so a `static readonly`
+    /// release constant is the included overlay's (A2, Tviburi `RUL-10` (g));
+    /// synchronous logging, so a guard's end record is never lost to the
+    /// teardown race (D1); the boot's resident cap at 1.5 GiB (A4, `RUL-13`).
+    #[test]
+    fn tviburi_s_items_a2_d1_and_a4_hold_on_every_run() {
+        let c = config(std::path::Path::new("/w/tool"));
+        assert_eq!(c.matches("\ncompiler-cache-enabled = False\n").count(), 1);
+        assert_eq!(c.matches("\nuse-synchronous-logging = true\n").count(), 1);
+        assert_eq!(BOOT_BOUNDS.rss_kib, 1_572_864);
+    }
+
     /// `AET-WO-2204` D4: the configuration is Renode 1.17.0's own default
     /// (measured, and pinned on Renode by `twin_tier2::renode_s_configuration_
     /// ...`) with `use-synchronous-logging` and, since `AET-WO-4300a` (D2),
