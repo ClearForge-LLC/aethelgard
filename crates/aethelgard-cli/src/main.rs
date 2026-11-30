@@ -3336,7 +3336,8 @@ fn own_models(platform: &Path, dir: &Path) -> Result<Vec<PathBuf>, run::Stop> {
 
 /// `PlatformNotEmitted` for the file the boot loads: it must be the
 /// emission for the specification plus the fault decision as recorded in
-/// the verdict's `faults`, read again just before Renode starts.
+/// the verdict's `faults`, on a guarded run rewritten by the class map
+/// ([`booted_text`]), read again just before Renode starts.
 fn booted_is_emitted(
     booted: &Path,
     r: &Ready,
