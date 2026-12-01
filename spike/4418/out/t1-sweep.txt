@@ -1,3 +1,7 @@
+ANSWER 4418 t1-sweep for=20us: verdict=fail identity_witnessed={"U7":true,"U5":false}
+ANSWER 4418 t1-sweep for=50us: verdict=fail identity_witnessed={"U7":true,"U5":true}
+ANSWER 4418 t1-sweep for=100us: verdict=fail identity_witnessed={"U7":true,"U5":true}
+ANSWER 4418 t1-sweep for=150us: verdict=fail identity_witnessed={"U7":true,"U5":true}
 ANSWER 4418 t1-sweep for=200us: verdict=fail identity_witnessed={"U7":true,"U5":true}
 ANSWER 4418 t1-sweep for=500us: verdict=fail identity_witnessed={"U7":true,"U5":true}
 ANSWER 4418 t1-sweep for=1ms: verdict=fail identity_witnessed={"U7":true,"U5":true}
@@ -6,7 +10,3 @@ ANSWER 4418 t1-sweep for=3ms: verdict=fail identity_witnessed={"U7":true,"U5":tr
 ANSWER 4418 t1-sweep for=5ms: verdict=fail identity_witnessed={"U7":true,"U5":true}
 ANSWER 4418 t1-sweep for=10ms: verdict=fail identity_witnessed={"U7":true,"U5":true}
 ANSWER 4418 t1-sweep for=20ms: verdict=fail identity_witnessed={"U7":true,"U5":true}
-ANSWER 4418 t1-sweep for=20us: verdict=fail identity_witnessed={"U7":true,"U5":false}
-ANSWER 4418 t1-sweep for=50us: verdict=fail identity_witnessed={"U7":true,"U5":true}
-ANSWER 4418 t1-sweep for=100us: verdict=fail identity_witnessed={"U7":true,"U5":true}
-ANSWER 4418 t1-sweep for=150us: verdict=fail identity_witnessed={"U7":true,"U5":true}

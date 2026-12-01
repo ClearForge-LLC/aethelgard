@@ -86,3 +86,46 @@ ANSWER 4418 cost-summary F2: refuses 2: crates/aethelgard-cli/tests/fixtures/hse
 ANSWER 4418 cost-summary I1: refuses 1: examples/invalid-zero-domain.json
 ANSWER 4418 cost-summary I2: refuses 1: crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json
 ANSWER 4418 cost-summary I3@S0pF: refuses 3: crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json examples/sentinel-03.json
+ANSWER 4418 cost I10 crates/aethelgard-cli/templates/i2c-spi-bench.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/connectors.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/d1-24-i2c.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/d3-24-i2c-12-spi.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/driver-judges-nothing.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/four-layer-power.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/four-layer.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/four-port.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/hse-external-8.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/logger-4600.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/motors-dshot600.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/motors-pwm.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/pair-standin.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/sentinel-01-bench.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/sentinel-01-ready.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/sentinel-02-own.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/sentinel-02-shaped.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I5 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: 1 radio module(s); positional: none
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/serial-dshot-9600.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/serial-four.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/solve/stress.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/spi-only.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-cli/tests/fixtures/two-bme.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-ir/tests/fixtures/d1-drv8876.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-ir/tests/fixtures/d2-drv8833.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/invalid-zero-domain.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-01-ext-bmp581.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-01-minimal.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-01.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-02-bench-hse8.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-02-bench.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 examples/sentinel-03.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I5 examples/sentinel-03.json: 1 radio module(s); positional: none
+ANSWER 4418 cost I10 spike/4300j/open/motors-pwm-open.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost I10 spike/4300j/open/serial-dshot-9600-open.json: mcu.part STM32H753ZITx
+ANSWER 4418 cost-summary I5/I8/I10: done

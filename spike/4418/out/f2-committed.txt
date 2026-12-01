@@ -1,0 +1,2 @@
+ANSWER 4418 f2-committed examples/sentinel-02-bench-hse8.json: solve exit=0; generate hwdef exit=2 {"ok":false,"kind":"OscillatorNotCited","id":null}  
+ANSWER 4418 f2-committed crates/aethelgard-cli/tests/fixtures/hse-external-8.json: solve exit=0; generate hwdef exit=2 {"ok":false,"kind":"OscillatorNotCited","id":null}  

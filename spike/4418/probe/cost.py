@@ -102,3 +102,44 @@ for path in sys.argv[1:]:
         rule(path, d)
 for rule, specs in sorted(refused.items()):
     print(f"ANSWER 4418 cost-summary {rule}: refuses {len(specs)}: {' '.join(specs)}")
+
+
+# AET-WO-4418 (1), after the review: the bump's other rules, each over the same files.
+def i10(spec, d):
+    """An MCU part with no pin table is refused in validate on every path; the one table is STM32H753ZITx."""
+    part = (d.get("mcu") or {}).get("part")
+    say("I10", spec, f"mcu.part {part}", part != "STM32H753ZITx")
+
+
+def i8(spec, d):
+    """A net constraint naming a voltage domain, not a net, is refused (nothing judges it)."""
+    domains = {v.get("id") or v.get("name") for v in d.get("voltage_domains", [])}
+    hits = [c["net_name"] for c in d.get("net_constraints", []) if c["net_name"] in domains]
+    if hits:
+        say("I8", spec, f"constraints on domains: {hits}", True)
+
+
+def i5(spec, d):
+    """Radio types refuse positional arrays: any committed radio module, enable or capacitor given as an array."""
+    arrays = []
+    for i, m in enumerate(d.get("radio_modules", [])):
+        if isinstance(m, list):
+            arrays.append(f"radio_modules[{i}]")
+            continue
+        for k, v in m.items():
+            if isinstance(v, list) and v and not isinstance(v[0], dict) and k == "enable":
+                arrays.append(f"radio_modules[{i}].{k}")
+    if d.get("radio_modules"):
+        say("I5", spec, f"{len(d['radio_modules'])} radio module(s); positional: {arrays or 'none'}", bool(arrays))
+
+
+refused.clear()
+for path in sys.argv[1:]:
+    d = json.load(open(path))
+    if d.get("schema_version") != 35:
+        continue
+    for rule in (i10, i8, i5):
+        rule(path, d)
+for rule, specs in sorted(refused.items()):
+    print(f"ANSWER 4418 cost-summary {rule}: refuses {len(specs)}: {' '.join(specs)}")
+print("ANSWER 4418 cost-summary I5/I8/I10: done")

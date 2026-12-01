@@ -34,6 +34,14 @@ case $1 in
         --firmware "$2/t1.elf" --for "$t" > /dev/null
       true
     done ;;
+  v1)
+    # V1, live: Sentinel-03's own ArduPilot (with its defaults.parm, DShot600 from MOT_PWM_TYPE) in a foreign window
+    # that ends before its first DShot frame (about 5.3 s in 4421's captures): the timer declared DShot is fed nothing.
+    # OUT holds s03-arducopter.elf.
+    rm -rf "$2/v1-gen"
+    run v1-generate "$2" generate --spec examples/sentinel-03.json --out "$2/v1-gen"
+    run v1-foreign-5s "$2" simulate --spec examples/sentinel-03.json --platform "$2/v1-gen/board/sentinel-03.foreign.repl" \
+      --firmware "$2/s03-arducopter.elf" --foreign 5000ms ;;
   e1)
     for s in control retyped conflict; do
       run "e1-$s" "$2" check erc --schematic "$2/e1-$s.kicad_sch"
