@@ -670,7 +670,17 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
       - Stage 1 is #451.
     - **Found by Tviburi's `TVI-WO-1300d` (2026-12-01):** the lost MAVLink link under `4417`'s (a′) is **our DMA model**. `AethelgardSTM32DMA` keeps its offset and sets no `TCIF` when `EN` clears mid-transfer on an unpaced stream, against RM0433 p. 654. **`AET-WO-4421` is written**, first in the Aethelgard queue. Unguarded DShot boards' foreign verdicts have run on the same model, and its PR lists every verdict that moves.
     - **The guarded boot's memory, re-measured by Tviburi with stdin held on a pipe:** 584–591 MiB, a 7 MiB spread, against 997–1,078 MiB with `/dev/null`. The 1.5 GiB cap (Scotty, 2026-11-23) may come back toward 1 GiB once our own boots are re-measured on the held pipe. That is a ruling for Scotty, not made here.
-    - **Next:** `4415`'s stages d–h; `4417`'s e–g after Tviburi's `TVI-WO-1309`; queue: `4421`, `4418`, Farfield's `1103`, Tviburi's `1309` (after `1300d`), `4415` e, `4419`, `4420`. Queue for the next free slot, in order: `AET-WO-1920`, `AET-WO-4418`, Tviburi's `1300d` (widened by its audit), Farfield's trust repair, `AET-WO-4419`, `AET-WO-4420`. **Pace from 2026-11-28 (Scotty): at most two builders at a time.**
+    - **Merged 2026-12-01:**
+      - `AET-WO-1920` stage 1 (#451, `ef6febf8`):
+        - `ci/prepush.sh` is the pre-push gate in one command;
+        - the tests' ANSWER lines get their own file (`AET_ANSWERS`);
+        - the harness unsets `TMPDIR`.
+        - No assertion moved. Stage 3's measure: `supply_tier1` peaks at 11.56 GiB (17.31 before), so O4 is not needed.
+      - `AET-WO-4421` written (#452, `928606dc`).
+    - **Tviburi v0.2.0 changes its MANIFEST to format 3:** the ten restatements become tarball members.
+      - `container/check-tviburi.sh` reads format 2 and refuses it.
+      - Pinning v0.2.0 waits on `AET-WO-4420`, which now carries the reader.
+    - **Next:** `4415`'s stages d–h; `4417`'s e–g after Tviburi's `TVI-WO-1309`; queue: `4421`, `4418`, Farfield's `1103`, Tviburi's `1309` (after `1300d`), `4415` e, `4419`, `4420`. **Pace from 2026-11-28 (Scotty): at most two builders at a time.**
   - **Merged:** `AET-WO-4310a` (#419, `cb71dd77`): `gates`' 1 h 47 min on `808766ea` was a 2.07× slower runner, and its growth since `4411` is Sentinel-03's emit, run once per binary. Four emit-only binaries run in the tools shards alone (`ci/tools-only.tsv`), weighed there, with nothing skipped and the libm census holding. On #419's own run, `cargo test` took 42.5 min on a 1.30× slower runner: about 1,831 s of binaries at `86a1f280`'s speed, against 1,517 s predicted. The ~310 s left is `4413`'s Sentinel-03 emit, about 39 % heavier (103–107 s to 144–147 s on Furnace), in `radio_tier1`, `emit_tier1` and `battery_sag_tier1`, which stay in both because they reach `verify` or `check drc`.
   - **Written:** `AET-WO-1802` (Scotty, 2026-11-26: "the header fix and bump to 0.3.0 sooner rather than later"; 0.4.0 at P4's exit). The engine names itself truthfully: `main` carries `0.4.0-dev` between releases, and the commit goes only where no committed byte moves (`--version`, `doctor`, the trace header). Then the 0.3.0 release, `aethelgard-hwdef`'s first publish among it. It is prepared now; the bump and the one package regeneration come after `4412` (#410).
   - **Merged:** `AET-WO-1802` (#412, `ec440f71`): every crate at **0.3.0**, ready for Scotty's publish (`RELEASE-0.3.0.md`).
