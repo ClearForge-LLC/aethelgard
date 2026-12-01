@@ -14,3 +14,67 @@ The table, the cost on the committed boards, the staging and the questions are i
 **F3. A reader's claim, corrected by a full grep.** One of my read-only readers reported two `spike/` read sites for D6; a full grep finds the audit's six. Recorded so the D6 row is not read as half-fixed.
 
 **F4. `verify`'s verdict carries no device times.** T1 had to be bracketed by sweeping `simulate --for` (a step witnessed in a run of window T happened before T). A stamp beside each witnessed step would make the next such question one run.
+
+## The ruling, 2026-12-01T17:47Z: what it sends to FEEDBACK
+
+**Held nowhere (Q1, T1; for T1's own work order).**
+- BMP581: the time from power-on to the first register access it answers (datasheet, by revision and page).
+- ICM-42688-P: the start-up time from power-on to register read and write.
+- The interval from the shared rail's rise to the MCU's reset release on each board (a bench row: no specification declares it). Our own firmware reads the BMP581's identity under 20 µs and the ICM-42688-P's 20–50 µs after reset release, in twin time (`spike/4418/RESULTS.md` §1).
+
+**Bench row (Q5, I3).** Sentinel-03's HSE frequency offset, measured, against the 30 ppm its crystal budget declares: it shows the load mismatch the stray allowance stands for.
+
+**Backlog rows (Q7), each with its owner.**
+
+| Finding | What | Owner |
+|---|---|---|
+| E2 | unchecked arithmetic on board coordinates in `eda/src/route/read.rs`; `overflow-checks` in the release profile | the router's work order (`AET-WO-4415`) |
+| E3 | an `Edge.Cuts` slot inside a footprint, a footprint layer the reader does not model | eda extract |
+| E4 | every DRC minimum and severity from the specification | eda DRC |
+| E5 | one footprint reader, `extract`'s allowlist | eda |
+| E6 | the decoupling rule's routed loop | eda support |
+| F3 | pincheck's own cited table, not the IR's ordering functions | pincheck |
+| F4 | Kani harnesses for USART `send` and `receive` | svd-hal proofs |
+| F5 | the first scar's ordering for every CFG2 write | svd-hal proofs |
+| F6 | the timer and USART oracles labelled `belt-and-suspenders` | svd-hal |
+| T2 `TIMINGR` | judged against what: its independent source needs a ruling (`INV-07`) | the twin |
+| T4 | a pull-up tolerance, the rise solved at R_max | ir (a field) and chaos |
+| T5 | replay's raw events uncapped | chaos |
+| T7 | each consumer's VDD minimum under droop | parts data and chaos |
+| C3 | the tier-2 count a floor, not a set | CI |
+| D6 | svd-hal's two `spike/4300j/open` read sites | svd-hal tests |
+| I6 | radio modules into `SolvedTopology` (the fence's sixth accessor) | ir, cli |
+| I11 | the legacy `SolvedTopology` compatibility arms, `mcu.hse_hz` | ir |
+| V5, second half | a bench record or acknowledgement for each unmodelled device | cli verify |
+| V11 | the panic hook located by the ELF's own symbol | cli foreign |
+| I2, 1 mA half | a per-part supply current in `parts.json` | ir parts data |
+
+**The architect's (Q9).** D9, D3 and T6's ruling text, listed in F1 above.
+
+## Stage 1, 2026-12-01: the verdict's word (V5, V4)
+
+Branch `wo/aet-4418-1-verdict` from `main` 54b2c769, ruled 2026-12-01T17:47Z.
+
+**Built.**
+- **V5.** `verify` with every gate passed but no campaign gate (no `--scenarios`) is `not_verified`, `reason` `NoCampaign`, exit 7 (`verify.rs` `outcome`, which now takes whether the campaign gate ran). On a board not drawn `DrawsNoBoard` is named first. A failed gate is still `fail`. The CLI README's exit-7 row and its `verify` line say so.
+- **V4.** The package's fifth precondition, last, is `fabrication_ready`: `met`, or `unmet` naming readiness's first gap. Readiness is judged under every fab flag and refused on only under `--fab-out`, so `--against-fab` and `--rebind` derive the row honestly and a written package equals its own re-derivation. `--rebind` admits exactly that row, added once at the end, to a package that predates it (`rebind::without_new_ready`); the verdict's `fab.fabrication_ready` line says "judged, not refused on … met | unmet, first at <id>".
+- **Q2 as built differs in one word from the ruling:** the row is `unmet` with its gap, not `not_judged`. `--against-fab` must say what `--fab-out` would, or every written package (`board_tier2`, `four_layer_fab_tier2`, `against_fab_tier2`, CI's s03-bound) differs from itself (bus, 2026-12-01T18:0xZ).
+
+**What moved.**
+- `fab/sentinel-01-bench/package/MANIFEST.json`: the fifth row, `{"precondition":"fabrication_ready","state":"unmet","unmet":["board.stackup.fab_tolerances"]}`, and `verdict_sha256` with it. `ORDERED.sha256` holds 10 of 10. Every other committed file is byte-identical, and so is every committed specification's `generate` output (the hash list taken from 4ff7fdea's binary at the stage's start).
+
+**Mutants** (one per guard, against `verify::tests` and `rebind::`):
+- M1 `outcome` passing a run with no campaign: killed.
+- M2 the campaign read as always run: killed.
+- M3 the readiness row ignoring its gap: killed (the planted `--against-fab` conclude).
+- M4 any last row admitted, not only `fabrication_ready`: killed.
+- M5 a committed `fabrication_ready` row ignored: killed.
+- M6 the "after another entry" check removed: **equivalent** (no package has fewer than four rows; the text it would leave is refused by the comparison anyway). Kept for what it says.
+- A mutant that refuses readiness under `--against-fab` too is killed only by CI's `bench-package` (Sentinel-01 is not ready), not by a unit test.
+
+**Adversarial pass.**
+- **A1: the row binds readiness's first gap.** A specification change that moves Sentinel-01's first gap moves the committed row, and `--rebind` then refuses it as it refuses any moved row. That is the rule working (the package was not re-judged), and it needs a ruling when it happens.
+- **A2: a campaign that ran but judged nothing.** `NoCampaign` keys on the campaign gate being pushed; a campaign of one scenario is refused `CampaignCoverageShort` before any gate, and a pushed campaign that failed is `fail`. No path pushes a campaign gate with zero runs.
+- **A3: `ci.yml:632`'s comment** still says the re-bind's "readiness not judged". `.github/` is outside the fence: a one-word fix for the architect.
+
+**Reduction.** Two checks in `without_new_ready` that the writer's shape made redundant (M6's first form survived them) were removed.
