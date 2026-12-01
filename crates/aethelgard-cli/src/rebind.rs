@@ -189,18 +189,14 @@ fn without_new_ready(held: &str, manifest: &str) -> String {
     else {
         return manifest.to_owned();
     };
-    // The last entry: from its `    {` to the `    }` before `  ],`, whose
-    // first key is the row's name; the entry before it then ends the array.
+    // The last entry: from its `    {` (an entry's own indent) to `  ],`,
+    // whose first key is the row's name, after another entry's `    },`.
     let Some(open) = lines[start + 1..end].iter().rposition(|l| *l == "    {") else {
         return manifest.to_owned();
     };
     let open = start + 1 + open;
     let named = format!("      \"precondition\": \"{ready}\",");
-    if open <= start + 1
-        || lines[open + 1] != named
-        || lines[end - 1] != "    }"
-        || lines[open - 1] != "    },"
-    {
+    if lines[open + 1] != named || lines[open - 1] != "    }," {
         return manifest.to_owned();
     }
     let mut out: Vec<&str> = lines[..open - 1].to_vec();
