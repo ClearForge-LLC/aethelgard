@@ -38,7 +38,7 @@ The outline dedupe was measured in stage 3 and dropped, which the architect acce
 | F4, `ScratchUnsafe` under `TMPDIR` | `unset TMPDIR` | #451. The 11 failures were reproduced before the change and pass after it. |
 | reaper flake | fix the test's matcher | #450 |
 | O1, five binaries tools-only | all five | stage 2. `gates` goes from 153 targets to 148; the census of test names is unchanged (3,715 / 3,723). |
-| O2, refit | REFIT RULE 3 and 5 | stage 2. Every block is at its worst in-shard `finished in` over main's three runs. `readiness_tier1` becomes a block (an estimate). **#454 as first pushed missed rule 5's per-test rows (§3).** The fix goes on #454 with its merge of main after stage 3. |
+| O2, refit | REFIT RULE 3 and 5 | stage 2. Every block is at its worst in-shard `finished in` over main's three runs. `readiness_tier1` becomes a block (an estimate). **#454 as first pushed missed rule 5's per-test rows (§3).** They are refit on #454 after its merge of main (accepted 12:07Z). |
 | O5, `line-tables-only` | built | stage 2. On Furnace: target 27 → 13 GB, archive 4.01 → 1.55 GB. |
 | C1, concurrency | PR refs only | stage 2 |
 | O6, fmt and clippy once | built | stage 2. Shard 0's image clippy with `with-tools` covers the same targets. |
@@ -56,7 +56,7 @@ The outline dedupe was measured in stage 3 and dropped, which the architect acce
 - **`tools-shard (1)`, `supply_tier1` alone, was killed at 1,443 s** (exit 137, "runner has received a shutdown signal").
   - Its runner reported `Swap: 0`. Main's supply runners reported 2 GiB.
   - Swap-0 runners come from the pool regardless of the change: 7 of #454's 40 probe lines, and 4 of 46439109392's on main.
-  - The block's three concurrent Sentinel-03 extracts (17.31 GiB) fit 15 GiB plus 2 GiB of swap, and not 15 GiB alone. On main it is a latent failure, which O3 (11.56 GiB) removes.
+  - **This is why the 17.31 GiB block passed on main only sometimes** (12:07Z). Its three concurrent Sentinel-03 extracts fit 15 GiB plus 2 GiB of swap, and not 15 GiB alone. Each main run passed because its supply shard drew a `Swap: 2` runner, and a `Swap: 0` runner kills it. O3 (11.56 GiB) removes the dependence: #455's shard ran the block green in 17 minutes.
   - Ruled at 11:23Z: no re-run; stage 3 lands first.
 
 ## 2. O3's proof that no verdict moved
@@ -84,7 +84,7 @@ The outline dedupe was measured in stage 3 and dropped, which the architect acce
   - Stale rows hid in the totals because others are stale the other way: `each_size_sample` weighs 583 s and measures 7–33.
   - Others under their weights: `battery_sag` (71 against 174–276), `neck` (244 against 259–369) and `pin_device_refusals`' power-sense test (70 against 171–215).
   - I also first measured the two-drop test from the previous `ok` of a test that holds no lock, which under-read it (764 s). The lock-aware figure is above.
-  - The fix goes on #454 after stage 3 merges.
+  - Refit on #454 after its merge of main, accepted 12:07Z. The plan now has five single-unit floors, every other shard at 923 s.
 - **#451's first `gates` run went red** on F2's wall-clock flake (0.681 s against 15 × 0.0446 s). It was re-run once, as ruled, and went green. Stage 3's F2 removes the clock.
 
 ## 4. Measured and left

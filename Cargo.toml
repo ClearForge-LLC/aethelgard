@@ -58,6 +58,13 @@ trybuild = "1.0.122"
 sentinel-01-board = { path = "boards/sentinel-01" }
 tokio = { version = "1", default-features = false, features = ["rt", "macros", "io-std", "process", "signal", "io-util", "sync", "time"] }
 
+# AET-WO-1920 O5 (ruled 2026-12-01T04:29Z): line tables only in dev and test builds (`[profile.test]` inherits
+# `[profile.dev]`), so a panic still names its file and line. Measured on Furnace in the pinned image
+# (spike/1920/line-tables.md): target/ 27 -> 13 GB, the tools shards' archive 4.01 -> 1.55 GB, a clean build
+# 1 min 51 s -> 1 min 21 s. No test reads debug information.
+[profile.dev]
+debug = "line-tables-only"
+
 # The router and placer run in debug builds in every test (1302 B9): about 6 to
 # 7 times faster at opt-level 2, with debug assertions kept. Dev builds only; the
 # release profile and every generated file are untouched.
