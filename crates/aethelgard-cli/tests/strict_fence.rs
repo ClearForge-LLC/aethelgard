@@ -348,7 +348,7 @@ fn the_lookups_are_pinned_by_path_and_by_name() {
     assert_eq!(
         methods("aethelgard-eda/src/strict.rs", "impl<'a> Node<'a> {"),
         [
-            "head", "arg", "last", "len", "texts", "lists", "all", "one", "named", "field"
+            "head", "same", "arg", "last", "len", "texts", "lists", "all", "one", "named", "field"
         ],
         "a method was added to `Node`: it must not resolve a repeat first-or-last"
     );

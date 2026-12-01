@@ -17,9 +17,16 @@
 //! So the board may carry no `board_only`, no `no_connect` pad on a real
 //! net, and no `unconnected-` net on two pads; and no label or value in the
 //! schematic may start with `unconnected-`, KiCad's own prefix.
+//!
+//! Both gates judge a schematic by the symbols it embeds: KiCad reads each
+//! pin's type from the schematic's own `lib_symbols`, and the gate's project
+//! sets `lib_symbol_mismatch` to `ignore`. So every embedded symbol must be
+//! the pinned library's, [`library::symbol`] of its name, or the schematic
+//! is refused (`AET-WO-4418` E1: one pin retyped `passive` passed ERC).
 
 use std::collections::BTreeMap;
 
+use crate::library::{self, LibraryError};
 use crate::sexpr::SexprError;
 use crate::strict::{self, Node, Tree};
 
@@ -48,6 +55,12 @@ pub enum ParityRefusal {
     NoConnectPad(String),
     #[error("`{0}` is on more than one pad; KiCad gives each unconnected pin its own")]
     SharedUnconnectedNet(String),
+    #[error(
+        "the schematic embeds `{0}` otherwise than the pinned library holds it, and KiCad judges pins by the embedded copy"
+    )]
+    NotLibrary(String),
+    #[error("the vendored library is unusable: {0}")]
+    Library(LibraryError),
 }
 
 impl From<strict::Refusal> for ParityRefusal {
@@ -70,6 +83,8 @@ impl ParityRefusal {
             Self::BoardOnly(_) => "BoardOnlyFootprint",
             Self::NoConnectPad(_) => "NoConnectPadOnNet",
             Self::SharedUnconnectedNet(_) => "SharedUnconnectedNet",
+            Self::NotLibrary(_) => "SchematicSymbolNotLibrary",
+            Self::Library(_) => "LibraryCorrupt",
         }
     }
 
@@ -78,7 +93,8 @@ impl ParityRefusal {
             Self::ReservedNetName(id)
             | Self::BoardOnly(id)
             | Self::NoConnectPad(id)
-            | Self::SharedUnconnectedNet(id) => Some(id),
+            | Self::SharedUnconnectedNet(id)
+            | Self::NotLibrary(id) => Some(id),
             Self::Strict(r) => r.id(),
             _ => None,
         }
@@ -99,11 +115,29 @@ pub(crate) fn lists<'a>(root: Node<'a>) -> impl Iterator<Item = Node<'a>> {
 /// Reads a schematic strictly ([`strict::schematic`]) and refuses one with a
 /// `(sheet …)` anywhere, since KiCad would read the file a sheet names, which
 /// the gate has neither copied nor hashed (`AET-WO-1300` A8, `AET-WO-1601`
-/// §1.5). `check erc` runs this alone; parity runs [`schematic`].
+/// §1.5), and one embedding a symbol that is not the pinned library's
+/// (the module's doc). `check erc` runs this alone; parity runs
+/// [`schematic`].
 pub fn flat(text: &str) -> Result<Tree, ParityRefusal> {
     let tree = strict::schematic(text)?;
     if lists(tree.root()).any(|item| item.head() == Some("sheet")) {
         return Err(ParityRefusal::Sheet);
+    }
+    let Some(embedded) = tree.root().one("lib_symbols")? else {
+        return Ok(tree);
+    };
+    for item in embedded.lists() {
+        let name = item.arg(1);
+        // An unusable library is the build's fault, never the caller's:
+        // `check erc` reads the library first here.
+        let held = match name.map(library::symbol) {
+            Some(Ok(held)) => Some(held),
+            Some(Err(LibraryError::NoSymbol(_))) | None => None,
+            Some(Err(e)) => return Err(ParityRefusal::Library(e)),
+        };
+        if !held.is_some_and(|held| item.same(&held)) {
+            return Err(ParityRefusal::NotLibrary(name.unwrap_or("?").to_owned()));
+        }
     }
     Ok(tree)
 }
@@ -174,6 +208,23 @@ mod tests {
 
     fn board(text: &str) -> Result<(), ParityRefusal> {
         super::board(&strict::board(text).unwrap())
+    }
+
+    #[test]
+    fn every_embedded_symbol_must_be_the_pinned_librarys() {
+        let held = crate::sexpr::write(&library::symbol("Device:R").unwrap());
+        let sheet = |embedded: &str| format!("(kicad_sch (lib_symbols {embedded}))");
+        assert!(flat(&sheet(&held)).is_ok());
+        let not = |name: &str| Some(ParityRefusal::NotLibrary(name.to_owned()));
+        // One pin retyped, as the audit's input did.
+        let retyped = held.replacen("(pin passive", "(pin output", 1);
+        assert_ne!(retyped, held);
+        assert_eq!(flat(&sheet(&retyped)).err(), not("Device:R"));
+        // The library's symbol under a name the library does not hold, as
+        // KiCad embeds an edited copy (`lib_name`).
+        let renamed = held.replacen("\"Device:R\"", "\"Device:R_1\"", 1);
+        assert_eq!(flat(&sheet(&renamed)).err(), not("Device:R_1"));
+        assert_eq!(flat(&sheet("(x)")).err(), not("?"));
     }
 
     #[test]

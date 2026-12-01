@@ -79,3 +79,30 @@ Branch `wo/aet-4418-1-verdict` from `main` 54b2c769, ruled 2026-12-01T17:47Z.
 - **A3: `ci.yml:632`'s comment** still says the re-bind's "readiness not judged". `.github/` is outside the fence: a one-word fix for the architect.
 
 **Reduction.** Two checks in `without_new_ready` that the writer's shape made redundant (M6's first form survived them) were removed.
+
+## Stage 3, 2026-12-01: the schematic's own symbols (E1)
+
+Branch `wo/aet-4418-3-symbols` from `main` ad25df79.
+
+**Built.**
+- **E1.** `aethelgard_eda::parity::flat`, which `check erc`, `check drc --schematic`, `check support` and MCP's `check_erc` all read a caller's schematic through, now refuses a schematic whose `lib_symbols` holds anything but the vendored library's symbols exactly as `library::symbol` of their names gives them: `SchematicSymbolNotLibrary`, exit 3, `id` the embedded name, before any tool runs. This covers a retyped pin, an edited copy under a name the library lacks (KiCad's `lib_name`), and a list there that is not a symbol. The comparison is of the parsed tree, so spacing never matters; a quoted atom does.
+- **The strict fence.** A gate module may not look into a raw tree (`strict_fence.rs`), so the comparison is `strict::Node::same`: equality of the whole list, which picks no child. `strict_fence.rs`'s pinned method list names it.
+- The CLI README (the exit-3 kinds, the parity list, a paragraph under `check erc`) and the eda README's `parity` row say so.
+
+**What moved.** Nothing committed. The hash list from ad25df79's binary and this head's (every committed specification's `generate` and `generate hwdef` output, every refusal's kind, every file under `fab/`) is byte-identical. All 30 schematics those specifications emit get past the new check (on the host they stop at `ToolMissing`, the step after it). Stage (1)'s two inputs are refused: one MCU pin retyped `passive` (`MCU_ST_STM32H7:STM32H753ZITx`) and every pin retyped `output`.
+
+**Mutants** (one per guard, against `parity::tests` and `uid_boundary_tier1`; each confirmed to compile):
+- M1 the comparison skipped: killed.
+- M2 a name the library lacks passed: killed (the `lib_name` plant).
+- M3 the check removed: killed (the unit plants and tier 1's retyped emitted sheet).
+
+**Adversarial pass.**
+- **A1: a placed symbol with no embedded copy** (measured; no backlog row). The rule judges what is embedded, so a deletion is not refused. In the pinned image (KiCad 10.0.7), the emitted Sentinel-01 sheet with the MCU's embedded copy removed fails ERC with 161 errors, and with `lib_symbols` emptied it fails with 467: the pins are gone and every wire to them dangles (`unconnected_wire_endpoint`, `pin_not_connected`). The control passes. `check erc` writes no `sym-lib-table`, so KiCad has no library to fall back to. A deletion fails safe. A sheet that also deletes every wire to the part is another circuit, which parity judges against its board.
+- **A1b: pin alternates.** A placed symbol can choose a pin's alternate function, and that alternate's type, without touching `lib_symbols`. The vendored library has 995 alternates, all on `STM32H753ZITx` and all `bidirectional`, so choosing one cannot retype a pin.
+- **A2: a schematic KiCad has saved.** KiCad 10 may rewrite an embedded symbol when it saves. A sheet edited and saved in KiCad is then refused, even if no pin moved. That is the rule as ruled (the gate judges the library's symbols), and the README says "each exactly as `emit` embeds it".
+- **A3: the container fixtures** `erc-clean` and `erc-dangling-label` embed no symbols and are unaffected; `container/smoke.sh` runs `kicad-cli` directly, not the gate.
+
+**Reduction.**
+- **Kept, though no test reaches it:** an unusable vendored library is `LibraryCorrupt`, a tool error, not `SchematicSymbolNotLibrary`. `check erc` copies no library, so this is its first read of one, and folding the two (tried) would blame the caller's schematic for a corrupt build.
+- A check for bare atoms in `lib_symbols` was removed: KiCad refuses to load such a file, so it cannot pass.
+- A filter on the item's head was removed: `same` compares the head too.
