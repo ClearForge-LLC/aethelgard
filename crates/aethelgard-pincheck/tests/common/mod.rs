@@ -80,6 +80,9 @@ pub struct Elf {
     /// `AET-WO-4418` F1: the one `PT_LOAD` read-only (no `PF_X`), so no
     /// executable segment holds the entry point: a file that is no firmware.
     pub no_code: bool,
+    /// `e_entry` (default the segment's start): elsewhere, no executable
+    /// segment holds it (`AET-WO-4418` F1).
+    pub entry: Option<u32>,
     /// `AP_ROMFS::files`, after those, each name a string after them;
     /// `None` leaves the symbol out.
     pub romfs: Option<Vec<RomfsFile>>,
@@ -387,6 +390,7 @@ impl Default for Elf {
             gps: None,
             param_defaults: None,
             no_code: false,
+            entry: None,
             romfs: None,
             scripting: None,
         }
@@ -599,7 +603,7 @@ impl Elf {
         put16(&mut b, self.etype);
         put16(&mut b, self.machine);
         put32(&mut b, 1);
-        put32(&mut b, ADDR); // entry
+        put32(&mut b, self.entry.unwrap_or(ADDR)); // entry
         // The program headers go after the section headers, so a second one
         // moves no other offset; the PHDR bytes at EHDR stay zero.
         let phoff = shoff + usize::from(shnum) * 40;

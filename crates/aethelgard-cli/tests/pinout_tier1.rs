@@ -73,6 +73,30 @@ fn every_exit_code_of_check_pinout() {
     assert_eq!(code, 0, "{line}");
     assert_eq!(line.matches("\"ok\":").count(), 1, "{line}");
     assert!(line.contains("\"ok\":true") && line.contains("\"decodes\":\"elf and hwdef.h agree\""));
+    // `AET-WO-4418` F1: the same ELF without hwdef.h is never ok: exit 1,
+    // its one finding `identity_not_judged`; and a file whose segment holds
+    // no code is refused `ElfHasNoCode` (exit 3) before any table is read.
+    let (code, line) = run(&d, &good, None, TOPOLOGY, ALLOW);
+    assert_eq!(code, 1, "{line}");
+    let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(v["ok"], false, "{v}");
+    assert_eq!(
+        v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["kind"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["identity_not_judged"],
+        "{v}"
+    );
+    let decoy = Elf {
+        no_code: true,
+        ..Elf::default()
+    };
+    let (code, line) = run(&d, &decoy, Some(step_g_words()), TOPOLOGY, ALLOW);
+    assert_eq!(code, 3, "{line}");
+    assert!(line.contains("\"kind\":\"ElfHasNoCode\""), "{line}");
 
     // 1: PI0 an output, which the real LQFP144 pin table does not have.
     let mut w = step_g_words();

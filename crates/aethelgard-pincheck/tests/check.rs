@@ -992,6 +992,12 @@ fn an_elf_with_no_code_at_its_entry_is_refused() {
         ..Elf::default()
     };
     assert_eq!(elf_kind(&no_code), "ElfHasNoCode");
+    // Executable, but its entry point is past the segment's file bytes.
+    let elsewhere = Elf {
+        entry: Some(common::ADDR + 0x1_0000),
+        ..Elf::default()
+    };
+    assert_eq!(elf_kind(&elsewhere), "ElfHasNoCode");
     assert!(elf::read(&Elf::default().bytes()).is_ok());
 }
 
