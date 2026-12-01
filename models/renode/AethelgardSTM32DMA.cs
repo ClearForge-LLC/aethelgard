@@ -283,21 +283,22 @@ namespace Antmicro.Renode.Peripherals.DMA
             {
                 if(!value)
                 {
-                    if(old && ndt.Value != 0)
+                    if(old && !pacedActive && ndt.Value != 0)
                     {
-                        // Disabled before the end, paced or not [RM p.654, 15.3.16]: TCIF is set, NDTR keeps what is left.
-                        // A paced stream is running only while EN is set, so `old` holds for every one.
+                        // Disabled before the end [RM p.654, 15.3.16]: TCIF is set, NDTR keeps what is left.
                         parent.tcif[id].Value = true;
-                        if(pacedActive)
+                        parent.UpdateInterrupts();
+                    }
+                    if(pacedActive)
+                    {
+                        pacedActive = false;
+                        if(ndt.Value != 0)
                         {
+                            // Disabled before the end [RM p.654, 15.3.16]: TCIF is set, NDTR keeps what is left.
+                            parent.tcif[id].Value = true;
                             End("disabled");
                         }
-                        else
-                        {
-                            parent.UpdateInterrupts();
-                        }
                     }
-                    pacedActive = false;
                     return;
                 }
                 if(pacedActive)

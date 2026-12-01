@@ -4,6 +4,27 @@ Builder: the 4417 builder, 2026-12-01.
 - **Branch:** `wo/aet-4421-dma-suspend` from `main` `7a510862`, with `main` `4ff7fdea` (#454) merged in. One PR, #456: stage (1) was the stop, and stage (2) is on top of it.
 - **The record:** `spike/4421/PREDICTIONS.md` (before any run) and `RESULTS.md` (stage (1)). Stage (2)'s runs are in `spike/4421/out/m6.txt` and `out/mutants.txt`. The kit is `spike/4421/sh/`.
 
+## STOP: stop condition 3, `s03-arm`'s verdict moves with the fix
+
+- **Measured** (`spike/4421/out/m7.txt`): `s03-arm` repeated with CI's inputs, each verdict projected by `proj.py --no-path`.
+  - **Main's CLI** (`7a510862`, M2's `2cdb7669`): main's projection, `2eed7756…`, in **12 of 12** runs (10 here and M2's 2).
+  - **The fix's CLI** (`99de0e55`): `2eed7756…` in 9 runs, and **`fdb02fd2…` in 5 of 14**. The tried reduction (`3317a7aa`) gave `fdb02fd2…` in 1 of 3.
+  - Fisher one-sided, 0/12 against 6/17: p ≈ 0.026.
+  - The outlier is always the same projection. It passes, with 8,020 DShot transfers and the same arming as main.
+- **What moves:** nothing differs before 8.599 s of virtual time.
+  - There, one SPI1 exchange with `u4`, the dataflash, comes 1.48 µs earlier (`[NOISY] spi1.spi1mux.u4: Address accumulated`). Four more SPI exchanges follow (`spi_errors_exempted` 29,845 → 29,849), then the later timings shift (`/boot/summarised/*/first_ns`, one `icsr_earlier` word, `serial_options/1/judged_ns`). 243 fields in all.
+  - `s03-dshot` and `s03-reboot` equal main's in every run.
+- **The receive path is not shown to be the cause.**
+  - Replaying the normal run's capture and the outlier's capture with the logging copy of the built model gives identical counts. Both have **D1 0 and D2 0 on every stream**, and usart1 RX has 125 rises and 124 falls, all at `NDT` 0. So the fix's two branches aren't reached in either captured Renode invocation.
+  - The outlier does **not** reproduce from its own capture. Its divergence therefore comes from outside that invocation: the live CLI's side (input feed or reaper timing) or host timing, which the replay doesn't carry.
+  - **Why it follows the fix is not found.**
+- **The question.** Is this a "verdict moving for a reason other than the receive path", the work order's stop condition 3?
+  - **Lean: yes, until shown otherwise.**
+  - **Next measurement, about 40 minutes, `spike/4421` only:** a scratch CLI whose embedded model is the logging copy, run live on `s03-arm` until two outliers appear. Count D1 and D2 in them.
+    - D1 or D2 > 0 in an outlier: the receive path is the cause, by p. 654 (stock ArduPilot stops a stream early under some live timing). It's then a listed move of `s03-arm`, which CI's expression still passes.
+    - Both 0: the model's bytes change host timing (its compile), and `s03-arm` is timing-sensitive on main too, rarely. That goes to the backlog and isn't this work order's cause.
+  - I haven't run it, because the condition says stop.
+
 ## 0. What the measurement corrected
 
 - **The premise was untrue for stock runs.** The work order said "Every unguarded foreign run on a DShot board uses this model today, so some committed foreign verdicts were judged against a broken receive path".
@@ -27,7 +48,7 @@ Builder: the 4417 builder, 2026-12-01.
   - The kit is a format-2 reader. It verifies the tarball by `consumer-verify.sh` at Tviburi 53478fa and takes the restatements from 53478fa's tree, because v0.1.0 ships none.
   - Format 3 (`RUL-09` (d)) ships them as tarball members bound by `file` lines. Reading that format means rewriting the kit's release path, so this run uses the same tree as M5: v0.1.0's tarball (`0b9fff7e…`) and 53478fa's restatements.
 - **Q2, the moved field:** `/input/sha256` in the three S03 foreign verdicts (§3).
-- **Q3, the pin:** `crates/aethelgard-twin/src/model.rs:83`, `a530046c…` → `3317a7aa…`.
+- **Q3, the pin:** `crates/aethelgard-twin/src/model.rs:83`, `a530046c…` → `99de0e55…`.
 - **Q4: D3 and D4 not built.** Both are in the backlog (§6).
 - **Q5, the tests:**
   - The planted test is flipped: `a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address`.
@@ -53,17 +74,11 @@ Builder: the 4417 builder, 2026-12-01.
 
 ## 3. Every moved verdict, and the hash list
 
-- **Moved, by its cause:** `/input/sha256` in `s03-arm`, `s03-dshot` and `s03-reboot` (`ci/foreign-judge.sh`): `96656715…` → `7ce9ca68…` on the final model (`47889e60…` on the build before the reduction).
+- **Moved, by its cause:** `/input/sha256` in `s03-arm`, `s03-dshot` and `s03-reboot` (`ci/foreign-judge.sh`): `96656715…` → `47889e60…`.
   - That field is the emitted foreign platform's sha256, and the platform's header names the model's pin.
   - These verdicts aren't committed: CI holds them by expression. `fab/sentinel-03/package` was withdrawn at `ef8c46f5`.
-- **Byte-identical otherwise.** The built CLI's verdicts, projected by `sh/proj.py --no-path`, equal `main`'s in both M2 passes, on both the pre-reduction model and the final one:
-  - `s03-arm` `2eed7756…`;
-  - `s03-dshot` `fb742fd3…`;
-  - `s03-reboot` `61af0bd3…`.
-- **One outlier, owned.** The final model's first `s03-arm` run projected `fdb02fd2…`: 243 fields moved, all from about 8.6 s of virtual time on (`/boot/summarised/*/first_ns`, one `icsr_earlier` word, `spi_errors_exempted` 29,845 → 29,849, the last DShot transfer's `last_ns`). It still passed, with 8,020 DShot transfers.
-  - Two more runs of the same CLI on the same platform (`sh/m6b.sh`) gave `2eed7756…`, `main`'s.
-  - So it is run-to-run noise in `s03-arm` that M2's two passes didn't show: 1 run in 6 of `s03-arm` here. It is not the fix: the fix's two branches are reached 0 times on every stock stream (M4), so along every path these runs take the model behaves as `main`'s.
-  - `s03-arm`'s judge expression holds through it. A projection-equality check over `s03-arm` would not, so the noise is in the backlog (§6).
+- **Otherwise equal to main.** `s03-dshot` (`fb742fd3…`) and `s03-reboot` (`61af0bd3…`) project as `main`'s in both M2 passes. So does `s03-arm` in 9 of 14 runs (`2eed7756…`).
+  - **`s03-arm`'s other 5 are the STOP above.**
 - **What the projection leaves out:**
   - M2's measured noise.
   - `/input/sha256`, printed beside the hash.
@@ -128,7 +143,6 @@ A fresh reviewer read the diff with the code only. It found no defect in the sto
   - **Measure:** M4's trace on a D3 variant, on the three S03 stock runs. Count the tick-path re-arms (a rise with no `TCIF` handled since the fall) and usart1's bytes in and out, against stock.
 - **D4, `NDT` reloaded at `EN` after a completed transfer** (p. 665). ArduPilot writes `NDTR` before each enable, so a measurement would look for a stream enabled without one.
 - **The IRQ line in a monitor test (A3).**
-- **`s03-arm`'s rare timing noise** (§3): one run in six moved 243 timing fields from about 8.6 s, with identical inputs. Before any check compares `s03-arm` verdicts beyond the judge's expression, find its source (host-timed input, or a quantum boundary).
 - **The kit as a format-3 reader** (Q1). This goes with `AET-WO-4420`'s `twin: tviburi@` work, where `check-tviburi.sh` becomes one too.
 
 ## 7. Gates and the reduction pass
@@ -136,9 +150,10 @@ A fresh reviewer read the diff with the code only. It found no defect in the sto
 - **Mutants:** five, one per guard this work order adds, each killed by the assertion meant for it (`spike/4421/out/mutants.txt`).
   - The flag not set; the offset kept; the `old` condition dropped (a configure write sets `TCIF`); `ndt != 0` dropped (a clear at the end sets a second `TCIF`); `!old` dropped (a rewrite of `EN` loses the offset).
   - No mutant survives.
-- **`bash ci/prepush.sh`** is green on `405b21bb` and again on the final head after the reduction (below), each including the shard plan and its guard and the touched tools-only targets.
+- **`bash ci/prepush.sh`** is green on `405b21bb` (the model, its pin, the tests and the weight rows as they stand at the head), including the shard plan and its guard and the touched tools-only targets. Every later commit touches only `spike/4421/` and this file, except the tried reduction and its revert (R1 below), which leave the model and its pin byte-identical to `405b21bb`'s.
 - **Route checks:** `ci/route.sh check ci/docs-tests.tsv` and `ci/test-route.sh` pass before each push.
-- **Reduction pass (diff): −1 net · 1 duplicate removed · 0 dead paths removed · 0 protected kept · 1 finding below.**
-  - The two early-clear branches, stock and paced, became one `old && ndt != 0` branch, with one statement of p. 654. A paced stream runs only while `EN` is set, so `old` holds for each one.
-  - Re-proven: both tests, the five mutants on the merged lines, and the hash list and (a) on the merged model.
-  - **Finding:** the paced branch's own `dataOffset = 0` at `EN` now repeats the new reset whenever `old` is false. It differs only when `EN` is written 1 again on a running unpaced stream whose request has become paced, so it was left.
+- **Reduction pass (diff): nothing to remove · 0 duplicates removed · 0 dead paths removed · 0 protected kept · 2 findings below.**
+  - **R1, tried and reverted.** `TCIF` on an early clear is set in two branches, stock and paced, each with the p. 654 comment. They merge into one `old && ndt != 0` branch, since a paced stream runs only while `EN` is set (built at `1b17cfeb`, pin `3317a7aa`). Both tests and the five mutants passed on it.
+    - But the merge rewrites the paced early-clear path, and nothing drives that path: `dma_alone` has no DMAMUX or paced request, and no S03 run or (a) clears a paced stream by software (req 15: 0 falls). A mutant there, such as dropping `End("disabled")`, would survive every suite run here. By the skill's guardrail 2 that makes it a finding, not an edit, so `99de0e55` is back. Its first `s03-arm` run is also the outlier in §3.
+    - It's worth doing with a planted paced early-disable case, a monitor test with a DMAMUX and a timer request.
+  - **R2.** The paced branch's own `dataOffset = 0` at `EN` repeats the new reset whenever `old` is false. It differs only when `EN` is written 1 again on a running unpaced stream whose request has become paced. Left.
