@@ -1,0 +1,37 @@
+ANSWER 4418 i1-mutation: 1 leaf values differ from examples/sentinel-01-minimal.json
+ANSWER 4418 i1-validate: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i1-solve: exit=0 {"ok":null,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i2-del-mutation: 34 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 i2-del: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i2-1ma-mutation: 6 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 i2-1ma: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i3-caps-mutation: 2 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 i3-caps: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i3-startup-mutation: 1 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 i3-startup: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i4-mutation: 1 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 i4: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 i4-drift: ack 2682:      "reason": "TI's Figure 9-3 is typical; U11's 550 mW is screened at the copper extract measures (>= 7 cm2 needed); the bench reads its case temperature"
+ANSWER 4418 i4-drift: declared {"U11_loss_mw":570}
+ANSWER 4418 i10-mutation: 1 leaf values differ from examples/sentinel-01-minimal.json
+ANSWER 4418 i10: exit=2 {"ok":false,"verdict":null,"kind":"PowerPartUnknown","id":"BMP581","decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-base-solve: exit=0 {"ok":null,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-base: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-ext-mutation: 15 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 f2-ext-solve: exit=0 {"ok":null,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-ext: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-byp-mutation: 1 leaf values differ from examples/sentinel-03.json
+ANSWER 4418 f2-byp-solve: exit=0 {"ok":null,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-byp: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f2-ext-diff: 0 non-comment lines differ from the crystal/LDO board's
+ANSWER 4418 f2-byp-diff: 0 non-comment lines differ from the crystal/LDO board's
+ANSWER 4418 f1-s03-decoy-built: decoy: 680 bytes, gpio_default_config 308 bytes at 0x08140f24, no code
+ANSWER 4418 f1-s03-real-hwdef: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf and hwdef.h agree","identity":"judged","findings":0}
+ANSWER 4418 f1-s03-real: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf only","identity":"not judged: no hwdef.h","findings":0}
+ANSWER 4418 f1-s03-decoy: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf only","identity":"not judged: no hwdef.h","findings":0}
+ANSWER 4418 f1-s03-decoy-hwdef: exit=3 {"ok":false,"verdict":null,"kind":"SymbolMissing","id":null,"decodes":null,"identity":null,"findings":0}
+ANSWER 4418 f1-s02-decoy-built: decoy: 680 bytes, gpio_default_config 308 bytes at 0x0813b330, no code
+ANSWER 4418 f1-s02-real-hwdef: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf and hwdef.h agree","identity":"judged","findings":0}
+ANSWER 4418 f1-s02-real: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf only","identity":"not judged: no hwdef.h","findings":0}
+ANSWER 4418 f1-s02-decoy: exit=0 {"ok":true,"verdict":null,"kind":null,"id":null,"decodes":"elf only","identity":"not judged: no hwdef.h","findings":0}
+ANSWER 4418 f1-s02-decoy-hwdef: exit=3 {"ok":false,"verdict":null,"kind":"SymbolMissing","id":null,"decodes":null,"identity":null,"findings":0}

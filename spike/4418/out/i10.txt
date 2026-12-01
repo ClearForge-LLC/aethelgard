@@ -1,0 +1,12 @@
+ANSWER 4418 i10-extra examples/sentinel-01-minimal.json mcu.part=BMP581: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"BMP581"}
+ANSWER 4418 i10-extra examples/sentinel-01-minimal.json mcu.part=STM32H999XX: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"STM32H999XX"}
+ANSWER 4418 i10-extra examples/sentinel-01-minimal.json mcu.part=NOTAPART: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"NOTAPART"}
+ANSWER 4418 i10-extra examples/sentinel-03.json mcu.part=BMP581: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"mcu"}
+ANSWER 4418 i10-extra examples/sentinel-03.json mcu.part=STM32H999XX: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"mcu"}
+ANSWER 4418 i10-extra examples/sentinel-03.json mcu.part=NOTAPART: exit=2 {"ok":false,"kind":"PowerPartUnknown","id":"mcu"}
+ANSWER 4418 i10-extra examples/sentinel-02-bench.json mcu.part=BMP581: exit=0 {"ok":true,"kind":null,"id":null}
+ANSWER 4418 i10-extra examples/sentinel-02-bench.json mcu.part=STM32H999XX: exit=0 {"ok":true,"kind":null,"id":null}
+ANSWER 4418 i10-extra examples/sentinel-02-bench.json mcu.part=NOTAPART: exit=0 {"ok":true,"kind":null,"id":null}
+ANSWER 4418 i10-extra crates/aethelgard-cli/tests/fixtures/spi-only.json mcu.part=BMP581: exit=0 {"ok":true,"kind":null,"id":null}
+ANSWER 4418 i10-extra crates/aethelgard-cli/tests/fixtures/spi-only.json mcu.part=STM32H999XX: exit=0 {"ok":true,"kind":null,"id":null}
+ANSWER 4418 i10-extra crates/aethelgard-cli/tests/fixtures/spi-only.json mcu.part=NOTAPART: exit=0 {"ok":true,"kind":null,"id":null}
