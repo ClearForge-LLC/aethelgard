@@ -864,3 +864,115 @@ fn a_big_endian_packet_with_an_invalid_gyro_slot_follows_the_datasheet() {
     assert_eq!(data[1][0], 0x6A, "HEADER_ODR_ACCEL: {text}");
     assert_eq!(data[2][0], 0x69, "HEADER_ODR_GYRO: {text}");
 }
+
+/// `AET-WO-4421` (1): RM0433 Rev 9 §15.3.16, p. 654, against our DMA model,
+/// from the monitor with no firmware, in `TVI-WO-1300d`'s four rows.
+/// - A peripheral-to-memory stream is armed at `M0AR` `0x380019A0` with
+///   `NDT` 64, and one request moves one byte.
+/// - Software clears `EN` at `NDT` 63, as ArduPilot does at a USART's IDLE.
+/// - The stream is re-armed at `M0AR` `0x38001940` with `NDT` 64, and one
+///   request moves one byte.
+///
+/// p. 654 sets `TCIF` at that clear and restarts at the programmed `M0AR`.
+/// Today's model (the fault, on record) leaves `TCIF` at 0, and the byte
+/// lands at `M0AR` + 1, the offset it kept. Stage (2) flips both.
+#[test]
+fn a_stream_stopped_early_and_rearmed_keeps_its_offset_and_sets_no_tcif_today() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("aet-4421-rearm-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    fs::create_dir_all(&home).unwrap();
+    let dma = aethelgard_twin::model::own_files()
+        .into_iter()
+        .find(|o| o.file == "AethelgardSTM32DMA.cs")
+        .unwrap();
+    let model = dir.join(dma.file);
+    fs::write(&model, dma.source).unwrap();
+    let platform = dir.join("rearm.repl");
+    fs::write(
+        &platform,
+        format!(
+            "src: Memory.MappedMemory @ sysbus 0x30000000\n    size: 0x1000\n\n\
+             sram4: Memory.MappedMemory @ sysbus 0x38000000\n    size: 0x10000\n\n\
+             dma1: {} @ sysbus 0x40020000\n",
+            dma.renode
+        ),
+    )
+    .unwrap();
+    // Stream 0 [RM p.661-666]: LISR 0x00, LIFCR 0x08, S0CR 0x10, S0NDTR 0x14,
+    // S0PAR 0x18, S0M0AR 0x1C. CR 0x411: MINC, TCIE and EN, bytes, P2M.
+    let w =
+        |reg: u32, v: u32| format!("sysbus WriteDoubleWord 0x{:08X} 0x{v:X}", 0x4002_0000 + reg);
+    let r = |reg: u32| format!("sysbus ReadDoubleWord 0x{:08X}", 0x4002_0000 + reg);
+    let request = "sysbus.dma1 OnGPIO 0 true; sysbus.dma1 OnGPIO 0 false".to_owned();
+    let c = [
+        format!("include @{}", model.display()),
+        "mach create".to_owned(),
+        format!("machine LoadPlatformDescription @{}", platform.display()),
+        "sysbus WriteByte 0x30000000 0xA5".to_owned(),
+        w(0x14, 64),
+        w(0x18, 0x3000_0000),
+        w(0x1C, 0x3800_19A0),
+        w(0x10, 0x411),
+        request.clone(),
+        w(0x10, 0x410),
+        r(0x14),
+        r(0x00),
+        w(0x08, 0x20),
+        w(0x1C, 0x3800_1940),
+        w(0x14, 64),
+        "sysbus WriteByte 0x30000000 0x5A".to_owned(),
+        w(0x10, 0x411),
+        request,
+        "sysbus ReadByte 0x380019A0".to_owned(),
+        "sysbus ReadByte 0x38001940".to_owned(),
+        "sysbus ReadByte 0x38001941".to_owned(),
+        "quit".to_owned(),
+    ];
+    let config = dir.join("renode.config");
+    fs::write(&config, CONFIG.replace("$HOME", home.to_str().unwrap())).unwrap();
+    // Renode's stdin is a pipe held open with `quit`, as the CLI holds it
+    // (`run.rs`'s HELD_STDIN, AET-WO-4400j D1).
+    let (stdin, mut held) = std::io::pipe().unwrap();
+    held.write_all(b"quit\n").unwrap();
+    let out = Command::new("renode")
+        .arg("--config")
+        .arg(&config)
+        .args(["--disable-gui", "--console", "--plain", "-e", &c.join("; ")])
+        .env("DOTNET_EnableDiagnostics", "0")
+        .env("HOME", &home)
+        .current_dir(&dir)
+        .stdin(stdin)
+        .output()
+        .unwrap();
+    drop(held);
+    let text = String::from_utf8_lossy(&out.stdout).replace('\r', "");
+    let values: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| {
+            l.strip_prefix("0x")
+                .is_some_and(|h| u64::from_str_radix(h, 16).is_ok())
+        })
+        .collect();
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(values.len(), 5, "{text}");
+    assert_eq!(values[0], "0x0000003F", "NDTR at the clear, 63: {text}");
+    assert_eq!(
+        values[1], "0x00000000",
+        "LISR: TCIF0 not set (p. 654: set): {text}"
+    );
+    assert_eq!(
+        values[2], "0xA5",
+        "the first byte at the first M0AR: {text}"
+    );
+    assert_eq!(
+        values[3], "0x00",
+        "nothing at the new M0AR (p. 654: the byte): {text}"
+    );
+    assert_eq!(
+        values[4], "0x5A",
+        "the byte at M0AR + 1, the kept offset: {text}"
+    );
+}
