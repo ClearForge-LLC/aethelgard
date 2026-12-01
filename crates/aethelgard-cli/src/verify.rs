@@ -2667,8 +2667,9 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
         ExitCode::from(EXIT_INTERNAL)
     })?;
     let drawn = t.spec.board.drawn;
+    let campaign = report.gates.iter().any(|g| g.gate == "campaign");
     (report.ok, report.verdict, report.reason) =
-        outcome(passes(&report.findings, &report.gates, drawn), drawn);
+        outcome(passes(&report.findings, &report.gates, drawn), drawn, campaign);
     if let Some(mode) = fab_mode {
         let elf_sha256 = report.elf_sha256.clone().unwrap_or_default();
         let lifecycle: Vec<String> = report
@@ -2723,16 +2724,19 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
     Ok(exit_code(report.ok, report.verdict))
 }
 
-/// The verdict and its reason, from whether every gate passed and whether
-/// the board is drawn (`AET-WO-1607` D2, ruled): `INV-03`'s "verified" needs
-/// ERC, so a board not drawn is never `pass`. Its run is `not_verified`,
-/// reason `DrawsNoBoard`, when every gate that could run passed; a gate that
-/// failed is `fail`, drawn or not.
-fn outcome(passed: bool, drawn: bool) -> (bool, &'static str, Option<&'static str>) {
-    match (passed, drawn) {
-        (true, true) => (true, "pass", None),
-        (true, false) => (false, "not_verified", Some("DrawsNoBoard")),
-        (false, _) => (false, "fail", None),
+/// The verdict and its reason, from whether every gate passed, whether the
+/// board is drawn (`AET-WO-1607` D2, ruled) and whether the fault campaign
+/// ran (`AET-WO-4418` V5): `INV-03`'s "verified" needs ERC and the campaign,
+/// so a board not drawn, or a run with no `--scenarios`, is never `pass`.
+/// When every gate that could run passed it is `not_verified`, reason
+/// `DrawsNoBoard` (first: no campaign verifies an undrawn board) or
+/// `NoCampaign`; a gate that failed is `fail`, either way.
+fn outcome(passed: bool, drawn: bool, campaign: bool) -> (bool, &'static str, Option<&'static str>) {
+    match (passed, drawn, campaign) {
+        (false, _, _) => (false, "fail", None),
+        (true, false, _) => (false, "not_verified", Some("DrawsNoBoard")),
+        (true, true, false) => (false, "not_verified", Some("NoCampaign")),
+        (true, true, true) => (true, "pass", None),
     }
 }
 
@@ -3457,6 +3461,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(f.parent().unwrap());
     }
 
+    /// `AET-WO-4418` V5: a drawn board whose every gate passed but no fault
+    /// campaign ran (plain `verify`, no `--scenarios`) is `not_verified`,
+    /// reason `NoCampaign`, exit 7: `INV-03` counts the campaign. A failed
+    /// gate is still `fail`.
+    #[test]
+    fn no_campaign_is_never_pass() {
+        assert_eq!(
+            outcome(true, true, false),
+            (false, "not_verified", Some("NoCampaign"))
+        );
+        assert_eq!(exit_code(false, "not_verified"), EXIT_NOT_VERIFIED);
+        assert_eq!(outcome(false, true, false), (false, "fail", None));
+    }
+
     /// `AET-WO-1607` D2, ruled: a run on a board not drawn never exits 0
     /// and is never `pass`. With every gate passed it is `not_verified`
     /// (`DrawsNoBoard`, exit 7), and with one failed it is `fail` (exit 1).
@@ -3464,20 +3482,27 @@ mod tests {
     #[test]
     fn a_board_not_drawn_never_exits_0() {
         for passed in [true, false] {
-            let (ok, verdict, _) = outcome(passed, false);
-            assert!(!ok && verdict != "pass", "{passed}");
-            assert_ne!(exit_code(ok, verdict), 0, "{passed}");
+            for campaign in [true, false] {
+                let (ok, verdict, _) = outcome(passed, false, campaign);
+                assert!(!ok && verdict != "pass", "{passed} {campaign}");
+                assert_ne!(exit_code(ok, verdict), 0, "{passed} {campaign}");
+            }
         }
         assert_eq!(
-            outcome(true, false),
+            outcome(true, false, true),
+            (false, "not_verified", Some("DrawsNoBoard"))
+        );
+        // Not drawn and no campaign: the board is named first.
+        assert_eq!(
+            outcome(true, false, false),
             (false, "not_verified", Some("DrawsNoBoard"))
         );
         assert_eq!(exit_code(false, "not_verified"), EXIT_NOT_VERIFIED);
-        assert_eq!(outcome(false, false), (false, "fail", None));
+        assert_eq!(outcome(false, false, true), (false, "fail", None));
         assert_ne!(EXIT_NOT_VERIFIED, EXIT_FAIL);
-        assert_eq!(outcome(true, true), (true, "pass", None));
+        assert_eq!(outcome(true, true, true), (true, "pass", None));
         assert_eq!(exit_code(true, "pass"), 0);
-        assert_eq!(outcome(false, true), (false, "fail", None));
+        assert_eq!(outcome(false, true, true), (false, "fail", None));
         // A pass that `--against-fab` turned into a fail exits 1 (the
         // `four_layer_fab_tier2` and `against_fab_tier2` cases).
         assert_eq!(exit_code(false, "fail"), EXIT_FAIL);
@@ -5029,14 +5054,31 @@ mod tests {
         );
         assert!(!out.exists(), "a failing run writes nothing");
         assert_eq!(std::fs::read_dir(&against).unwrap().count(), 0);
+        // `AET-WO-4418` V5: every gate passed but no campaign ran (plain
+        // `verify`): `not_verified`, `NoCampaign`, exit 7; with the
+        // campaign's gate it is `pass`, exit 0.
         let mut report = fresh(gate("pass"));
+        assert_eq!(
+            conclude(&mut report, None, &tail).ok(),
+            Some(EXIT_NOT_VERIFIED)
+        );
+        assert_eq!(
+            (report.verdict, report.reason),
+            ("not_verified", Some("NoCampaign"))
+        );
+        let mut gates = gate("pass");
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
+        let mut report = fresh(gates);
         assert_eq!(conclude(&mut report, None, &tail).ok(), Some(0));
+        assert_eq!(report.verdict, "pass");
         // `AET-WO-4310` adversarial F9: a passing run whose extract states
         // neither built line writes no package; it is refused before one.
+        // (`--fab-out` requires `--scenarios`, so its run has a campaign.)
         let mut gates = gate("pass");
         for g in &mut gates {
             g.built = Value::Null;
         }
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
         let mut report = fresh(gates);
         let refused = conclude(&mut report, Some(&FabMode::Write(out.clone())), &tail)
             .expect_err("refused before any package");
