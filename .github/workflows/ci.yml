@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# AET-WO-1920 C1 (ruled 2026-12-01T04:29Z): a newer push to a pull request cancels that ref's run in progress, which
+# its result would supersede; on main nothing is cancelled, so every merge keeps its own run. No check's name changes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   CARGO_TERM_COLOR: always
   # The pinned image, the checkout at /repo, its target/ and cargo home (tools-build, tools-shard, bench-package).
@@ -73,10 +79,12 @@ jobs:
       # Installs the toolchain pinned in rust-toolchain.toml.
       - run: rustup toolchain install && rustc --version
 
-      - run: cargo fmt --all -- --check
+      # AET-WO-1920 O6 (ruled 2026-12-01T04:29Z): the workspace's fmt and clippy run once, in shard 0's image, with
+      # tier 2 (`with-tools`): the same targets and more. Only on a docs-only change, which runs no shard, does fmt
+      # still run here.
+      - if: env.CLASS == 'docs'
+        run: cargo fmt --all -- --check
 
-      - if: env.CLASS == 'code'
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The analog bridge is outside the workspace (AET-WO-2200). Neither check
       # links, so both run here without libngspice; its tests run in `tools`.
       - if: env.CLASS == 'code'

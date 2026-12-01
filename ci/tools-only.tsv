@@ -15,8 +15,20 @@ aethelgard-cli	via_ring_tier1
 # Sentinel-03's emit, run once per binary on gates' one runner; these four run nothing but `emit` and the library (no `verify`,
 # `check`, scratch or sandbox) and already run, weighed, in the tools shards. Their libm calls are 1910's five sites, all still
 # pinned in gates by supply_libm's golden (spike/4310a: the census). battery_sag_tier1 and emit_tier1 run `verify`, and
-# radio_tier1 `check drc` with no PATH: they stay in both.
+# radio_tier1 `check drc` with no PATH: they stayed in both until AET-WO-1920 O1, below.
 aethelgard-cli	hot_plug_tier1
 aethelgard-cli	pin_device_refusals
 aethelgard-cli	pour_ladder_tier1
 aethelgard-cli	readiness_tier1
+# AET-WO-1920 O1 (ruled 2026-12-01T04:29Z): these five ran twice, on gates' one host runner and in the tools shards, and
+# were gates' longest leg (1,421-1,872 s of its cargo test step over main's last three runs, spike/1920/STOP.md §5).
+# Each still runs once in CI, in its shard, as every tools-only target does. battery_sag_tier1 (verify with PATH empty),
+# emit_tier1 (verify and check drc) and radio_tier1 (check drc with PATH unusable) took the host uid's path too;
+# that path stays covered in gates by tools_tier1 and adversarial_1301 (check drc, PATH cleared), fab_tier1 and
+# doctor_tier1 (verify), and boot_tier1, cli_backlog_tier1 and lifecycle_tier1 (the sandbox with PATH cleared).
+# Their libm calls are among 1910's five sites, all still pinned in gates by supply_libm's golden, as above.
+aethelgard-cli	fanout_tier1
+aethelgard-cli	neck_tier1
+aethelgard-cli	emit_tier1
+aethelgard-cli	battery_sag_tier1
+aethelgard-cli	radio_tier1
