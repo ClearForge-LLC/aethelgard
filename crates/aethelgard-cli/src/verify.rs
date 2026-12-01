@@ -200,7 +200,12 @@ struct FabReport {
 
 /// Every precondition of a package, in a fixed order, on the gates that ran,
 /// with [`coverage`] after the gates for the campaign's.
-fn preconditions(report: &Report, planned: &[String], covered: Coverage) -> Vec<fab::Precondition> {
+fn preconditions(
+    report: &Report,
+    planned: &[String],
+    covered: Coverage,
+    ready_gap: Option<&str>,
+) -> Vec<fab::Precondition> {
     let proved = |h: &String| {
         report
             .gates
@@ -238,6 +243,12 @@ fn preconditions(report: &Report, planned: &[String], covered: Coverage) -> Vec<
         },
         support_judged(&report.gates),
         fab::Precondition::of("every_gate_passed", failed),
+        // `AET-WO-4418` V4: the readiness gate, last (`rebind` admits it,
+        // added once, to a package that predates it).
+        fab::Precondition::of(
+            fab::FABRICATION_READY,
+            ready_gap.map(str::to_owned).into_iter().collect(),
+        ),
     ]
 }
 
@@ -2512,20 +2523,27 @@ pub fn verify(
         }
     }
 
-    // `AET-WO-4300k` (1), ruled (c): `--fab-out` only (a re-bind is judged by
-    // its bytes instead), the last refusal before `--against` and any gate,
-    // so a board refused for its campaign, a stand-in or its ledger keeps
-    // that refusal.
-    if matches!(fab_mode, Some(FabMode::Write(_)))
-        && let Err(g) = aethelgard_cli::readiness::check(&spec, &topology, &conditions)
-    {
-        return refuse(
-            aethelgard_cli::readiness::KIND,
-            Some(&g.id),
-            g.message,
-            EXIT_INVALID_SPEC,
-        );
-    }
+    // `AET-WO-4300k` (1), ruled (c): refused under `--fab-out` only (a
+    // re-bind is judged by its bytes instead), the last refusal before
+    // `--against` and any gate, so a board refused for its campaign, a
+    // stand-in or its ledger keeps that refusal. `AET-WO-4418` V4: judged
+    // under every fab flag, and its first gap's id is the package's
+    // `fabrication_ready` row, so a package not refused on it still says so.
+    let ready = match fab_mode {
+        Some(mode) => match aethelgard_cli::readiness::check(&spec, &topology, &conditions) {
+            Err(g) if matches!(mode, FabMode::Write(_)) => {
+                return refuse(
+                    aethelgard_cli::readiness::KIND,
+                    Some(&g.id),
+                    g.message,
+                    EXIT_INVALID_SPEC,
+                );
+            }
+            Err(g) => Some(g.id),
+            Ok(()) => None,
+        },
+        None => None,
+    };
 
     // `--against` first: a directory that is not the tree fails, naming
     // every difference, and no gate runs; with a fab flag, nothing is
@@ -2546,7 +2564,7 @@ pub fn verify(
                 message: describe(d),
             }));
             if let Some(mode) = fab_mode {
-                not_packaged(&mut report, mode);
+                not_packaged(&mut report, mode, ready.as_deref());
             }
             report.ran = none_ran(AGAINST_DIFFERS);
             return crate::emit(&report, EXIT_FAIL);
@@ -2631,6 +2649,7 @@ pub fn verify(
         expected: &expected,
         seeded: &seeded,
         harnesses: &harnesses,
+        ready_gap: ready.as_deref(),
     };
     match conclude(&mut report, fab_mode, &tail) {
         Ok(code) => crate::emit(&report, code),
@@ -2654,6 +2673,9 @@ struct Tail<'a> {
     expected: &'a [Expected],
     seeded: &'a [Seeded],
     harnesses: &'a [String],
+    /// Readiness's first gap's id, judged under every fab flag (`None`:
+    /// met, or no fab flag); `--fab-out` refused any before a gate.
+    ready_gap: Option<&'a str>,
 }
 
 /// `verify`'s last steps once its gates have run: the verdict, then the
@@ -2716,7 +2738,7 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
             .collect();
         let outcome = report.outcome.clone();
         let short = coverage(t.spec, t.topology, t.seeded, Some(&outcome));
-        let pre = preconditions(report, t.harnesses, short);
+        let pre = preconditions(report, t.harnesses, short, t.ready_gap);
         package(report, mode, &bound, &scenarios, &pre)?;
         if let Some(f) = report.fab.as_mut() {
             f.preconditions = pre;
@@ -2794,29 +2816,35 @@ fn silicon_findings(s: &aethelgard_cli::ledger::Silicon) -> Vec<Finding> {
         .collect()
 }
 
-/// What a mode that does not judge readiness says of it (`AET-WO-4300k` (c),
-/// (R)), on a passing run and a failing one alike.
-fn not_judged(mode: &FabMode) -> Option<String> {
+/// What a mode that judges readiness but is not refused on it says of it
+/// (`AET-WO-4300k` (c), (R); `AET-WO-4418` V4: judged, its gap named), on a
+/// passing run and a failing one alike; `--fab-out` refused any gap before
+/// its gates, so its line is written with the package.
+fn not_refused_on(mode: &FabMode, gap: Option<&str>) -> Option<String> {
+    let judged = match gap {
+        None => "met".to_owned(),
+        Some(id) => format!("unmet, first at {id}"),
+    };
     match mode {
         FabMode::Write(_) => None,
-        FabMode::Compare(_) => Some(
-            "not judged under --against-fab: the package binds the specification's sha256 (AET-WO-4300k (c))".to_owned(),
-        ),
+        FabMode::Compare(_) => Some(format!(
+            "judged, not refused on, under --against-fab: {judged} (AET-WO-4418 V4)"
+        )),
         FabMode::Rebind { committed, .. } => Some(format!(
-            "readiness not judged: a re-bind of {}",
+            "judged, not refused on, re-binding {}: {judged} (AET-WO-4418 V4)",
             committed.display()
         )),
     }
 }
 
 /// A run that failed writes and compares nothing, and says so.
-fn not_packaged(report: &mut Report, mode: &FabMode) {
+fn not_packaged(report: &mut Report, mode: &FabMode, gap: Option<&str>) {
     let (status, against) = match mode {
         FabMode::Write(_) | FabMode::Rebind { .. } => ("not_written", None),
         FabMode::Compare(_) => ("not_derived", Some("not_compared")),
     };
     let mut fab = FabReport::none(status, report.lifecycle_unheld.clone());
-    fab.fabrication_ready = not_judged(mode);
+    fab.fabrication_ready = not_refused_on(mode, gap);
     report.fab = Some(fab);
     report.against_fab = against;
 }
@@ -2832,8 +2860,14 @@ fn package(
     scenarios: &[fab::Scenario],
     preconditions: &[fab::Precondition],
 ) -> Result<(), ExitCode> {
+    // The readiness row's first gap ([`preconditions`]).
+    let gap = preconditions
+        .iter()
+        .find(|p| p.precondition == fab::FABRICATION_READY)
+        .and_then(|p| p.unmet.first())
+        .map(String::as_str);
     if !report.ok {
-        not_packaged(report, mode);
+        not_packaged(report, mode, gap);
         return Ok(());
     }
     // `AET-WO-4310` (4), adversarial F9: a package always states what its
@@ -2889,7 +2923,7 @@ fn package(
         derived.insert(fab::MANIFEST.to_owned(), manifest.clone());
         rebind::matches(committed, &derived).map_err(crate::stopped)?;
     }
-    fab_report.fabrication_ready = not_judged(mode);
+    fab_report.fabrication_ready = not_refused_on(mode, gap);
     match mode {
         FabMode::Write(dir) | FabMode::Rebind { out: dir, .. } => {
             fab_out_usable(dir).map_err(crate::stopped)?;
@@ -5023,6 +5057,7 @@ mod tests {
             expected: &[],
             seeded: &[],
             harnesses: &[],
+            ready_gap: None,
         };
         // A whole run (`AET-WO-1609`: `conclude` builds the table from it),
         // its ERC failed or passed.

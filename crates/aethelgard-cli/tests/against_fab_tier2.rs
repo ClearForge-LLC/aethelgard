@@ -179,7 +179,8 @@ fn rebind_verify(out: &Path, committed: &Path) -> (Option<i32>, String) {
 }
 
 /// `AET-WO-4300k`, ruled 11:25Z (R): re-binding the package `--fab-out` wrote
-/// writes the same package, every gate run, and names readiness not judged.
+/// writes the same package, every gate run; readiness is judged and not
+/// refused on, and on this ready board it is met (`AET-WO-4418` V4).
 #[test]
 fn a_rebind_of_the_package_it_wrote_writes_the_same_package() {
     let (p, committed) = package_copy("a re-bind writes the same package", "rebind-same");
@@ -191,7 +192,10 @@ fn a_rebind_of_the_package_it_wrote_writes_the_same_package() {
     assert_eq!(w["fab"]["status"], "written", "{w}");
     assert_eq!(
         w["fab"]["fabrication_ready"],
-        format!("readiness not judged: a re-bind of {}", committed.display()),
+        format!(
+            "judged, not refused on, re-binding {}: met (AET-WO-4418 V4)",
+            committed.display()
+        ),
         "{w}"
     );
     assert_eq!(package_files(&out), p.files);
