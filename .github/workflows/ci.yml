@@ -555,6 +555,12 @@ jobs:
         if: env.CLASS == 'code'
         run: bash ci/test-ceiling.sh
 
+      # AET-WO-1920: ci/prepush.sh (CLAUDE.md's gate) picks a touched crate's tools-only targets and no others, takes the
+      # lock with flock -o, and runs each step where it belongs, with TMPDIR unset. Stubs only; no cargo.
+      - name: the pre-push gate's own test
+        if: env.CLASS == 'code'
+        run: bash ci/test-prepush.sh
+
       # AET-WO-1900 (review A7.3): all of tier 2 sits behind `#![cfg(feature = "with-tools")]`,
       # so a dropped flag or a skipped suite would leave this job green with no
       # Kani, Renode or KiCad test run. The shards count the tests that passed in

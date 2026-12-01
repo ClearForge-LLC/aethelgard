@@ -4,7 +4,7 @@
 //! (`INV-07`). Three seeded generator bugs, each a one-line edit to a copy of
 //! the crate, must each fail on the rule they break, and a seeded `assume`
 //! that cuts every path must fail as `cover_unsatisfied`. Each call writes an `ANSWER 1400-C5`
-//! line to `/dev/stderr`. The proofs run one at a time: each peaks at about
+//! line (`common::answer`). The proofs run one at a time: each peaks at about
 //! 3.5 GB (measured on Furnace), and the `tools` runner has 15 GiB.
 
 #![cfg(feature = "with-tools")]
@@ -58,13 +58,12 @@ fn prove(label: &str, crate_dir: &Path, harness: &str, code: i32) -> Value {
         .unwrap();
     let stdout = String::from_utf8(out.stdout).unwrap();
     let line = format!(
-        "ANSWER 1400-C5: {label}: exit={:?} wall_s={:.2} verdict={}\n",
+        "ANSWER 1400-C5: {label}: exit={:?} wall_s={:.2} verdict={}",
         out.status.code(),
         start.elapsed().as_secs_f64(),
         stdout.trim()
     );
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    log.write_all(line.as_bytes()).unwrap();
+    common::answer(&line);
     assert_eq!(stdout.lines().count(), 1, "stdout: {stdout}");
     let v: Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(out.status.code(), Some(code), "{v}");
@@ -187,17 +186,12 @@ fn the_imu_fixture_s_transfers_prove_within_its_scripts() {
             .output()
             .unwrap();
         let stdout = String::from_utf8(out.stdout).unwrap();
-        let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-        log.write_all(
-            format!(
-                "ANSWER 4210-PB10: {harness}: exit={:?} wall_s={:.2} verdict={}\n",
-                out.status.code(),
-                start.elapsed().as_secs_f64(),
-                stdout.trim()
-            )
-            .as_bytes(),
-        )
-        .unwrap();
+        common::answer(&format!(
+            "ANSWER 4210-PB10: {harness}: exit={:?} wall_s={:.2} verdict={}",
+            out.status.code(),
+            start.elapsed().as_secs_f64(),
+            stdout.trim()
+        ));
         let v: Value = serde_json::from_str(stdout.trim()).unwrap();
         assert_eq!(out.status.code(), Some(0), "{v}");
         assert_eq!(v["verdict"], "pass", "{v}");
@@ -243,17 +237,12 @@ fn the_own_parts_fixture_s_transfers_prove_within_its_scripts() {
             .output()
             .unwrap();
         let stdout = String::from_utf8(out.stdout).unwrap();
-        let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-        log.write_all(
-            format!(
-                "ANSWER 4220-PB10: {harness}: exit={:?} wall_s={:.2} verdict={}\n",
-                out.status.code(),
-                start.elapsed().as_secs_f64(),
-                stdout.trim()
-            )
-            .as_bytes(),
-        )
-        .unwrap();
+        common::answer(&format!(
+            "ANSWER 4220-PB10: {harness}: exit={:?} wall_s={:.2} verdict={}",
+            out.status.code(),
+            start.elapsed().as_secs_f64(),
+            stdout.trim()
+        ));
         let v: Value = serde_json::from_str(stdout.trim()).unwrap();
         assert_eq!(out.status.code(), Some(0), "{v}");
         assert_eq!(v["verdict"], "pass", "{v}");

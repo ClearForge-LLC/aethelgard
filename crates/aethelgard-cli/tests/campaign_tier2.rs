@@ -10,13 +10,12 @@
 //!    manifest is re-sealed around it, by the recomputed state-sequence hash.
 //! 3. The same campaign run twice gives identical hashes per scenario.
 //!
-//! Each run writes `ANSWER 2300` lines to `/dev/stderr`: the trace bytes
+//! Each run writes `ANSWER 2300` lines (`common::answer`): the trace bytes
 //! `OQ-03` asks for.
 
 #![cfg(feature = "with-tools")]
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{OnceLock, RwLock, RwLockReadGuard};
@@ -43,9 +42,7 @@ fn beside_others() -> RwLockReadGuard<'static, ()> {
 }
 
 fn answer(line: &str) {
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    log.write_all(format!("ANSWER 2300: {line}\n").as_bytes())
-        .unwrap();
+    common::answer(&format!("ANSWER 2300: {line}"));
 }
 
 /// The reference firmware, built as `twin_tier2.rs` builds it: offline,
@@ -432,14 +429,12 @@ fn p2_gate_clause_3_the_same_campaign_twice_gives_identical_hashes_per_scenario(
 
 // ---- AET-WO-2301: the declared supply droop, Renode's reset recipe, a flooding firmware.
 //
-// Each of these writes `ANSWER 2301` lines to `/dev/stderr`.
+// Each of these writes `ANSWER 2301` lines (`common::answer`).
 
 use std::time::Instant;
 
 fn answer_2301(line: &str) {
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    log.write_all(format!("ANSWER 2301: {line}\n").as_bytes())
-        .unwrap();
+    common::answer(&format!("ANSWER 2301: {line}"));
 }
 
 /// Builds the crate in `dir` (its `.cargo/config.toml` names a target directory

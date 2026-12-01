@@ -26,14 +26,13 @@
 //!
 //! (Two emissions being byte-identical is tier 1: `aethelgard-twin`'s unit
 //! tests and the regeneration guard in `aethelgard-svd-hal`.) Each boot writes
-//! an `ANSWER 2100` line to `/dev/stderr`.
+//! an `ANSWER 2100` line (`common::answer`).
 
 #![cfg(feature = "with-tools")]
 
 mod common;
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -56,9 +55,7 @@ fn platform() -> PathBuf {
 }
 
 fn answer(line: &str) {
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    log.write_all(format!("ANSWER 2100: {line}\n").as_bytes())
-        .unwrap();
+    common::answer(&format!("ANSWER 2100: {line}"));
 }
 
 /// One Renode at a time in this binary (AET-WO-2302, CI run 44012579895, job

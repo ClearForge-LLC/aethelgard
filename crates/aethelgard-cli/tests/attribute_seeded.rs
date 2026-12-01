@@ -10,7 +10,7 @@
 //! scratch copy of `boards/sentinel-01`, every case runs through `campaign`
 //! with the real bridge and Renode, and `attribute` on its run names the
 //! manifest's domain and rule, with evidence of the kinds that rule allows.
-//! Each run writes `ANSWER 3100` lines to `/dev/stderr`: every measured rise,
+//! Each run writes `ANSWER 3100` lines (`common::answer`): every measured rise,
 //! and each case's trace bytes and event count, which `OQ-03` asks for.
 
 use std::collections::BTreeMap;
@@ -393,13 +393,7 @@ fn scenario_with_sha(sha: &str) -> String {
 fn every_committed_proposal_is_pull_up_changes_named_for_its_scenario() {
     // Vacuous while `proposals/` is absent (`AET-WO-1909` F2): say so, once.
     let Ok(entries) = fs::read_dir(root().join("proposals")) else {
-        use std::io::Write;
-        let mut log = fs::OpenOptions::new()
-            .append(true)
-            .open("/dev/stderr")
-            .unwrap();
-        log.write_all(b"ANSWER 3200: proposals/ absent: nothing to check\n")
-            .unwrap();
+        common::answer("ANSWER 3200: proposals/ absent: nothing to check");
         return;
     };
     for entry in entries {
@@ -473,8 +467,6 @@ fn every_committed_proposal_is_pull_up_changes_named_for_its_scenario() {
 
 #[cfg(feature = "with-tools")]
 mod tier2 {
-    use std::fs::OpenOptions;
-    use std::io::Write;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
     use std::sync::OnceLock;
@@ -487,9 +479,7 @@ mod tier2 {
     use crate::common::verify::copy_tree;
 
     fn answer(line: &str) {
-        let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-        log.write_all(format!("ANSWER 3100: {line}\n").as_bytes())
-            .unwrap();
+        crate::common::answer(&format!("ANSWER 3100: {line}"));
     }
 
     fn scratch() -> PathBuf {
@@ -836,11 +826,9 @@ mod tier2 {
 
     // ---- `AET-WO-3200`: `propose` on every seeded run, and the re-gate ----
 
-    /// An `ANSWER 3200` line on `/dev/stderr`, for FEEDBACK.
+    /// An `ANSWER 3200` line (`common::answer`), for FEEDBACK.
     fn note(line: &str) {
-        let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-        log.write_all(format!("ANSWER 3200: {line}\n").as_bytes())
-            .unwrap();
+        crate::common::answer(&format!("ANSWER 3200: {line}"));
     }
 
     /// What `propose` must answer for each case, stated here and never read
