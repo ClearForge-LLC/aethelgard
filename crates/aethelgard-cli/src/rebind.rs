@@ -523,7 +523,12 @@ mod tests {
         met.push(ready(None));
         let mut unmet = four();
         unmet.push(ready(Some("board.stackup.fab_tolerances")));
+        assert!(alike(&written(met.clone()), &written(met.clone())));
         assert!(!alike(&written(met), &written(unmet)));
+        // Another row added last is no readiness row: refused.
+        let mut extra = four();
+        extra.push(Precondition::of("every_gate_passed", vec![]));
+        assert!(!alike(&held, &written(extra)));
         // First, not last; twice; or beside another moved row: refused.
         let mut first = four();
         first.insert(0, ready(None));

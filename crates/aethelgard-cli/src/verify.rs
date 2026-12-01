@@ -5134,6 +5134,35 @@ mod tests {
             !out.exists(),
             "a package without its built lines is never written"
         );
+        // `AET-WO-4418` V4: under `--against-fab` readiness is judged and not
+        // refused on; its first gap is the last precondition row and the
+        // verdict's line, on a failing run as on a passing one.
+        let gap = "board.stackup.fab_tolerances";
+        let gapped = Tail {
+            ready_gap: Some(gap),
+            ..tail
+        };
+        let mut report = fresh(gate("fail"));
+        conclude(
+            &mut report,
+            Some(&FabMode::Compare(against.clone())),
+            &gapped,
+        )
+        .unwrap();
+        let fab = report.fab.as_ref().unwrap();
+        let last = fab.preconditions.last().unwrap();
+        assert_eq!(
+            (last.precondition, last.state, last.unmet.as_slice()),
+            (fab::FABRICATION_READY, "unmet", &[gap.to_owned()][..])
+        );
+        assert!(
+            fab.fabrication_ready
+                .as_deref()
+                .unwrap()
+                .contains(&format!("unmet, first at {gap}")),
+            "{:?}",
+            fab.fabrication_ready
+        );
         std::fs::remove_dir_all(&scratch).unwrap();
     }
 
