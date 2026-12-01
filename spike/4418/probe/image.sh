@@ -20,7 +20,7 @@ case $1 in
   v5) run v5 "$2" verify --spec examples/sentinel-02-bench.json ;;
   e1)
     for s in control retyped conflict; do
-      run "e1-$s" "$2" check erc "$2/e1-$s.kicad_sch"
+      run "e1-$s" "$2" check erc --schematic "$2/e1-$s.kicad_sch"
     done ;;
   *) echo "usage: image.sh build | v5 OUT | e1 OUT" >&2; exit 2 ;;
 esac

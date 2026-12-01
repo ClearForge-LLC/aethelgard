@@ -27,7 +27,7 @@ def say(rule, spec, text, refuse):
 
 def i1(spec, d):
     """0.8473 R C <= t_rise, C the larger declared max_capacitance of SDA and SCL, t_rise the smaller declared bound.
-    In integers: 8473 R C_fF <= t_ns 10^13 (R in ohm, C in fF: R C_fF is in 1e-15 s; t_ns 1e-9 s)."""
+    In integers: 8473 R C_fF <= t_ns 10^10 (0.8473 = 8473/10^4; R C_fF is in 1e-15 s; t_ns in 1e-9 s)."""
     nets = {c["net_name"]: c for c in d.get("net_constraints", [])}
     for b in d.get("i2c_buses", []):
         cs = [nets[n["net"]] for n in (b["sda"], b["scl"]) if n["net"] in nets]
@@ -39,9 +39,9 @@ def i1(spec, d):
         r = b["pull_up_ohms"]
         rise_ps = 8473 * r * c // 10_000_000  # 0.8473 R C, in ps
         margin = t * 1000 - rise_ps
-        rmax = t * 10**13 // (8473 * c)
+        rmax = t * 10**10 // (8473 * c)
         say("I1", spec, f"bus {b['id']}: R {r} ohm, C_max {c} fF, bound {t} ns: 0.8473RC = {rise_ps / 1000:.1f} ns, "
-            f"R ceiling {rmax} ohm, margin {margin / 1000:.1f} ns", 8473 * r * c > t * 10**13)
+            f"R ceiling {rmax} ohm, margin {margin / 1000:.1f} ns", 8473 * r * c > t * 10**10)
 
 
 def i3(spec, d):

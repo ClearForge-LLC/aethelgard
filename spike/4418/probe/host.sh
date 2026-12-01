@@ -25,8 +25,8 @@ mut() {
   jq "$3" "$2" > "$out/$1.spec.json"
   local n
   n=$(jq -n --slurpfile a "$2" --slurpfile b "$out/$1.spec.json" \
-    '[$a[0], $b[0]] as [$x, $y] | [([$x | paths(scalars or . == null)] + [$y | paths(scalars or . == null)]) | unique[]
-      | select(($x | getpath(.)) != ($y | getpath(.)))] | length')
+    '[$a[0], $b[0]] as [$x, $y] | [([$x | paths(scalars or . == null)] + [$y | paths(scalars or . == null)]) | unique[] as $p
+      | select(($x | getpath($p)) != ($y | getpath($p)))] | length')
   echo "ANSWER 4418 $1-mutation: $n leaf values differ from $2"
   [ "$4" = any ] || [ "$n" = "$4" ] || { echo "probe: $1 moved $n leaf values, not $4" >&2; exit 1; }
 }

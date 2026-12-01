@@ -1,0 +1,88 @@
+ANSWER 4418 cost I1 crates/aethelgard-cli/templates/i2c-spi-bench.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/connectors.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d1-24-i2c.json: bus B0: R 2200 ohm, C_max 150000 fF, bound 300 ns: 0.8473RC = 279.6 ns, R ceiling 2360 ohm, margin 20.4 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d1-24-i2c.json: bus B1: R 2200 ohm, C_max 150000 fF, bound 300 ns: 0.8473RC = 279.6 ns, R ceiling 2360 ohm, margin 20.4 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d1-24-i2c.json: bus B2: R 2200 ohm, C_max 150000 fF, bound 300 ns: 0.8473RC = 279.6 ns, R ceiling 2360 ohm, margin 20.4 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d1-24-i2c.json: bus B3: R 2200 ohm, C_max 150000 fF, bound 300 ns: 0.8473RC = 279.6 ns, R ceiling 2360 ohm, margin 20.4 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d3-24-i2c-12-spi.json: bus B0: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d3-24-i2c-12-spi.json: bus B1: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d3-24-i2c-12-spi.json: bus B2: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/d3-24-i2c-12-spi.json: bus B3: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/four-layer-power.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/four-layer.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/four-port.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I3@S0pF crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: REFUSED ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 12000 fF
+ANSWER 4418 cost I3@S3pF crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 9000 fF
+ANSWER 4418 cost I3@S5pF crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 7000 fF
+ANSWER 4418 cost I3@S7pF crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 5000 fF
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json: declares ['dshot600']
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/hse-external-8.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/hse-external-8.json: declares ['dshot600']
+ANSWER 4418 cost F2 crates/aethelgard-cli/tests/fixtures/hse-external-8.json: REFUSED hse external True, core bypass False
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/logger-4600.json: bus TEMP: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/logger-4600.json: bus BARO: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/motors-dshot600.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/motors-dshot600.json: declares ['dshot600']
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/motors-pwm.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/pair-standin.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-01-bench.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-01-ready.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I4 crates/aethelgard-cli/tests/fixtures/sentinel-01-ready.json: 3 acknowledgement(s) take a hash
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-02-own.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-02-shaped.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/sentinel-02-shaped.json: declares ['dshot600']
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: bus EXT: R 10000 ohm, C_max 100000 fF, bound 1000 ns: 0.8473RC = 847.3 ns, R ceiling 11802 ohm, margin 152.7 ns
+ANSWER 4418 cost I2 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: devices on a regulated domain with no load: none
+ANSWER 4418 cost I3@S0pF crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: REFUSED ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 12000 fF
+ANSWER 4418 cost I3@S3pF crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 9000 fF
+ANSWER 4418 cost I3@S5pF crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 7000 fF
+ANSWER 4418 cost I3@S7pF crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 5000 fF
+ANSWER 4418 cost I4 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: 75 acknowledgement(s) take a hash
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json: declares ['dshot600']
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/serial-dshot-9600.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost V1 crates/aethelgard-cli/tests/fixtures/serial-dshot-9600.json: declares ['dshot600']
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/serial-four.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json: bus I2C_BUS_0: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json: bus I2C_BUS_1: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json: bus I2C_BUS_2: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json: bus I2C_BUS_3: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/stress.json: bus I2C_BUS_0: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/stress.json: bus I2C_BUS_1: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/stress.json: bus I2C_BUS_2: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/stress.json: bus I2C_BUS_3: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json: bus I2C_BUS_0: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json: bus I2C_BUS_1: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json: bus I2C_BUS_2: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json: bus I2C_BUS_3: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/spi-only.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-cli/tests/fixtures/two-bme.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I2 crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json: REFUSED devices on a regulated domain with no load: ['U5']
+ANSWER 4418 cost I1 examples/invalid-zero-domain.json: REFUSED bus SENSORS: R 2200 ohm, C_max 400000 fF, bound 300 ns: 0.8473RC = 745.6 ns, R ceiling 885 ohm, margin -445.6 ns
+ANSWER 4418 cost I1 examples/sentinel-01-ext-bmp581.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 examples/sentinel-01-ext-bmp581.json: bus EXT: R 10000 ohm, C_max 100000 fF, bound 1000 ns: 0.8473RC = 847.3 ns, R ceiling 11802 ohm, margin 152.7 ns
+ANSWER 4418 cost I1 examples/sentinel-01-minimal.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 examples/sentinel-01.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 examples/sentinel-01.json: bus EXT: R 10000 ohm, C_max 100000 fF, bound 1000 ns: 0.8473RC = 847.3 ns, R ceiling 11802 ohm, margin 152.7 ns
+ANSWER 4418 cost I1 examples/sentinel-02-bench-hse8.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost F2 examples/sentinel-02-bench-hse8.json: REFUSED hse external True, core bypass False
+ANSWER 4418 cost I1 examples/sentinel-02-bench.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 examples/sentinel-03.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 examples/sentinel-03.json: bus EXT: R 10000 ohm, C_max 100000 fF, bound 1000 ns: 0.8473RC = 847.3 ns, R ceiling 11802 ohm, margin 152.7 ns
+ANSWER 4418 cost I2 examples/sentinel-03.json: devices on a regulated domain with no load: none
+ANSWER 4418 cost I3@S0pF examples/sentinel-03.json: REFUSED ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 12000 fF
+ANSWER 4418 cost I3@S3pF examples/sentinel-03.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 9000 fF
+ANSWER 4418 cost I3@S5pF examples/sentinel-03.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 7000 fF
+ANSWER 4418 cost I3@S7pF examples/sentinel-03.json: ABM8AIG-16.000MHZ-12-2Z-T3 CL 12000 fF, caps 18000/18000 fF, series 9000 fF, floor CL-S 5000 fF
+ANSWER 4418 cost I4 examples/sentinel-03.json: 103 acknowledgement(s) take a hash
+ANSWER 4418 cost V1 examples/sentinel-03.json: declares ['dshot600']
+ANSWER 4418 cost I1 spike/4300j/open/motors-pwm-open.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost I1 spike/4300j/open/serial-dshot-9600-open.json: bus SENSORS: R 2200 ohm, C_max 100000 fF, bound 300 ns: 0.8473RC = 186.4 ns, R ceiling 3540 ohm, margin 113.6 ns
+ANSWER 4418 cost V1 spike/4300j/open/serial-dshot-9600-open.json: declares ['dshot600']
+ANSWER 4418 cost-summary F2: refuses 2: crates/aethelgard-cli/tests/fixtures/hse-external-8.json examples/sentinel-02-bench-hse8.json
+ANSWER 4418 cost-summary I1: refuses 1: examples/invalid-zero-domain.json
+ANSWER 4418 cost-summary I2: refuses 1: crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json
+ANSWER 4418 cost-summary I3@S0pF: refuses 3: crates/aethelgard-cli/tests/fixtures/hse-crystal-16.json crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json examples/sentinel-03.json
