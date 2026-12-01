@@ -2,28 +2,25 @@
 
 Builder: the 4417 builder, 2026-12-01.
 - **Branch:** `wo/aet-4421-dma-suspend` from `main` `7a510862`, with `main` `4ff7fdea` (#454) merged in. One PR, #456: stage (1) was the stop, and stage (2) is on top of it.
-- **The record:** `spike/4421/PREDICTIONS.md` (before any run) and `RESULTS.md` (stage (1)). Stage (2)'s runs are in `spike/4421/out/m6.txt` and `out/mutants.txt`. The kit is `spike/4421/sh/`.
+- **The record:** `spike/4421/PREDICTIONS.md` (before any run) and `RESULTS.md` (stage (1)). Stage (2)'s runs are in `spike/4421/out/m6.txt`, `out/m7.txt`, `out/m8.txt` and `out/mutants.txt`. The kit is `spike/4421/sh/`.
 
-## STOP: stop condition 3, `s03-arm`'s verdict moves with the fix
+## Stop condition 3, measured: host timing, which main shows too (ruling 18:31Z, its second outcome)
 
-- **Measured** (`spike/4421/out/m7.txt`): `s03-arm` repeated with CI's inputs, each verdict projected by `proj.py --no-path`.
-  - **Main's CLI** (`7a510862`, M2's `2cdb7669`): main's projection, `2eed7756…`, in **12 of 12** runs (10 here and M2's 2).
-  - **The fix's CLI** (`99de0e55`): `2eed7756…` in 9 runs, and **`fdb02fd2…` in 5 of 14**. The tried reduction (`3317a7aa`) gave `fdb02fd2…` in 1 of 3.
-  - Fisher one-sided, 0/12 against 6/17: p ≈ 0.026.
-  - The outlier is always the same projection. It passes, with 8,020 DShot transfers and the same arming as main.
-- **What moves:** nothing differs before 8.599 s of virtual time.
-  - There, one SPI1 exchange with `u4`, the dataflash, comes 1.48 µs earlier (`[NOISY] spi1.spi1mux.u4: Address accumulated`). Four more SPI exchanges follow (`spi_errors_exempted` 29,845 → 29,849), then the later timings shift (`/boot/summarised/*/first_ns`, one `icsr_earlier` word, `serial_options/1/judged_ns`). 243 fields in all.
-  - `s03-dshot` and `s03-reboot` equal main's in every run.
-- **The receive path is not shown to be the cause.**
-  - Replaying the normal run's capture and the outlier's capture with the logging copy of the built model gives identical counts. Both have **D1 0 and D2 0 on every stream**, and usart1 RX has 125 rises and 124 falls, all at `NDT` 0. So the fix's two branches aren't reached in either captured Renode invocation.
-  - The outlier does **not** reproduce from its own capture. Its divergence therefore comes from outside that invocation: the live CLI's side (input feed or reaper timing) or host timing, which the replay doesn't carry.
-  - **Why it follows the fix is not found.**
-- **The question.** Is this a "verdict moving for a reason other than the receive path", the work order's stop condition 3?
-  - **Lean: yes, until shown otherwise.**
-  - **Next measurement, about 40 minutes, `spike/4421` only:** a scratch CLI whose embedded model is the logging copy, run live on `s03-arm` until two outliers appear. Count D1 and D2 in them.
-    - D1 or D2 > 0 in an outlier: the receive path is the cause, by p. 654 (stock ArduPilot stops a stream early under some live timing). It's then a listed move of `s03-arm`, which CI's expression still passes.
-    - Both 0: the model's bytes change host timing (its compile), and `s03-arm` is timing-sensitive on main too, rarely. That goes to the backlog and isn't this work order's cause.
-  - I haven't run it, because the condition says stop.
+- **The stop** (`ae8335c4`, `spike/4421/out/m7.txt`): `s03-arm` projected as main's `2eed7756…` in 12 of 12 runs on main's CLI, but as `fdb02fd2…` in 5 of 14 on the fix's. The outlier is always the same projection and still passes (8,020 DShot transfers, the same arming). Replays of a normal and an outlier capture gave D1 0 and D2 0, and the outlier didn't reproduce from its own capture. Ruled at 18:31Z: condition 3 until a live measurement shows otherwise.
+- **The live measurement** (`spike/4421/out/m8.txt`, kit `sh/m8.sh`, `sh/m8t.sh`, `sh/m8summ.py`), on `s03-arm` with CI's inputs, under the lock:
+  - **Batch 1:** a scratch CLI embedding the logging copy (pin `ac8433a9`), interleaved with main's CLI (`2cdb7669`, main's model `a530046c` in each run's tool dir), 9 runs each, the first of each pair alternating.
+    - **(i) Main's CLI produces the outlier: 2 of 9**, the same projection `fdb02fd2…` (`out/s03-arm-main-outlier-{2,6}.verdict.json`). The trace CLI: 2 of 9.
+    - **My 0-of-12 baseline was wrong as a discriminator.** Unpooled: main 0 of 12 (M2 and M7), then 2 of 9 here. The fix 5 of 14 (M7), the tried reduction 1 of 3, the trace copy 2 of 9 and 2 of 7 (batch 2).
+    - **(ii) Load at each run's start:** the four outliers began at 1-min loadavg 2.22, 3.17, 1.45 and 1.21. The normal runs began at 1.21 to 7.69, with MemAvailable about 42 GiB throughout. That shows no load pattern I can argue from.
+    - **Its traces were lost (my miss).** The CLI removes its scratch, and the tool dir the logging copy writes to, at exit. The capture copied the scratch only as Renode started.
+  - **Batch 2:** the trace CLI alone, each run's trace hard-linked out of the tool dir while it lived. 7 runs, 2 outliers.
+    - **D1 0 and D2 0 in both outliers, and in every run,** on every stream. The count is of values written, so it over-counts (a rewrite of `EN` counts) and never under-counts.
+    - **Where they diverge.** The five normal traces are byte-identical (130,797 `EN` writes), and so are the two outliers (130,813).
+      - Normal against outlier, the first 70,869 writes are equal in time and every field.
+      - The 70,870th is dma2 stream 4, request 39 (`spi2_rx_dma`): an `EN` rise at 8.582 s, 1,470 ns later in the outlier, with the same state (`NDT` 3, offset 0, `M0AR` `0x38002660`, `TCIF` 0).
+      - The 16 extra writes are four more SPI exchanges. The verdict's first moved field, the SPI1 `u4` line at 8.599 s, comes after.
+- **So the model takes the same branches in both modes, and only the firmware's write time moves.** That timing comes from outside the model's branches: the live CLI's side (the analog bridge, the reaper, the input feed) or the host. Which one isn't found, and it isn't this work order's cause.
+- **By the 18:31Z ruling:** both 0, and main also produces the outlier, so this is host timing. It goes to the backlog (§6), and the fix merges.
 
 ## 0. What the measurement corrected
 
@@ -78,7 +75,7 @@ Builder: the 4417 builder, 2026-12-01.
   - That field is the emitted foreign platform's sha256, and the platform's header names the model's pin.
   - These verdicts aren't committed: CI holds them by expression. `fab/sentinel-03/package` was withdrawn at `ef8c46f5`.
 - **Otherwise equal to main.** `s03-dshot` (`fb742fd3…`) and `s03-reboot` (`61af0bd3…`) project as `main`'s in both M2 passes. So does `s03-arm` in 9 of 14 runs (`2eed7756…`).
-  - **`s03-arm`'s other 5 are the STOP above.**
+  - **`s03-arm`'s other 5 are its timing outlier, `fdb02fd2…`, which main's CLI produces too** (2 of 9, interleaved; see condition 3 above). It is not a move by this work order.
 - **What the projection leaves out:**
   - M2's measured noise.
   - `/input/sha256`, printed beside the hash.
@@ -143,6 +140,9 @@ A fresh reviewer read the diff with the code only. It found no defect in the sto
   - **Measure:** M4's trace on a D3 variant, on the three S03 stock runs. Count the tick-path re-arms (a rise with no `TCIF` handled since the fall) and usart1's bytes in and out, against stock.
 - **D4, `NDT` reloaded at `EN` after a completed transfer** (p. 665). ArduPilot writes `NDTR` before each enable, so a measurement would look for a stream enabled without one.
 - **The IRQ line in a monitor test (A3).**
+- **`s03-arm` has two modes on main** (condition 3 above): `2eed7756…`, and `fdb02fd2…` in 2 of 9 live runs. Both pass CI's expression. The first difference is a 1,470 ns later `EN` rise on SPI2 RX at 8.582 s, with identical model state.
+  - **Measure:** which side of the live CLI moves that write. Record the bridge's and the input feed's host-side timing per run, and look for the mode in replays with each one pinned.
+  - Until then, a hash of `s03-arm`'s full projection isn't a stable comparator. One run on each side isn't a byte-identity check.
 - **The kit as a format-3 reader** (Q1). This goes with `AET-WO-4420`'s `twin: tviburi@` work, where `check-tviburi.sh` becomes one too.
 
 ## 7. Gates and the reduction pass

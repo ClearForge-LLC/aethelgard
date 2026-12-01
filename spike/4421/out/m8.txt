@@ -1,0 +1,107 @@
+# AET-WO-4421 (2) M8, the 18:31Z ruling's live measurement. Batch 1 (sh/m8.sh): s03-arm, the trace CLI (the logging copy embedded, pin ac8433a9, platform 79fbbf71) and main's CLI (7a510862, 2cdb7669, M2's platform 96656715, its model a530046c in every main run's tool dir) interleaved, the first of each pair alternating. LOAD = 1/5/15-min loadavg and MemAvailable at each run's start. PROJ = proj.py --no-path against main's 2eed7756. Batch 1's traces were lost (the CLI removes its scratch at exit); batch 2 (sh/m8t.sh) is below.
+81311b7f2a9b5489d34af20361bfb88cfc2831ea94677a245713eb6b41f7a434  /cache/target-4421trace/debug/aethelgard
+2cdb7669b29fe8cb6dba54063158ea349015c663d3e3ccaf5df576c4804afb63  /cache/target-4421main/debug/aethelgard
+ac8433a9c25d7458f104f65dccd3a1569dca541215997a62ee26f7f4e88459c0  models/renode/AethelgardSTM32DMA.cs
+platforms trace 79fbbf719c5161e8 main 96656715a63e22b4
+LOAD m8-trace-1 7.69 4.13 3.21 mem_avail_mib=42060
+RUN m8-trace-1 rc=0 wall_s=86.53 boots=1 load=3.74 3.88 3.22
+PROJ m8-trace-1 normal pass
+LOAD m8-main-1 3.74 3.88 3.22 mem_avail_mib=42609
+RUN m8-main-1 rc=0 wall_s=82.34 boots=1 load=2.22 3.35 3.08
+PROJ m8-main-1 normal pass
+LOAD m8-main-2 2.22 3.35 3.08 mem_avail_mib=42938
+RUN m8-main-2 rc=0 wall_s=83.02 boots=1 load=1.83 2.97 2.97
+PROJ m8-main-2 OUTLIER fdb02fd2b300f1f1 pass
+LOAD m8-trace-2 1.83 2.97 2.97 mem_avail_mib=42917
+RUN m8-trace-2 rc=0 wall_s=85.30 boots=1 load=1.91 2.68 2.87
+PROJ m8-trace-2 normal pass
+LOAD m8-trace-3 1.91 2.68 2.87 mem_avail_mib=42815
+RUN m8-trace-3 rc=0 wall_s=84.06 boots=1 load=1.43 2.35 2.73
+PROJ m8-trace-3 normal pass
+LOAD m8-main-3 1.43 2.35 2.73 mem_avail_mib=42876
+RUN m8-main-3 rc=0 wall_s=88.18 boots=1 load=4.74 3.06 2.94
+PROJ m8-main-3 normal pass
+LOAD m8-main-4 4.74 3.06 2.94 mem_avail_mib=42749
+RUN m8-main-4 rc=0 wall_s=84.76 boots=1 load=3.17 3.09 2.97
+PROJ m8-main-4 normal pass
+LOAD m8-trace-4 3.17 3.09 2.97 mem_avail_mib=42483
+RUN m8-trace-4 rc=0 wall_s=84.93 boots=1 load=1.93 2.71 2.85
+PROJ m8-trace-4 OUTLIER fdb02fd2b300f1f1 pass
+LOAD m8-trace-5 1.93 2.71 2.85 mem_avail_mib=42876
+RUN m8-trace-5 rc=0 wall_s=83.53 boots=1 load=1.68 2.42 2.73
+PROJ m8-trace-5 normal pass
+LOAD m8-main-5 1.68 2.42 2.73 mem_avail_mib=42943
+RUN m8-main-5 rc=0 wall_s=83.27 boots=1 load=1.45 2.18 2.61
+PROJ m8-main-5 normal pass
+LOAD m8-main-6 1.45 2.18 2.61 mem_avail_mib=42924
+RUN m8-main-6 rc=0 wall_s=84.71 boots=1 load=1.47 1.99 2.51
+PROJ m8-main-6 OUTLIER fdb02fd2b300f1f1 pass
+LOAD m8-trace-6 1.47 1.99 2.51 mem_avail_mib=42889
+RUN m8-trace-6 rc=0 wall_s=84.77 boots=1 load=1.78 1.98 2.46
+PROJ m8-trace-6 normal pass
+LOAD m8-trace-7 1.78 1.98 2.46 mem_avail_mib=42969
+RUN m8-trace-7 rc=0 wall_s=85.11 boots=1 load=1.48 1.85 2.37
+PROJ m8-trace-7 normal pass
+LOAD m8-main-7 1.48 1.85 2.37 mem_avail_mib=42967
+RUN m8-main-7 rc=0 wall_s=81.15 boots=1 load=1.32 1.71 2.27
+PROJ m8-main-7 normal pass
+LOAD m8-main-8 1.32 1.71 2.27 mem_avail_mib=42944
+RUN m8-main-8 rc=0 wall_s=83.45 boots=1 load=1.54 1.69 2.22
+PROJ m8-main-8 normal pass
+LOAD m8-trace-8 1.54 1.69 2.22 mem_avail_mib=43014
+RUN m8-trace-8 rc=0 wall_s=83.88 boots=1 load=1.53 1.64 2.15
+PROJ m8-trace-8 normal pass
+LOAD m8-trace-9 1.53 1.64 2.15 mem_avail_mib=42895
+RUN m8-trace-9 rc=0 wall_s=84.19 boots=1 load=1.21 1.52 2.06
+PROJ m8-trace-9 OUTLIER fdb02fd2b300f1f1 pass
+LOAD m8-main-9 1.21 1.52 2.06 mem_avail_mib=42937
+RUN m8-main-9 rc=0 wall_s=81.53 boots=1 load=1.76 1.61 2.04
+PROJ m8-main-9 normal pass
+DONE pairs=9 trace_outliers=2
+
+# Batch 2 (sh/m8t.sh), the trace CLI alone (batch 1 met count (i)), each run's tool/aet4421-trace.txt and .first hard-linked out while it lived. TRACE = EN writes logged, first P2M items logged. Then m8summ.py over both batches.
+81311b7f2a9b5489d34af20361bfb88cfc2831ea94677a245713eb6b41f7a434  /cache/target-4421trace/debug/aethelgard
+79fbbf719c5161e8b8646da787d74c060506c90862b653165e9949259010972e  /cache/gen8/sentinel-03/board/sentinel-03.foreign.repl
+LOAD m8t-1 2.93 2.01 2.41 mem_avail_mib=42708
+RUN m8t-1 rc=0 wall_s=83.68 boots=1 load=1.77 1.87 2.32
+TRACE m8t-1 lines=130797 first=30630
+PROJ m8t-1 normal pass
+LOAD m8t-2 1.77 1.87 2.32 mem_avail_mib=42895
+RUN m8t-2 rc=0 wall_s=86.76 boots=1 load=1.33 1.71 2.22
+TRACE m8t-2 lines=130797 first=30630
+PROJ m8t-2 normal pass
+LOAD m8t-3 1.33 1.71 2.22 mem_avail_mib=42854
+RUN m8t-3 rc=0 wall_s=86.33 boots=1 load=1.46 1.71 2.18
+TRACE m8t-3 lines=130813 first=30634
+PROJ m8t-3 OUTLIER fdb02fd2b300f1f1 pass
+LOAD m8t-4 1.46 1.71 2.18 mem_avail_mib=42936
+RUN m8t-4 rc=0 wall_s=83.83 boots=1 load=1.50 1.64 2.11
+TRACE m8t-4 lines=130797 first=30630
+PROJ m8t-4 normal pass
+LOAD m8t-5 1.50 1.64 2.11 mem_avail_mib=42837
+RUN m8t-5 rc=0 wall_s=84.58 boots=1 load=1.34 1.54 2.03
+TRACE m8t-5 lines=130797 first=30630
+PROJ m8t-5 normal pass
+LOAD m8t-6 1.34 1.54 2.03 mem_avail_mib=42919
+RUN m8t-6 rc=0 wall_s=83.12 boots=1 load=1.32 1.48 1.96
+TRACE m8t-6 lines=130797 first=30630
+PROJ m8t-6 normal pass
+LOAD m8t-7 1.32 1.48 1.96 mem_avail_mib=42893
+RUN m8t-7 rc=0 wall_s=84.73 boots=1 load=1.55 1.51 1.93
+TRACE m8t-7 lines=130813 first=30634
+PROJ m8t-7 OUTLIER fdb02fd2b300f1f1 pass
+DONE runs=7 trace_outliers=2
+
+# m8summ.py (D1, D2 per run; a fall or rise is the value written, so both over-count, never under-count):
+m8t-1 normal: D1 0 D2 0 transitions 130797 near_8.599s 352
+m8t-2 normal: D1 0 D2 0 transitions 130797 near_8.599s 352
+m8t-3 OUTLIER: D1 0 D2 0 transitions 130813 near_8.599s 352
+m8t-4 normal: D1 0 D2 0 transitions 130797 near_8.599s 352
+m8t-5 normal: D1 0 D2 0 transitions 130797 near_8.599s 352
+m8t-6 normal: D1 0 D2 0 transitions 130797 near_8.599s 352
+m8t-7 OUTLIER: D1 0 D2 0 transitions 130813 near_8.599s 352
+
+# Traces compared line by line (time and every field): the five normal runs byte-identical (130,797 lines), the two outliers byte-identical (130,813). Normal against outlier, the first 70,869 lines equal; line 70,870, dma2 stream 4, request 39 (spi2_rx_dma, RM0433 DMAMUX1 table), EN rise, the same state (ndt 3, off 0, m0a 0x38002660, tcif 0), 1,470 ns later:
+ normal  8582002390 c2 s4 req 39 rise dir 0 ndt 3 off 0 paced False level False m0a 0x38002660 tcif 0
+ outlier 8582003860 c2 s4 req 39 rise dir 0 ndt 3 off 0 paced False level False m0a 0x38002660 tcif 0
+# The 16 extra EN writes are four more SPI exchanges (two streams, a rise and a fall each).
