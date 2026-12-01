@@ -61,7 +61,8 @@ Branch `wo/aet-4418-1-verdict` from `main` 54b2c769, ruled 2026-12-01T17:47Z.
 - **Q2 as built differs in one word from the ruling:** the row is `unmet` with its gap, not `not_judged`. `--against-fab` must say what `--fab-out` would, or every written package (`board_tier2`, `four_layer_fab_tier2`, `against_fab_tier2`, CI's s03-bound) differs from itself (bus, 2026-12-01T17:50Z).
 
 **What moved.**
-- `fab/sentinel-01-bench/package/MANIFEST.json`: the fifth row, `{"precondition":"fabrication_ready","state":"unmet","unmet":["board.stackup.fab_tolerances"]}`, and `verdict_sha256` with it. `ORDERED.sha256` holds 10 of 10. Every other committed file is byte-identical, and so is every committed specification's `generate` output (the hash list taken from 4ff7fdea's binary at the stage's start).
+- `fab/sentinel-01-bench/package/MANIFEST.json`: the fifth row, `{"precondition":"fabrication_ready","state":"unmet","unmet":["board.stackup.fab_tolerances"]}`; nothing else. The committed bytes are the `write` dispatch's (run 46724355171 on ae476f4c). **`verdict_sha256` does not move** (b6097fae, as on `main`): the verdict line `verify` prints without the fab flags is unchanged.
+- **The dispatch against my local re-bind (Furnace, the pinned image):** all 17 files identical but `MANIFEST.json`'s `verdict_sha256` line. Mine ran in rootless podman, where each gate's `sandbox.uid_boundary` is `false` (`uid_boundary_unmet: user_namespace`); CI's is `true`; the verdict line hashes it. A local re-bind's `verdict_sha256` is therefore never CI's: the dispatch is the source of the committed bytes, as ruled. `ORDERED.sha256` holds 10 of 10. Every other committed file is byte-identical, and so is every committed specification's `generate` output (the hash list taken from 4ff7fdea's binary at the stage's start).
 
 **Mutants** (one per guard, against `verify::tests` and `rebind::`):
 - M1 `outcome` passing a run with no campaign: killed.
