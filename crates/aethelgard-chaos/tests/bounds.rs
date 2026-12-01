@@ -15,28 +15,32 @@ use sha2::{Digest, Sha256};
 
 use common::*;
 
-/// `n` register writes to `n` distinct addresses, folded through the replayer.
-fn replay_distinct(n: u32) -> f64 {
+/// `n` register writes to `n` distinct addresses, folded through the replayer:
+/// the bytes its hash chain read.
+fn replay_distinct(n: u32) -> u64 {
     let mut replayer = Replayer::new(&header_bytes());
-    let start = Instant::now();
     for i in 0..n {
         replayer
             .apply(&write(u64::from(i), i, i.wrapping_mul(7)))
             .unwrap();
     }
-    start.elapsed().as_secs_f64()
+    replayer.hashed_bytes()
 }
 
+/// `AET-WO-1920` F2 (ruled 2026-12-01T04:29Z): the bound is on the fold's
+/// counted work, the bytes its hash chain reads, not on a clock a loaded
+/// runner moves (0.427 s against 15 x 0.028 s on main a972a614).
 #[test]
 fn replay_is_linear_in_events() {
-    // Best of three for the small run, to keep a noisy neighbour out of the ratio.
-    let small = (0..3)
-        .map(|_| replay_distinct(20_000))
-        .fold(f64::MAX, f64::min);
+    let small = replay_distinct(20_000);
     let large = replay_distinct(200_000);
-    eprintln!("REPLAY 20,000 distinct writes: {small:.3} s; 200,000: {large:.3} s");
+    eprintln!("REPLAY 20,000 distinct writes: {small} B hashed; 200,000: {large} B");
+    // Every event's link reads the 32-byte chain hash and its delta, a
+    // three-item array of at least four bytes: a count that dropped either
+    // term, or stopped counting, would pass the ratio below vacuously.
+    assert!(small >= 20_000 * (32 + 4), "{small} B for 20,000 events");
     // Ten times the events: linear is about 10x, quadratic about 100x.
-    assert!(large <= small * 15.0, "{large} s is over 15x {small} s");
+    assert!(large <= small * 15, "{large} B is over 15x {small} B");
 }
 
 /// The chain is `h_i = sha256(h_{i-1} ‖ encode(delta_i))`, spelled out by hand.
