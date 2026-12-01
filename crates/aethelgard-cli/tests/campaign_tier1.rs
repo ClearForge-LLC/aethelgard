@@ -2770,38 +2770,6 @@ fn a_droop_boot_killed_at_a_bound_is_a_verdict_and_replays() {
     assert_eq!(r[0]["verdict"], "fail", "{r:?}");
 }
 
-/// A droop's boot is Renode's, under the bridge, so it takes the boot's
-/// 1.5 GiB and not the bridge's 1 GiB (`AET-WO-2313` D1): a tree of about
-/// 1,357,000 KiB (`common::HOLD_BETWEEN_CAPS`) is not reaped, and the
-/// campaign passes as the plain droop scenario does.
-#[test]
-fn a_droop_boot_between_one_and_one_and_a_half_gib_is_not_reaped() {
-    let tb = droop_toolbox_then(
-        ["0x2100B007", "0x22020000", "0x00000060"],
-        Witness::BeforeProbe,
-        common::HOLD_BETWEEN_CAPS,
-    );
-    let work = Work::new();
-    let archive = Dir::new("archive");
-    let out = campaign(
-        &cli(Some(DROOP_BRIDGE)),
-        &tb.0,
-        &work.dir.0,
-        &[STUB_DROOP],
-        &work.firmware,
-        &archive.0.join("a"),
-    );
-    let all = lines(&out);
-    assert_eq!(out.status.code(), Some(0), "{all:?}");
-    assert_eq!(all[0]["matched"], true, "{all:?}");
-    assert!(
-        !all[0]["findings"]
-            .to_string()
-            .contains("memory_cap_exceeded"),
-        "{all:?}"
-    );
-}
-
 /// `AET-WO-1102` merged under `AET-WO-2301`: every identifier the two reference
 /// droop scenarios carry passes `check_identifier`: the scenario's name (which
 /// `read_scenario` checks), the droop's domain, and each `expect_counts` kind.
@@ -3512,9 +3480,9 @@ fn an_undisturbed_boot_killed_at_a_bound_names_the_bound_and_its_memory() {
         good(),
         common::HOLD_PAST_CAP,
         vec![
-            "memory_cap_exceeded: Renode's resident memory passed the 1536 MiB cap",
+            "memory_cap_exceeded: Renode's resident memory passed the 1024 MiB cap",
             "memory: Renode peaked at ",
-            "KiB against the bound's 1572864 KiB",
+            "KiB against the bound's 1048576 KiB",
         ],
         vec![NO_HOOK],
     )]);

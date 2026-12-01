@@ -214,13 +214,19 @@ pub fn judge(code: i32, out: &Output) -> Result<(Vec<Finding>, Option<Machine>),
 /// Furnace, and 2.59 s and 404,620 KiB in the tools image. The ruling asks at
 /// least 10x the slower wall time (26 s) and 2x the higher peak (791 MiB):
 /// 30 s, since CI's boots under parallel tests took up to 6.84 s, and 1 GiB.
-/// **The memory cap is 1.5 GiB by ruling** (Scotty, 2026-11-23, `RUL-13` as
-/// amended by `AET-WO-2313`), not by that rule: Tviburi `TVI-WO-1301`
-/// measured ArduPilot's full boot on its one-file overlay at 768,856 to
-/// 1,049,556 KiB across CI runs of nearly the same tree, for a cause not yet
-/// known (983,816 KiB on Furnace), so a 1 GiB cap passed or failed it by
-/// chance. A droop's boot, Renode under the bridge, takes this bound; the
-/// bridge alone keeps [`crate::analog::BRIDGE_BOUNDS`].
+/// **The memory cap is 1 GiB by ruling** (2026-12-01, `AET-WO-4421`'s
+/// close-out: Scotty's "tighten after measuring", the number the architect's).
+/// Measured on Furnace, five runs each (`spike/4421/out/mem.txt`): at most
+/// 778,564 KiB for Sentinel-03's three foreign runs, 832,420 KiB for 4417's
+/// guarded run in the reaper's terms, 544,116 KiB for an own board at 100 ms.
+/// Its acceptance is CI's own figure: every Sentinel-03 foreign verdict at or
+/// under 943,718 KiB (1 GiB less 10 %), printed by `ci/foreign-judge.sh`.
+/// From 2026-11-23 it was 1.5 GiB (`AET-WO-2313`), after Tviburi
+/// `TVI-WO-1301` measured ArduPilot's full boot on its one-file overlay at
+/// 768,856 to 1,049,556 KiB across CI runs (cause not known); Tviburi's
+/// consumer item A4 still names 1.5 GiB. A droop's boot, Renode under the
+/// bridge, takes this bound; the bridge alone keeps
+/// [`crate::analog::BRIDGE_BOUNDS`], the same 1 GiB.
 /// `RLIMIT_AS` cannot do this: CoreCLR will not start under any address-space
 /// limit, 256 GiB included (measured), so the reaper polls instead.
 /// **The wall bound is a hang guard, 120 s** (`AET-WO-1918` (2), ruled (b);
@@ -233,7 +239,7 @@ pub fn judge(code: i32, out: &Output) -> Result<(Vec<Finding>, Option<Machine>),
 /// verdict or a campaign's archive (`INV-04`).
 pub const BOOT_BOUNDS: Bounds = Bounds {
     wall: std::time::Duration::from_secs(120),
-    rss_kib: 1_572_864,
+    rss_kib: 1_048_576,
 };
 
 /// `AET-WO-1918` (2)'s factor: a hang guard is about 5x the worst wall
@@ -7813,13 +7819,15 @@ mod tests {
     /// hold on every run: the compiler cache off, so a `static readonly`
     /// release constant is the included overlay's (A2, Tviburi `RUL-10` (g));
     /// synchronous logging, so a guard's end record is never lost to the
-    /// teardown race (D1); the boot's resident cap at 1.5 GiB (A4, `RUL-13`).
+    /// teardown race (D1). The boot's resident cap is 1 GiB (`RUL-13` as
+    /// tightened at `AET-WO-4421`'s close-out), under A4's 1.5 GiB, which
+    /// Tviburi's consumer list still names: pinned here so a change is seen.
     #[test]
     fn tviburi_s_items_a2_d1_and_a4_hold_on_every_run() {
         let c = config(std::path::Path::new("/w/tool"));
         assert_eq!(c.matches("\ncompiler-cache-enabled = False\n").count(), 1);
         assert_eq!(c.matches("\nuse-synchronous-logging = true\n").count(), 1);
-        assert_eq!(BOOT_BOUNDS.rss_kib, 1_572_864);
+        assert_eq!(BOOT_BOUNDS.rss_kib, 1_048_576);
     }
 
     /// `AET-WO-2204` D4: the configuration is Renode 1.17.0's own default
