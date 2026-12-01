@@ -223,8 +223,10 @@ pub fn judge(code: i32, out: &Output) -> Result<(Vec<Finding>, Option<Machine>),
 /// under 943,718 KiB (1 GiB less 10 %), printed by `ci/foreign-judge.sh`.
 /// From 2026-11-23 it was 1.5 GiB (`AET-WO-2313`), after Tviburi
 /// `TVI-WO-1301` measured ArduPilot's full boot on its one-file overlay at
-/// 768,856 to 1,049,556 KiB across CI runs (cause not known); Tviburi's
-/// consumer item A4 still names 1.5 GiB. A droop's boot, Renode under the
+/// 768,856 to 1,049,556 KiB across CI runs, before Renode's stdin was held
+/// (`TVI-WO-1300d` F14); on the held pipe its budget job measured medians of
+/// about 732,000 KiB, and Tviburi's consumer item A4 now carries this ruled
+/// ceiling (amended 2026-12-01, Tviburi #85). A droop's boot, Renode under the
 /// bridge, takes this bound; the bridge alone keeps
 /// [`crate::analog::BRIDGE_BOUNDS`], the same 1 GiB.
 /// `RLIMIT_AS` cannot do this: CoreCLR will not start under any address-space
@@ -7819,9 +7821,9 @@ mod tests {
     /// hold on every run: the compiler cache off, so a `static readonly`
     /// release constant is the included overlay's (A2, Tviburi `RUL-10` (g));
     /// synchronous logging, so a guard's end record is never lost to the
-    /// teardown race (D1). The boot's resident cap is 1 GiB (`RUL-13` as
-    /// tightened at `AET-WO-4421`'s close-out), under A4's 1.5 GiB, which
-    /// Tviburi's consumer list still names: pinned here so a change is seen.
+    /// teardown race (D1); the boot's resident cap, the ceiling Aethelgard
+    /// rules from measurement (A4 as amended by Tviburi #85), 1 GiB since
+    /// `AET-WO-4421`'s close-out (`RUL-13`).
     #[test]
     fn tviburi_s_items_a2_d1_and_a4_hold_on_every_run() {
         let c = config(std::path::Path::new("/w/tool"));
