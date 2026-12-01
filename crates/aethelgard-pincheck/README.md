@@ -6,8 +6,9 @@ The pinout check (`AET-WO-4400a`, ruling D7 on PR #130). It judges what a linked
 - **The ELF.** `gpio_default_config`, found in `.symtab` by name, type and size: exactly one `STT_OBJECT` of 308 bytes, which is 11 ports × `MODER OTYPER OSPEEDR PUPDR ODR AFRL AFRH`. ChibiOS's `gpio_init` writes these bytes at reset.
   - The bytes are located through the symbol's section and through the `PT_LOAD` that holds them, and the two must agree.
   - The segment must run where it is flashed (`p_vaddr == p_paddr`), no other segment may flash over the bytes, and the section may not be writable.
+  - The file must carry code: an executable (`PF_X`) `PT_LOAD` with file bytes holding `e_entry`, or it is refused `ElfHasNoCode` before the table is read (`AET-WO-4418` F1: a file holding only this table is no firmware). This bounds the decoy, not the firmware: the identity judge is what reads its device tables.
   - The reader is a few hundred lines of strict ELF32 little-endian parsing with no dependency; no toolchain runs.
-- **`hwdef.h`, optional.** ArduPilot's `VAL_GPIOx_MODER/AFRL/AFRH`. Each must equal the ELF's decode, or the check refuses (exit 5). A disagreement is never a pass.
+- **`hwdef.h`, optional, but never `ok` without it.** ArduPilot's `VAL_GPIOx_MODER/AFRL/AFRH`. Each must equal the ELF's decode, or the check refuses (exit 5). A disagreement is never a pass. Without it the identity judge does not run, and the judgement carries `identity_not_judged` and is not `ok` (`Judgement::without_identity`, `AET-WO-4418` F1): `gpio_default_config` is the firmware's own word.
 - **The topology, the package and the allow-list.** These give the expected values. The package is the solver's pin table, passed in by the caller. The allow-list is a declared file of pins outside the topology, each with its mode, its AF and why. The check holds no list of its own and never reads a `hwdef.dat` (`INV-07`).
 
 **What it judges.**

@@ -77,6 +77,9 @@ pub struct Elf {
     /// `AP_Param::param_defaults_data`'s bytes, after the GPS table; `None`
     /// leaves the symbol out.
     pub param_defaults: Option<Vec<u8>>,
+    /// `AET-WO-4418` F1: the one `PT_LOAD` read-only (no `PF_X`), so no
+    /// executable segment holds the entry point: a file that is no firmware.
+    pub no_code: bool,
     /// `AP_ROMFS::files`, after those, each name a string after them;
     /// `None` leaves the symbol out.
     pub romfs: Option<Vec<RomfsFile>>,
@@ -383,6 +386,7 @@ impl Default for Elf {
             ram: None,
             gps: None,
             param_defaults: None,
+            no_code: false,
             romfs: None,
             scripting: None,
         }
@@ -629,10 +633,13 @@ impl Elf {
                 [0, 1, 3, RAM, ram_off as u32, ram.len() as u32, 0, 0],
             );
         }
-        // One PT_LOAD: the data, run at ADDR and flashed at `paddr`.
+        // One PT_LOAD: the data, run at ADDR and flashed at `paddr`, read and
+        // execute as a firmware's text is (the entry point is ADDR), or read
+        // only with `no_code` (`AET-WO-4418` F1).
         let len = data.len() as u32;
         let paddr = self.paddr.unwrap_or(ADDR);
-        for v in [1, DATA_OFF as u32, ADDR, paddr, len, len, 4, 4] {
+        let pflags = if self.no_code { 4 } else { 5 };
+        for v in [1, DATA_OFF as u32, ADDR, paddr, len, len, pflags, 4] {
             put32(&mut b, v);
         }
         if self.overlay {
