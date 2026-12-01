@@ -1,0 +1,83 @@
+# AET-WO-4421 close-out, the 20:48Z ruling: the peak RSS of the twin's Renode tree (sh/mem.sh, as run; its MEM lines print a replay's rc as "rc= rc=N"). Furnace, 2026-12-01, under the full-suite lock, one Renode at a time, five rounds in rotating order.
+# CLI rows: main's CLI 7a510862 (2cdb7669), the verdict's memory.peak_rss_kib (the reaper's tree VmRSS, every 100 ms: what BOOT_BOUNDS.rss_kib judges).
+# (a) and cal: replay-guarded.sh's sampler (the Renode processes' VmRSS summed every 100 ms, stdin held as run.rs holds it). (a) = 4417's guarded run, R5, SKIP="timer dma", HSE 16 MHz, enforcing, the built model 99de0e55; cal = a stock replay of main's s03-arm capture s03-arm-main-1.
+# own = the heaviest of three own boards at 100 ms (MAX_VIRTUAL_NS), by one unmeasured probe each.
+2cdb7669b29fe8cb6dba54063158ea349015c663d3e3ccaf5df576c4804afb63  /cache/target-4421main/debug/aethelgard
+99de0e5575af488ed9001b67988e05599bf83eb123f231e60cee361d0ffd1747  /cache/built-99de0e55.cs
+PROBE sentinel-01 peak_rss_kib=343460 verdict=pass
+PROBE sentinel-02-bench peak_rss_kib=541528 verdict=pass
+PROBE sentinel-03 peak_rss_kib=543720 verdict=pass
+OWN sentinel-03
+LOAD mem-a-1 3.41 2.59 2.54 mem_avail_mib=42908
+MEM mem-a-1 736496 rc= rc=0 sampler=replay
+LOAD mem-cal-1 6.02 3.60 2.90 mem_avail_mib=42297
+MEM mem-cal-1 720440 rc= rc=0 sampler=replay
+LOAD mem-arm-1 2.70 3.13 2.79 mem_avail_mib=42873
+MEM mem-arm-1 774600 pass sampler=reaper
+LOAD mem-dshot-1 3.49 3.23 2.85 mem_avail_mib=42494
+MEM mem-dshot-1 774540 pass sampler=reaper
+LOAD mem-reboot-1 5.31 3.79 3.07 mem_avail_mib=42051
+MEM mem-reboot-1 777840 pass sampler=reaper
+LOAD mem-own-1 3.67 3.65 3.06 mem_avail_mib=42176
+MEM mem-own-1 536872 pass sampler=reaper board=sentinel-03
+LOAD mem-cal-2 3.49 3.61 3.06 mem_avail_mib=42337
+MEM mem-cal-2 724976 rc= rc=0 sampler=replay
+LOAD mem-arm-2 2.96 3.38 3.02 mem_avail_mib=42420
+MEM mem-arm-2 778052 pass sampler=reaper
+LOAD mem-dshot-2 6.53 4.43 3.42 mem_avail_mib=41992
+MEM mem-dshot-2 774500 pass sampler=reaper
+LOAD mem-reboot-2 3.90 4.12 3.38 mem_avail_mib=42976
+MEM mem-reboot-2 774340 pass sampler=reaper
+LOAD mem-own-2 2.34 3.64 3.26 mem_avail_mib=42968
+MEM mem-own-2 543416 pass sampler=reaper board=sentinel-03
+LOAD mem-a-2 2.24 3.59 3.25 mem_avail_mib=42928
+MEM mem-a-2 737880 rc= rc=0 sampler=replay
+LOAD mem-arm-3 1.79 3.12 3.11 mem_avail_mib=42774
+MEM mem-arm-3 774688 pass sampler=reaper
+LOAD mem-dshot-3 1.37 2.68 2.95 mem_avail_mib=42960
+MEM mem-dshot-3 774516 pass sampler=reaper
+LOAD mem-reboot-3 1.43 2.44 2.85 mem_avail_mib=42880
+MEM mem-reboot-3 774384 pass sampler=reaper
+LOAD mem-own-3 1.87 2.36 2.80 mem_avail_mib=42654
+MEM mem-own-3 541232 pass sampler=reaper board=sentinel-03
+LOAD mem-a-3 1.80 2.34 2.79 mem_avail_mib=41992
+MEM mem-a-3 740980 rc= rc=0 sampler=replay
+LOAD mem-cal-3 1.46 2.10 2.66 mem_avail_mib=42763
+MEM mem-cal-3 687124 rc= rc=0 sampler=replay
+LOAD mem-dshot-4 1.51 1.94 2.55 mem_avail_mib=42996
+MEM mem-dshot-4 774772 pass sampler=reaper
+LOAD mem-reboot-4 1.37 1.83 2.47 mem_avail_mib=42976
+MEM mem-reboot-4 774332 pass sampler=reaper
+LOAD mem-own-4 1.43 1.74 2.39 mem_avail_mib=42972
+MEM mem-own-4 543736 pass sampler=reaper board=sentinel-03
+LOAD mem-a-4 1.48 1.75 2.39 mem_avail_mib=42970
+MEM mem-a-4 726272 rc= rc=0 sampler=replay
+LOAD mem-cal-4 1.18 1.57 2.27 mem_avail_mib=42777
+MEM mem-cal-4 687360 rc= rc=0 sampler=replay
+LOAD mem-arm-4 1.40 1.55 2.20 mem_avail_mib=42947
+MEM mem-arm-4 774212 pass sampler=reaper
+LOAD mem-reboot-5 1.48 1.52 2.14 mem_avail_mib=42933
+MEM mem-reboot-5 775004 pass sampler=reaper
+LOAD mem-own-5 1.19 1.44 2.07 mem_avail_mib=42964
+MEM mem-own-5 544116 pass sampler=reaper board=sentinel-03
+LOAD mem-a-5 1.17 1.44 2.06 mem_avail_mib=42912
+MEM mem-a-5 729328 rc= rc=0 sampler=replay
+LOAD mem-cal-5 1.22 1.38 1.98 mem_avail_mib=42844
+MEM mem-cal-5 687388 rc= rc=0 sampler=replay
+LOAD mem-arm-5 1.18 1.34 1.91 mem_avail_mib=43014
+MEM mem-arm-5 778564 pass sampler=reaper
+LOAD mem-dshot-5 1.31 1.31 1.85 mem_avail_mib=42997
+MEM mem-dshot-5 774300 pass sampler=reaper
+DONE
+
+# Summary, KiB: median, min, max, spread (max - min); share of 1 GiB (1,048,576) and of 1.5 GiB (1,572,864) at the max.
+(a) guarded, replay sampler: median 736,496, min 726,272, max 740,980, spread 14,708; 706 per mille of 1 GiB, 471 of 1.5 GiB
+s03-arm stock replay (calibration), replay sampler: median 687,388, min 687,124, max 724,976, spread 37,852; 691 per mille of 1 GiB, 460 of 1.5 GiB
+s03-arm, CLI: median 774,688, min 774,212, max 778,564, spread 4,352; 742 per mille of 1 GiB, 494 of 1.5 GiB
+s03-dshot, CLI: median 774,516, min 774,300, max 774,772, spread 472; 738 per mille of 1 GiB, 492 of 1.5 GiB
+s03-reboot, CLI: median 774,384, min 774,332, max 777,840, spread 3,508; 741 per mille of 1 GiB, 494 of 1.5 GiB
+own Sentinel-03 100 ms, CLI: median 543,416, min 536,872, max 544,116, spread 7,244; 518 per mille of 1 GiB, 345 of 1.5 GiB
+# Calibration: the reaper reads s03-arm 87,300 KiB above the replay sampler (medians), 91,440 at most (reaper max - replay min).
+# (a) in reaper terms: median 823,796, max 832,420 (its max plus the widest offset): 793 per mille of 1 GiB, margin 216,156 KiB.
+# CI, for the runner side (Furnace figures above are Furnace's): ci run 46744933213 on 7f22c978, the tools shards' 85 printed boot verdicts, memory.peak_rss_kib 325,336 to 643,320. The ardupilot-image run 46744933436 (s03-arm/dshot/reboot, ci/foreign-judge.sh) keeps its verdicts in files and prints no memory, so no CI figure exists for the S03 foreign rows or for a guarded boot.
+# The 1.5 GiB ruling's reason (renode.rs's BOOT_BOUNDS doc): Tviburi TVI-WO-1301 measured ArduPilot's full boot on its one-file overlay at 768,856 to 1,049,556 KiB across CI runs (983,816 on Furnace), cause unknown.
