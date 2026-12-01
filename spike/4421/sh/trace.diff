@@ -1,0 +1,30 @@
+--- models/renode/AethelgardSTM32DMA.cs (main a530046c)
++++ the logging copy (scratch only, never committed as a model)
+@@ -202,7 +202,7 @@
+             {
+                 var b = StreamBase + id * StreamStep;
+                 map[b + 0x0] = new DoubleWordRegister(parent)
+-                    .WithFlag(0, out en, name: "EN", writeCallback: (_, v) => OnEnableWrite(v))
++                    .WithFlag(0, out en, name: "EN", writeCallback: (o, v) => { Trace4421(o, v); OnEnableWrite(v); })
+                     .WithTaggedFlag("DMEIE", 1)
+                     .WithTaggedFlag("TEIE", 2)
+                     .WithTaggedFlag("HTIE", 3)
+@@ -274,6 +274,18 @@
+                 }
+             }
+ 
++            // AET-WO-4421 (1) M4, scratch only: every EN transition, appended to $AET4421_TRACE, never Renode's log.
++            private void Trace4421(bool old, bool value)
++            {
++                var path = Environment.GetEnvironmentVariable("AET4421_TRACE");
++                if(string.IsNullOrEmpty(path) || old == value)
++                {
++                    return;
++                }
++                System.IO.File.AppendAllText(path, string.Format("{0} c{1} s{2} req {3} {4} dir {5} ndt {6} off {7} paced {8} level {9} m0a 0x{10:X} tcif {11}\n",
++                    parent.NowNs, parent.firstMuxChannel / 8 + 1, id, parent.MuxRequest(id), value ? "rise" : "fall", (int)dir.Value, ndt.Value, dataOffset, pacedActive, level, m0a.Value, parent.tcif[id].Value ? 1 : 0));
++            }
++
+             private void OnEnableWrite(bool value)
+             {
+                 if(!value)

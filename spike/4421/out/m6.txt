@@ -1,0 +1,40 @@
+2228c93be882ac2b7bc0445fa47192b58848fe5769efc84390523a5b9e2dc92d  /cache/target-4421/debug/aethelgard
+99de0e5575af488ed9001b67988e05599bf83eb123f231e60cee361d0ffd1747  models/renode/AethelgardSTM32DMA.cs
+platform 47889e609274689a6ddeb9e149ddc66f886511f65854b84a5cb43e9f5ded098d dma_model=3 header_pin_new=1 header_pin_old=0
+cp: cannot stat '/proc/792/cmdline': No such file or directory
+/kit/sh/capture.sh: line 27: /proc/792/environ: No such file or directory
+M6 s03-arm-built rc=0 wall_s=84.24 boots=2 load=1.72 1.88 1.99
+M6 s03-dshot-built rc=0 wall_s=61.44 boots=1 load=1.72 1.84 1.97
+M6 s03-reboot-built rc=0 wall_s=63.32 boots=1 load=1.61 1.78 1.94
+kinds {'witness': 30, 'refusal': 3, 'end': 30}
+witness_modes ['enforcing'] witnesses 30 ends 30
+refusal 1 ('TVI-RCC-FIELD', 'rcc', 'RCC_CFGR', 'RCC_CFGR.MCO1 written with a value the model does not implement: the model behaves as its reset value (stock tag) (allowed: 000)') first ('[00:00:00.000000000] ', None, {'offset': '0x10', 'value': '0x8908800', 'width': 32, 'pc': '0x081088B8', 'virtual_time': '00:00:00.000000000'})
+r5-1-a-built: usart1_out=8238 dshot_transfers=7360 trace=153836
+   c1 s0 req 41: rise 8321 fall 8320 D1 8320 D2 8320
+   c1 s1 req 43: rise 1 fall 0 D1 0 D2 0
+   c1 s2 req 45: rise 1 fall 0 D1 0 D2 0
+   c1 s3 req 71: rise 1 fall 0 D1 0 D2 0
+   c1 s4 req 9: rise 1 fall 0 D1 0 D2 0
+   c1 s5 req 40: rise 29599 fall 29599 D1 0 D2 0
+   c1 s7 req 42: rise 211 fall 211 D1 0 D2 0
+   c2 s0 req 72: rise 19 fall 19 D1 0 D2 0
+   c2 s1 req 46: rise 19 fall 19 D1 0 D2 0
+   c2 s2 req 38: rise 2734 fall 2734 D1 0 D2 0
+   c2 s3 req 15: rise 7361 fall 0 D1 0 D2 0
+   c2 s4 req 39: rise 29599 fall 29599 D1 0 D2 0
+   c2 s5 req 37: rise 2734 fall 2734 D1 0 D2 0
+first items after a rise: 40654; at M0AR: 40654; elsewhere: 0
+exit=0
+
+# proj.py --no-path (also leaves out /input/path, the kit's gen vs gen6):
+2eed77565c6659e6a10e3d73a172aa059e55cb01c0882039908720899136b477  input=96656715a63e22b4  fields=4882  s03-arm-1.verdict.json
+fb742fd3841ced6348ab478da926a682019f4f3cfb47d39e8a7041d34cd88c6e  input=96656715a63e22b4  fields=4884  s03-dshot-1.verdict.json
+61af0bd32033c1aa4b50b28a2df4e4ed0214dde75ccc3f3a027dcc958ea1f23d  input=96656715a63e22b4  fields=2121  s03-reboot-1.verdict.json
+2eed77565c6659e6a10e3d73a172aa059e55cb01c0882039908720899136b477  input=96656715a63e22b4  fields=4882  s03-arm-2.verdict.json
+fb742fd3841ced6348ab478da926a682019f4f3cfb47d39e8a7041d34cd88c6e  input=96656715a63e22b4  fields=4884  s03-dshot-2.verdict.json
+61af0bd32033c1aa4b50b28a2df4e4ed0214dde75ccc3f3a027dcc958ea1f23d  input=96656715a63e22b4  fields=2121  s03-reboot-2.verdict.json
+2eed77565c6659e6a10e3d73a172aa059e55cb01c0882039908720899136b477  input=47889e609274689a  fields=4882  s03-arm-built.verdict.json
+fb742fd3841ced6348ab478da926a682019f4f3cfb47d39e8a7041d34cd88c6e  input=47889e609274689a  fields=4884  s03-dshot-built.verdict.json
+61af0bd32033c1aa4b50b28a2df4e4ed0214dde75ccc3f3a027dcc958ea1f23d  input=47889e609274689a  fields=2121  s03-reboot-built.verdict.json
+
+# s03-arm's repeats and its outlier: out/m7.txt

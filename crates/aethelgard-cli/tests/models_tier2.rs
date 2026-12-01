@@ -864,3 +864,173 @@ fn a_big_endian_packet_with_an_invalid_gyro_slot_follows_the_datasheet() {
     assert_eq!(data[1][0], 0x6A, "HEADER_ODR_ACCEL: {text}");
     assert_eq!(data[2][0], 0x69, "HEADER_ODR_GYRO: {text}");
 }
+
+/// Our DMA model alone on a minimal platform, driven from the monitor with
+/// no firmware: `commands` run after the platform loads, and the result is
+/// every value the monitor printed, in order. `src` (0x30000000) holds the
+/// byte a peripheral-to-memory request moves; `sram4` (0x38000000) is memory.
+/// Renode's console comes back with the values, for the failure message.
+fn dma_alone(label: &str, commands: &[String]) -> (Vec<String>, String) {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("aet-4421-{label}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    fs::create_dir_all(&home).unwrap();
+    let dma = aethelgard_twin::model::own_files()
+        .into_iter()
+        .find(|o| o.file == "AethelgardSTM32DMA.cs")
+        .unwrap();
+    let model = dir.join(dma.file);
+    fs::write(&model, dma.source).unwrap();
+    let platform = dir.join("dma.repl");
+    fs::write(
+        &platform,
+        format!(
+            "src: Memory.MappedMemory @ sysbus 0x30000000\n    size: 0x1000\n\n\
+             sram4: Memory.MappedMemory @ sysbus 0x38000000\n    size: 0x10000\n\n\
+             dma1: {} @ sysbus 0x40020000\n",
+            dma.renode
+        ),
+    )
+    .unwrap();
+    let mut c = vec![
+        format!("include @{}", model.display()),
+        "mach create".to_owned(),
+        format!("machine LoadPlatformDescription @{}", platform.display()),
+    ];
+    c.extend_from_slice(commands);
+    c.push("quit".to_owned());
+    let config = dir.join("renode.config");
+    fs::write(&config, CONFIG.replace("$HOME", home.to_str().unwrap())).unwrap();
+    // Renode's stdin is a pipe held open with `quit`, as the CLI holds it
+    // (`run.rs`'s HELD_STDIN, AET-WO-4400j D1).
+    let (stdin, mut held) = std::io::pipe().unwrap();
+    held.write_all(b"quit\n").unwrap();
+    let out = Command::new("renode")
+        .arg("--config")
+        .arg(&config)
+        .args(["--disable-gui", "--console", "--plain", "-e", &c.join("; ")])
+        .env("DOTNET_EnableDiagnostics", "0")
+        .env("HOME", &home)
+        .current_dir(&dir)
+        .stdin(stdin)
+        .output()
+        .unwrap();
+    drop(held);
+    let text = String::from_utf8_lossy(&out.stdout).replace('\r', "");
+    let _ = fs::remove_dir_all(&dir);
+    let values: Vec<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| {
+            l.strip_prefix("0x")
+                .is_some_and(|h| u64::from_str_radix(h, 16).is_ok())
+        })
+        .map(str::to_owned)
+        .collect();
+    (values, text)
+}
+
+// Stream 0 of `dma1` [RM p.661-666]: LISR 0x00, LIFCR 0x08, S0CR 0x10,
+// S0NDTR 0x14, S0PAR 0x18, S0M0AR 0x1C. CR 0x411: MINC, TCIE and EN, bytes,
+// peripheral to memory; 0x410 the same with EN clear.
+fn dma_w(reg: u32, v: u32) -> String {
+    format!("sysbus WriteDoubleWord 0x{:08X} 0x{v:X}", 0x4002_0000 + reg)
+}
+
+fn dma_r(reg: u32) -> String {
+    format!("sysbus ReadDoubleWord 0x{:08X}", 0x4002_0000 + reg)
+}
+
+const DMA_REQUEST: &str = "sysbus.dma1 OnGPIO 0 true; sysbus.dma1 OnGPIO 0 false";
+
+/// `AET-WO-4421`: RM0433 Rev 9 §15.3.16, p. 654, against our DMA model, in
+/// `TVI-WO-1300d`'s four rows.
+/// - A peripheral-to-memory stream is armed at `M0AR` `0x380019A0` with
+///   `NDT` 64, and one request moves one byte.
+/// - Software clears `EN` at `NDT` 63, as ArduPilot does at a USART's IDLE.
+/// - The stream is re-armed at `M0AR` `0x38001940` with `NDT` 64, and one
+///   request moves one byte.
+///
+/// p. 654 sets `TCIF` at that clear and keeps `NDTR`; the re-armed byte
+/// lands at the programmed `M0AR` (inferred from p. 654 and p. 666, see the
+/// model's header). Before `AET-WO-4421` the model left `TCIF` at 0 and put
+/// the byte at `M0AR` + 1, the offset it kept.
+#[test]
+fn a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address() {
+    let (w, r) = (dma_w, dma_r);
+    let (values, text) = dma_alone(
+        "rearm",
+        &[
+            "sysbus WriteByte 0x30000000 0xA5".to_owned(),
+            w(0x14, 64),
+            w(0x18, 0x3000_0000),
+            w(0x1C, 0x3800_19A0),
+            w(0x10, 0x411),
+            DMA_REQUEST.to_owned(),
+            w(0x10, 0x410),
+            r(0x14),
+            r(0x00),
+            w(0x08, 0x20),
+            w(0x1C, 0x3800_1940),
+            w(0x14, 64),
+            "sysbus WriteByte 0x30000000 0x5A".to_owned(),
+            w(0x10, 0x411),
+            DMA_REQUEST.to_owned(),
+            "sysbus ReadByte 0x380019A0".to_owned(),
+            "sysbus ReadByte 0x38001940".to_owned(),
+            "sysbus ReadByte 0x38001941".to_owned(),
+        ],
+    );
+    assert_eq!(
+        values,
+        ["0x0000003F", "0x00000020", "0xA5", "0x5A", "0x00"],
+        "NDTR 63 at the clear; TCIF0 set by it (p. 654); the first byte at \
+         the first M0AR; the re-armed byte at the new M0AR, none at M0AR + 1: {text}"
+    );
+}
+
+/// `AET-WO-4421`: what p. 654's suspension does not cover stays as it was.
+/// - A control write with `EN` already clear (configuring the stream before
+///   it is enabled) sets no `TCIF`.
+/// - `EN` written 1 again while the stream runs keeps its offset: the second
+///   request's byte lands at `M0AR` + 1.
+/// - Clearing `EN` at `NDT` 0 sets no second `TCIF` once software cleared the
+///   first (the transfer had ended; there is nothing to suspend).
+#[test]
+fn a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension() {
+    let (w, r) = (dma_w, dma_r);
+    let (values, text) = dma_alone(
+        "guards",
+        &[
+            "sysbus WriteByte 0x30000000 0xA5".to_owned(),
+            w(0x14, 2),
+            w(0x18, 0x3000_0000),
+            w(0x1C, 0x3800_0000),
+            w(0x10, 0x410),
+            r(0x00),
+            w(0x10, 0x411),
+            DMA_REQUEST.to_owned(),
+            w(0x10, 0x411),
+            DMA_REQUEST.to_owned(),
+            r(0x14),
+            r(0x00),
+            w(0x08, 0x20),
+            w(0x10, 0x410),
+            r(0x00),
+            "sysbus ReadByte 0x38000001".to_owned(),
+        ],
+    );
+    assert_eq!(
+        values,
+        [
+            "0x00000000",
+            "0x00000000",
+            "0x00000020",
+            "0x00000000",
+            "0xA5"
+        ],
+        "no TCIF at the configure write; NDTR 0 and TCIF0 at the end; no \
+         TCIF at the clear after CTCIF; the second byte at M0AR + 1: {text}"
+    );
+}
