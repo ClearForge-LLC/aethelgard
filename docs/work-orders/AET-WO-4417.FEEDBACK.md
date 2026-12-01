@@ -257,3 +257,45 @@ d2b plus Q1's header rows came to over 600 lines again, so I proposed one more s
 - **`verify --against-fab fab/sentinel-01-bench/package`:** the whole JSON verdict is byte-identical to `main`'s CLI's.
 - **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond the fields `main`'s own two runs disagree on (3, 4 and 1,677).
 - **The generated foreign platform** hashes the same.
+
+## Stage d2c (`4417d2c`): the header (Q1)
+
+Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarded run, with `TRACE_VERSION` measured before the bump (bus, 14:03Z). It's against `main`, with d2b (#448, `4463cf3c`) and 4415d (`011aef57`) merged in. `main`'s copies of the three files d2b and d2c share are exactly d2b's head, so the merge took d2c's side of each.
+
+**F35. `aethelgard-chaos` is outside the work order's fence.** The Q1 ruling authorises it: kind 41, trace 21, `tools_of` and `check_archived`. Nothing else in the crate changed.
+
+**F36. Kind 41, `TviburiGuarded`.** It carries the release's and ledger's sha256 (32 bytes each), and each guarded instance by its stock name, sorted, with its guard's type `Tviburi.<guard>`.
+- It's written only on a guarded campaign run, from the verdict's `tviburi`. A stock run archives none.
+- It sits at `check_run`'s rank 3, with the solved buses and the declared pins, at most once ("a run names its Tviburi release more than once"). It's before the boot, at virtual time 0.
+- The reader refuses it empty, unsorted or repeated, or with a malformed instance or a type that isn't `Tviburi.<plain name>`.
+- `TRACE_VERSION` is 21, and `TRACE_CHANGES` row 21 names it.
+
+**F37. The header's rows.** `tools_of` names `tviburi` and `tviburi-ledger` exactly when kind 41 is archived. `check_archived` wants both in `tool_sha256`, and holds their bytes to the release and ledger kind 41 names.
+- A stock archive whose header names either is refused, as is a guarded one naming another release or another ledger.
+- On the CLI's side, a guarded verdict's `tools` gains both rows (`sha256:…`), and the campaign's header hashes them from those versions. A stock verdict's `tools` doesn't change.
+
+**F38. What moved with trace 21: exactly the measured list (bus, 14:03Z), plus two text lines.**
+- **Version-derived:** `tests/golden.rs`'s `GOLDEN_TRACE_SHA256` (to `5814a320…0891`) and `GOLDEN_STATE_HASH` (to `a7ba9c73…3e49`). The test also sets the version back to 20 and gets version 20's `78853df7…8eb6` again, so the version byte is the only change. `tests/archive.rs`'s version assertions also moved.
+- **Committed and derived, outside the fence:** `fab/sentinel-01-bench/package/MANIFEST.json`'s `verdict_sha256`, through the campaign runs' `state_sequence_hash`, as in 4400i's F16. The architect's bench-package `write` dispatch (run 46520131603) re-derived it, `b2ebc101…` to `b6097fae…`, and it's committed unchanged. Nothing else in the package moved, and `ORDERED.sha256` holds 10 of 10; it doesn't list `MANIFEST.json`.
+- **Missed by the measure, caught by the merged head's `gates.sh run`:** `tests/pin_devices.rs` asserts `LAST_KIND`, not the trace version, so my `TRACE_VERSION` search didn't reach it. It now reads 41. It's a pinned constant like `archive.rs`'s version and nothing derives from it. A search for `LAST_KIND` and for every "kinds … to 40" finds nothing else. The other "kinds 38 to 40" lines name a foreign run's kinds, which still are.
+- **Text naming the version:** the chaos README, the CLI README's `--archive` line, `foreign.rs`'s doc comment, `ci/foreign-judge.sh`, and `main.rs`'s `--archive` help text with its snapshot `tests/mcp-tools.json`.
+- **Searched by value as well as by name:** none of the old golden hashes or the campaign runs' old `state_sequence_hash` values appears anywhere else in the tree.
+
+**F39. The hand campaign.** The script is `spike/4417/sh/hand-d2c.sh`, run on d2c's code head with the local switch (every run guarded), never committed.
+- One scenario on `sentinel-02-bench` (no override), through `campaign`, then `replay --archive` of its run, which `check_archived` judges.
+- **Results:** campaign `pass`, and replay `pass`. The replayed header names `tviburi` `sha256:0b9fff7e…9676003` and `tviburi-ledger` `sha256:6275b2c6…8f5b`, each with its `tool_sha256`. The state sequence hash is `7c985e3a…e947`, the same at `3790711b` and at the final code head. The record is `spike/4417/out/d2c-hand.txt`.
+- **H1:** the same campaign with the verdict's two tool rows removed in `main.rs` replays as `NotACampaignRun`: "the header's tools are not the ones its records say judged the run". The script is `spike/4417/sh/hand-mutants-d2c.sh`.
+
+**Adversarial pass, done:** one mutant per guard d2c adds (`mutants-d2c.sh`), **15 of 15 killed** on the final code.
+- 13 of 15 first. The two survivors became tests:
+  - M6: the ledger's bytes held. The fix is a header naming another ledger.
+  - M13: kind 41 archived before the boot. The fix is kind 41 at virtual time 0.
+- The verdict's tool rows in `main.rs`, which only a guarded campaign reaches, are killed by H1.
+
+**Reduction pass:** one cut. `guarded_record` and `header_tools` each parsed a `sha256:` version, so they now share `sha256()`.
+- The reader's `Tviburi.<plain>` check repeats the CLI's `records::guard_name`. They stay apart because `aethelgard-chaos` can't depend on the CLI.
+
+**Stock verdicts:** d2c's CLI against d2b's (`a40b9041`), each built in its own target directory, in the pinned image.
+- **`verify --against-fab fab/sentinel-01-bench/package`:** exactly seven keys differ. Six are the campaign runs' `state_sequence_hash`; the header seeds the chain and carries the version byte. The seventh is `fab.files.MANIFEST.json`, which derives from them (F38). Nothing else in the JSON moved.
+- **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond `main`'s own run-to-run noise. The one exception is reboot's `memory.share_permille`, peak RSS over the bound, as on d2a and d2b. The generated foreign platform hashes the same (`96656715…886e`).
+- A stock `simulate` verdict's `tools` doesn't change. Only a guarded one gains the two rows.

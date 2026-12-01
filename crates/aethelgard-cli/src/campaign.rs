@@ -1427,6 +1427,7 @@ fn run_one(
     records.extend(motors);
     records.extend(serial);
     records.extend(pin_declared(&p.pins));
+    records.extend(guarded_record(&verdict).map_err(internal)?);
     let mut boot = records_of(&verdict, p.scenario.droop()).map_err(internal)?;
     // Kind 31 sits with the declared rail, after the analog records and the
     // bus faults, before the boot's (`check_run`'s rank 6).
@@ -1598,10 +1599,37 @@ fn header_tools(
     if let Some(h) = toolchain.1 {
         hashes.push((rules::RUST_TOOLCHAIN.to_owned(), h));
     }
+    // A guarded run's release and ledger, each `sha256:…`, beside its name
+    // (`AET-WO-4417d2c`).
+    for (n, v) in &tools {
+        if n == rules::TVIBURI || n == rules::TVIBURI_LEDGER {
+            hashes.push((n.clone(), sha256(v)?));
+        }
+    }
     hashes.sort();
     header.tools = tools;
     header.tool_sha256 = hashes;
     Ok(header)
+}
+
+/// Kind 41 for a guarded run's verdict (`AET-WO-4417d2c`): its release's and
+/// ledger's hashes and its guarded instances; none for a stock run.
+fn guarded_record(verdict: &crate::verdict::Verdict) -> Result<Option<Record>, String> {
+    let Some(t) = &verdict.tviburi else {
+        return Ok(None);
+    };
+    Ok(Some(Record::TviburiGuarded {
+        release: sha256(&t.release)?,
+        ledger: sha256(&t.ledger)?,
+        guarded: t.guarded.clone(),
+    }))
+}
+
+/// A `sha256:` and 64 lower-case hex digits as 32 bytes.
+fn sha256(s: &str) -> Result<[u8; 32], String> {
+    s.strip_prefix("sha256:")
+        .ok_or_else(|| format!("`{s}` is not sha256:…"))
+        .and_then(unhex)
 }
 
 /// 64 lower-case hex digits as 32 bytes.
@@ -3260,5 +3288,81 @@ mod tests {
         for bad in [f64::NAN, f64::INFINITY, -1.0, 1e30] {
             assert!(picoseconds(bad, true).is_err(), "{bad}");
         }
+    }
+
+    /// `AET-WO-4417d2c` (Q1): a guarded verdict's release and ledger become
+    /// the header's `tviburi` and `tviburi-ledger` rows, each hashed, and
+    /// its kind 41; a stock verdict's header hashes neither and it archives
+    /// no kind 41.
+    #[test]
+    fn a_guarded_verdict_names_its_release_in_the_header_and_in_kind_41() {
+        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        let (r, l) = (
+            format!("sha256:{}", "a".repeat(64)),
+            format!("sha256:{}", "b".repeat(64)),
+        );
+        let header = || aethelgard_chaos::Header {
+            run_id: [1; 16],
+            artifacts: Vec::new(),
+            tools: Vec::new(),
+            tool_sha256: Vec::new(),
+        };
+        let toolchain = ("rustc 1".to_owned(), None);
+        let boot = [
+            ("aethelgard", "0.4.0".to_owned()),
+            (TVIBURI, r.clone()),
+            (TVIBURI_LEDGER, l.clone()),
+        ];
+        let h = super::header_tools(header(), &boot, &[], &toolchain).unwrap();
+        assert_eq!(
+            h.tool_sha256,
+            [
+                (TVIBURI.to_owned(), [0xaa; 32]),
+                (TVIBURI_LEDGER.to_owned(), [0xbb; 32])
+            ]
+        );
+        let stock = super::header_tools(header(), &boot[..1], &[], &toolchain).unwrap();
+        assert!(stock.tool_sha256.is_empty());
+        let bare = [(TVIBURI, "a".repeat(64))];
+        assert!(super::header_tools(header(), &bare, &[], &toolchain).is_err());
+
+        let mut v = crate::verdict::Verdict::new(
+            "simulate",
+            &crate::input::Input {
+                original: "/p.repl".into(),
+                copy: "/w/p.repl".into(),
+                sha256: String::new(),
+            },
+            &crate::run::Tool {
+                name: "renode",
+                path: "/renode".into(),
+            },
+            "1".to_owned(),
+            0,
+            crate::run::SandboxReport {
+                landlock_abi: 0,
+                tcp_confined: false,
+                scoped: false,
+                sockets_denied: true,
+                uid_boundary: false,
+                uid_boundary_unmet: None,
+            },
+            Vec::new(),
+        );
+        assert_eq!(super::guarded_record(&v), Ok(None));
+        let guarded = vec![("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())];
+        v.tviburi = Some(crate::verdict::TviburiReport {
+            release: r,
+            ledger: l,
+            guarded: guarded.clone(),
+        });
+        assert_eq!(
+            super::guarded_record(&v),
+            Ok(Some(Record::TviburiGuarded {
+                release: [0xaa; 32],
+                ledger: [0xbb; 32],
+                guarded,
+            }))
+        );
     }
 }

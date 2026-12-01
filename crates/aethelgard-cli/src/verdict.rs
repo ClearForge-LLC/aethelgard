@@ -148,6 +148,10 @@ impl From<aethelgard_eda::route::PairReport> for PairRecord {
 pub struct TviburiReport {
     pub release: String,
     pub ledger: String,
+    /// Each guarded instance and its guard's type, sorted, for a campaign's
+    /// kind 41 (`AET-WO-4417d2c`). Not part of the verdict's JSON.
+    #[serde(skip)]
+    pub guarded: Vec<(String, String)>,
 }
 
 /// A boot's peak tree RSS and its share of the reaper's bound

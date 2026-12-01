@@ -411,10 +411,10 @@ fn an_unknown_version_is_refused() {
 #[test]
 fn an_older_trace_is_refused_with_what_changed_since_it() {
     use aethelgard_chaos::event::{TRACE_CHANGES, TRACE_VERSION, changes_since};
-    assert_eq!(TRACE_VERSION, 20);
+    assert_eq!(TRACE_VERSION, 21);
     assert_eq!(TRACE_CHANGES.last().map(|c| c.version), Some(TRACE_VERSION));
     let versions: Vec<u64> = TRACE_CHANGES.iter().map(|c| c.version).collect();
-    assert_eq!(versions, (2..=20).collect::<Vec<_>>());
+    assert_eq!(versions, (2..=21).collect::<Vec<_>>());
     let at = 1 + 1 + "aethelgard-trace".len();
     let refused = |found: u8| {
         let mut trace = header_bytes();
@@ -422,7 +422,7 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
         let dir = commit_raw(&format!("since-v{found}"), &trace, 0, [0; 32]);
         replay_dir(&dir).expect_err("refused")
     };
-    for (found, want) in [(14u8, vec![15, 16, 17, 18, 19, 20]), (19, vec![20])] {
+    for (found, want) in [(14u8, vec![15, 16, 17, 18, 19, 20, 21]), (20, vec![21])] {
         let e = refused(found);
         let E::UnknownVersion {
             item: "header",
@@ -438,7 +438,7 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
         let text = e.to_string();
         assert!(
             text.starts_with(&format!(
-                "unknown format version {found} in header; this reader is version 20, and since then: {} (",
+                "unknown format version {found} in header; this reader is version 21, and since then: {} (",
                 found + 1
             )),
             "{text}"
@@ -461,24 +461,29 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
             .contains("since then: 20 (AET-WO-4400i)")
     );
     assert!(
+        refused(20)
+            .to_string()
+            .contains("since then: 21 (AET-WO-4417d2c)")
+    );
+    assert!(
         refused(14)
             .to_string()
             .contains("since then: 15 (AET-WO-2304b)")
     );
-    let e = refused(21);
+    let e = refused(22);
     assert!(
         matches!(
             e,
             E::UnknownVersion {
                 item: "header",
-                found: 21,
+                found: 22,
                 changes: [],
             }
         ),
         "{e:?}"
     );
-    assert_eq!(e.to_string(), "unknown format version 21 in header");
-    assert!(changes_since(20).is_empty() && changes_since(21).is_empty());
+    assert_eq!(e.to_string(), "unknown format version 22 in header");
+    assert!(changes_since(21).is_empty() && changes_since(22).is_empty());
 }
 
 /// A header with `tools`, `[name, version, [] or [sha256]]` each, as

@@ -2002,6 +2002,112 @@ mod archived {
         ));
     }
 
+    /// `AET-WO-4417d2c` (Q1, ruled 2026-11-30): a guarded run archives kind
+    /// 41, and its header names `tviburi` and `tviburi-ledger` with kind 41's
+    /// own hashes; a run without kind 41 names neither, and a run names it
+    /// once. Closes the 2026-11-30 audit's seam S3 for Aethelgard's side.
+    #[test]
+    fn a_guarded_archive_verifies_and_a_stock_one_naming_tviburi_is_refused() {
+        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        const TOOLS: &str = "the header's tools are not the ones its records say judged the run";
+        let kind41 = |release: [u8; 32]| Record::TviburiGuarded {
+            release,
+            ledger: [4; 32],
+            guarded: vec![
+                ("rcc".into(), "Tviburi.GuardedSTM32H7_RCC".into()),
+                ("spi1".into(), "Tviburi.GuardedSTM32H7_SPI".into()),
+            ],
+        };
+        let guarded = |release: [u8; 32]| {
+            let mut r = records();
+            r.insert(2, kind41(release));
+            r
+        };
+        let mut h = header();
+        h.tools.push((TVIBURI.into(), "sha256:03".into()));
+        h.tools.push((TVIBURI_LEDGER.into(), "sha256:04".into()));
+        h.tool_sha256.push((TVIBURI.into(), [3; 32]));
+        h.tool_sha256.push((TVIBURI_LEDGER.into(), [4; 32]));
+        let summary = {
+            let r = replayed_records("ca-tvi-ok", &h, false, guarded([3; 32]));
+            check_archived(&r.header, &r.state).unwrap()
+        };
+        assert!(summary.matched && summary.pass);
+        // A stock run, no kind 41, whose header names the guards: refused.
+        assert_eq!(
+            judged_records("ca-tvi-stock", &h, records()).unwrap_err(),
+            TOOLS
+        );
+        let mut one = header();
+        one.tools.push((TVIBURI.into(), "sha256:03".into()));
+        one.tool_sha256.push((TVIBURI.into(), [3; 32]));
+        assert_eq!(
+            judged_records("ca-tvi-one", &one, records()).unwrap_err(),
+            TOOLS
+        );
+        // A guarded run whose header names neither: refused.
+        assert_eq!(
+            judged_records("ca-tvi-unnamed", &header(), guarded([3; 32])).unwrap_err(),
+            TOOLS
+        );
+        // Named but unhashed, or hashed as another release: refused.
+        let mut unhashed = h.clone();
+        unhashed.tool_sha256.truncate(1);
+        assert_eq!(
+            judged_records("ca-tvi-unhashed", &unhashed, guarded([3; 32])).unwrap_err(),
+            "the header's tool hashes are not ngspice's library and the toolchain's sysroot"
+        );
+        assert_eq!(
+            judged_records("ca-tvi-other", &h, guarded([9; 32])).unwrap_err(),
+            "the header's Tviburi hashes are not the release and ledger kind 41 names"
+        );
+        let mut other_ledger = h.clone();
+        other_ledger.tool_sha256[2].1 = [5; 32];
+        assert_eq!(
+            judged_records("ca-tvi-other-ledger", &other_ledger, guarded([3; 32])).unwrap_err(),
+            "the header's Tviburi hashes are not the release and ledger kind 41 names"
+        );
+        // Twice: refused.
+        let mut twice = guarded([3; 32]);
+        twice.insert(2, kind41([3; 32]));
+        assert_eq!(
+            judged_records("ca-tvi-twice", &h, twice).unwrap_err(),
+            "a run names its Tviburi release more than once"
+        );
+    }
+
+    /// Kind 41's shape: at least one instance, sorted, each once, each typed
+    /// exactly `Tviburi.<guard>`.
+    #[test]
+    fn kind_41_holds_sorted_instances_each_typed_by_a_guard() {
+        let k = |g: &[(&str, &str)]| Record::TviburiGuarded {
+            release: [1; 32],
+            ledger: [2; 32],
+            guarded: g.iter().map(|(i, t)| ((*i).into(), (*t).into())).collect(),
+        };
+        assert_eq!(k(&[("spi1", "Tviburi.G")]).check(), Ok(()));
+        // Decided before the boot: archived at virtual time 0.
+        assert!(k(&[("spi1", "Tviburi.G")]).before_boot());
+        assert_eq!(k(&[("spi1", "Tviburi.G")]).timestamp(100_000_000), 0);
+        assert_eq!(k(&[]).check(), Err("a guarded run guards no instance"));
+        for g in [
+            &[("spi1", "Tviburi.G"), ("rcc", "Tviburi.G")][..],
+            &[("spi1", "Tviburi.G"), ("spi1", "Tviburi.G")][..],
+        ] {
+            assert_eq!(
+                k(g).check(),
+                Err("a guarded run's instances are not sorted, each once")
+            );
+        }
+        for ty in ["G", "Tviburi.", "Tviburi.A.G", "Other.G", "Tviburi.G "] {
+            assert_eq!(
+                k(&[("spi1", ty)]).check(),
+                Err("a guarded instance's name or its guard's type is malformed"),
+                "{ty:?}"
+            );
+        }
+    }
+
     #[test]
     fn a_consistent_run_is_ok_and_matched() {
         let r = replayed("ca-ok", &header(), false);
