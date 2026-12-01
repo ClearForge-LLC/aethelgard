@@ -565,14 +565,8 @@ tests/stackups_tier1.rs	a_shifted_d3_routes_with_its_soft_hops_judged_on_the_har
 tests/stackups_tier1.rs	the_heaviest_committed_board_routes_within_half_the_work_bound	22.410
 # AET-WO-4410 (ruled 2026-11-24 06:05Z, P3 named it on de8fd9e4): one row, 4300j's emit_tier1 test, at its worst in-shard seconds (P3's own reconstruction, `shard.sh times`, 4 threads; an upper bound) over this PR's four runs 45332797904 (de8fd9e4, shard 3) 13.674, 45326283655 (046fdbfa) 2.606, 45314732771 (09c2ff8d) 2.630 and 45312081588 (e39c84c5) 3.265. Its shard's company moves it 5x. Every test this PR added is in a colocated binary (outline_tier1, supply_tier1) or ran under 0.5 s.
 # AET-WO-4300k: against_fab_tier2's two re-bind tests are estimates, not runs: each is the shared --fab-out plus one verify, the shape of verify_against_fab_finds_the_package_it_wrote_identical, so each is weighed at its 585.18 until the REFIT RULE measures them (after the first green run, as ruled 12:45Z). battery_sag_tier1's Sentinel-03 test renamed (its weight kept).
-# AET-WO-4300k: readiness_tier1's tests of 0.5 s or more, each its `ok` less its binary's `Running` (REFIT RULE 5, an upper bound), the worse of runs 45452289688 (87b613f6) and 45475807268 (2a9f8459) where it ran in both, rounded up to 0.1 s.
+# AET-WO-4300k: readiness_tier1's tests of 0.5 s or more, each its `ok` less its binary's `Running` (REFIT RULE 5, an upper bound), the worse of runs 45452289688 (87b613f6) and 45475807268 (2a9f8459) where it ran in both, rounded up to 0.1 s. (Removed by AET-WO-1920 O2, below: a colocated block now.)
 tests/emit_tier1.rs	an_open_motor_pulls_link_is_drawn_not_fitted_and_its_resistor_fitted	3.229
-tests/readiness_tier1.rs	a_board_with_no_pours_joins_no_ground_pad_to_anything	9.168
-tests/readiness_tier1.rs	a_connector_turned_to_face_into_the_board_is_judged_inward_and_named	68.877
-tests/readiness_tier1.rs	a_zone_the_specification_does_not_declare_is_refused_as_planes_disagree	66.285
-tests/readiness_tier1.rs	every_connector_opens_off_the_board_on_the_emitted_sentinel_03	69.520
-tests/readiness_tier1.rs	smd_ground_pads_join_the_pour_solid_and_small_passives_keep_a_relief	67.488
-tests/readiness_tier1.rs	the_bucks_join_at_least_their_floor_of_copper_on_exactly_the_three_layers	67.083
 # AET-WO-1918 (2), ruled (b): boot_tier1's wall test is now a_boot_that_never_returns_is_refused_at_the_hang_guard, under the test's 2 s guard (a few seconds, no row);
 # campaign_tier1's a_renode_that_never_returns_is_refused_and_archives_nothing waits out the 120 s guard: an estimate, the guard plus the campaign's own
 # setup (the binary took 122.6 s on Furnace, its other 72 tests under 10 s together), until the refit measures it.
@@ -692,7 +686,11 @@ tests/package_built_4310_tier1.rs	a_laddered_board_records_its_rung_and_extract_
 tests/package_built_4310_tier1.rs	a_board_that_runs_no_ladder_states_not_run_and_a_record_on_it_is_refused	2.8
 tests/package_built_4310_tier1.rs	a_package_whose_notes_state_neither_built_line_is_refused_by_against_fab	4.8
 # AET-WO-4415b (REFIT RULE 5): fanout_tier1's two tests, each run alone on Furnace (dev, 1 thread; libtest `finished in` 55.30 and 112.28 s, load 5.8-6.5), times 2.8 (AET-WO-1310's factor) as an ESTIMATE of CI, rounded up; replace them at the next refit.
-tests/fanout_tier1.rs	a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	155
-tests/fanout_tier1.rs	a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it	315
+tests/fanout_tier1.rs	a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads	190
+tests/fanout_tier1.rs	a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it	448
 # AET-WO-4415c c2 (REFIT RULE 5): neck_tier1's Sentinel-03 emit, run alone on Furnace (dev, 1 thread; libtest `finished in` 87.01 s, load 7.2-7.5), times 2.8 (AET-WO-1310's factor) as an ESTIMATE of CI, rounded up; replace it at the next refit. Its other tests refuse before routing, under a second.
 tests/neck_tier1.rs	sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it	244
+# AET-WO-1920 O2 (ruled 2026-12-01T04:29Z): fanout_tier1's two Furnace estimates replaced by CI's (REFIT RULE 5, each test alone in its
+# shard's process: its libtest `finished in`, worst of main's three runs 46417873412, 46439109392 and 46439125591, rounded up):
+# a_1_5_mm_cap... 123.19 / 189.60 / 183.06 (shard 14), a_1_0_mm_cap... 445.23 / 346.71 / 447.14 (shard 15). readiness_tier1's rows
+# are removed (6): it is a colocated block now (ci/colocate.tsv).
