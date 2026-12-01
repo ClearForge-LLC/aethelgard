@@ -1,0 +1,7 @@
+src: Memory.MappedMemory @ sysbus 0x30000000
+    size: 0x1000
+
+sram4: Memory.MappedMemory @ sysbus 0x38000000
+    size: 0x10000
+
+dma1: DMA.AethelgardSTM32DMA @ sysbus 0x40020000

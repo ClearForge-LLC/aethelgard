@@ -1,0 +1,21 @@
+# main's model
+0x0000003F
+0x00000000
+0xA5
+0x00
+0x5A
+# TVI-WO-1300d's both patch (scratch)
+0x0000003F
+0x00000020
+0xA5
+0x5A
+0x00
+# the logging copy, its trace
+0x0000003F
+0x00000000
+0xA5
+0x00
+0x5A
+0 c1 s0 req -1 rise dir 0 ndt 64 off 0 paced False level False m0a 0x380019A0 tcif 0
+0 c1 s0 req -1 fall dir 0 ndt 63 off 1 paced False level False m0a 0x380019A0 tcif 0
+0 c1 s0 req -1 rise dir 0 ndt 64 off 1 paced False level False m0a 0x38001940 tcif 0

@@ -1,0 +1,19 @@
+M3 invalid-zero-domain rc=2 (no tree)
+M3 sentinel-01-ext-bmp581 rc=0 sentinel-01-ext-bmp581/board/sentinel-01-ext-bmp581.repl dma_model=0 header_pin=0
+M3 sentinel-01-minimal rc=0 sentinel-01-minimal/board/sentinel-01.repl dma_model=0 header_pin=0
+M3 sentinel-01 rc=0 sentinel-01/board/sentinel-01-bench.repl dma_model=0 header_pin=0
+M3 sentinel-02-bench-hse8 rc=0 sentinel-02-bench-hse8/board/sentinel-02-bench-hse8.repl dma_model=0 header_pin=0
+M3 sentinel-02-bench rc=0 sentinel-02-bench/board/sentinel-02-bench.repl dma_model=0 header_pin=0
+M3 sentinel-03 rc=0 sentinel-03/board/sentinel-03.foreign.repl dma_model=3 header_pin=1
+M3 sentinel-03 rc=0 sentinel-03/board/sentinel-03.repl dma_model=0 header_pin=0
+M3 sentinel-02-own rc=0 sentinel-02-own/board/sentinel-02-own.foreign.repl dma_model=0 header_pin=0
+M3 sentinel-02-own rc=0 sentinel-02-own/board/sentinel-02-own.repl dma_model=0 header_pin=0
+M3 four-port rc=0 four-port/board/four-port.repl dma_model=0 header_pin=0
+M3 serial-dshot-9600 rc=0 serial-dshot-9600/board/motors-dshot600-console.repl dma_model=0 header_pin=0
+M2 s03-arm-1 rc=0 wall_s=83.28 boots=1 load=1.99 2.02 1.18
+M2 s03-dshot-1 rc=0 wall_s=62.50 boots=1 load=1.72 1.95 1.21
+M2 s03-reboot-1 rc=0 wall_s=62.26 boots=1 load=1.43 1.82 1.22
+M2 s03-arm-2 rc=0 wall_s=81.65 boots=1 load=1.66 1.80 1.26
+M2 s03-dshot-2 rc=0 wall_s=63.06 boots=1 load=1.37 1.68 1.25
+M2 s03-reboot-2 rc=0 wall_s=63.81 boots=1 load=1.35 1.61 1.26
+exit=0

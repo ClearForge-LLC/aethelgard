@@ -1,0 +1,65 @@
+cap=s03-arm-1 n=1 tag=trace rc=0 wall_s=79.29 model=50a93730e07300d3 trace_lines=130797
+cap=s03-dshot-1 n=1 tag=trace rc=0 wall_s=59.04 model=50a93730e07300d3 trace_lines=129257
+cap=s03-reboot-1 n=1 tag=trace rc=0 wall_s=61.89 model=50a93730e07300d3 trace_lines=45214
+/kit/sh/replay.sh: line 28: /cache/rep/s03-arm-1-1-main/trace.txt: No such file or directory
+cap=s03-arm-1 n=1 tag=main rc=0 wall_s=80.81 model=a530046cfa6e5c07 trace_lines=0
+kinds {'witness': 30, 'refusal': 3, 'end': 30}
+witness_modes ['enforcing'] witnesses 30 ends 30
+refusal 1 ('TVI-RCC-FIELD', 'rcc', 'RCC_CFGR', 'RCC_CFGR.MCO1 written with a value the model does not implement: the model behaves as its reset value (stock tag) (allowed: 000)') first ('[00:00:00.000000000] ', None, {'offset': '0x10', 'value': '0x8908800', 'width': 32, 'pc': '0x081088B8', 'virtual_time': '00:00:00.000000000'})
+s03-arm-1-1-trace: usart1_out=8248 dshot_transfers=8020 trace=130797
+   c1 s0 req 41: rise 125 fall 124 D1 0 D2 0
+   c1 s1 req 43: rise 1 fall 0 D1 0 D2 0
+   c1 s2 req 45: rise 1 fall 0 D1 0 D2 0
+   c1 s3 req 71: rise 1 fall 0 D1 0 D2 0
+   c1 s4 req 9: rise 1 fall 0 D1 0 D2 0
+   c1 s5 req 40: rise 27887 fall 27887 D1 0 D2 0
+   c1 s7 req 42: rise 212 fall 212 D1 0 D2 0
+   c2 s0 req 72: rise 20 fall 20 D1 0 D2 0
+   c2 s1 req 46: rise 20 fall 20 D1 0 D2 0
+   c2 s2 req 38: rise 2618 fall 2618 D1 0 D2 0
+   c2 s3 req 15: rise 8020 fall 0 D1 0 D2 0
+   c2 s4 req 39: rise 27887 fall 27887 D1 0 D2 0
+   c2 s5 req 37: rise 2618 fall 2618 D1 0 D2 0
+s03-arm-1-1-main: usart1_out=8248 dshot_transfers=8020 trace=none
+s03-dshot-1-1-trace: usart1_out=8303 dshot_transfers=6786 trace=129257
+   c1 s0 req 41: rise 131 fall 130 D1 0 D2 0
+   c1 s1 req 43: rise 1 fall 0 D1 0 D2 0
+   c1 s2 req 45: rise 1 fall 0 D1 0 D2 0
+   c1 s3 req 71: rise 1 fall 0 D1 0 D2 0
+   c1 s4 req 9: rise 1 fall 0 D1 0 D2 0
+   c1 s5 req 40: rise 27813 fall 27813 D1 0 D2 0
+   c1 s7 req 42: rise 209 fall 209 D1 0 D2 0
+   c2 s0 req 72: rise 20 fall 20 D1 0 D2 0
+   c2 s1 req 46: rise 20 fall 20 D1 0 D2 0
+   c2 s2 req 38: rise 2614 fall 2614 D1 0 D2 0
+   c2 s3 req 15: rise 6786 fall 0 D1 0 D2 0
+   c2 s4 req 39: rise 27813 fall 27813 D1 0 D2 0
+   c2 s5 req 37: rise 2614 fall 2614 D1 0 D2 0
+s03-reboot-1-1-trace: usart1_out=7726 dshot_transfers=1910 trace=45214
+   c1 s0 req 41: rise 121 fall 119 D1 0 D2 0
+   c1 s1 req 43: rise 2 fall 0 D1 0 D2 0
+   c1 s2 req 45: rise 2 fall 0 D1 0 D2 0
+   c1 s3 req 71: rise 2 fall 0 D1 0 D2 0
+   c1 s4 req 9: rise 2 fall 0 D1 0 D2 0
+   c1 s5 req 40: rise 10602 fall 10601 D1 0 D2 0
+   c1 s7 req 42: rise 209 fall 209 D1 0 D2 0
+   c2 s0 req 72: rise 25 fall 25 D1 0 D2 0
+   c2 s1 req 46: rise 25 fall 25 D1 0 D2 0
+   c2 s2 req 38: rise 33 fall 33 D1 0 D2 0
+   c2 s3 req 15: rise 1910 fall 0 D1 0 D2 0
+   c2 s4 req 39: rise 10602 fall 10601 D1 0 D2 0
+   c2 s5 req 37: rise 33 fall 33 D1 0 D2 0
+r5-1-a-hse-trace: usart1_out=523 dshot_transfers=0 trace=66645
+   c1 s0 req 41: rise 935 fall 934 D1 934 D2 934
+   c1 s1 req 43: rise 1 fall 0 D1 0 D2 0
+   c1 s2 req 45: rise 1 fall 0 D1 0 D2 0
+   c1 s3 req 71: rise 1 fall 0 D1 0 D2 0
+   c1 s4 req 9: rise 1 fall 0 D1 0 D2 0
+   c1 s5 req 40: rise 16153 fall 16153 D1 0 D2 0
+   c1 s7 req 42: rise 22 fall 22 D1 0 D2 0
+   c2 s0 req 72: rise 10 fall 10 D1 0 D2 0
+   c2 s1 req 46: rise 10 fall 10 D1 0 D2 0
+   c2 s2 req 38: rise 19 fall 19 D1 0 D2 0
+   c2 s4 req 39: rise 16153 fall 16153 D1 0 D2 0
+   c2 s5 req 37: rise 19 fall 19 D1 0 D2 0
+exit=0
