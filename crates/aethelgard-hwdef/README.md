@@ -14,7 +14,7 @@ It never reads a `Specification`.
 | line | source |
 |---|---|
 | `MCU <series> <mcu>` | `[T]` `mcu`; `[P]` the MCU row's `ardupilot` names |
-| `OSCILLATOR_HZ` | `[T]` `clock.hse_hz`. The MCU row cites ArduPilot's SPI kernel clocks for `0` and `16000000` (`AET-WO-4410` (2): SPI1–3 at 80 MHz on both, SPI4–6 at 72 and 100 MHz, `stm32h7_mcuconf.h` and ChibiOS `hal_lld_type1.h` at the tag); the entry for exactly `hse_hz` judges every SPI rate, and any other value is refused, naming those cited (`OscillatorNotCited`) |
+| `OSCILLATOR_HZ` | `[T]` `clock.hse_hz`. The MCU row cites ArduPilot's SPI kernel clocks for `0` and `16000000` (`AET-WO-4410` (2): SPI1–3 at 80 MHz on both, SPI4–6 at 72 and 100 MHz, `stm32h7_mcuconf.h` and ChibiOS `hal_lld_type1.h` at the tag); the entry for exactly `hse_hz` judges every SPI rate, and any other value is refused, naming those cited (`OscillatorNotCited`). An HSE declared `external` (`HSEBYP` 1) is refused `HseBypassNotGenerated`, and a core supply declared `bypass` `CoreSupplyNotGenerated`, after the oscillator: this generator writes neither `STM32_HSE_BYPASS` nor a core-supply line, so each would otherwise build the crystal and LDO board (`AET-WO-4418` F2) |
 | `FLASH_SIZE_KB` | `[P]` `flash_kilobytes` |
 | `APJ_BOARD_ID 24400` | `[C]` |
 | `define AP_BOOTLOADER_FLASHING_ENABLED 0`, `FLASH_RESERVE_START_KB 0` | `[C]` no bootloader (`4400` D3) |

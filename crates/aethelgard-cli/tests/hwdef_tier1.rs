@@ -481,3 +481,47 @@ fn a_16_mhz_board_generates_and_an_uncited_oscillator_is_refused() {
     assert!(text.is_none());
     fs::remove_dir_all(&dir).unwrap();
 }
+
+/// `AET-WO-4418` F2: `hwdef.dat` has no line this generator writes for an
+/// external clock on the HSE pin (`HSEBYP`) or for a core supply in bypass,
+/// so each is refused by name instead of generating the crystal and LDO
+/// board's file. Sentinel-03 (crystal, LDO) generates; with its HSE
+/// external at the same, cited 16 MHz, and with its core supply in bypass,
+/// it does not (the audit's two inputs, measured in `spike/4418` to give
+/// identical files on `main`).
+#[test]
+fn an_external_hse_and_a_bypassed_core_supply_are_refused_by_name() {
+    let dir = scratch("f2");
+    let s03: Value =
+        serde_json::from_slice(&fs::read(root().join("examples/sentinel-03.json")).unwrap())
+            .unwrap();
+    let crystal = s03["mcu"]["hse"]["crystal"].clone();
+    let mut external = s03.clone();
+    external["mcu"]["hse"] = serde_json::json!({"external": {"hz_num": 16_000_000, "hz_den": 1, "ppm": 50,
+        "source": "AET-WO-4418 F2 test: a declared 16 MHz oscillator at +/-50 ppm",
+        "startup_max_us": crystal["startup_max_us"], "startup_source": crystal["startup_source"]}});
+    let mut bypass = s03.clone();
+    bypass["mcu"]["core_supply"]["mode"] = "bypass".into();
+    for (name, spec, want) in [
+        ("crystal", s03, None),
+        ("external", external, Some("HseBypassNotGenerated")),
+        ("bypass", bypass, Some("CoreSupplyNotGenerated")),
+    ] {
+        let path = dir.join(format!("{name}.json"));
+        fs::write(&path, spec.to_string()).unwrap();
+        let topology = solve(path.to_str().unwrap());
+        let (code, v, text) = generate(&dir, name, &topology);
+        match want {
+            None => assert_eq!(code, Some(0), "{name}: {v}"),
+            Some(kind) => {
+                assert_eq!(
+                    (code, v["error"]["kind"].as_str()),
+                    (Some(2), Some(kind)),
+                    "{name}: {v}"
+                );
+                assert!(text.is_none(), "{name}: no partial file");
+            }
+        }
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}

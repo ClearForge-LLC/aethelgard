@@ -980,3 +980,41 @@ fn a_topology_naming_another_mcu_is_refused() {
         );
     }
 }
+
+/// `AET-WO-4418` F1: a file whose only `PT_LOAD` is read-only, so no
+/// executable segment holds its entry point, is no firmware: refused
+/// `ElfHasNoCode` before its GPIO table is read, however well that table
+/// matches. The same file with the segment executable reads as before.
+#[test]
+fn an_elf_with_no_code_at_its_entry_is_refused() {
+    let no_code = Elf {
+        no_code: true,
+        ..Elf::default()
+    };
+    assert_eq!(elf_kind(&no_code), "ElfHasNoCode");
+    // Executable, but its entry point is past the segment's file bytes.
+    let elsewhere = Elf {
+        entry: Some(common::ADDR + 0x1_0000),
+        ..Elf::default()
+    };
+    assert_eq!(elf_kind(&elsewhere), "ElfHasNoCode");
+    assert!(elf::read(&Elf::default().bytes()).is_ok());
+}
+
+/// `AET-WO-4418` F1: without `hwdef.h` the identity judge did not run, so a
+/// judgement with no pin finding is still not `ok`: one finding,
+/// `identity_not_judged`, names why, and the pin findings stay.
+#[test]
+fn a_judgement_without_identity_is_not_ok() {
+    let config = elf::read(&Elf::default().bytes()).unwrap();
+    // Step G's allow-list names the two console pins, so the ELF's GPIO
+    // table alone is clean.
+    let j = judge(&topology(), &lqfp_like(), &config, None, &allow()).unwrap();
+    assert!(j.ok && j.findings.is_empty(), "{j:?}");
+    let j = j.without_identity();
+    assert!(!j.ok);
+    assert_eq!(
+        j.findings.iter().map(|f| f.kind).collect::<Vec<_>>(),
+        [aethelgard_pincheck::IDENTITY_NOT_JUDGED]
+    );
+}
