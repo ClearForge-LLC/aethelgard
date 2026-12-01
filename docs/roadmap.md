@@ -668,7 +668,12 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
       - Sentinel-03's `extract` (about 1,230 s) is the heaviest input, not its emit.
       - `supply_tier1` peaks at 17.3 GiB at 4 threads, against CI runners with 15 GiB.
       - Stage 1 is #451.
-    - **Found by Tviburi's `TVI-WO-1300d` (2026-12-01):** the lost MAVLink link under `4417`'s (a′) is **our DMA model**. `AethelgardSTM32DMA` keeps its offset and sets no `TCIF` when `EN` clears mid-transfer on an unpaced stream, against RM0433 p. 654. **`AET-WO-4421` is written**, first in the Aethelgard queue. Unguarded DShot boards' foreign verdicts have run on the same model, and its PR lists every verdict that moves.
+    - **Found by Tviburi's `TVI-WO-1300d` (2026-12-01):** the lost MAVLink link under `4417`'s (a), Tviburi's USART guard with our DMA, is **our DMA model**. `AethelgardSTM32DMA` keeps its offset and sets no `TCIF` when `EN` clears mid-transfer on an unpaced stream, against RM0433 p. 654. **`AET-WO-4421` is written**, first in the Aethelgard queue.
+      - **Corrected by `4421`'s measurement** (#456, `spike/4421/RESULTS.md`): this row first said unguarded DShot boards' foreign verdicts had run on the broken path. They haven't.
+        - In all three stock Sentinel-03 runs, no stream reaches either changed branch (0 of 13 streams).
+        - Only the guarded run (a) does: 934 times, on usart1 RX, because the guard raises IDLE.
+        - The fix moves no stock verdict through the receive path. It moves `/input/sha256` in the three S03 foreign verdicts, through the platform header's pin.
+        - It's still right, since silicon behaves as p. 654 says on every stream. What it unblocks is `4417`'s guarded stage e.
     - **The guarded boot's memory, re-measured by Tviburi with stdin held on a pipe:** 584–591 MiB, a 7 MiB spread, against 997–1,078 MiB with `/dev/null`. The 1.5 GiB cap (Scotty, 2026-11-23) may come back toward 1 GiB once our own boots are re-measured on the held pipe. That is a ruling for Scotty, not made here.
     - **Merged 2026-12-01:**
       - `AET-WO-1920` stage 1 (#451, `ef6febf8`):
@@ -677,6 +682,13 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
         - the harness unsets `TMPDIR`.
         - No assertion moved. Stage 3's measure: `supply_tier1` peaks at 11.56 GiB (17.31 before), so O4 is not needed.
       - `AET-WO-4421` written (#452, `928606dc`).
+      - `AET-WO-1920` stages 3 and 2 (#455, `7a510862`; #454, `4ff7fdea`); the work order is closed.
+        - **Stage 3:** `supply_tier1` peaks at 11.56 GiB (17.31 before). Some hosted runners have no swap, which is why the 17.31 GiB block passed on main only sometimes.
+        - **Stage 2:** five binaries are tools-only, the refit (five single-unit floors, named), line tables only, cancel-in-progress on pull requests, and fmt and clippy once.
+        - **CI:** a run takes 2,996 s against 3,100–3,867; `gates` 1,556 s against 3,078–3,846; shards over 20 minutes: 3 against 7–8.
+        - The new critical path is `bench-package-s03`'s one Sentinel-03 `verify`, an engine work order (FEEDBACK §6).
+      - Tviburi `TVI-WO-1300d` closed. v0.2.0's release run is green on Tviburi `d9e9c1a0`; the tag waits on Scotty.
+    - **Running from 2026-12-01 15:35Z:** `AET-WO-4421` stage (2), ruled on #456, and `AET-WO-4418`, measuring first.
     - **Tviburi v0.2.0 changes its MANIFEST to format 3:** the ten restatements become tarball members.
       - `container/check-tviburi.sh` reads format 2 and refuses it.
       - Pinning v0.2.0 waits on `AET-WO-4420`, which now carries the reader.
