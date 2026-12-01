@@ -6,7 +6,9 @@
 //! output held at a static level, since `AET-WO-1211c`). Kinds 38 to 40 are a
 //! foreign run's, which `simulate --foreign --input --archive` archives
 //! (`AET-WO-4400i`): its declared input, its stimuli and what the firmware
-//! transmitted. Every field is an integer, a byte
+//! transmitted. Kind 41 is a guarded run's Tviburi release and guarded
+//! instances (`AET-WO-4417d2c`), archived only on a guarded run. Every
+//! field is an integer, a byte
 //! string, a text string or an array of them; nothing is a float or a map
 //! (`RUL-06`). An absent value is an empty array, a present one an array of
 //! one element.
@@ -16,9 +18,9 @@ use crate::event::{name_ok, text_ok};
 
 /// The first campaign kind; [`Record::kind`] is this plus the variant's index.
 pub const FIRST_KIND: u64 = 5;
-/// The last kind (40, a foreign run's transmitted bytes, since
-/// `AET-WO-4400i`).
-pub const LAST_KIND: u64 = 40;
+/// The last kind (41, a guarded run's Tviburi release, since
+/// `AET-WO-4417d2c`).
+pub const LAST_KIND: u64 = 41;
 /// The most bytes an input file may be, in all its kind 38 parts, and a
 /// capture in all its kind 40 parts (`AET-WO-4400i`): far past a 5 s
 /// window's frames at 115200 Bd.
@@ -971,6 +973,17 @@ pub enum Record {
         parts: u64,
         bytes: Vec<u8>,
     },
+    /// Kind 41: a guarded run's Tviburi release (`AET-WO-4417d2c`, ruled
+    /// 2026-11-30): the sha256 of its `MANIFEST` and of its ledger, and each
+    /// guarded instance by its stock name, sorted, with its guard's type
+    /// (`Tviburi.<guard>`). Written only on a guarded run, so the archive says
+    /// what ran, and the header's `tviburi` and `tviburi-ledger` rows are held
+    /// to it.
+    TviburiGuarded {
+        release: [u8; 32],
+        ledger: [u8; 32],
+        guarded: Vec<(String, String)>,
+    },
 }
 
 /// The most registers kind 30 reads back: a timer's solved registers
@@ -1404,6 +1417,7 @@ impl Record {
                 Self::ForeignInput { .. } => 33,
                 Self::Stimuli { .. } => 34,
                 Self::SerialCaptured { .. } => 35,
+                Self::TviburiGuarded { .. } => 36,
             }
     }
 
@@ -1444,6 +1458,7 @@ impl Record {
                 | Self::ExpectedCounts { .. }
                 | Self::ForeignInput { .. }
                 | Self::Stimuli { .. }
+                | Self::TviburiGuarded { .. }
         )
     }
 
@@ -2062,6 +2077,20 @@ impl Record {
                 u(*parts),
                 Value::Bytes(bytes.clone()),
             ],
+            Self::TviburiGuarded {
+                release,
+                ledger,
+                guarded,
+            } => vec![
+                Value::Bytes(release.to_vec()),
+                Value::Bytes(ledger.to_vec()),
+                Value::Array(
+                    guarded
+                        .iter()
+                        .map(|(i, ty)| Value::Array(vec![t(i), t(ty)]))
+                        .collect(),
+                ),
+            ],
             Self::BatterySagDeclared {
                 sag,
                 start_ns,
@@ -2551,6 +2580,24 @@ impl Record {
                 parts: f.uint()?,
                 bytes: f.bytes()?,
             },
+            41 => {
+                let release = f.hash()?;
+                let ledger = f.hash()?;
+                let mut guarded = Vec::new();
+                for item in f.array()? {
+                    let Value::Array(e) = item else {
+                        return None;
+                    };
+                    let mut g = Fields(e.iter());
+                    guarded.push((g.text()?, g.text()?));
+                    g.end()?;
+                }
+                Self::TviburiGuarded {
+                    release,
+                    ledger,
+                    guarded,
+                }
+            }
             31 => {
                 let sag = BatterySag {
                     series_milliohms: f.u32()?,
@@ -3338,6 +3385,25 @@ impl Record {
                     .all(|(_, d, p, v)| name_ok(d) && name_ok(p) && name_ok(v))
                 {
                     Err("a stimulus's device, property or value is malformed")
+                } else {
+                    Ok(())
+                }
+            }
+            Self::TviburiGuarded { guarded, .. } => {
+                let guard = |ty: &str| {
+                    ty.strip_prefix("Tviburi.").is_some_and(|g| {
+                        !g.is_empty() && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    })
+                };
+                if guarded.is_empty() {
+                    Err("a guarded run guards no instance")
+                } else if !guarded.windows(2).all(|w| w[0].0 < w[1].0) {
+                    Err("a guarded run's instances are not sorted, each once")
+                } else if !guarded
+                    .iter()
+                    .all(|(i, ty)| name_ok(i) && name_ok(ty) && guard(ty))
+                {
+                    Err("a guarded instance's name or its guard's type is malformed")
                 } else {
                     Ok(())
                 }

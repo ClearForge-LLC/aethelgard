@@ -557,16 +557,62 @@ fn processes_of(toolbox: &Path, scratch: &Path, marker: &str, verify: u32) -> Ve
         if !pid.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
             continue;
         }
-        let cmd = fs::read(entry.path().join("cmdline")).unwrap_or_default();
-        let cmd = String::from_utf8_lossy(&cmd).replace('\0', " ");
-        let names = |p: &Path| cmd.contains(p.to_str().unwrap());
-        if (names(toolbox) || names(scratch) || cmd.contains(marker))
+        let raw = fs::read(entry.path().join("cmdline")).unwrap_or_default();
+        let cmd = String::from_utf8_lossy(&raw).replace('\0', " ");
+        // A name, never a prefix of a longer one: `…-tb-3` is not `…-tb-39` (`common::names`).
+        let names = |p: &Path| common::names(&raw, p.as_os_str().as_encoded_bytes());
+        if (names(toolbox) || names(scratch) || common::names(&raw, marker.as_bytes()))
             && !cmd.contains(&own_guardian)
         {
             found.push(cmd);
         }
     }
     found
+}
+
+/// `AET-WO-1920`, the reaper flake (#444's `gates`, run 46392977980): `processes_of` matched by
+/// substring, and one counter numbers this binary's toolboxes, so a test whose toolbox was
+/// `…-1607-tb-3` saw a concurrent test's reaper carrying `--ro …-1607-tb-39` as its own. A name
+/// matches as itself or as a directory, never as a prefix of a longer name; the stand-in's sleep
+/// marker likewise.
+#[test]
+fn a_toolbox_names_its_own_processes_and_never_a_longer_numbered_one() {
+    let tb = b"/tmp/aet-test-7-1607-tb-3".as_slice();
+    // Its own: the stand-in shell, a reaper's mount, an argument holding it after `=`.
+    assert!(common::names(
+        b"/bin/sh\0/tmp/aet-test-7-1607-tb-3/cargo\0build\0",
+        tb
+    ));
+    assert!(common::names(
+        b"aethelgard\0--ro\0/tmp/aet-test-7-1607-tb-3\0--rw\0/x\0",
+        tb
+    ));
+    assert!(common::names(
+        b"aethelgard\0--ro\0/tmp/aet-test-7-1607-tb-3",
+        tb
+    ));
+    assert!(common::names(
+        b"x\0PATH=/tmp/aet-test-7-1607-tb-3:/bin\0",
+        tb
+    ));
+    // Another test's, which the substring match took for this one's.
+    assert!(!common::names(
+        b"aethelgard\0--ro\0/tmp/aet-test-7-1607-tb-39\0",
+        tb
+    ));
+    assert!(!common::names(
+        b"/bin/sh\0/tmp/aet-test-7-1607-tb-31/cargo\0",
+        tb
+    ));
+    assert!(!common::names(b"x\0/tmp/aet-test-7-1607-tb-3.old\0", tb));
+    // The marker, `30.<pid><n>`: its own sleep, not the sleep of `n` with one more digit.
+    assert!(common::names(b"/bin/sleep\x0030.70012\0", b"30.70012"));
+    assert!(common::names(
+        b"/bin/sh\0-c\0/bin/sleep 30.70012; exit 7\0",
+        b"30.70012"
+    ));
+    assert!(!common::names(b"/bin/sleep\x0030.700123\0", b"30.70012"));
+    assert!(!common::names(b"anything", b""));
 }
 
 /// Every path beneath `dir`, sorted.

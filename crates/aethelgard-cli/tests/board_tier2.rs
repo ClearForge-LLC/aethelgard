@@ -756,9 +756,9 @@ fn verify_refuses_a_board_swapped_after_extract_ran_ahead() {
     // `what` and this call's scratch.
     let running = |what: &str| {
         fs::read_dir("/proc").unwrap().flatten().any(|e| {
-            let cmd = fs::read(e.path().join("cmdline")).unwrap_or_default();
-            let cmd = String::from_utf8_lossy(&cmd).replace('\0', " ");
-            cmd.contains(what) && cmd.contains(tmp.to_str().unwrap())
+            let raw = fs::read(e.path().join("cmdline")).unwrap_or_default();
+            let cmd = String::from_utf8_lossy(&raw).replace('\0', " ");
+            cmd.contains(what) && common::names(&raw, tmp.as_os_str().as_encoded_bytes())
         })
     };
     let start = Instant::now();

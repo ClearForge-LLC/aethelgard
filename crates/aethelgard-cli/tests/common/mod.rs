@@ -193,6 +193,21 @@ impl Drop for Scratch {
     }
 }
 
+/// Whether `text`, a process's `/proc/<pid>/cmdline` or `environ` (its strings NUL-separated),
+/// names `needle`: an occurrence counts only where no name character (`[A-Za-z0-9_.-]`) follows
+/// it, so a path is named as itself or as a directory (`path/…`) and never as a string prefix of a
+/// longer name. `AET-WO-1920`, the reaper flake: one counter numbers a binary's scratch names, so a
+/// test matching by substring saw `…-tb-3` in a concurrent test's `…-tb-39` and failed.
+pub fn names(text: &[u8], needle: &[u8]) -> bool {
+    !needle.is_empty()
+        && text.windows(needle.len()).enumerate().any(|(at, w)| {
+            w == needle
+                && text.get(at + needle.len()).is_none_or(|&b| {
+                    !(b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+                })
+        })
+}
+
 /// A directory the CLI accepts as `TMPDIR` (`AET-WO-1601` §1.4), outside
 /// `$HOME` (`AET-WO-1607` (2), `1603` F2): cargo reads `~/.cargo/config.toml`
 /// in every ancestor of a crate it builds, so `build` and `prove` refuse a
