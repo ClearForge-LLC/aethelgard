@@ -156,6 +156,10 @@ pub fn check(
         let findings = aethelgard_pincheck::identity::judge(&topology, parts, &pre, &elf_bytes)
             .map_err(refused)?;
         judgement = judgement.with_identity(findings);
+    } else {
+        // `AET-WO-4418` F1: without hwdef.h the firmware's identity is not
+        // judged, and the check does not pass on its GPIO table alone.
+        judgement = judgement.without_identity();
     }
     Ok(Verdict {
         check: "pinout",

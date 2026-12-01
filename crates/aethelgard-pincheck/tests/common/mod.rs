@@ -77,6 +77,12 @@ pub struct Elf {
     /// `AP_Param::param_defaults_data`'s bytes, after the GPS table; `None`
     /// leaves the symbol out.
     pub param_defaults: Option<Vec<u8>>,
+    /// `AET-WO-4418` F1: the one `PT_LOAD` read-only (no `PF_X`), so no
+    /// executable segment holds the entry point: a file that is no firmware.
+    pub no_code: bool,
+    /// `e_entry` (default the segment's start): elsewhere, no executable
+    /// segment holds it (`AET-WO-4418` F1).
+    pub entry: Option<u32>,
     /// `AP_ROMFS::files`, after those, each name a string after them;
     /// `None` leaves the symbol out.
     pub romfs: Option<Vec<RomfsFile>>,
@@ -383,6 +389,8 @@ impl Default for Elf {
             ram: None,
             gps: None,
             param_defaults: None,
+            no_code: false,
+            entry: None,
             romfs: None,
             scripting: None,
         }
@@ -595,7 +603,7 @@ impl Elf {
         put16(&mut b, self.etype);
         put16(&mut b, self.machine);
         put32(&mut b, 1);
-        put32(&mut b, ADDR); // entry
+        put32(&mut b, self.entry.unwrap_or(ADDR)); // entry
         // The program headers go after the section headers, so a second one
         // moves no other offset; the PHDR bytes at EHDR stay zero.
         let phoff = shoff + usize::from(shnum) * 40;
@@ -629,10 +637,13 @@ impl Elf {
                 [0, 1, 3, RAM, ram_off as u32, ram.len() as u32, 0, 0],
             );
         }
-        // One PT_LOAD: the data, run at ADDR and flashed at `paddr`.
+        // One PT_LOAD: the data, run at ADDR and flashed at `paddr`, read and
+        // execute as a firmware's text is (the entry point is ADDR), or read
+        // only with `no_code` (`AET-WO-4418` F1).
         let len = data.len() as u32;
         let paddr = self.paddr.unwrap_or(ADDR);
-        for v in [1, DATA_OFF as u32, ADDR, paddr, len, len, 4, 4] {
+        let pflags = if self.no_code { 4 } else { 5 };
+        for v in [1, DATA_OFF as u32, ADDR, paddr, len, len, pflags, 4] {
             put32(&mut b, v);
         }
         if self.overlay {

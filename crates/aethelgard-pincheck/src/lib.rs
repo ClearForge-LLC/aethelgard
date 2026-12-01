@@ -748,7 +748,29 @@ pub fn judge(
     })
 }
 
+/// The finding a judgement without `hwdef.h` carries (`AET-WO-4418` F1).
+pub const IDENTITY_NOT_JUDGED: &str = "identity_not_judged";
+
 impl Judgement {
+    /// The judgement when no `hwdef.h` was given (`AET-WO-4418` F1): the
+    /// identity judge, which reads the firmware's own device tables against
+    /// the topology, did not run, so the check is not passed on the ELF's
+    /// GPIO table alone. `ok` is false and the finding names why; the pin
+    /// findings stay as judged.
+    pub fn without_identity(mut self) -> Self {
+        self.ok = false;
+        self.findings.push(Finding {
+            check: "identity",
+            kind: IDENTITY_NOT_JUDGED,
+            pin: String::new(),
+            net: None,
+            expected: "hwdef.h, so the identity judge reads the firmware's device tables"
+                .to_owned(),
+            decoded: "no hwdef.h given: only the ELF's own GPIO table was read".to_owned(),
+        });
+        self
+    }
+
     /// The judgement with the identity judge's findings added
     /// (`AET-WO-4400b2`, [`identity::judge`]).
     pub fn with_identity(mut self, findings: Vec<Finding>) -> Self {

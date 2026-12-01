@@ -91,6 +91,14 @@ pub enum Refusal {
     )]
     OscillatorNotCited { hse_hz: u32, cited: Vec<u32> },
     #[error(
+        "the topology's HSE is an external clock (HSEBYP 1), but this generator writes no STM32_HSE_BYPASS line, so ArduPilot would drive a crystal oscillator on a board that has none (AET-WO-4418 F2)"
+    )]
+    HseBypassNotGenerated,
+    #[error(
+        "the core supply is declared `bypass` (VCORE from an external source), but this generator writes no line for it, so ArduPilot would enable the internal LDO (AET-WO-4418 F2)"
+    )]
+    CoreSupplyNotGenerated,
+    #[error(
         "the topology has no serial port; ArduPilot builds only with a USART or UART (AET-WO-4400b §1.1, measured)"
     )]
     NoSerialPort,
@@ -219,6 +227,8 @@ impl Refusal {
             Self::UnknownMcu { .. } => "UnknownMcu",
             Self::UnsupportedSeries { .. } => "UnsupportedSeries",
             Self::OscillatorNotCited { .. } => "OscillatorNotCited",
+            Self::HseBypassNotGenerated => "HseBypassNotGenerated",
+            Self::CoreSupplyNotGenerated => "CoreSupplyNotGenerated",
             Self::NoSerialPort => "NoSerialPort",
             Self::NoConsole => "NoConsole",
             Self::RcInputTwice { .. } => "RcInputTwice",
@@ -272,6 +282,8 @@ impl Refusal {
             Self::SpiBelowArduPilotDivider { peripheral, .. } => Some(peripheral),
             Self::InvalidTopology(e) | Self::PartsTable(e) => e.id(),
             Self::OscillatorNotCited { .. }
+            | Self::HseBypassNotGenerated
+            | Self::CoreSupplyNotGenerated
             | Self::NoSerialPort
             | Self::NoConsole
             | Self::TooManySerialPorts { .. }
@@ -478,6 +490,18 @@ pub fn generate(t: &SolvedTopology) -> Result<Hwdef, Refusal> {
             hse_hz: t.clock.hse_hz,
             cited: ap.oscillators.iter().map(|o| o.oscillator_hz).collect(),
         })?;
+    // `AET-WO-4418` F2: the two declarations `hwdef.dat` has no line for,
+    // refused by name after the oscillator, never dropped.
+    if t.clock
+        .hse
+        .as_ref()
+        .is_some_and(|h| matches!(h.declared, aethelgard_ir::clock::Hse::External(_)))
+    {
+        return Err(Refusal::HseBypassNotGenerated);
+    }
+    if t.core_supply == aethelgard_ir::vos::CoreSupplyMode::Bypass {
+        return Err(Refusal::CoreSupplyNotGenerated);
+    }
     if let Some((reference, d)) = t.pin_devices.iter().next() {
         return Err(Refusal::GpioNotEmitted {
             reference: reference.clone(),

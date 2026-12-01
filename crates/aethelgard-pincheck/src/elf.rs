@@ -36,6 +36,8 @@ const SHT_SYMTAB: u32 = 2;
 const SHT_STRTAB: u32 = 3;
 const SHF_ALLOC: u32 = 2;
 const PT_LOAD: u32 = 1;
+/// `p_flags`' execute bit.
+const PF_X: u32 = 1;
 const STT_OBJECT: u8 = 1;
 /// Section indices from here up are reserved (`SHN_LORESERVE`).
 const SHN_LORESERVE: u16 = 0xff00;
@@ -187,6 +189,47 @@ fn symbols_named(
     Ok(found)
 }
 
+/// `AET-WO-4418` F1: the ELF carries code at its entry point, an executable
+/// (`PF_X`) `PT_LOAD` with file bytes whose image holds `e_entry`, or it is
+/// refused `ElfHasNoCode`: a file holding only a configuration table is no
+/// firmware, whatever its symbols say (northstar §6).
+fn executes(bytes: &[u8]) -> Result<(), Refusal> {
+    // The ELF header first, judged as every read judges it.
+    header(bytes)?;
+    let entry = u32_at(bytes, 24);
+    let phoff = u32_at(bytes, 28);
+    let phnum = u16_at(bytes, 44);
+    if phoff == 0 || phnum == 0 {
+        return refuse("NoProgramHeaders", "the ELF has no program header table");
+    }
+    let table = range(
+        bytes,
+        u64::from(phoff),
+        u32::from(phnum) * PHDR_LEN,
+        "the program header table",
+    )?;
+    let runs = table
+        .as_chunks::<{ PHDR_LEN as usize }>()
+        .0
+        .iter()
+        .any(|p| {
+            let (vaddr, filesz, flags) = (u32_at(p, 8), u32_at(p, 16), u32_at(p, 24));
+            u32_at(p, 0) == PT_LOAD
+                && flags & PF_X != 0
+                && entry >= vaddr
+                && u64::from(entry) < u64::from(vaddr) + u64::from(filesz)
+        });
+    if runs {
+        return Ok(());
+    }
+    refuse(
+        "ElfHasNoCode",
+        format!(
+            "no executable PT_LOAD with file bytes holds the entry point {entry:#010x}: the file is no firmware"
+        ),
+    )
+}
+
 /// The file offset of `[value, value + size)` through the one `PT_LOAD` whose
 /// file image holds it.
 fn loaded_offset(bytes: &[u8], value: u32, size: u32) -> Result<u64, Refusal> {
@@ -284,6 +327,7 @@ pub fn read(bytes: &[u8]) -> Result<GpioConfig, Refusal> {
 /// `generate hwdef` writes for the topology, if the ELF's is byte for byte
 /// that file ([`defaults_signatures`]; `AET-WO-4412`, ruled 2026-11-26T17:35Z).
 pub fn read_admitting(bytes: &[u8], defaults: Option<&str>) -> Result<GpioConfig, Refusal> {
+    executes(bytes)?;
     let data = object(bytes, SYMBOL, |size| {
         (size != SYMBOL_SIZE)
             .then(|| format!("{size} bytes, not {SYMBOL_SIZE} (11 ports x 7 words)"))
