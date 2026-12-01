@@ -1787,6 +1787,7 @@ pub fn supplies(
     // copper model, so a refusal they name never waits behind another limit's model (on Sentinel-03, about
     // 20 minutes on CI). A specification with one defect is refused as before. With two, a check's refusal on a
     // later limit is now named before a model's refusal on an earlier one.
+    let gnd = "GND";
     let check = |d: &String| -> Result<_, crate::extract::Refused> {
         // The load: the MCU on its own supply; on a radio module's own rail,
         // the module (`AET-WO-4411`, ruled 2026-11-25T20:10Z), whose pins
@@ -1872,7 +1873,6 @@ pub fn supplies(
                 )
             })?;
         let (source, ret) = terminals(pp, board, reg, d)?;
-        let gnd = "GND";
         let source_pad = pad(board, d, &source.0, &source.1).map_err(to_refused)?;
         let ret_pad = pad(board, gnd, &ret.0, &ret.1).map_err(to_refused)?;
         Ok((mcu, load, reg, source, ret, source_pad, ret_pad))
@@ -1883,7 +1883,6 @@ pub fn supplies(
     for limit in limits {
         let d = &limit.domain;
         let (mcu, load, reg, source, ret, source_pad, ret_pad) = check(d)?;
-        let gnd = "GND";
         let run = |net: &str,
                    from: &Pad,
                    sinks: &[&Pad]|
