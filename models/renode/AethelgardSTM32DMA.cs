@@ -14,6 +14,11 @@
 //    copied): memory-to-peripheral and memory-to-memory move the whole NDTR at EN without a request, peripheral-to-
 //    memory moves one item (or the FIFO threshold in FIFO mode) per rising request; TCIF at NDTR 0; EN stays set.
 //    ArduPilot's SPI and USART transmit streams have no request wired in the twin and rely on this.
+//    Unlike [stock], software clearing EN before NDTR reaches 0 sets TCIF and keeps NDTR [RM p.654, 15.3.16, quoted],
+//    and EN restarts the stream at the programmed M0AR and PAR (AET-WO-4421).
+//  - The restart address is INFERRED, not quoted: p.654's resume procedure ("the peripheral and/or memory addresses
+//    have to be updated in order to adjust the address pointers") works only if EN restarts from the registers, which
+//    p.666 calls the "Base address". No sentence states it outright; bench row in AET-WO-4421.FEEDBACK.md.
 //
 // Registers as [stock] defines them: LISR/HISR TCIF read (FEIF, DMEIF, TEIF, HTIF read 0), LIFCR/HIFCR CTCIF,
 // SxCR EN/TCIE/DIR/PINC/MINC/PSIZE/MSIZE (the rest stored as tags), SxNDTR, SxPAR, SxM0AR, SxFCR FTH/DMDIS.
@@ -202,7 +207,7 @@ namespace Antmicro.Renode.Peripherals.DMA
             {
                 var b = StreamBase + id * StreamStep;
                 map[b + 0x0] = new DoubleWordRegister(parent)
-                    .WithFlag(0, out en, name: "EN", writeCallback: (_, v) => OnEnableWrite(v))
+                    .WithFlag(0, out en, name: "EN", writeCallback: (o, v) => OnEnableWrite(o, v))
                     .WithTaggedFlag("DMEIE", 1)
                     .WithTaggedFlag("TEIE", 2)
                     .WithTaggedFlag("HTIE", 3)
@@ -274,10 +279,16 @@ namespace Antmicro.Renode.Peripherals.DMA
                 }
             }
 
-            private void OnEnableWrite(bool value)
+            private void OnEnableWrite(bool old, bool value)
             {
                 if(!value)
                 {
+                    if(old && !pacedActive && ndt.Value != 0)
+                    {
+                        // Disabled before the end [RM p.654, 15.3.16]: TCIF is set, NDTR keeps what is left.
+                        parent.tcif[id].Value = true;
+                        parent.UpdateInterrupts();
+                    }
                     if(pacedActive)
                     {
                         pacedActive = false;
@@ -294,12 +305,16 @@ namespace Antmicro.Renode.Peripherals.DMA
                 {
                     return; // already running; EN written 1 again
                 }
+                if(!old)
+                {
+                    dataOffset = 0; // EN restarts at M0AR and PAR (inferred; see the header)
+                }
                 if(dir.Value == Direction.MemoryToPeripheral && parent.IsPacedRequest(id))
                 {
                     pacedActive = true;
                     served = 0;
                     moved = 0;
-                    // EN starts the stream at M0AR and PAR: resuming a stopped one means rewriting them [RM p.654, 15.3.16].
+                    // EN starts the stream at M0AR and PAR (inferred; see the header).
                     dataOffset = 0;
                     enabledAt = parent.NowNs;
                     startNdt = ndt.Value;

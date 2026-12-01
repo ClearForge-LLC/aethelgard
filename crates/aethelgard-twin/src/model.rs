@@ -80,7 +80,7 @@ pub const OWN_PERIPHERALS: [(&str, &str, &str); 2] = [
     (
         "DMA.AethelgardSTM32DMA",
         "AethelgardSTM32DMA.cs",
-        "a530046cfa6e5c073d2b7c712708d0bbc815c9b1d76856419d94ea4b12c27efe",
+        "99de0e5575af488ed9001b67988e05599bf83eb123f231e60cee361d0ffd1747",
     ),
     (
         "Timers.AethelgardSTM32Timer",

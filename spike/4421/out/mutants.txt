@@ -1,0 +1,30 @@
+== m1
+test a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address ... FAILED
+test a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension ... ok
+  left: ["0x0000003F", "0x00000000", "0xA5", "0x5A", "0x00"]
+ right: ["0x0000003F", "0x00000020", "0xA5", "0x5A", "0x00"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 2.16s
+== m2
+test a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension ... ok
+test a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address ... FAILED
+  left: ["0x0000003F", "0x00000020", "0xA5", "0x00", "0x5A"]
+ right: ["0x0000003F", "0x00000020", "0xA5", "0x5A", "0x00"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 2.18s
+== m3
+test a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address ... ok
+test a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension ... FAILED
+  left: ["0x00000020", "0x00000000", "0x00000020", "0x00000000", "0xA5"]
+ right: ["0x00000000", "0x00000000", "0x00000020", "0x00000000", "0xA5"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 2.16s
+== m4
+test a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension ... FAILED
+test a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address ... ok
+  left: ["0x00000000", "0x00000000", "0x00000020", "0x00000020", "0xA5"]
+ right: ["0x00000000", "0x00000000", "0x00000020", "0x00000000", "0xA5"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 2.15s
+== m5
+test a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension ... FAILED
+test a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address ... ok
+  left: ["0x00000000", "0x00000000", "0x00000020", "0x00000000", "0x00"]
+ right: ["0x00000000", "0x00000000", "0x00000020", "0x00000000", "0xA5"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 2.14s
