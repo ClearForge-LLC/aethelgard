@@ -261,6 +261,11 @@ printf '100.000000\t     Running unittests src/lib.rs (target/debug/deps/a-1)\n1
 refuses "P3: the log ends while one is pending" "pl.log:5: the log ends while c is awaiting its result" tm
 printf '101.000000\ttest a ... ok\n102.000000\ttest b ... ok\n104.000000\ttest c ... TOOLPARTIALok\n' | pl >"$tmp/pl.log"
 refuses "P3: a result glued to a tool's text is not read" "is awaiting its result" tm
+# AET-WO-1920 F1: run 46351692270's shard 8, `test NAME ... okANSWER 3200: ...` (an ANSWER line written to /dev/stderr
+# between libtest's result and its newline). The tests now write ANSWER lines to AET_ANSWERS, never into this stream; the
+# parser still refuses the old interleave, so it stays fail-closed if one comes back.
+printf '101.000000\ttest a ... okANSWER 3200: proposals/ absent: nothing to check\n101.100000\t\n102.000000\ttest b ... ok\n104.000000\ttest c ... ok\n' | pl >"$tmp/pl.log"
+refuses "P3: a result glued to an ANSWER line (46351692270) is refused, not read" "pl.log:6: b opened while a is awaiting its result" tm
 printf '101.000000\ttest a ... ok\n102.000000\ttest b ... ok\n104.000000\ttest c ...ok\n' | pl >"$tmp/pl.log"
 refuses "P3: a result with no space before it is not read (the count check)" "timed 2 of its 3 tests" tm
 # The gates split (ci/gates.sh): the complement of tools-only by name; refused by name otherwise.

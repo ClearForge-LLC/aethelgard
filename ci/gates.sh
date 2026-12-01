@@ -7,7 +7,8 @@
 #                                    second package (a `--test NAME` would run both), and any target of a kind neither
 #                                    job runs by these flags
 #   gates.sh run                     build the examples (tier 1's stand-in tools are examples), then test the libraries,
-#                                    binaries and every other test target by name, then the doctests
+#                                    binaries and every other test target by name, then the doctests; TMPDIR unset, the
+#                                    tests' ANSWER lines printed after (AET-WO-1920 F4, F1)
 set -euo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
@@ -52,9 +53,23 @@ run() {
   [ "${#names[@]}" -gt 0 ] || die "no test target to run"
   for t in "${names[@]}"; do args+=(--test "$t"); done
   echo "gates: ${#names[@]} test targets by name; tools only: $(grep -cv '^#' "$here/tools-only.tsv")"
+  # AET-WO-1920 F4: no test depends on the caller's TMPDIR. The CLI's scratch goes to its own private default for this
+  # uid; a TMPDIR under /tmp (mode 1777) is refused ScratchUnsafe.
+  unset TMPDIR
+  # AET-WO-1920 F1: the tests' ANSWER lines go to this file (tests/common answer()), not into libtest's stream; printed
+  # after the run, failed or not.
+  AET_ANSWERS=$(mktemp); export AET_ANSWERS
+  trap 'answers' EXIT
   cargo build --workspace --locked --examples
   cargo test --workspace --locked --lib --bins "${args[@]}"
   cargo test --workspace --locked --doc
+}
+
+# The ANSWER lines the run wrote, after it.
+answers() {
+  echo "gates: the tests' ANSWER lines ($(grep -c . "$AET_ANSWERS" || true)):"
+  cat "$AET_ANSWERS"
+  rm -f "$AET_ANSWERS"
 }
 
 cmd=${1:?usage: gates.sh targets METADATA LIST | run}

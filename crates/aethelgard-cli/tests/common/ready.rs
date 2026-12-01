@@ -8,8 +8,7 @@
 //! case). Included by `#[path]` beside `mod common;`, which it uses.
 #![allow(dead_code)]
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -182,12 +181,11 @@ pub fn aethelgard_in(dir: &Path, args: &[&str]) -> (Option<i32>, String) {
         .output()
         .unwrap();
     let line = format!(
-        "ANSWER 3301: {} exit={:?} wall_s={:.2}\n",
+        "ANSWER 3301: {} exit={:?} wall_s={:.2}",
         args[0],
         out.status.code(),
         start.elapsed().as_secs_f64()
     );
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    log.write_all(line.as_bytes()).unwrap();
+    crate::common::answer(&line);
     (out.status.code(), String::from_utf8(out.stdout).unwrap())
 }

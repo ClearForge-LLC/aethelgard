@@ -4,8 +4,7 @@
 //! for every test that reads it.
 
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -47,14 +46,12 @@ pub fn aethelgard(args: &[&str]) -> (Option<i32>, String) {
         .stdin(Stdio::null())
         .output()
         .unwrap();
-    let mut log = OpenOptions::new().append(true).open("/dev/stderr").unwrap();
-    let line = format!(
-        "ANSWER 3301: {} exit={:?} wall_s={:.2}\n",
+    super::answer(&format!(
+        "ANSWER 3301: {} exit={:?} wall_s={:.2}",
         args[0],
         out.status.code(),
         start.elapsed().as_secs_f64()
-    );
-    log.write_all(line.as_bytes()).unwrap();
+    ));
     (out.status.code(), String::from_utf8(out.stdout).unwrap())
 }
 

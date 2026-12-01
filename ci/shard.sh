@@ -10,7 +10,8 @@
 #
 # Job steps (run from the repository root, inside the image; the cargo commands are the job's own):
 #   shard.sh plan OUT       list every test, assign them to the shards (ci/SHARDS), run the guard
-#   shard.sh run OUT K      run shard K's tests, then check the passes against the assignment
+#   shard.sh run OUT K      run shard K's tests, then check the passes against the assignment; the tests' ANSWER lines
+#                           go to OUT/answers.log (AET_ANSWERS), printed after the tests (AET-WO-1920 F1)
 # AET-WO-1911 §1.2, build once and test many (the cargo commands stay the shards' own; only where the build happens moves):
 #   shard.sh build          the `tools-build` job, in the image with the network: every test binary the shards run
 #   shard.sh pack DIR       on the runner: target/ (less incremental/) as DIR/target.tar.zst, and DIR/stamp binding it to
@@ -475,6 +476,12 @@ run() {
   readable "$shard"
   cp "$shard" "$out/shard.tsv"
   rm -f "$out/test-ws.log" "$out/test-bridge.log" "$out/result.txt"
+  # AET-WO-1920 F4: no test depends on the caller's TMPDIR (ci/gates.sh run says why).
+  unset TMPDIR
+  # AET-WO-1920 F1: the tests' ANSWER lines go to their own file, never into the stamped logs `times` reads; printed
+  # after the tests, before any refusal.
+  AET_ANSWERS=$(cd "$out" && pwd)/answers.log; export AET_ANSWERS
+  : >"$AET_ANSWERS"
   # An empty name list would make --exact run every test: refuse it per suite.
   mapfile -t ws < <(names "$shard" ws)
   mapfile -t br < <(names "$shard" bridge)
@@ -490,6 +497,8 @@ run() {
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     set -e
   fi
+  echo "shard $k: the tests' ANSWER lines ($(grep -c . "$AET_ANSWERS" || true)):"
+  cat "$AET_ANSWERS"
   for log in "$out/test-ws.log" "$out/test-bridge.log"; do [ ! -e "$log" ] || compiled_in "$log"; done
   [ "$status" -eq 0 ] || die "shard $k: a test run failed"
   result "$k" "$shard" "$out/test-ws.log" "$out/test-bridge.log" "$TIER2_RE" "$here/test-weights.tsv" "$here/colocate.tsv" | tee "$out/result.txt"

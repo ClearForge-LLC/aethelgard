@@ -10,6 +10,21 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+/// One `ANSWER` line (`line`, with no newline) where the harness reads it (`AET-WO-1920` F1): appended to the file
+/// `AET_ANSWERS` names, which `ci/gates.sh run` and `ci/shard.sh run` set and print after the run, so it never lands
+/// inside libtest's own output between a test's name and its result. Unset, it goes to `/dev/stderr`, as before.
+/// One write of the whole line, so concurrent tests' lines stay whole.
+pub fn answer(line: &str) {
+    let path = std::env::var_os("AET_ANSWERS")
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "/dev/stderr".into());
+    let mut log = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&path)
+        .unwrap_or_else(|e| panic!("cannot append to {}: {e}", path.display()));
+    log.write_all(format!("{line}\n").as_bytes()).unwrap();
+}
+
 pub const WAIT: Duration = Duration::from_secs(60);
 
 pub fn example(name: &str) -> PathBuf {
