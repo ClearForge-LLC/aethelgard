@@ -2668,8 +2668,11 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
     })?;
     let drawn = t.spec.board.drawn;
     let campaign = report.gates.iter().any(|g| g.gate == "campaign");
-    (report.ok, report.verdict, report.reason) =
-        outcome(passes(&report.findings, &report.gates, drawn), drawn, campaign);
+    (report.ok, report.verdict, report.reason) = outcome(
+        passes(&report.findings, &report.gates, drawn),
+        drawn,
+        campaign,
+    );
     if let Some(mode) = fab_mode {
         let elf_sha256 = report.elf_sha256.clone().unwrap_or_default();
         let lifecycle: Vec<String> = report
@@ -2731,7 +2734,11 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
 /// When every gate that could run passed it is `not_verified`, reason
 /// `DrawsNoBoard` (first: no campaign verifies an undrawn board) or
 /// `NoCampaign`; a gate that failed is `fail`, either way.
-fn outcome(passed: bool, drawn: bool, campaign: bool) -> (bool, &'static str, Option<&'static str>) {
+fn outcome(
+    passed: bool,
+    drawn: bool,
+    campaign: bool,
+) -> (bool, &'static str, Option<&'static str>) {
     match (passed, drawn, campaign) {
         (false, _, _) => (false, "fail", None),
         (true, false, _) => (false, "not_verified", Some("DrawsNoBoard")),
