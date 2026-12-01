@@ -1,0 +1,12 @@
+test	supply_tier1
+test	outline_tier1
+test	via_ring_tier1
+test	readiness_tier1
+test	pour_ladder_tier1
+test	fanout_tier1
+test	board_tier2
+test	twin_tier2
+test	against_fab_tier2
+test	four_layer_fab_tier2
+test	verify_2k2_tier2
+test	attribute_seeded

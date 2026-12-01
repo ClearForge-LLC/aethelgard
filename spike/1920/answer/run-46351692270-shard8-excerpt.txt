@@ -1,0 +1,14 @@
+2026-11-30T04:24:42.9509039Z 1796012682.950681	test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+2026-11-30T04:24:42.9509519Z 1796012682.950693	
+2026-11-30T04:24:42.9529700Z 1796012682.952768	     Running tests/attribute_seeded.rs (target/debug/deps/attribute_seeded-bd66a01d039630d9)
+2026-11-30T04:24:42.9539342Z 1796012682.953759	
+2026-11-30T04:24:42.9540105Z 1796012682.953789	running 11 tests
+2026-11-30T04:24:42.9544862Z 1796012682.954270	test a_patch_that_matches_zero_or_two_times_is_refused_naming_the_mutant ... okANSWER 3200: proposals/ absent: nothing to check
+2026-11-30T04:24:42.9550198Z 1796012682.954292	
+2026-11-30T04:24:42.9550830Z 1796012682.954363	test every_committed_proposal_is_pull_up_changes_named_for_its_scenario ... ok
+2026-11-30T04:24:42.9593106Z 1796012682.959058	test every_unmutated_case_is_a_scenario_whose_own_expectation_is_the_manifests ... ok
+2026-11-30T04:24:42.9598087Z 1796012682.959638	test the_manifest_seeds_twenty_failing_cases_eight_per_domain_and_the_three_traps ... ok
+2026-11-30T04:24:42.9601561Z 1796012682.959997	ANSWER 3200: proposals/ absent: nothing to check
+2026-11-30T04:24:42.9604823Z 1796012682.960180	test tier2::every_committed_proposal_reruns_to_its_own_bytes_and_regates ... ok
+2026-11-30T04:24:59.8461169Z 1796012699.845684	test every_mutant_applies_exactly_once_to_the_generated_board_as_committed ... ok
+2026-11-30T04:34:47.9610286Z shard: target/ci-shard/test-ws.log:167: every_committed_proposal_is_pull_up_changes_named_for_its_scenario opened while a_patch_that_matches_zero_or_two_times_is_refused_naming_the_mutant is awaiting its result

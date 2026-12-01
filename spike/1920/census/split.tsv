@@ -1,0 +1,2 @@
+extract s03, supply gate off (ok)	0.0	2	SchemaViolation	19120	0.0
+extract VDD_5V limit first (SupplyTerminalMissing?)	0.1	2	SupplyTerminalMissing	48196	0.1

@@ -1,0 +1,7 @@
+emit s03 (ok)	136.2	0	ok	963148
+extract gated(s03,110) (ok, supply_tier1:211)	1229.5	1		6087416
+extract no outer_copper_min_um (SupplyInputUndeclared, supply_tier1:137)	0.1	2	SupplyInputUndeclared	48100
+extract VDD_5V limit (SupplyTerminalMissing, supply_tier1:193)	1233.9	2	SupplyTerminalMissing	6085048
+extract no drop limits (DropLimitUndeclared, supply_tier1:100)	0.0	2	DropLimitUndeclared	25840
+emit IMU 12000 fF (CapacitanceOverBound, via_ring:245)	336.7	2	CapacitanceOverBound	978208
+emit fanout 1000 um (FanoutUnmet, fanout:121)	208.4	2	FanoutUnmet	977856
