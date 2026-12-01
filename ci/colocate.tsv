@@ -17,7 +17,7 @@ tests/attribute_seeded.rs	547
 tests/verify_47k_tier2.rs	251
 # campaign_tier2: first() (one campaign of 2k2 and 47k) once instead of once per shard.
 # AET-WO-1211c: + 32.228 s for d1_s_pin_device_simulates_and_its_faults_run_and_replay, a Furnace estimate (11.51 s in the pinned image, libtest `finished in`, times 2.8, AET-WO-1310's factor), rounded up; replace it at the next refit.
-tests/campaign_tier2.rs	432
+tests/campaign_tier2.rs	441
 # AET-WO-4300b refit: the four blocks re-weighed at their worst in-process wall time (libtest's `finished in`) over runs 43752525127 and 43763615224: attribute_seeded 872.87 s, against_fab_tier2 869.15 s, verify_47k_tier2 278.56 s, campaign_tier2 45.34 s, rounded up.
 # AET-WO-4300b, Q10 (b) (PR #152 comment 6903399822): the four blocks at their worst in-shard wall time (libtest's `finished in`) over runs 43771580225 and 43774296207: attribute_seeded 726, against_fab_tier2 860, verify_47k_tier2 278, campaign_tier2 71.
 # AET-WO-4230 refit (2026-11-16), rule 5: the four blocks at their libtest `finished in` in run 43875567562 (head 2bb9ee4), rounded up, kept at the earlier
@@ -30,7 +30,7 @@ tests/campaign_tier2.rs	432
 # power_board_tier1 (D1): its worst gates whole-binary 797.5 s times the measured 0.68 of the shared prototype = 542.
 tests/power_board_tier1.rs	341
 # outline_tier1 (D2): 535.9 s times 0.84 = 450.
-tests/outline_tier1.rs	1753
+tests/outline_tier1.rs	1821
 # four_layer_fab_tier2 (D3): one --fab-out verify and two --against-fab, at the worst measured 530 s each = 1590.
 tests/four_layer_fab_tier2.rs	715
 # AET-WO-1910 refit after the build (REFIT RULE 3 and 5): every block above at its libtest `finished in` on run 44461834066 (head bc31f19c),
@@ -64,7 +64,7 @@ tests/four_layer_fab_tier2.rs	715
 # green run 46350292627 (head 039b0d69), rounded up: supply_tier1 1192.27 (shard 1, alone), supply_four_layer_tier1 304.70 (shard 4).
 # One sample each, and the first of either block; it ran at 1.09x and 1.00x Furnace, where the whole block's worst main run was 2.07x.
 tests/supply_tier1.rs	1857
-tests/supply_four_layer_tier1.rs	472
+tests/supply_four_layer_tier1.rs	495
 tests/via_ring_tier1.rs	1560
 # AET-WO-1911 merge of main 52a2d62e: the three blocks AET-WO-3303b re-measured after the schedule split keep its rows (attribute_seeded 479,
 # verify_47k_tier2 228, four_layer_fab_tier2 582): 1911's refit runs predate the split. The other five keep 1911's refit.
@@ -112,4 +112,7 @@ tests/pour_ladder_tier1.rs	1125
 # (1,203-1,281 s summed in-shard); in one process it emits once. Its weight is an ESTIMATE until a run measures it: 138.7 s in one
 # process at 4 threads on Furnace (spike/1920/census/ci4.tsv) times 2.33, CI's worst over that pass for the thread-parallel
 # emit binaries (outline_tier1 1752.78/752.9, pour_ladder_tier1 1124.22/484.8, fanout_tier1 630.2/273.7), rounded up.
-tests/readiness_tier1.rs	330
+tests/readiness_tier1.rs	282
+# AET-WO-1920 O2 after #454's first run (46622019035, the same code): the sample set takes that run too, so each block above it passed is
+# raised to its libtest `finished in` there, rounded up: outline_tier1 1820.04, supply_four_layer_tier1 494.32, campaign_tier2 440.14; readiness_tier1's
+# estimate is replaced by its first measurement, 281.05. supply_tier1 was killed there (a runner with no swap) and keeps main's 1856.20.
