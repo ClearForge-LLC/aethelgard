@@ -32,28 +32,28 @@ What the columns mean:
   - They are slower per core than CI's EPYC vCPUs: `supply_tier1` took 1,912 s here against CI's worst of 1,856.
   - For thread-parallel binaries they're faster than CI: outline took 752 s against CI's 1,086–1,753. CI's 4 vCPUs are likely 2 cores with SMT.
   - So ci4 gives a binary's shape at 4 threads and its memory, not CI's time. **CI's own times are the refit's input**, as the REFIT RULE asks.
-  - Rows marked *pending* are still running; they are appended when they finish, and no lean depends on them.
+  - The pass finished at 02:47Z on 2026-12-01, after the stop was posted; no lean moved. Every ci4 row is under CI's worst, except `supply_tier1`.
 - **GiB:** the scope's peak anon+shmem, sampled every 0.5 s. `memory.peak` counts page cache, which hit the 16 G cap during the build with 2.8 GiB anon.
 - **CI:** the tools shards' worst and mean per run over the three runs, summed across shards when a binary is split.
 - **weight:** the committed `ci/colocate.tsv` or `ci/test-weights.tsv`.
 
 | binary | t6 s | t6 GiB | ci4 s | ci4 GiB | CI worst | CI mean | weight |
 |---|---|---|---|---|---|---|---|
-| board_tier2 | 1,727 † | 5.87 | pending | | 2,448 | 2,344 | per test |
+| board_tier2 | 1,727 † | 5.87 | 2,378 | 5.99 | 2,448 | 2,344 | per test |
 | supply_tier1 | 1,083 | **17.38** | 1,912 | **17.31** | 1,856 | 1,556 | 1,193 |
-| via_ring_tier1 | 957 | 5.85 | pending | | 1,559 | 1,349 | 367 |
-| twin_tier2 | 659 † | 4.48 | pending | | 1,877 | 1,690 | per test |
-| against_fab_tier2 | 377 | 7.03 | pending | | 860 | 792 | 1,715 |
-| four_layer_fab_tier2 | 336 | 3.55 | pending | | 715 | 607 | 931 |
+| via_ring_tier1 | 957 | 5.85 | 1,538 | 5.79 | 1,559 | 1,349 | 367 |
+| twin_tier2 | 659 † | 4.48 | 876 | 4.19 | 1,877 | 1,690 | per test |
+| against_fab_tier2 | 377 | 7.03 | 482 | 7.23 | 860 | 792 | 1,715 |
+| four_layer_fab_tier2 | 336 | 3.55 | 428 | 3.57 | 715 | 607 | 931 |
 | supply_four_layer_tier1 | 310 | 1.52 | | | 472 | 368 | 305 |
-| attribute_seeded | 281 | 3.51 | pending | | 546 | 508 | 552 |
-| verify_2k2_tier2 | 278 | 6.54 | pending | | 656 | 616 | 376 + 529 |
-| outline_tier1 | 229 | 3.14 | 752 | | 1,753 | 1,468 | 564 |
-| pour_ladder_tier1 | 204 | 1.79 | pending | | 1,124 | 834 | 576 |
+| attribute_seeded | 281 | 3.51 | 336 | 3.53 | 546 | 508 | 552 |
+| verify_2k2_tier2 | 278 | 6.54 | 356 | 7.00 | 656 | 616 | 376 + 529 |
+| outline_tier1 | 229 | 3.14 | 752 | 3.08 | 1,753 | 1,468 | 564 |
+| pour_ladder_tier1 | 204 | 1.79 | 485 | 1.81 | 1,124 | 834 | 576 |
 | boot_tier1 | 193 | 2.60 | | | 409 | 409 | per test |
-| fanout_tier1 | 125 | 1.83 | pending | | 630 | 578 | 155 + 315 |
+| fanout_tier1 | 125 | 1.83 | 274 | 1.77 | 630 | 578 | 155 + 315 |
 | hot_plug_tier1 | 83 | 0.95 | | | 315 | 258 | per test |
-| readiness_tier1 | 75 | | pending | | 1,281 | 1,238 | 348 |
+| readiness_tier1 | 75 | | 138 | 0.93 | 1,281 | 1,238 | 348 |
 
 † These rows overlapped the reaper repro's load on cores 16–19, so ci4 re-measures them.
 
