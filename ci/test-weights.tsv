@@ -692,5 +692,4 @@ tests/fanout_tier1.rs	a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it	44
 tests/neck_tier1.rs	sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it	244
 # AET-WO-1920 O2 (ruled 2026-12-01T04:29Z): fanout_tier1's two Furnace estimates replaced by CI's (REFIT RULE 5, each test alone in its
 # shard's process: its libtest `finished in`, worst of main's three runs 46417873412, 46439109392 and 46439125591, rounded up):
-# a_1_5_mm_cap... 123.19 / 189.60 / 183.06 (shard 14), a_1_0_mm_cap... 445.23 / 346.71 / 447.14 (shard 15). readiness_tier1's rows
-# are removed (6): it is a colocated block now (ci/colocate.tsv).
+# a_1_5_mm_cap... 123.19 / 189.60 / 183.06 (shard 14), a_1_0_mm_cap... 445.23 / 346.71 / 447.14 (shard 15).
