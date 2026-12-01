@@ -5,15 +5,18 @@
 #                                      origin/main) is what the change is measured against: a touched file is one the
 #                                      working tree changes from BASE, committed or not, or an untracked one
 #   prepush.sh touched META LIST BASE  the ci/tools-only.tsv rows (LIST) the change runs, `package<TAB>target` sorted:
-#                                      every row of a package that owns a touched file, by `cargo metadata` (META)
+#                                      every row of a package that owns a touched file, by `cargo metadata` (META).
+#                                      and every row of a package that depends, directly or not, on one that does: a
+#                                      touched eda runs the cli's rows (architect, 2026-12-01T05:16Z), since an eda
+#                                      change breaks the cli's tests far more often than the other way round
 #   prepush.sh locked BASE             the gate's body; only `prepush.sh [BASE]` runs it, under the lock
 #
 # The gate holds the heavy-run lock (PREPUSH_LOCK, default ~/.cache/aet-architect/full-suite.lock) with `flock -o`, so
 # the lock's descriptor is not inherited: plain flock hands it to the tests, and adversarial_1300 then refuses
 # SandboxUnavailable (AET-WO-1920's grounds). `locked` refuses unless the lock is held and its descriptor is not open.
 # Steps, in order; the first that fails stops the gate:
-#   host   the routing and every ci/ fixture test (route.sh check, test-route.sh, test-shard.sh, test-ceiling.sh,
-#          test-prepush.sh): they need jq and zstd, which the tools image lacks
+#   host   the routing (route.sh check) and every ci/test-*.sh fixture test: they need jq and zstd, which the tools
+#          image lacks
 #   image  the shared build, network on (ci/shard.sh build), then with the network off: fmt and clippy for the
 #          workspace and the bridge, clippy again with tier 2 (`with-tools`, as CI's shard 0), ci/shard.sh plan, and
 #          `cargo test --locked --offline -p PKG --test TARGET` for each touched tools-only row
@@ -27,6 +30,8 @@ set -euo pipefail
 export LC_ALL=C
 # F4: nothing here, the steps included, reads the caller's TMPDIR.
 unset TMPDIR
+# systemd-run --user (both runners) needs the user's runtime directory, which a tool call may not carry.
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 LOCK=${PREPUSH_LOCK:-$HOME/.cache/aet-architect/full-suite.lock}
@@ -34,10 +39,10 @@ MEM=${PREPUSH_MEM:-24G}
 
 die() { echo "prepush: $*" >&2; exit 1; }
 
-# The paths the working tree changes from BASE (both sides of a rename), and the untracked ones, one per line.
+# The paths the working tree changes from BASE (both sides of a rename), and the untracked ones, one per line, as
+# written (-z: git would quote a path with a byte outside ASCII, which then matches no package).
 changed() {
-  git -C "$root" diff --name-only --no-renames "$1" --
-  git -C "$root" ls-files --others --exclude-standard
+  { git -C "$root" diff -z --name-only --no-renames "$1" -- && git -C "$root" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
 }
 
 # touched META LIST BASE. A path belongs to the package whose directory holds it as `dir/`, the deepest one; a
@@ -46,13 +51,23 @@ touched() {
   local meta=$1 list=$2 base=$3 pkgs paths
   [ -r "$meta" ] || die "cannot read $meta"
   [ -r "$list" ] || die "cannot read $list"
-  pkgs=$(jq -r '.workspace_root as $w | .packages[] | "\(.name)\t\(.manifest_path | ltrimstr($w + "/") | rtrimstr("Cargo.toml"))"' "$meta") \
+  # package<TAB>dir/<TAB>its workspace dependencies (any kind), comma-separated.
+  pkgs=$(jq -r '.workspace_root as $w | [.packages[].name] as $ws | .packages[]
+      | "\(.name)\t\(.manifest_path | ltrimstr($w + "/") | rtrimstr("Cargo.toml"))\t\([.dependencies[] | select(.path != null)
+      | .name | select(. as $n | $ws | index($n))] | unique | join(","))"' "$meta") \
     || die "$meta is not cargo metadata"
   [ -n "$pkgs" ] || die "$meta lists no packages"
   paths=$(mktemp); trap 'rm -f "$paths"' RETURN
   changed "$base" >"$paths" || die "git cannot diff against $base"
   awk -F'\t' -v pkgs="$pkgs" -v pf="$paths" '
-    BEGIN { n = split(pkgs, l, "\n"); for (i = 1; i <= n; i++) { split(l[i], f, "\t"); if (f[2] != "") dir[f[1]] = f[2] } }
+    BEGIN { n = split(pkgs, l, "\n")
+      for (i = 1; i <= n; i++) { split(l[i], f, "\t"); if (f[2] != "") dir[f[1]] = f[2]; deps[f[1]] = f[3] } }
+    # Once the paths are read: a package depending on a touched one is touched, to a fixed point.
+    function dependents(   p, d, k, more, i) {
+      do { more = 0
+        for (p in deps) if (!(p in hit)) { k = split(deps[p], d, ","); for (i = 1; i <= k; i++) if (d[i] in hit) { hit[p] = 1; more = 1; break } }
+      } while (more) }
+    FILENAME != pf && !closed { dependents(); closed = 1 }
     FILENAME == pf {
       if ($0 == "Cargo.toml" || $0 == "Cargo.lock" || $0 ~ /^rust-toolchain(\.toml)?$/ || $0 ~ /^\.cargo\//) { for (p in dir) hit[p] = 1; next }
       best = ""; len = 0
@@ -88,8 +103,11 @@ img() {
 
 locked() {
   local base=$1 fd meta rows pkg target
-  # Held: a second, non-blocking lock on it is refused.
-  if flock -n -o "$LOCK" true; then die "the lock $LOCK is not held: run ci/prepush.sh, which takes it"; fi
+  # Held, by the flock that started this body (its parent), not merely by someone: /proc/locks names the holder's
+  # pid and the lock file's inode.
+  [ -e "$LOCK" ] && awk -v pid="$PPID" -v ino=":$(stat -c %i "$LOCK")" \
+      '$2 == "FLOCK" && $5 == pid && substr($6, length($6) - length(ino) + 1) == ino { found = 1 } END { exit !found }' /proc/locks \
+    || die "the lock $LOCK is not held by this run's flock: run ci/prepush.sh, which takes it"
   # Not inherited: no descriptor of this process is the lock (plain flock would hand it on).
   for fd in /proc/$$/fd/*; do
     [ "$(readlink -f "$fd" 2>/dev/null)" != "$(readlink -f "$LOCK")" ] \
@@ -105,7 +123,7 @@ locked() {
   echo "prepush: base $(git -C "$root" rev-parse --short=8 "$base"), head $(git -C "$root" rev-parse --short=8 HEAD); tools-only rows the change runs: $(grep -c . <<<"$rows" || true)" >&2
 
   host bash ci/route.sh check ci/docs-tests.tsv
-  for t in route shard ceiling prepush; do host bash "ci/test-$t.sh"; done
+  for t in "$root"/ci/test-*.sh; do host bash "ci/${t##*/}"; done
   img pasta bash ci/shard.sh build
   img none cargo fmt --all -- --check
   img none cargo fmt --manifest-path bridge/Cargo.toml -- --check

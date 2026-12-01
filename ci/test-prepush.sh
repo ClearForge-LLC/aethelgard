@@ -17,19 +17,26 @@ r=$tmp/repo
 mkdir -p "$r/ci" "$r/container" "$r/crates/cli/tests" "$r/crates/cli-x/src" "$r/crates/cli-notes" "$r/crates/eda/src" "$r/crates/eda/sub/src" \
   "$r/crates/z/src" "$r/crates/z/a/src" "$r/docs"
 cp "$here/prepush.sh" "$r/ci/"
+# The fixture tests the gate runs, by name (their bodies never run here).
+for t in route shard ceiling prepush; do : >"$r/ci/test-$t.sh"; done
 echo "example.invalid/tools@sha256:0" >"$r/container/IMAGE"
 for f in crates/cli/tests/a.rs crates/cli-x/src/lib.rs crates/cli-notes/n.txt crates/eda/src/lib.rs crates/eda/sub/src/lib.rs \
-  crates/z/src/lib.rs crates/z/a/src/lib.rs docs/notes.md Cargo.lock; do
+  crates/z/src/lib.rs crates/z/a/src/lib.rs "crates/cli-x/src/naïve.rs" docs/notes.md Cargo.lock; do
   echo 1 >"$r/$f"
 done
-printf 'cli\talpha_tier1\ncli\tbeta_tier1\n# a comment\n\ncli-x\tgamma\neda\tepsilon\neda-sub\tdelta\na-in-z\teta\nz\ttheta\n' >"$r/ci/tools-only.tsv"
+printf 'cli\talpha_tier1\ncli\tbeta_tier1\n# a comment\n\ncli-x\tgamma\neda\tepsilon\neda-sub\tdelta\ninner\teta\nz\ttheta\n' >"$r/ci/tools-only.tsv"
+# cli depends on eda (and on a path crate outside the workspace, which is no package here); eda on z; z on inner:
+# a chain four long, so one pass in any order of the packages cannot reach its end. The two nested pairs are listed
+# in an order, and named so, that gawk and mawk each iterate one pair parent first and the other child first: "the
+# deepest" is then no accident of either awk's order.
 jq -n --arg w "$r" '{workspace_root: $w, packages: [
-  {name: "cli", manifest_path: "\($w)/crates/cli/Cargo.toml"},
-  {name: "cli-x", manifest_path: "\($w)/crates/cli-x/Cargo.toml"},
-  {name: "eda", manifest_path: "\($w)/crates/eda/Cargo.toml"},
-  {name: "eda-sub", manifest_path: "\($w)/crates/eda/sub/Cargo.toml"},
-  {name: "z", manifest_path: "\($w)/crates/z/Cargo.toml"},
-  {name: "a-in-z", manifest_path: "\($w)/crates/z/a/Cargo.toml"}]}' >"$tmp/meta.json"
+  {name: "cli", manifest_path: "\($w)/crates/cli/Cargo.toml",
+   dependencies: [{name: "eda", path: "\($w)/crates/eda"}, {name: "serde", path: null}, {name: "outside", path: "/elsewhere"}]},
+  {name: "cli-x", manifest_path: "\($w)/crates/cli-x/Cargo.toml", dependencies: []},
+  {name: "eda", manifest_path: "\($w)/crates/eda/Cargo.toml", dependencies: [{name: "z", path: "\($w)/crates/z"}]},
+  {name: "eda-sub", manifest_path: "\($w)/crates/eda/sub/Cargo.toml", dependencies: []},
+  {name: "inner", manifest_path: "\($w)/crates/z/a/Cargo.toml", dependencies: []},
+  {name: "z", manifest_path: "\($w)/crates/z/Cargo.toml", dependencies: [{name: "inner", path: "\($w)/crates/z/a"}]}]}' >"$tmp/meta.json"
 git_ -C "$r" init -q && git_ -C "$r" add -A && git_ -C "$r" commit -qm base
 base=$(git -C "$r" rev-parse HEAD)
 
@@ -44,13 +51,16 @@ want() { local name=$1 expect=$2; shift 2; local got; got=$(rows "$@"); [ "$got"
 
 echo "== which tools-only targets a change runs"
 want "a file in cli runs cli's rows alone" "cli alpha_tier1;cli beta_tier1;" crates/cli/tests/a.rs
+want "an untracked path git would quote (a byte outside ASCII) is still its package's" "cli alpha_tier1;cli beta_tier1;" "crates/cli/tests/café x.rs"
+want "a changed path git would quote is still its package's" "cli-x gamma;" "crates/cli-x/src/naïve.rs"
 want "a file in cli-x is not cli's (a directory matches only as dir/)" "cli-x gamma;" crates/cli-x/src/lib.rs
 want "a file under no package's dir/ runs none (crates/cli-notes is not crates/cli/)" "" crates/cli-notes/n.txt
 want "a file in a nested package is the nested one's, not its parent's" "eda-sub delta;" crates/eda/sub/src/lib.rs
-want "the same, the other way round by name" "a-in-z eta;" crates/z/a/src/lib.rs
-want "a parent package's own file is the parent's" "eda epsilon;" crates/eda/src/lib.rs
+want "the same, the other way round by name (and its dependents', to the chain's end)" "cli alpha_tier1;cli beta_tier1;eda epsilon;inner eta;z theta;" crates/z/a/src/lib.rs
+want "a dependency's file runs its own rows and its dependents' (cli depends on eda)" "cli alpha_tier1;cli beta_tier1;eda epsilon;" crates/eda/src/lib.rs
+want "and its dependents' dependents (cli on eda on z)" "cli alpha_tier1;cli beta_tier1;eda epsilon;z theta;" crates/z/src/lib.rs
 want "a document runs none" "" docs/notes.md
-want "Cargo.lock touches every package" "a-in-z eta;cli alpha_tier1;cli beta_tier1;cli-x gamma;eda epsilon;eda-sub delta;z theta;" Cargo.lock
+want "Cargo.lock touches every package" "cli alpha_tier1;cli beta_tier1;cli-x gamma;eda epsilon;eda-sub delta;inner eta;z theta;" Cargo.lock
 want "no change runs none" ""
 # Committed since BASE, and untracked, both count.
 echo 2 >>"$r/crates/cli-x/src/lib.rs"; git_ -C "$r" commit -qam later
@@ -70,6 +80,13 @@ echo "== the lock"
 export PREPUSH_LOCK=$tmp/lock
 if bash "$r/ci/prepush.sh" locked "$base" >"$tmp/out" 2>&1; then bad "locked with no lock: accepted"
 elif grep -q 'is not held' "$tmp/out"; then ok "the gate's body refuses to run without the lock"; else bad "no lock: $(head -1 "$tmp/out")"; fi
+# Another process holds it: a subshell that takes it and becomes `sleep`, so killing that one pid frees it.
+( flock 9 && exec sleep 60 ) 9>"$PREPUSH_LOCK" </dev/null >/dev/null 2>&1 &
+holder=$!
+for _ in $(seq 50); do flock -n -o "$PREPUSH_LOCK" true || break; sleep 0.1; done
+if bash "$r/ci/prepush.sh" locked "$base" >"$tmp/out" 2>&1; then bad "locked while another process holds the lock: accepted"
+elif grep -q 'is not held by this run' "$tmp/out"; then ok "the lock held by another process is not this run's"; else bad "another holder: $(head -1 "$tmp/out")"; fi
+kill "$holder"; wait "$holder" 2>/dev/null
 if flock "$PREPUSH_LOCK" bash "$r/ci/prepush.sh" locked "$base" >"$tmp/out" 2>&1; then bad "plain flock: accepted"
 elif grep -q 'take it with flock -o' "$tmp/out"; then ok "the lock's descriptor inherited (plain flock) is refused"; else bad "plain flock: $(head -1 "$tmp/out")"; fi
 
@@ -82,7 +99,7 @@ cat >"$s/bin/systemd-run" <<'EOS'
 # Its own descriptors above 2 but bash's script descriptor (255): an inherited lock would be one.
 fds=$(for f in /proc/$BASHPID/fd/*; do n=${f##*/}; [ "$n" -le 2 ] || [ "$n" = 255 ] || readlink "$f"; done | tr '\n' ' ')
 args="$*"
-printf 'HOST TMPDIR=%s TGT=%s JOBS=%s FDS=[%s] %s\n' "${TMPDIR-unset}" "$CARGO_TARGET_DIR" "$CARGO_BUILD_JOBS" "$fds" "${args//$'\n'/ }" >>"$STEPLOG"
+printf 'HOST XDG=%s TMPDIR=%s TGT=%s JOBS=%s FDS=[%s] %s\n' "${XDG_RUNTIME_DIR-unset}" "${TMPDIR-unset}" "$CARGO_TARGET_DIR" "$CARGO_BUILD_JOBS" "$fds" "${args//$'\n'/ }" >>"$STEPLOG"
 EOS
 cat >"$s/home/bin/capped-run" <<'EOS'
 #!/usr/bin/env bash
@@ -99,12 +116,14 @@ export STEPLOG=$tmp/steps.log META=$tmp/meta.json
 echo 2 >>"$r/crates/cli/tests/a.rs"
 # The caller has a TMPDIR of its own and holds a descriptor open (7): neither reaches a step.
 mkdir -p "$tmp/callers-tmp"
-if env HOME="$s/home" PATH="$s/bin:$PATH" TMPDIR="$tmp/callers-tmp" bash "$r/ci/prepush.sh" "$base" >"$tmp/out" 2>&1 7>"$tmp/held"; then
+if env -u XDG_RUNTIME_DIR HOME="$s/home" PATH="$s/bin:$PATH" TMPDIR="$tmp/callers-tmp" bash "$r/ci/prepush.sh" "$base" >"$tmp/out" 2>&1 7>"$tmp/held"; then
   ok "the gate runs to its end with every step passing"
 else bad "the gate: $(tail -1 "$tmp/out")"; fi
 git -C "$r" checkout -q -- .
 L=$STEPLOG
 [ "$(grep -c '^HOST ' "$L")" -eq 6 ] && ok "six host steps" || bad "host steps: $(grep -c '^HOST ' "$L")"
+grep '^HOST ' "$L" | grep -v "XDG=/run/user/$(id -u) " | grep -q . && bad "a host step without the user's runtime directory (systemd-run --user needs it)" \
+  || ok "every host step has the user's runtime directory, though the caller had none"
 grep '^HOST ' "$L" | grep -v 'TMPDIR=unset' | grep -q . && bad "a host step saw the caller's TMPDIR" || ok "no host step sees the caller's TMPDIR"
 grep '^HOST ' "$L" | grep -v 'FDS=\[ *\]' | grep -q . && bad "a host step inherited a descriptor: $(grep -v 'FDS=\[ *\]' "$L" | grep -m1 '^HOST')" \
   || ok "no host step inherits a descriptor above 2 (the lock's included)"
