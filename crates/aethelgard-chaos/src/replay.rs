@@ -152,8 +152,8 @@ impl Replayer {
         self.count
     }
 
-    /// The bytes the hash chain has read so far: each event's previous hash
-    /// and its delta's encoding. Nothing archived reads it.
+    /// The bytes the hash chain has read so far: each event's 32-byte chain
+    /// hash and its delta's encoding. Nothing archived reads it.
     pub fn hashed_bytes(&self) -> u64 {
         self.hashed
     }

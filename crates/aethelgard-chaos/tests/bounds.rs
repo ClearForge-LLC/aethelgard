@@ -38,9 +38,10 @@ fn replay_is_linear_in_events() {
     eprintln!(
         "REPLAY 20,000 distinct writes: {small} B hashed, {small_s:.3} s; 200,000: {large} B, {large_s:.3} s"
     );
-    // Every event's link reads at least the previous hash: a count that
-    // stopped counting would pass the ratio below vacuously.
-    assert!(small >= 20_000 * 32, "{small} B for 20,000 events");
+    // Every event's link reads the 32-byte chain hash and its delta, a
+    // three-item array of at least four bytes: a count that dropped either
+    // term, or stopped counting, would pass the ratio below vacuously.
+    assert!(small >= 20_000 * (32 + 4), "{small} B for 20,000 events");
     // Ten times the events: linear is about 10x, quadratic about 100x.
     assert!(large <= small * 15, "{large} B is over 15x {small} B");
 }
