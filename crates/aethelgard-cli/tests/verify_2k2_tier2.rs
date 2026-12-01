@@ -680,6 +680,8 @@ fn verify_fab_out_writes_the_package_its_verdict_names_at_any_path() {
         {"precondition": "campaign_faults_every_bus_and_rail", "state": "met"},
         {"precondition": "mcu_support_network_judged", "state": "met"},
         {"precondition": "every_gate_passed", "state": "met"},
+        // `AET-WO-4418` V4: readiness, judged before any gate under --fab-out.
+        {"precondition": "fabrication_ready", "state": "met"},
     ]);
     assert_eq!(fab["preconditions"], met, "{fab}");
     assert_eq!(manifest["preconditions"], met, "{manifest}");

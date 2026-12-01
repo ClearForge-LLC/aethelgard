@@ -47,6 +47,13 @@
     {
       "precondition": "every_gate_passed",
       "state": "met"
+    },
+    {
+      "precondition": "fabrication_ready",
+      "state": "unmet",
+      "unmet": [
+        "board.stackup.fab_tolerances"
+      ]
     }
   ],
   "verdict_sha256": "b6097fae65388381b7f06b46936a6da8b8580121273a07fab3238f3aae6ed5c7",
