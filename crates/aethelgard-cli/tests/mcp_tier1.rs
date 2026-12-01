@@ -420,10 +420,8 @@ fn marked(marker: &Path) -> Vec<u32> {
         .flatten()
         .filter_map(|e| {
             let pid: u32 = e.file_name().to_str()?.parse().ok()?;
-            let holds = |file: &str| {
-                fs::read(e.path().join(file))
-                    .is_ok_and(|b| b.windows(marker.len()).any(|w| w == marker))
-            };
+            let holds =
+                |file: &str| fs::read(e.path().join(file)).is_ok_and(|b| common::names(&b, marker));
             ((holds("cmdline") || holds("environ")) && alive(pid)).then_some(pid)
         })
         .collect()
