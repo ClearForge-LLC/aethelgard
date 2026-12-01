@@ -759,6 +759,12 @@ impl Precondition {
     }
 }
 
+/// The readiness gate's precondition row (`AET-WO-4418` V4), the last: `met`
+/// when `aethelgard_cli::readiness` found no gap, else `unmet` naming the
+/// first gap's id. `--fab-out` is refused on a gap before any gate, so only
+/// `--against-fab` and `--rebind` derive it `unmet`.
+pub const FABRICATION_READY: &str = "fabrication_ready";
+
 /// One scenario the emitting run was given.
 #[derive(Serialize)]
 pub struct Scenario {

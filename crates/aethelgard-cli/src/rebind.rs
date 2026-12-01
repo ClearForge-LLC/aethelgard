@@ -1,7 +1,11 @@
 //! `verify --fab-out OUT --rebind COMMITTED` (`AET-WO-4300k`, ruled
 //! 2026-11-24T11:25Z): a committed package re-bound to its specification
 //! after a change that moves no hardware byte (a specification version
-//! literal). The readiness gate is not judged. Instead the package derived as
+//! literal). The readiness gate is judged but not refused on: its
+//! `fabrication_ready` precondition row says `met` or `unmet` with the first
+//! gap (`AET-WO-4418` V4, ruled 2026-12-01T17:47Z), and a committed manifest
+//! that predates the row admits it, added once as the last precondition.
+//! Instead of refusing on readiness, the package derived as
 //! `--fab-out` derives it must equal `COMMITTED` byte for byte, but for what
 //! binds it: in `MANIFEST.json`, the lines holding `specification_sha256`,
 //! `topology_sha256`, `verdict_sha256`, each scenario's `sha256` and
@@ -151,9 +155,54 @@ fn admitted(name: &str, held: &str, text: &str) -> String {
                     .any(|k| l.starts_with(k) && !held.lines().any(|h| h.starts_with(k)))
             })
             .collect(),
-        MANIFEST => without_new_scenarios(held, text),
+        MANIFEST => without_new_scenarios(held, &without_new_ready(held, text)),
         _ => text.to_owned(),
     }
+}
+
+/// `manifest` less its last precondition when that is the `fabrication_ready`
+/// row and `held` has none (`AET-WO-4418` V4: a package committed before the
+/// row admits it once, at the end, as `to_vec_pretty` writes it); unchanged
+/// otherwise, and then compared as it stands. A row anywhere else, a second
+/// one, or one `held` already states is never left out.
+fn without_new_ready(held: &str, manifest: &str) -> String {
+    let ready = crate::fab::FABRICATION_READY;
+    let Ok(h) = serde_json::from_str::<serde_json::Value>(held) else {
+        return manifest.to_owned();
+    };
+    if h["preconditions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|p| p["precondition"] == ready)
+    {
+        return manifest.to_owned();
+    }
+    let lines: Vec<&str> = manifest.split('\n').collect();
+    let Some(start) = lines.iter().position(|l| *l == "  \"preconditions\": [") else {
+        return manifest.to_owned();
+    };
+    let Some(end) = lines[start..]
+        .iter()
+        .position(|l| *l == "  ],")
+        .map(|e| start + e)
+    else {
+        return manifest.to_owned();
+    };
+    // The last entry: from its `    {` (an entry's own indent) to `  ],`,
+    // whose first key is the row's name, after another entry's `    },`.
+    let Some(open) = lines[start + 1..end].iter().rposition(|l| *l == "    {") else {
+        return manifest.to_owned();
+    };
+    let open = start + 1 + open;
+    let named = format!("      \"precondition\": \"{ready}\",");
+    if lines[open + 1] != named || lines[open - 1] != "    }," {
+        return manifest.to_owned();
+    }
+    let mut out: Vec<&str> = lines[..open - 1].to_vec();
+    out.push("    }");
+    out.extend(&lines[end..]);
+    out.join("\n")
 }
 
 /// `manifest` with every entry of its `scenarios` array whose scenario
@@ -416,6 +465,77 @@ mod tests {
             &held,
             &admitted(MANIFEST, &held, &moved)
         ));
+    }
+
+    /// `AET-WO-4418` V4: a package committed before the `fabrication_ready`
+    /// row admits it once, as the last precondition, written by the real
+    /// writer; the row anywhere else, twice, over one the package states, or
+    /// beside any other moved row is still refused.
+    #[test]
+    fn a_rebind_admits_the_readiness_row_once_at_the_end_and_nothing_else() {
+        use crate::fab::{self, FABRICATION_READY, Precondition};
+        let written = |rows: Vec<Precondition>| {
+            let named = fab::Named {
+                project: "b",
+                specification_sha256: &"a".repeat(64),
+                topology_sha256: &"t".repeat(64),
+                scenarios: &[],
+                preconditions: &rows,
+                verdict_line: "{}",
+            };
+            String::from_utf8(fab::manifest(&named, &BTreeMap::new())).unwrap()
+        };
+        let four = || {
+            vec![
+                Precondition::of("every_harness_proved", vec![]),
+                Precondition::of("campaign_faults_every_bus_and_rail", vec![]),
+                Precondition::of("mcu_support_network_judged", vec![]),
+                Precondition::of("every_gate_passed", vec![]),
+            ]
+        };
+        let ready = |gap: Option<&str>| {
+            Precondition::of(
+                FABRICATION_READY,
+                gap.map(str::to_owned).into_iter().collect(),
+            )
+        };
+        let held = written(four());
+        let alike = |held: &str, derived: &str| {
+            manifest_bound_alike(
+                &admitted(MANIFEST, held, held),
+                &admitted(MANIFEST, held, derived),
+            )
+        };
+        for gap in [None, Some("board.stackup.fab_tolerances")] {
+            let mut rows = four();
+            rows.push(ready(gap));
+            let derived = written(rows);
+            assert_ne!(derived, held);
+            assert_eq!(admitted(MANIFEST, &held, &derived), held, "{gap:?}");
+            assert!(alike(&held, &derived), "{gap:?}");
+        }
+        // Once the package states the row, it is compared: met against unmet moves.
+        let mut met = four();
+        met.push(ready(None));
+        let mut unmet = four();
+        unmet.push(ready(Some("board.stackup.fab_tolerances")));
+        assert!(alike(&written(met.clone()), &written(met.clone())));
+        assert!(!alike(&written(met), &written(unmet)));
+        // Another row added last is no readiness row: refused.
+        let mut extra = four();
+        extra.push(Precondition::of("every_gate_passed", vec![]));
+        assert!(!alike(&held, &written(extra)));
+        // First, not last; twice; or beside another moved row: refused.
+        let mut first = four();
+        first.insert(0, ready(None));
+        assert!(!alike(&held, &written(first)));
+        let mut twice = four();
+        twice.extend([ready(None), ready(None)]);
+        assert!(!alike(&held, &written(twice)));
+        let mut other = four();
+        other[3] = Precondition::of("every_gate_passed", vec!["erc: fail".to_owned()]);
+        other.push(ready(None));
+        assert!(!alike(&held, &written(other)));
     }
 
     const H: &str = "{\n  \"project\": \"b\",\n  \"specification_sha256\": \"AAAA\",\n  \"scenarios\": [\n    {\n      \"scenario\": \"s\",\n      \"sha256\": \"SSSS\"\n    }\n  ],\n  \"preconditions\": [\n    {\n      \"precondition\": \"every_gate_passed\",\n      \"state\": \"met\"\n    }\n  ],\n  \"verdict_sha256\": \"VVVV\",\n  \"files\": {\n    \"FAB-NOTES.md\": \"NNNN\",\n    \"b-F_Cu.gtl\": \"GGGG\"\n  }\n}\n";

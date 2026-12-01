@@ -200,7 +200,12 @@ struct FabReport {
 
 /// Every precondition of a package, in a fixed order, on the gates that ran,
 /// with [`coverage`] after the gates for the campaign's.
-fn preconditions(report: &Report, planned: &[String], covered: Coverage) -> Vec<fab::Precondition> {
+fn preconditions(
+    report: &Report,
+    planned: &[String],
+    covered: Coverage,
+    ready_gap: Option<&str>,
+) -> Vec<fab::Precondition> {
     let proved = |h: &String| {
         report
             .gates
@@ -238,6 +243,12 @@ fn preconditions(report: &Report, planned: &[String], covered: Coverage) -> Vec<
         },
         support_judged(&report.gates),
         fab::Precondition::of("every_gate_passed", failed),
+        // `AET-WO-4418` V4: the readiness gate, last (`rebind` admits it,
+        // added once, to a package that predates it).
+        fab::Precondition::of(
+            fab::FABRICATION_READY,
+            ready_gap.map(str::to_owned).into_iter().collect(),
+        ),
     ]
 }
 
@@ -2512,20 +2523,27 @@ pub fn verify(
         }
     }
 
-    // `AET-WO-4300k` (1), ruled (c): `--fab-out` only (a re-bind is judged by
-    // its bytes instead), the last refusal before `--against` and any gate,
-    // so a board refused for its campaign, a stand-in or its ledger keeps
-    // that refusal.
-    if matches!(fab_mode, Some(FabMode::Write(_)))
-        && let Err(g) = aethelgard_cli::readiness::check(&spec, &topology, &conditions)
-    {
-        return refuse(
-            aethelgard_cli::readiness::KIND,
-            Some(&g.id),
-            g.message,
-            EXIT_INVALID_SPEC,
-        );
-    }
+    // `AET-WO-4300k` (1), ruled (c): refused under `--fab-out` only (a
+    // re-bind is judged by its bytes instead), the last refusal before
+    // `--against` and any gate, so a board refused for its campaign, a
+    // stand-in or its ledger keeps that refusal. `AET-WO-4418` V4: judged
+    // under every fab flag, and its first gap's id is the package's
+    // `fabrication_ready` row, so a package not refused on it still says so.
+    let ready = match fab_mode {
+        Some(mode) => match aethelgard_cli::readiness::check(&spec, &topology, &conditions) {
+            Err(g) if matches!(mode, FabMode::Write(_)) => {
+                return refuse(
+                    aethelgard_cli::readiness::KIND,
+                    Some(&g.id),
+                    g.message,
+                    EXIT_INVALID_SPEC,
+                );
+            }
+            Err(g) => Some(g.id),
+            Ok(()) => None,
+        },
+        None => None,
+    };
 
     // `--against` first: a directory that is not the tree fails, naming
     // every difference, and no gate runs; with a fab flag, nothing is
@@ -2546,7 +2564,7 @@ pub fn verify(
                 message: describe(d),
             }));
             if let Some(mode) = fab_mode {
-                not_packaged(&mut report, mode);
+                not_packaged(&mut report, mode, ready.as_deref());
             }
             report.ran = none_ran(AGAINST_DIFFERS);
             return crate::emit(&report, EXIT_FAIL);
@@ -2631,6 +2649,7 @@ pub fn verify(
         expected: &expected,
         seeded: &seeded,
         harnesses: &harnesses,
+        ready_gap: ready.as_deref(),
     };
     match conclude(&mut report, fab_mode, &tail) {
         Ok(code) => crate::emit(&report, code),
@@ -2654,6 +2673,9 @@ struct Tail<'a> {
     expected: &'a [Expected],
     seeded: &'a [Seeded],
     harnesses: &'a [String],
+    /// Readiness's first gap's id, judged under every fab flag (`None`:
+    /// met, or no fab flag); `--fab-out` refused any before a gate.
+    ready_gap: Option<&'a str>,
 }
 
 /// `verify`'s last steps once its gates have run: the verdict, then the
@@ -2667,8 +2689,12 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
         ExitCode::from(EXIT_INTERNAL)
     })?;
     let drawn = t.spec.board.drawn;
-    (report.ok, report.verdict, report.reason) =
-        outcome(passes(&report.findings, &report.gates, drawn), drawn);
+    let campaign = report.gates.iter().any(|g| g.gate == "campaign");
+    (report.ok, report.verdict, report.reason) = outcome(
+        passes(&report.findings, &report.gates, drawn),
+        drawn,
+        campaign,
+    );
     if let Some(mode) = fab_mode {
         let elf_sha256 = report.elf_sha256.clone().unwrap_or_default();
         let lifecycle: Vec<String> = report
@@ -2712,7 +2738,7 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
             .collect();
         let outcome = report.outcome.clone();
         let short = coverage(t.spec, t.topology, t.seeded, Some(&outcome));
-        let pre = preconditions(report, t.harnesses, short);
+        let pre = preconditions(report, t.harnesses, short, t.ready_gap);
         package(report, mode, &bound, &scenarios, &pre)?;
         if let Some(f) = report.fab.as_mut() {
             f.preconditions = pre;
@@ -2723,16 +2749,23 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
     Ok(exit_code(report.ok, report.verdict))
 }
 
-/// The verdict and its reason, from whether every gate passed and whether
-/// the board is drawn (`AET-WO-1607` D2, ruled): `INV-03`'s "verified" needs
-/// ERC, so a board not drawn is never `pass`. Its run is `not_verified`,
-/// reason `DrawsNoBoard`, when every gate that could run passed; a gate that
-/// failed is `fail`, drawn or not.
-fn outcome(passed: bool, drawn: bool) -> (bool, &'static str, Option<&'static str>) {
-    match (passed, drawn) {
-        (true, true) => (true, "pass", None),
-        (true, false) => (false, "not_verified", Some("DrawsNoBoard")),
-        (false, _) => (false, "fail", None),
+/// The verdict and its reason, from whether every gate passed, whether the
+/// board is drawn (`AET-WO-1607` D2, ruled) and whether the fault campaign
+/// ran (`AET-WO-4418` V5): `INV-03`'s "verified" needs ERC and the campaign,
+/// so a board not drawn, or a run with no `--scenarios`, is never `pass`.
+/// When every gate that could run passed it is `not_verified`, reason
+/// `DrawsNoBoard` (first: no campaign verifies an undrawn board) or
+/// `NoCampaign`; a gate that failed is `fail`, either way.
+fn outcome(
+    passed: bool,
+    drawn: bool,
+    campaign: bool,
+) -> (bool, &'static str, Option<&'static str>) {
+    match (passed, drawn, campaign) {
+        (false, _, _) => (false, "fail", None),
+        (true, false, _) => (false, "not_verified", Some("DrawsNoBoard")),
+        (true, true, false) => (false, "not_verified", Some("NoCampaign")),
+        (true, true, true) => (true, "pass", None),
     }
 }
 
@@ -2783,29 +2816,35 @@ fn silicon_findings(s: &aethelgard_cli::ledger::Silicon) -> Vec<Finding> {
         .collect()
 }
 
-/// What a mode that does not judge readiness says of it (`AET-WO-4300k` (c),
-/// (R)), on a passing run and a failing one alike.
-fn not_judged(mode: &FabMode) -> Option<String> {
+/// What a mode that judges readiness but is not refused on it says of it
+/// (`AET-WO-4300k` (c), (R); `AET-WO-4418` V4: judged, its gap named), on a
+/// passing run and a failing one alike; `--fab-out` refused any gap before
+/// its gates, so its line is written with the package.
+fn not_refused_on(mode: &FabMode, gap: Option<&str>) -> Option<String> {
+    let judged = match gap {
+        None => "met".to_owned(),
+        Some(id) => format!("unmet, first at {id}"),
+    };
     match mode {
         FabMode::Write(_) => None,
-        FabMode::Compare(_) => Some(
-            "not judged under --against-fab: the package binds the specification's sha256 (AET-WO-4300k (c))".to_owned(),
-        ),
+        FabMode::Compare(_) => Some(format!(
+            "judged, not refused on, under --against-fab: {judged} (AET-WO-4418 V4)"
+        )),
         FabMode::Rebind { committed, .. } => Some(format!(
-            "readiness not judged: a re-bind of {}",
+            "judged, not refused on, re-binding {}: {judged} (AET-WO-4418 V4)",
             committed.display()
         )),
     }
 }
 
 /// A run that failed writes and compares nothing, and says so.
-fn not_packaged(report: &mut Report, mode: &FabMode) {
+fn not_packaged(report: &mut Report, mode: &FabMode, gap: Option<&str>) {
     let (status, against) = match mode {
         FabMode::Write(_) | FabMode::Rebind { .. } => ("not_written", None),
         FabMode::Compare(_) => ("not_derived", Some("not_compared")),
     };
     let mut fab = FabReport::none(status, report.lifecycle_unheld.clone());
-    fab.fabrication_ready = not_judged(mode);
+    fab.fabrication_ready = not_refused_on(mode, gap);
     report.fab = Some(fab);
     report.against_fab = against;
 }
@@ -2821,8 +2860,14 @@ fn package(
     scenarios: &[fab::Scenario],
     preconditions: &[fab::Precondition],
 ) -> Result<(), ExitCode> {
+    // The readiness row's first gap ([`preconditions`]).
+    let gap = preconditions
+        .iter()
+        .find(|p| p.precondition == fab::FABRICATION_READY)
+        .and_then(|p| p.unmet.first())
+        .map(String::as_str);
     if !report.ok {
-        not_packaged(report, mode);
+        not_packaged(report, mode, gap);
         return Ok(());
     }
     // `AET-WO-4310` (4), adversarial F9: a package always states what its
@@ -2878,7 +2923,7 @@ fn package(
         derived.insert(fab::MANIFEST.to_owned(), manifest.clone());
         rebind::matches(committed, &derived).map_err(crate::stopped)?;
     }
-    fab_report.fabrication_ready = not_judged(mode);
+    fab_report.fabrication_ready = not_refused_on(mode, gap);
     match mode {
         FabMode::Write(dir) | FabMode::Rebind { out: dir, .. } => {
             fab_out_usable(dir).map_err(crate::stopped)?;
@@ -3457,6 +3502,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(f.parent().unwrap());
     }
 
+    /// `AET-WO-4418` V5: a drawn board whose every gate passed but no fault
+    /// campaign ran (plain `verify`, no `--scenarios`) is `not_verified`,
+    /// reason `NoCampaign`, exit 7: `INV-03` counts the campaign. A failed
+    /// gate is still `fail`.
+    #[test]
+    fn no_campaign_is_never_pass() {
+        assert_eq!(
+            outcome(true, true, false),
+            (false, "not_verified", Some("NoCampaign"))
+        );
+        assert_eq!(exit_code(false, "not_verified"), EXIT_NOT_VERIFIED);
+        assert_eq!(outcome(false, true, false), (false, "fail", None));
+    }
+
     /// `AET-WO-1607` D2, ruled: a run on a board not drawn never exits 0
     /// and is never `pass`. With every gate passed it is `not_verified`
     /// (`DrawsNoBoard`, exit 7), and with one failed it is `fail` (exit 1).
@@ -3464,20 +3523,27 @@ mod tests {
     #[test]
     fn a_board_not_drawn_never_exits_0() {
         for passed in [true, false] {
-            let (ok, verdict, _) = outcome(passed, false);
-            assert!(!ok && verdict != "pass", "{passed}");
-            assert_ne!(exit_code(ok, verdict), 0, "{passed}");
+            for campaign in [true, false] {
+                let (ok, verdict, _) = outcome(passed, false, campaign);
+                assert!(!ok && verdict != "pass", "{passed} {campaign}");
+                assert_ne!(exit_code(ok, verdict), 0, "{passed} {campaign}");
+            }
         }
         assert_eq!(
-            outcome(true, false),
+            outcome(true, false, true),
+            (false, "not_verified", Some("DrawsNoBoard"))
+        );
+        // Not drawn and no campaign: the board is named first.
+        assert_eq!(
+            outcome(true, false, false),
             (false, "not_verified", Some("DrawsNoBoard"))
         );
         assert_eq!(exit_code(false, "not_verified"), EXIT_NOT_VERIFIED);
-        assert_eq!(outcome(false, false), (false, "fail", None));
+        assert_eq!(outcome(false, false, true), (false, "fail", None));
         assert_ne!(EXIT_NOT_VERIFIED, EXIT_FAIL);
-        assert_eq!(outcome(true, true), (true, "pass", None));
+        assert_eq!(outcome(true, true, true), (true, "pass", None));
         assert_eq!(exit_code(true, "pass"), 0);
-        assert_eq!(outcome(false, true), (false, "fail", None));
+        assert_eq!(outcome(false, true, true), (false, "fail", None));
         // A pass that `--against-fab` turned into a fail exits 1 (the
         // `four_layer_fab_tier2` and `against_fab_tier2` cases).
         assert_eq!(exit_code(false, "fail"), EXIT_FAIL);
@@ -4991,6 +5057,7 @@ mod tests {
             expected: &[],
             seeded: &[],
             harnesses: &[],
+            ready_gap: None,
         };
         // A whole run (`AET-WO-1609`: `conclude` builds the table from it),
         // its ERC failed or passed.
@@ -5029,14 +5096,31 @@ mod tests {
         );
         assert!(!out.exists(), "a failing run writes nothing");
         assert_eq!(std::fs::read_dir(&against).unwrap().count(), 0);
+        // `AET-WO-4418` V5: every gate passed but no campaign ran (plain
+        // `verify`): `not_verified`, `NoCampaign`, exit 7; with the
+        // campaign's gate it is `pass`, exit 0.
         let mut report = fresh(gate("pass"));
+        assert_eq!(
+            conclude(&mut report, None, &tail).ok(),
+            Some(EXIT_NOT_VERIFIED)
+        );
+        assert_eq!(
+            (report.verdict, report.reason),
+            ("not_verified", Some("NoCampaign"))
+        );
+        let mut gates = gate("pass");
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
+        let mut report = fresh(gates);
         assert_eq!(conclude(&mut report, None, &tail).ok(), Some(0));
+        assert_eq!(report.verdict, "pass");
         // `AET-WO-4310` adversarial F9: a passing run whose extract states
         // neither built line writes no package; it is refused before one.
+        // (`--fab-out` requires `--scenarios`, so its run has a campaign.)
         let mut gates = gate("pass");
         for g in &mut gates {
             g.built = Value::Null;
         }
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
         let mut report = fresh(gates);
         let refused = conclude(&mut report, Some(&FabMode::Write(out.clone())), &tail)
             .expect_err("refused before any package");
@@ -5049,6 +5133,35 @@ mod tests {
         assert!(
             !out.exists(),
             "a package without its built lines is never written"
+        );
+        // `AET-WO-4418` V4: under `--against-fab` readiness is judged and not
+        // refused on; its first gap is the last precondition row and the
+        // verdict's line, on a failing run as on a passing one.
+        let gap = "board.stackup.fab_tolerances";
+        let gapped = Tail {
+            ready_gap: Some(gap),
+            ..tail
+        };
+        let mut report = fresh(gate("fail"));
+        conclude(
+            &mut report,
+            Some(&FabMode::Compare(against.clone())),
+            &gapped,
+        )
+        .unwrap();
+        let fab = report.fab.as_ref().unwrap();
+        let last = fab.preconditions.last().unwrap();
+        assert_eq!(
+            (last.precondition, last.state, last.unmet.as_slice()),
+            (fab::FABRICATION_READY, "unmet", &[gap.to_owned()][..])
+        );
+        assert!(
+            fab.fabrication_ready
+                .as_deref()
+                .unwrap()
+                .contains(&format!("unmet, first at {gap}")),
+            "{:?}",
+            fab.fabrication_ready
         );
         std::fs::remove_dir_all(&scratch).unwrap();
     }
