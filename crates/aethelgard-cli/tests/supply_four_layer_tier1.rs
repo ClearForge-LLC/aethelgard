@@ -228,3 +228,44 @@ fn a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing() {
         over
     );
 }
+
+/// `AET-WO-1920` O3 (ruled 2026-12-01T04:29Z): every limit's checks run
+/// before any limit's copper gate, so a specification with two defects is
+/// refused by the later limit's check. Here `VDD_3V3` carries a 1 µm fan-out
+/// cap (`FanoutUnmet`, judged on its drawn copper) and a second limit names
+/// `VDD_5V`, which the MCU has no pin on (`SupplyTerminalMissing`). Before
+/// the pre-pass the first limit's `FanoutUnmet` was named; now the second's
+/// `SupplyTerminalMissing` is. Each defect alone is refused as before.
+#[test]
+fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
+    let cap = |v: &mut Value| {
+        let d = v["voltage_domains"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|d| d["id"] == "VDD_3V3")
+            .unwrap();
+        d["fanout_max_um"] = json!(1);
+    };
+    let five = |v: &mut Value| {
+        v["power"]["drop_limits"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"domain": "VDD_5V", "max_millivolts": 250, "source": "test: the limit"}));
+    };
+    let kind = |label: &str, edits: &[&dyn Fn(&mut Value)]| {
+        let mut v = gated(s024l(), 165);
+        for e in edits {
+            e(&mut v);
+        }
+        let (code, r) = extract(s024l_board(), &write(label, &v));
+        assert_ne!(code, 0, "{r}");
+        r["error"]["kind"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(kind("s024l-cap-only", &[&cap]), "FanoutUnmet");
+    assert_eq!(kind("s024l-five-only", &[&five]), "SupplyTerminalMissing");
+    assert_eq!(
+        kind("s024l-cap-five", &[&cap, &five]),
+        "SupplyTerminalMissing"
+    );
+}

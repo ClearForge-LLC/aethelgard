@@ -85,6 +85,9 @@ pub struct Replayer {
     count: u64,
     last_timestamp: u64,
     scratch: Vec<u8>,
+    /// The bytes the hash chain has read, the fold's work (`AET-WO-1920` F2):
+    /// a count, so a test can bound the work per event without a clock.
+    hashed: u64,
     /// Which of the once-only record kinds (scenario, topology, boot, verdict)
     /// have been folded in.
     once_seen: [bool; 6],
@@ -99,6 +102,7 @@ impl Replayer {
             count: 0,
             last_timestamp: 0,
             scratch: Vec::new(),
+            hashed: 0,
             once_seen: [false; 6],
         }
     }
@@ -135,6 +139,7 @@ impl Replayer {
         hasher.update(self.hash);
         hasher.update(&self.scratch);
         self.hash = hasher.finalize().into();
+        self.hashed += (self.hash.len() + self.scratch.len()) as u64;
         self.count += 1;
         Ok(())
     }
@@ -145,6 +150,12 @@ impl Replayer {
 
     pub fn event_count(&self) -> u64 {
         self.count
+    }
+
+    /// The bytes the hash chain has read so far: each event's 32-byte chain
+    /// hash and its delta's encoding. Nothing archived reads it.
+    pub fn hashed_bytes(&self) -> u64 {
+        self.hashed
     }
 
     /// The state-sequence hash so far; with no events, `h0`.
