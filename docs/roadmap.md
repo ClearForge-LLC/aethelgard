@@ -689,6 +689,10 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
         - The new critical path is `bench-package-s03`'s one Sentinel-03 `verify`, an engine work order (FEEDBACK §6).
       - Tviburi `TVI-WO-1300d` closed. v0.2.0's release run is green on Tviburi `d9e9c1a0`; the tag waits on Scotty.
     - **Running from 2026-12-01 15:35Z:** `AET-WO-4421` stage (2), ruled on #456, and `AET-WO-4418`, measuring first.
+    - **`AET-WO-4418`'s stop** (#458, `ad7053b3`, ruled 2026-12-01T17:55Z): every high finding reproduced; eight stages, the 35 → 36 bump last.
+      - **Two corrections to its work order:**
+        - V1's acceptance is `simulate --foreign` on Sentinel-03, not `verify` on Sentinel-02. CI's foreign Sentinel-02 declares no motor output, and `verify` takes no foreign firmware.
+        - T1 moves to **`AET-WO-4422`** (written), because its fix is in svd-hal's firmware generator.
     - **Tviburi v0.2.0 changes its MANIFEST to format 3:** the ten restatements become tarball members.
       - `container/check-tviburi.sh` reads format 2 and refuses it.
       - Pinning v0.2.0 waits on `AET-WO-4420`, which now carries the reader.
