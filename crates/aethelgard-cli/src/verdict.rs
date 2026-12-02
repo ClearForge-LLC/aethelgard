@@ -9,6 +9,10 @@ use crate::run::{SandboxReport, Tool};
 pub struct Verdict {
     pub ok: bool,
     pub verdict: &'static str,
+    /// Why a verdict is `not_verified` ([`Verdict::not_verified`]); absent on
+    /// every other.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<&'static str>,
     pub check: &'static str,
     /// `simulate --spec`: the lifecycle banner, one line per `eol` or `nrnd`
     /// part the board uses (`aethelgard_ir::lifecycle_banner`; `AET-WO-4210`
@@ -1158,6 +1162,7 @@ impl Verdict {
         Self {
             ok: pass,
             verdict: if pass { "pass" } else { "fail" },
+            reason: None,
             check,
             lifecycle: Vec::new(),
             input: InputReport {
@@ -1195,6 +1200,18 @@ impl Verdict {
             ran: Vec::new(),
             findings,
             tools: Vec::new(),
+        }
+    }
+
+    /// A verdict that would pass but did not see what it judges is
+    /// `not_verified`, exit 7, never `pass`: `simulate --foreign` on a board
+    /// declared DShot whose window ended before any frame (`AET-WO-4418` V1).
+    /// A failed verdict stays `fail`.
+    pub fn not_verified(&mut self, reason: &'static str) {
+        if self.ok {
+            self.ok = false;
+            self.verdict = "not_verified";
+            self.reason = Some(reason);
         }
     }
 }

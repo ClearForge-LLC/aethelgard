@@ -4898,8 +4898,7 @@ mod tests {
     }
 
     /// `AET-WO-4412` D3: a motor declared DShot whose timer ends at a PWM
-    /// rate is named, once per timer, as info; at the declared bit rate it is
-    /// not. The board is `motors-dshot600` (four outputs on TIM1), its end
+    /// rate is named, once per timer; at the declared bit rate it is not. The board is `motors-dshot600` (four outputs on TIM1), its end
     /// reads every image register at its expected value but TIM1's `PSC` and
     /// `ARR`, which take ArduPilot's PWM words (400 Hz at 200 MHz: `PSC` 0xC7,
     /// `ARR` 0x9C3, measured on Sentinel-03, `spike/4412` `arm-s`) or its
@@ -4928,26 +4927,34 @@ mod tests {
                 })
                 .collect()
         };
-        let f = foreign::motor_protocol_unmet(&image, &motors, &ends(0xC7, 0x9C3));
-        assert_eq!(
-            f.len(),
-            1,
-            "{:?}",
-            f.iter().map(|f| &f.message).collect::<Vec<_>>()
-        );
-        assert_eq!(f[0].kind, foreign::MOTOR_PROTOCOL_UNMET);
-        assert_eq!(f[0].severity, "info");
-        assert!(
-            f[0].message
-                .contains("ArduPilot runs PWM on a board declared DShot")
-                && f[0]
-                    .message
+        // AET-WO-4418 V1: info when TIM1 moved no DShot frame (the verdict is
+        // then `not_verified`), a failure when it moved some and ended at
+        // PWM; the message names what was seen, never a cause.
+        let fed = ["TIM1".to_owned()];
+        for (fed, severity, seen) in [
+            (&[][..], "info", "it moved no DShot frame"),
+            (&fed[..], "error", "it moved DShot frames in the window"),
+        ] {
+            let f = foreign::motor_protocol_unmet(&image, &motors, &ends(0xC7, 0x9C3), fed);
+            assert_eq!(
+                f.len(),
+                1,
+                "{:?}",
+                f.iter().map(|f| &f.message).collect::<Vec<_>>()
+            );
+            assert_eq!(f[0].kind, foreign::MOTOR_PROTOCOL_UNMET);
+            assert_eq!(f[0].severity, severity);
+            assert!(
+                f[0].message
                     .contains("MOTOR1, MOTOR2, MOTOR3, MOTOR4 on TIM1")
-                && f[0].message.contains("updates at 400 Hz"),
-            "{}",
-            f[0].message
-        );
-        assert!(foreign::motor_protocol_unmet(&image, &motors, &ends(0x29, 7)).is_empty());
+                    && f[0].message.contains(seen)
+                    && f[0].message.contains("updating at 400 Hz")
+                    && !f[0].message.contains("defaults.parm"),
+                "{}",
+                f[0].message
+            );
+            assert!(foreign::motor_protocol_unmet(&image, &motors, &ends(0x29, 7), fed).is_empty());
+        }
     }
 
     /// A board with no pin device (`AET-WO-1211c`).

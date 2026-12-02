@@ -657,11 +657,18 @@ fn main() -> ExitCode {
         Command::Mcp => return mcp::serve(),
     };
     match judged {
-        Ok(v) => {
-            let code = if v.ok { 0 } else { EXIT_FAIL };
-            emit(&v, code)
-        }
+        Ok(v) => emit(&v, exit_of(&v)),
         Err(stop) => stopped(stop),
+    }
+}
+
+/// A verdict's exit: 0 on `pass`, 7 on `not_verified` (`AET-WO-4418` V1),
+/// 1 on `fail`.
+fn exit_of(v: &verdict::Verdict) -> u8 {
+    match (v.ok, v.verdict) {
+        (true, _) => 0,
+        (false, "not_verified") => EXIT_NOT_VERIFIED,
+        (false, _) => EXIT_FAIL,
     }
 }
 
@@ -2938,6 +2945,13 @@ fn simulate_with(
         };
         let (witness, more) = renode::foreign::witness_report(&captured, &d.parsed)?;
         findings.extend(more);
+        // AET-WO-4418 V1 (c): the firmware's own answer may fail a run whose
+        // DShot was not reached, never pass it.
+        // The topology's motors, as the foreign judge reads them.
+        let motors = renode::motors(&r.topology).map_err(twin_stop)?;
+        let unconfigured =
+            renode::foreign::protocol_unconfigured(&motors, &findings, &witness.reads);
+        findings.extend(unconfigured);
         let run_id = match (archive, &out.ended) {
             (Some(dir), ended) if whole && !matches!(ended, run::Ended::Bounded(_)) => {
                 Some(renode::foreign::archive(
@@ -3030,6 +3044,9 @@ fn simulate_with(
         out.sandbox,
         findings,
     );
+    if let Some(reason) = renode::foreign::not_reached(&v.findings) {
+        v.not_verified(reason);
+    }
     v.tool.build.clone_from(&build);
     // The bridge's tools are this verdict's too (AET-WO-1601, PR #96).
     if let Some(bridge) = bridge {
@@ -4862,6 +4879,48 @@ mod tests {
             Vec::new(),
         );
         assert!(serde_json::to_value(&v).unwrap().get("tviburi").is_none());
+        // AET-WO-4418 V1: a passing verdict that did not see its DShot is
+        // `not_verified`, exit 7, with its reason; a failed one stays `fail`.
+        let word = |findings| {
+            let mut w = verdict::Verdict::new(
+                "simulate",
+                &input::Input {
+                    original: PathBuf::from("/p.repl"),
+                    copy: PathBuf::from("/w/p.repl"),
+                    sha256: input.clone(),
+                },
+                &run::Tool {
+                    name: "renode",
+                    path: PathBuf::from("/renode"),
+                },
+                "1".to_owned(),
+                0,
+                v.sandbox,
+                findings,
+            );
+            let before = exit_of(&w);
+            w.not_verified(renode::foreign::DSHOT_NOT_REACHED);
+            let j = serde_json::to_value(&w).unwrap();
+            (
+                before,
+                j["verdict"].clone(),
+                j.get("reason").cloned(),
+                exit_of(&w),
+            )
+        };
+        assert_eq!(
+            word(Vec::new()),
+            (
+                0,
+                "not_verified".into(),
+                Some("DshotNotReached".into()),
+                EXIT_NOT_VERIFIED
+            )
+        );
+        assert_eq!(
+            word(vec![verdict::Finding::plain("x", String::new())]),
+            (EXIT_FAIL, "fail".into(), None, EXIT_FAIL)
+        );
         v.tviburi = Some(verdict::TviburiReport {
             release: "sha256:r".to_owned(),
             ledger: "sha256:l".to_owned(),

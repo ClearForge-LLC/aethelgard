@@ -128,3 +128,57 @@ Branch `wo/aet-4418-3-symbols` from `main` ad25df79, with `main` 33f8df4a (stage
 - **Kept, though no test reaches it:** an unusable vendored library is `LibraryCorrupt`, a tool error, not `SchematicSymbolNotLibrary`. `check erc` copies no library, so this is its first read of one, and folding the two (tried) would blame the caller's schematic for a corrupt build.
 - A check for bare atoms in `lib_symbols` was removed: KiCad refuses to load such a file, so it cannot pass.
 - A filter on the item's head was removed: `same` compares the head too.
+
+## Stage 4, 2026-12-02: the foreign judge's DShot (V1, V9)
+
+Branch `wo/aet-4418-4-dshot` from `main` 23f522c3, with `main` 92b65e04 (stage 3, #465, and #464) merged in before its gate.
+
+**Built.** All in `simulate --foreign`, per Q3 (a) (2026-12-01T17:47Z) and case 3's ruling (c) (2026-12-02T02:52Z).
+- **DshotNotReached.** A run that would pass on a board declaring DShot outputs, in which a DShot timer moved no paced transfer (`foreign_dshot_silent`), is `not_verified`, `reason` `DshotNotReached`, exit 7 (`foreign::not_reached`, `Verdict::not_verified`, `exit_of`). A failed run stays `fail`.
+- **Saw DShot, ended at PWM.** `foreign_motor_protocol_unmet` is a failure when the timer moved frames and ended below a DShot bit rate. When it moved none, it stays `info`, and the verdict is `not_verified` as above.
+- **An unread period.** A declared DShot timer whose `PSC` or `ARR` the image did not read, and which moved no frame, fails `foreign_dshot_period_unread`. A fed timer's unread `ARR` was already that finding, from `dshot_report`.
+- **Case 3, (c).** On a run with a silent DShot timer, if the input read `MOT_PWM_TYPE` and the firmware's last answer is not the declared protocol's (`aethelgard_hwdef::mot_pwm_type`), the run fails `foreign_motor_protocol_unconfigured`, naming the value it gave. With no read, no answer, or the declared value, it stays `not_verified`. **A firmware's self-report may fail a run, never pass one** (northstar §6). The sentence sits beside the rule in `foreign::protocol_unconfigured`, in the rule table's row and in the CLI README.
+- **Rule (a) alone could not fail case 3,** which was my error in stage (1)'s Q3. No witness separates "not yet" from "never" without a window floor, and the live runs showed it (bus, 02:4xZ).
+- **The message** names what was seen ("it moved no DShot frame in the window and ended updating at 50 Hz …") and no longer asserts "this ELF was built without that file".
+- **V9.** The rule table's two stale rows:
+  - "motor outputs" is now `replaced` and says what is judged;
+  - the bounds row states the 120 s hang guard, the scaled foreign guard (729.3 s at 12 s) and 1 GiB. A unit test holds that row to `BOOT_BOUNDS`, `HANG_GUARD_FACTOR`, `FOREIGN_WALL_MS_PER_VIRTUAL_S` and `foreign_boot_wall`.
+- **Docs and CI.** The CLI README's exit-7 row and rule summary say so. `ci/foreign-judge.sh` gains two runs:
+  - `s03-not-reached`: S03, 5 s, exit 7, `DshotNotReached`;
+  - `s03-not-reached-answered`: the same window with `readearly5`, where the firmware answers the declared 6 before its DShot starts and the run stays exit 7.
+
+  `crates/aethelgard-cli/tests/fixtures/4412/readearly5.json` is armread12's frames before 4.9 s, with its first `MOT_PWM_TYPE` read (`PARAM_REQUEST_READ`, 6.75 s) moved to 3.05 s. The bytes are armread12's own.
+
+**What moved.** Nothing committed. The hash list from 23f522c3's binary and this head's is byte-identical. CI's other foreign runs are unchanged: S03's three 12 s runs reach DShot, and the S02 specifications declare no motor output.
+
+**Live acceptance** (the pinned image, Sentinel-03's generated foreign platform):
+- **Long window:** 4421's S03 ELF (7a510862, with `defaults.parm`), `armread12`, 12 s: `pass`, exit 0. TIM1 request 15, 8,020 frames on each of four positions, 0 malformed; `MOT_PWM_TYPE` 6; armed.
+- **5 s window:** the same ELF: `not_verified`, `DshotNotReached`, exit 7, no failing finding.
+- **Without `defaults.parm`** (one ArduPilot build, 23 s, from `main`'s S03 `hwdef.dat` alone):
+  - `armread12`, 12 s: `fail`, exit 1, `foreign_motor_protocol_unconfigured` ("answered MOT_PWM_TYPE 0 (its own word), not 6, the declared dshot600's"). It armed, moved no paced transfer, and ended with TIM1 at 400 Hz PWM.
+  - Under (a) alone, the same run was `not_verified`.
+- **Self-report never passes:**
+  - the correct ELF with `readearly5`, 5 s: `not_verified`, `DshotNotReached`, exit 7, answering `MOT_PWM_TYPE` 6;
+  - the no-defaults ELF with `readearly5`, 5 s: `fail`, answering 0.
+
+**Mutants** (one per guard, against the CLI binary's unit tests; `kit/mutants-s4.sh`):
+- M1 `not_reached` never: killed.
+- M2 a failed verdict made `not_verified`: killed.
+- M3 `not_verified` exiting 1: killed.
+- M4 a fed timer's PWM end as info: killed.
+- M5 an unread silent timer not said: killed.
+- M6 an unread fed timer said twice: killed.
+- M7 `not_verified` written as `fail`: killed.
+- M8 the read ignored: killed.
+- M9 the comparison inverted: killed.
+- M10 self-report allowed to pass (`main`'s call site skipping `not_verified` when the firmware answered the declared value): **survives the unit tests**. It is killed by CI's `s03-not-reached-answered` and by the live run above (exit 7). `main`'s call site, which applies `not_reached`, is held by CI's two runs, not by a unit test.
+
+**Adversarial pass.**
+- **A1: a run with no `MOT_PWM_TYPE` read** stays `not_verified` in any window, the no-defaults ELF included. That is the ruling: without the firmware's word, "not yet" and "never" stay apart.
+- **A2: `foreign_dshot_silent` needs the DShot models.** A DShot-declared board on a platform that loads neither model is not judged for DShot at all (unchanged from 4412). Every generated foreign platform of a DShot board loads both. I found no path that builds one without them.
+- **A3: mixed protocols.** `MOT_PWM_TYPE` is one value for every motor, and `generate hwdef` refuses a board whose motors mix protocols (4412), so the first DShot motor's protocol is the declared one.
+- **A4: the answer's type.** `PARAM_VALUE` carries a float. 6.0 is exact in f32, so the comparison is exact.
+
+**Backlog (ruled):** (b), the static read of the ELF's ROMFS `defaults.parm` on the foreign path, was declined for its false-fail risk (a parameter set over MAVLink and rebooted). Owner: the foreign judge's next work order.
+
+**Reduction.** `motor_protocol_unmet` moved below `dshot_report`, so the fed timers are known in one place. The unread-period finding on a fed timer is left to `dshot_report` alone, not said twice (M6).
