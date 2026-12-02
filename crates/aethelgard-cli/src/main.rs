@@ -3733,6 +3733,7 @@ fn bytes(write: &[u8]) -> String {
 
 fn validate(file: Option<&Path>) -> ExitCode {
     match read_spec(file).and_then(|(spec, sha256)| {
+        mcu_pin_table(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawing_holds(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
@@ -3749,6 +3750,22 @@ fn validate(file: Option<&Path>) -> ExitCode {
             0,
         ),
         Err((refusal, code)) => emit(&refusal, code),
+    }
+}
+
+/// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
+/// `solve` and `generate` refuse it (`UnknownPart`, `id` the part), on every
+/// power path: `validate` said ok to `mcu.part: "BMP581"` and only `solve`
+/// refused it. The library's `validate` takes no pin table, so its solver
+/// tests may name a synthetic part with a table of their own.
+fn mcu_pin_table(spec: &Specification) -> Result<(), Refusal> {
+    match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
+        Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => Err(Refusal::new(
+            err.kind(),
+            Some(&spec.mcu.part),
+            err.to_string(),
+        )),
+        _ => Ok(()),
     }
 }
 

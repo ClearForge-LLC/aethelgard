@@ -511,3 +511,39 @@ fn an_enum_left_empty_is_refused_by_its_kind_and_path() {
     bytes.insert(quote + 1, 0xFF);
     assert_refused(&run(&["validate"], &bytes), 3, "InvalidJson");
 }
+
+/// `AET-WO-4418` I10: `validate` refuses an `mcu.part` with no pin table on
+/// every path, as `solve` does. On `sentinel-02-bench` it said ok (the
+/// library's steps need no MCU row there), and only `solve` refused.
+#[test]
+fn an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path() {
+    for name in [
+        "sentinel-01-minimal.json",
+        "sentinel-02-bench.json",
+        "sentinel-03.json",
+    ] {
+        let mut spec: Value =
+            serde_json::from_slice(&std::fs::read(example(name)).unwrap()).unwrap();
+        assert_eq!(
+            run(&["validate"], spec.to_string().as_bytes())
+                .status
+                .code(),
+            Some(0)
+        );
+        for part in ["NOTAPART", "BMP581"] {
+            spec["mcu"]["part"] = Value::from(part);
+            let out = run(&["validate"], spec.to_string().as_bytes());
+            assert_eq!(out.status.code(), Some(2), "{name} {part}");
+            assert_eq!(report(&out)["ok"], false, "{name} {part}");
+        }
+    }
+    let mut bench: Value =
+        serde_json::from_slice(&std::fs::read(example("sentinel-02-bench.json")).unwrap()).unwrap();
+    bench["mcu"]["part"] = Value::from("NOTAPART");
+    let r = assert_refused(
+        &run(&["validate"], bench.to_string().as_bytes()),
+        2,
+        "UnknownPart",
+    );
+    assert_eq!(r["error"]["id"], "NOTAPART", "{r}");
+}
