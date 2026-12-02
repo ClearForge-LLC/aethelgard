@@ -1046,9 +1046,10 @@ fn bounded(output: &str, then: &str) -> (Option<i32>, Value, std::time::Duration
     (out.status.code(), report(&out), start.elapsed())
 }
 
-/// The boot's memory cap, 1.5 GiB (`RUL-13` as amended by `AET-WO-2313`),
-/// written out so that a change to `renode::BOOT_BOUNDS` fails here.
-const CAP_KIB: u64 = 1_572_864;
+/// The boot's memory cap, 1 GiB (`RUL-13` as tightened at `AET-WO-4421`'s
+/// close-out), written out so that a change to `renode::BOOT_BOUNDS` fails
+/// here.
+const CAP_KIB: u64 = 1_048_576;
 
 #[test]
 fn a_boot_past_the_memory_cap_fails_and_names_it() {
@@ -1070,26 +1071,12 @@ fn a_boot_past_the_memory_cap_fails_and_names_it() {
     assert!(took.as_secs() < 50, "{took:?}");
 }
 
-/// A tree between the former 1 GiB cap and today's 1.5 GiB is not reaped
-/// (`AET-WO-2313`): the boot runs to its end and passes, and the reaper's
-/// record shows the tree really was past 1 GiB.
-#[test]
-fn a_boot_between_one_and_one_and_a_half_gib_is_not_reaped() {
-    let (code, v, _) = bounded(&good(), common::HOLD_BETWEEN_CAPS);
-    assert_eq!(code, Some(0), "{v}");
-    assert_eq!(v["verdict"], "pass", "{v}");
-    let memory = &v["memory"];
-    assert_eq!(memory["bound_kib"], CAP_KIB, "{v}");
-    let peak = memory["peak_rss_kib"].as_u64().unwrap();
-    assert!(peak > 1024 * 1024 && peak < CAP_KIB, "{v}");
-}
-
 /// The bridge keeps its own 1 GiB (`analog::BRIDGE_BOUNDS`, `AET-WO-2313`):
-/// the same tree that a boot may hold kills a bridge at its memory bound,
-/// well before its 30 s wall bound.
+/// a tree past it kills a bridge at its memory bound, well before its 30 s
+/// wall bound.
 #[test]
 fn a_bridge_between_one_and_one_and_a_half_gib_is_reaped_at_its_memory_bound() {
-    let hogging: &'static str = format!("#!/bin/sh\n{}\n", common::HOLD_BETWEEN_CAPS).leak();
+    let hogging: &'static str = format!("#!/bin/sh\n{}\n", common::HOLD_OVER_ONE_GIB).leak();
     let start = std::time::Instant::now();
     let (code, v) = pre_pass(Some(hogging), false);
     assert_eq!(code, Some(5), "{v}");

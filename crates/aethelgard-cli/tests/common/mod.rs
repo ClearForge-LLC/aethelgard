@@ -435,13 +435,12 @@ pub fn identified_stub(body: &str) -> String {
 /// reads, so the tree's resident size is the block plus about 26 MiB, steady
 /// (measured on Furnace, sampled every 0.1 s). The sandbox denies
 /// `/dev/zero`, so `yes` feeds it. A shell variable is not used: bash holds
-/// about two copies (`yes | head -c 1300000000` held 2,543,124 KiB, past both
-/// the former 1 GiB cap and today's 1.5 GiB). 1,869,572 KiB, past the boot's
-/// 1.5 GiB and under 2 GiB, held until the reaper kills it.
+/// about two copies (`yes | head -c 1300000000` held 2,543,124 KiB). 1,869,572
+/// KiB, past the boot's cap (1 GiB, and its former 1.5 GiB) and under 2 GiB,
+/// held until the reaper kills it.
 pub const HOLD_PAST_CAP: &str =
     "/usr/bin/yes | /bin/dd bs=1800M count=1 iflag=fullblock status=none | /bin/sleep 60";
 
-/// As [`HOLD_PAST_CAP`], 1,357,428 KiB for 3 s: past the bridge's 1 GiB (and
-/// the boot's former cap), under the boot's 1.5 GiB.
-pub const HOLD_BETWEEN_CAPS: &str =
+/// As [`HOLD_PAST_CAP`], 1,357,428 KiB for 3 s: past the bridge's 1 GiB.
+pub const HOLD_OVER_ONE_GIB: &str =
     "/usr/bin/yes | /bin/dd bs=1300M count=1 iflag=fullblock status=none | /bin/sleep 3";

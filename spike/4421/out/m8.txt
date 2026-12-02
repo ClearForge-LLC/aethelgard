@@ -105,3 +105,4 @@ m8t-7 OUTLIER: D1 0 D2 0 transitions 130813 near_8.599s 352
  normal  8582002390 c2 s4 req 39 rise dir 0 ndt 3 off 0 paced False level False m0a 0x38002660 tcif 0
  outlier 8582003860 c2 s4 req 39 rise dir 0 ndt 3 off 0 paced False level False m0a 0x38002660 tcif 0
 # The 16 extra EN writes are four more SPI exchanges (two streams, a rise and a fall each).
+# Trace sha256 (prefix): the five normal 2400064b6ced1589, the two outliers 7d23bec460b6c321.
