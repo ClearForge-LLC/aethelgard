@@ -214,3 +214,54 @@ Branch `wo/aet-4418-7-silicon` from `main` 23f522c3, with `main` 25b76f62 (stage
 **Backlog (ruled):** one silicon-facts work order moves the solver's, silicon's and svd-hal's HSI copies to the datasheet sum together, with every HSI-derived solved value. Owner: the next silicon-facts work order (with `4240v` F5).
 
 **Reduction.** The index keeps no first-wins logic, since step 12 already refuses a duplicate name.
+
+## Stage 8, 2026-12-02: the specification (I1, I2, I3, I4, I5, I8, I10) and the one bump, 35 → 36
+
+Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with stage 7), since both change `validate`'s step 21. Ruled 2026-12-01T17:47Z (Q4–Q7), 2026-12-02T02:57Z (Q4, Q5) and 09:36Z (I1, I10, I3).
+
+**Built.**
+- **I1.** `PullUpAboveRiseCeiling`: each I2C line must rise 30 % to 70 % (0.8473 R C, UM10204 Rev 7 §7.1) within its declared rise time at its declared capacitance, in exact integers (8473·R·C_fF ≤ t_ns·10¹⁰), after the floor. Ruled (a), narrowed:
+  - the campaign's re-validation (`Specification::validate_admitting`, `solve_admitting`) admits it only on a line the scenario's overrides changed;
+  - the base, and every other rule, still refuses;
+  - the admission is a verdict condition: "PullUpAboveRiseCeiling on line `…` admitted: injected by the scenario (…)".
+  - The five committed slow-pull-up scenarios are unchanged.
+- **I2.** `SupplyCurrentNotCounted`, the A13 screen made a refusal. `sentinel-02-power`'s U5 (ICM-20948) gets its own row, last in `loads`: 4 mA, "TDK DS-000189 Rev 1.6 s3.4 p.13: 9-axis low-noise 3.11 mA typical; no maximum published. 4 mA is our margin over typical, not a datasheet bound". The anonymous 20 mA is unchanged (Q4).
+- **I3.** `validate`'s line carries `hse_load` for a crystal board: series 9 pF, CL 12 pF, implied stray 3 pF, the arithmetic, `judged`: "not judged: no held source bounds Cs", and AN2867 Rev 25 §3.3 pp. 12–13's 5 pF as "an example, not a bound". Informational, exit 0 (ruled (a)).
+- **I4.** `acknowledge_conditions[].condition_sha256`, the sha256 of the condition's rendered text, required at 36. `ConditionAcknowledgementDrifted` at `validate` and `verify` names every expected hash. 181 hashes: Sentinel-03 103, sentinel-03-radio 75, sentinel-01-ready 3.
+  - **The two U11 reasons, corrected as listed moves:** Sentinel-03's says 570 mW (declared 570; was 550, Q6). **sentinel-03-radio's says 760 mW** (declared 760; also was 550): found here, not named by Q6, and corrected on the same cause.
+- **I5.** `RadioModule`, `Enable` and `Capacitor` are `object_only!`: a positional array is refused (`SchemaViolation`).
+- **I8.** `UnjudgedDomainConstraint`: a net constraint on a voltage domain.
+- **I10.** At the CLI's `validate` (ruled 09:36Z): an `mcu.part` with no pin table is refused `UnknownPart`, as `solve` refuses it. The library's `validate` is unchanged, since `solve` and its synthetic-part tests run it. MCP's `validate` runs the CLI's own executable with `validate` (`mcp.rs` `argv`, pinned by its test), so it takes this path.
+- **The bump.**
+  - `SPECIFICATION_SCHEMA_VERSION` 36.
+  - `versions.rs`'s row: requires `acknowledge_conditions[].condition_sha256`; rules `PullUpAboveRiseCeiling`, `UnjudgedDomainConstraint`, `SupplyCurrentNotCounted`.
+  - The README prose, heading, example and rule 1; 40 specification files' version line (spike/4300j/open's two included, which svd-hal's tests read).
+  - svd-hal's committed boards and UI fixtures blessed (`AETHELGARD_BLESS=1`): only their "Solved topology of specification sha256" header lines.
+  - `order_2203`'s three pinned digests.
+
+**What moved (listed).**
+- Every specification's bytes (its version line), so every generated file's specification-hash header.
+- Sentinel-03's and sentinel-03-radio's acknowledgements (hashes) and U11 reasons.
+- sentinel-02-power's U5 row: U11's input 2,997 → 3,011 mW in `power.rs`'s battery-side test; the sinks' sum 14,642 → 14,656.
+- `fab/sentinel-01-bench/package` binds `examples/sentinel-01.json`'s sha256, so its MANIFEST moves. **Its bytes come from CI's write dispatch**, as in stage 1, and `ORDERED.sha256` must still hold 10 of 10.
+
+**Tests changed, each for a rule this stage adds (no committed board refused):**
+- **I1:** ir's `valid()` base (400 → 100 pF; at 400 pF and 300 ns no pull-up above the floor can rise: ceiling 885 Ω, floor 1,022 Ω); `i2c_spec`'s pull-up (1.2 kΩ); four solver tests' values (`the_capacitance_limit_per_mode` now expects the ceiling where 400 pF and 550 pF "solved"); one floor case at 300 ns.
+- **I8:** `a_constraint_may_name_a_voltage_domain` is now `…_is_refused`.
+- **I2:** the crossing-less variants (`common/power.rs`, ir `power.rs`, `sense_pin.rs`, `offboard.rs`, `validate.rs`) drop U5's load with U5; `readiness_4300k`'s screen test now expects the refusal; the key-removal walk names three removals a rule refuses.
+- **I4:** three hand-built acknowledgements carry a well-formed hash.
+
+**Mutants** (`kit/mutants-s8.sh`): 11 guards.
+- Killed: M1 ceiling never, M3 admit everything, M4 admit nothing, M5 I2 a screen again, M6 domain constraint admitted, M8 drift ignored (killed once the validate plant was added), M9 hash format unchecked, M10 the pin-table check skipped, M11 the load reported judged.
+- M2 (`>` to `>=`) is equivalent: 8473 = 37·229, so equality needs a rise time divisible by 8,473 ns, beyond every mode's bound.
+- M7 (an `object_only!` dropped) does not compile: `remote = "Self"` makes the wrapper the type's only deserializer.
+
+**Adversarial pass.**
+- **A1:** I1's admission keys on the lines an override names. A capacitance override on one line admits that line only. A pull-up override admits both of its bus's lines, since the pull-up is the bus's.
+- **A2:** I4's hash binds the rendered condition text, so a wording change to a condition (not its number) also needs re-acknowledging. That is the rule's intent, and the refusal names the hash.
+- **A3:** I3's `hse_load` reads the crystal row's CL. A crystal whose series exceeds CL was already refused (`HseLoadCapsUnfit`), so `implied_stray` is never negative.
+
+**Backlog rows (ruled):**
+- "not judged" verdicts' weight on fabrication readiness: I3's `hse_load` and stage 4's `foreign_dshot_period_unread`, one later ruling.
+- A held source that bounds PCB stray (Cs), from a crystal vendor's note or a board-house figure (Q5).
+- The silicon-facts work order (stage 7).
