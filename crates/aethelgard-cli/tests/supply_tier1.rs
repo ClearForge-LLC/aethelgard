@@ -172,7 +172,21 @@ fn each_input_the_gate_reads_is_refused_by_name_when_absent() {
         );
     }
     // every part on the domain that draws current is named by a load
-    // entry: the flash's removed, the gate names it
+    // entry: a pull-up's removed, the gate names it
+    let mut v = gated(s03(), S03_LIMIT_MV);
+    v["power"]["loads"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|l| l["reference"] != "R4");
+    let (code, r) = extract(s03_board(), &write("load", &v));
+    assert_eq!(code, 2, "{r}");
+    assert_eq!(r["error"]["kind"], "SupplySinkUncounted", "{r}");
+    assert!(
+        r["error"]["message"].as_str().unwrap().starts_with("R4 "),
+        "{r}"
+    );
+    // A declared device's removed is refused before the gate, by the
+    // specification's own rule (`AET-WO-4418` I2).
     let mut v = gated(s03(), S03_LIMIT_MV);
     v["power"]["loads"]
         .as_array_mut()
@@ -180,11 +194,7 @@ fn each_input_the_gate_reads_is_refused_by_name_when_absent() {
         .retain(|l| l["reference"] != "U4");
     let (code, r) = extract(s03_board(), &write("load", &v));
     assert_eq!(code, 2, "{r}");
-    assert_eq!(r["error"]["kind"], "SupplySinkUncounted", "{r}");
-    assert!(
-        r["error"]["message"].as_str().unwrap().starts_with("U4 "),
-        "{r}"
-    );
+    assert_eq!(r["error"]["kind"], "SupplyCurrentNotCounted", "{r}");
 }
 
 /// A limit on a domain the MCU has no pin on judges nothing, so it is
