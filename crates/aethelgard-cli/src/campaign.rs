@@ -170,8 +170,32 @@ pub struct HeldLow {
 /// which never reads a `Specification` (`RUL-16`). An id the specification
 /// does not have, or a result the specification's own rules refuse, is
 /// refused (`INV-06`).
-fn apply(scenario: &Scenario, spec: &mut Specification) -> Result<Vec<HeldLow>, ScenarioError> {
-    apply_overrides(&scenario.overrides, spec)
+fn apply(scenario: &Scenario, spec: &mut Specification) -> Result<Applied, ScenarioError> {
+    applied(&scenario.overrides, spec, true)
+}
+
+/// A scenario's overrides applied: the lines it holds low, the lines whose
+/// pull-up or capacitance it changed, and each refusal admitted on one of
+/// them (`AET-WO-4418` I1).
+#[derive(Debug)]
+pub(crate) struct Applied {
+    pub held: Vec<HeldLow>,
+    pub injected: std::collections::BTreeSet<String>,
+    pub admitted: Vec<String>,
+}
+
+/// How a campaign's verdict names a pull-up ceiling it admitted (`AET-WO-4418`
+/// I1, ruled 2026-12-02T09:36Z (a), narrowed): the rule, the line, and that
+/// the scenario injected it, the fault its analog judge exists to fail.
+pub(crate) fn admission(refusal: &aethelgard_ir::IrValidationError) -> String {
+    let line = match refusal {
+        aethelgard_ir::IrValidationError::PullUpAboveRiseCeiling { net, .. } => net.as_str(),
+        _ => "?",
+    };
+    format!(
+        "{} on line `{line}` admitted: injected by the scenario ({refusal})",
+        refusal.kind()
+    )
 }
 
 /// [`apply`]'s path for any list of overrides: `propose` applies a
@@ -181,11 +205,25 @@ pub(crate) fn apply_overrides(
     overrides: &[Override],
     spec: &mut Specification,
 ) -> Result<Vec<HeldLow>, ScenarioError> {
+    applied(overrides, spec, false).map(|a| a.held)
+}
+
+/// [`apply_overrides`], and with `admit` a pull-up rise ceiling broken on a
+/// line the overrides changed is admitted, not refused (a scenario's fault;
+/// a proposal's change admits nothing).
+fn applied(
+    overrides: &[Override],
+    spec: &mut Specification,
+    admit: bool,
+) -> Result<Applied, ScenarioError> {
     let mut held = Vec::new();
+    let mut injected = std::collections::BTreeSet::new();
     for o in overrides {
         match o {
             Override::PullUpOhms { bus, ohms } => {
-                bus_of(spec, bus)?.pull_up_ohms = *ohms;
+                let b = bus_of(spec, bus)?;
+                b.pull_up_ohms = *ohms;
+                injected.extend([b.sda.net.clone(), b.scl.net.clone()]);
             }
             Override::MaxCapacitance { net, femtofarads } => {
                 let c = spec
@@ -200,6 +238,7 @@ pub(crate) fn apply_overrides(
                         )
                     })?;
                 c.max_capacitance_femtofarads = *femtofarads;
+                injected.insert(net.clone());
             }
             Override::LineHeldLow { bus, line } => {
                 let b = bus_of(spec, bus)?;
@@ -243,14 +282,21 @@ pub(crate) fn apply_overrides(
             Override::PinHeld { .. } | Override::AnalogValue { .. } => {}
         }
     }
-    spec.validate().map_err(|e| {
+    if !admit {
+        injected.clear();
+    }
+    let admitted = spec.validate_admitting(&injected).map_err(|e| {
         ScenarioError::new(
             e.kind(),
             e.id(),
             format!("the overrides leave the specification invalid: {e}"),
         )
     })?;
-    Ok(held)
+    Ok(Applied {
+        held,
+        injected,
+        admitted: admitted.iter().map(admission).collect(),
+    })
 }
 
 fn bus_of<'a>(
@@ -281,8 +327,9 @@ fn prepare(path: &Path, firmware_sha256: &[u8; 32]) -> Result<Prepared, ExitCode
         topology,
         chain,
         pins,
+        admitted,
     } = effective(&scenario, &base)?;
-    let conditions = conditions(&scenario, &spec).map_err(|e| {
+    let mut conditions = conditions(&scenario, &spec).map_err(|e| {
         refuse(
             e.kind,
             e.id.as_deref(),
@@ -290,6 +337,7 @@ fn prepare(path: &Path, firmware_sha256: &[u8; 32]) -> Result<Prepared, ExitCode
             EXIT_INVALID_SPEC,
         )
     })?;
+    conditions.extend(admitted);
     let droop = match scenario.droop() {
         Some(d) => Some(prepare_droop(d, &spec, &topology).map_err(|e| {
             refuse(
@@ -652,6 +700,9 @@ pub(crate) struct Effective {
     /// What the twin drives and reads of the pin devices, with the
     /// scenario's holds and values (`AET-WO-1211c`).
     pub pins: aethelgard_twin::pins::Pins,
+    /// Each pull-up ceiling admitted on a line the scenario changed, named
+    /// for the verdict (`AET-WO-4418` I1).
+    pub admitted: Vec<String>,
 }
 
 /// A droop whose load is under the topology's solved load on its rail, where
@@ -682,7 +733,11 @@ pub(crate) fn effective(scenario: &Scenario, base: &[u8]) -> Result<Effective, E
         r.error.message = format!("scenario `{}`, base: {}", scenario.name, r.error.message);
         emit(&r, code)
     })?;
-    let held = apply(scenario, &mut spec).map_err(|e| {
+    let Applied {
+        held,
+        injected,
+        admitted,
+    } = apply(scenario, &mut spec).map_err(|e| {
         refuse(
             e.kind,
             e.id.as_deref(),
@@ -697,7 +752,7 @@ pub(crate) fn effective(scenario: &Scenario, base: &[u8]) -> Result<Effective, E
         ExitCode::from(EXIT_INTERNAL)
     })?;
     let specification_sha256 = digest(&overridden);
-    let (topology, _) = crate::solve_spec(&spec, &hex(specification_sha256))?;
+    let (topology, _) = crate::solve_spec_admitting(&spec, &hex(specification_sha256), &injected)?;
     // A campaign runs the generated firmware (`AET-WO-4412` D1 (a)).
     let topology = aethelgard_cli::generate::generated(&topology);
     if let Some(r) = absent(&scenario.overrides)
@@ -797,6 +852,7 @@ pub(crate) fn effective(scenario: &Scenario, base: &[u8]) -> Result<Effective, E
         topology,
         chain,
         pins,
+        admitted,
     })
 }
 
@@ -3089,14 +3145,58 @@ mod tests {
     fn apply_sets_the_bus_pull_up() {
         let mut s = spec();
         assert_ne!(s.i2c_buses[0].pull_up_ohms, 47000);
-        let held = apply(
+        let applied = apply(
             &scenario_with(json!([{ "bus": "SENSORS", "pull_up_ohms": 47000 }])),
             &mut s,
         )
         .unwrap();
-        assert!(held.is_empty());
+        assert!(applied.held.is_empty());
         let bus = s.i2c_buses.iter().find(|b| b.id == "SENSORS").unwrap();
         assert_eq!(bus.pull_up_ohms, 47000);
+        // AET-WO-4418 I1 (a): 47 kΩ breaks the rise ceiling on both lines the
+        // scenario changed, and is admitted, named, as the fault it injects.
+        assert_eq!(applied.admitted.len(), 2, "{:?}", applied.admitted);
+        assert!(
+            applied
+                .admitted
+                .iter()
+                .all(|a| a.starts_with("PullUpAboveRiseCeiling on line `I2C_")
+                    && a.contains("admitted: injected by the scenario")),
+            "{:?}",
+            applied.admitted
+        );
+        // The same pull-up as a proposal's change admits nothing.
+        let mut p = spec();
+        let e = super::apply_overrides(
+            &[super::Override::PullUpOhms {
+                bus: "SENSORS".into(),
+                ohms: 47000,
+            }],
+            &mut p,
+        )
+        .unwrap_err();
+        assert_eq!(e.kind, "PullUpAboveRiseCeiling");
+    }
+
+    /// `AET-WO-4418` I1 (a): the admission is narrow. A ceiling the base
+    /// breaks on a line no override changed is refused, as `validate`
+    /// refuses it; an override that breaks another rule is refused too.
+    #[test]
+    fn only_a_ceiling_the_scenario_injects_is_admitted() {
+        // The base breaks the ceiling on SENSORS and the scenario changes
+        // nothing: refused.
+        let mut s = spec();
+        s.i2c_buses[0].pull_up_ohms = 47000;
+        let e = apply(&scenario_with(json!([])), &mut s).unwrap_err();
+        assert_eq!(e.kind, "PullUpAboveRiseCeiling");
+        // An override that breaks the floor, not the ceiling: refused.
+        let mut s = spec();
+        let e = apply(
+            &scenario_with(json!([{ "bus": "SENSORS", "pull_up_ohms": 100 }])),
+            &mut s,
+        )
+        .unwrap_err();
+        assert_eq!(e.kind, "PullUpBelowSinkFloor");
     }
 
     #[test]
@@ -3169,7 +3269,8 @@ mod tests {
             &scenario_with(json!([{ "bus": "SENSORS", "line_held_low": "sda" }])),
             &mut s,
         )
-        .unwrap();
+        .unwrap()
+        .held;
         assert_eq!(
             held,
             vec![HeldLow {
@@ -3182,7 +3283,8 @@ mod tests {
             &scenario_with(json!([{ "bus": "SENSORS", "line_held_low": "scl" }])),
             &mut s,
         )
-        .unwrap();
+        .unwrap()
+        .held;
         assert_eq!(held[0].net, "I2C_SCL");
         assert_eq!(s, before);
     }

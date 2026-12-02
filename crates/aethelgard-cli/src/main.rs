@@ -4185,6 +4185,17 @@ fn solve_spec(
     spec: &Specification,
     sha256: &str,
 ) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
+    solve_spec_admitting(spec, sha256, &std::collections::BTreeSet::new())
+}
+
+/// [`solve_spec`] of a campaign scenario's specification: a pull-up rise
+/// ceiling broken on a line in `injected`, which the scenario changed, is
+/// admitted (`AET-WO-4418` I1).
+fn solve_spec_admitting(
+    spec: &Specification,
+    sha256: &str,
+    injected: &std::collections::BTreeSet<String>,
+) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
     let table = match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
         Ok(table) => table,
         Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => {
@@ -4198,7 +4209,7 @@ fn solve_spec(
             return Err(ExitCode::from(EXIT_INTERNAL));
         }
     };
-    match aethelgard_ir::solve(spec, &table, sha256) {
+    match aethelgard_ir::solve_admitting(spec, &table, sha256, injected) {
         Ok(topology) => Ok((topology, table)),
         Err(err) => Err(emit(
             &Refusal::new(err.kind(), err.id(), err.to_string()).claimed(err.claimants()),

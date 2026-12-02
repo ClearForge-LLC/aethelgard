@@ -43,7 +43,9 @@ pub mod vos;
 
 pub use motor::{MotorOutput, MotorProtocol, PwmTiming, SolvedClock, SolvedMotorOutput};
 pub use serial::{Framing, Parity, PeerDeviationSource, SerialPort, SerialRole, SolvedSerialPort};
-pub use solve::{NODE_LIMIT, RESERVED_PINS, SolveError, reserved_pins, solve, solve_with_limit};
+pub use solve::{
+    NODE_LIMIT, RESERVED_PINS, SolveError, reserved_pins, solve, solve_admitting, solve_with_limit,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -3430,6 +3432,20 @@ impl Specification {
     /// malformed table is refused here, as JSON with a nonzero exit, never as
     /// a panic later.
     pub fn validate(&self) -> Result<(), IrValidationError> {
+        self.validate_admitting(&BTreeSet::new()).map(drop)
+    }
+
+    /// [`Specification::validate`], but a line in `injected` that breaks
+    /// its pull-up's rise ceiling (`PullUpAboveRiseCeiling`) is admitted,
+    /// not refused, and returned: a campaign's scenario injects that slow
+    /// pull-up as the fault its analog judge exists to fail (`AET-WO-4418`
+    /// I1, ruled 2026-12-02T09:36Z (a), narrowed). Every other refusal, and
+    /// the ceiling on every line the overrides did not change, holds as in
+    /// `validate`.
+    pub fn validate_admitting(
+        &self,
+        injected: &BTreeSet<String>,
+    ) -> Result<Vec<IrValidationError>, IrValidationError> {
         self.validate_declared()?;
         let table = parts::table()?;
         self.validate_parts(table)?;
@@ -3455,7 +3471,7 @@ impl Specification {
         // 20a (`AET-WO-1209` §1.2, D3 as ruled)
         names::loads(self)?;
         // 21 (`AET-WO-1207` §1.2, `AET-WO-1208` §1.3)
-        self.solve_static()?;
+        let admitted = self.solve_static(injected)?;
         // 22 (`AET-WO-1208` §1.2, F1/F5 as ruled on PR #182)
         power::mcu_without_tree(self)?;
         // 23 (`AET-WO-1210`, `AET-WO-1209` §1.1): a drawn board only
@@ -3468,7 +3484,8 @@ impl Specification {
         // and the hand pins at a connector
         offboard::validate(self)?;
         // 27 (`AET-WO-4411`): each radio module
-        radio::validate(self)
+        radio::validate(self)?;
+        Ok(admitted)
     }
 
     /// Step 16b (`AET-WO-4415a`): a domain's `fanout_max_um` binds only where
@@ -3528,7 +3545,11 @@ impl Specification {
     ///    clock's one USART/UART kernel clock;
     /// 6. each I2C bus's pull-up again, at its domain's nominal rail, as
     ///    `solve`'s topology judged it last.
-    fn solve_static(&self) -> Result<(), IrValidationError> {
+    fn solve_static(
+        &self,
+        injected: &BTreeSet<String>,
+    ) -> Result<Vec<IrValidationError>, IrValidationError> {
+        let mut admitted = Vec::new();
         let constraint = self.constraint_index();
         for bus in &self.i2c_buses {
             let rise_time_ns = [&bus.sda.net, &bus.scl.net]
@@ -3587,14 +3608,18 @@ impl Specification {
                 let rise = u128::from(c.max_rise_time_nanoseconds) * 10_000_000_000;
                 let per_ohm = 8_473 * u128::from(c.max_capacitance_femtofarads);
                 if u128::from(bus.pull_up_ohms) * per_ohm > rise {
-                    return Err(IrValidationError::PullUpAboveRiseCeiling {
+                    let refusal = IrValidationError::PullUpAboveRiseCeiling {
                         bus: bus.id.clone(),
                         net: net.clone(),
                         pull_up_ohms: bus.pull_up_ohms,
                         ceiling_ohms: u64::try_from(rise / per_ohm.max(1)).unwrap_or(u64::MAX),
                         rise_time_ns: c.max_rise_time_nanoseconds,
                         capacitance_femtofarads: c.max_capacitance_femtofarads,
-                    });
+                    };
+                    if !injected.contains(net) {
+                        return Err(refusal);
+                    }
+                    admitted.push(refusal);
                 }
             }
         }
@@ -3649,7 +3674,7 @@ impl Specification {
                 }
             }
         }
-        Ok(())
+        Ok(admitted)
     }
 
     /// Each net constraint by its net's name, which step 12 holds unique

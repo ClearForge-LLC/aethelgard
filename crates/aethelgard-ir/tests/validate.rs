@@ -103,9 +103,12 @@ fn valid() -> Specification {
                 {"pin": "3", "net": null, "offboard": null},
                 {"pin": "4", "net": "GND", "offboard": null}]}
         ],
+        // 100 pF on each I2C line: 2.2 kΩ rises 30 % to 70 % in 186 ns,
+        // within 300 ns; at UM10204's 400 pF no pull-up above the sink floor
+        // can (`AET-WO-4418` I1).
         "net_constraints": [NetConstraint {
             net_name: "I2C_SDA".into(),
-            max_capacitance_femtofarads: 400_000,
+            max_capacitance_femtofarads: 100_000,
             max_rise_time_nanoseconds: 300,
             impedance_ohms: None,
         }, NetConstraint {
@@ -122,7 +125,7 @@ fn valid() -> Specification {
             // Last, so no index above moves: `validate` requires both I2C
             // lines' constraints (step 19, `AET-WO-1206` §1.2).
             net_name: "I2C_SCL".into(),
-            max_capacitance_femtofarads: 400_000,
+            max_capacitance_femtofarads: 100_000,
             max_rise_time_nanoseconds: 300,
             impedance_ohms: None,
         }],
@@ -620,8 +623,10 @@ fn refuses_unsupported_i2c_speed_zero_pull_up_and_zero_spi_speed() {
         let mut spec = valid();
         spec.i2c_buses[0].speed_hz = value;
         // 1 MHz needs lines Fast-mode Plus allows (120 ns), or step 21
-        // refuses it as `BusTooFast` (`AET-WO-1208` §1.3).
+        // refuses it as `BusTooFast` (`AET-WO-1208` §1.3); and a pull-up
+        // that rises in 120 ns at 100 pF, at most 1,416 Ω (`AET-WO-4418` I1).
         rise_times(&mut spec, 120, 120);
+        spec.i2c_buses[0].pull_up_ohms = 1_200;
         assert_eq!(spec.validate(), Ok(()));
     }
     assert_refusal(
@@ -756,13 +761,19 @@ fn refuses_net_constraint_faults() {
     );
 }
 
+/// A constraint on a voltage domain validated once; nothing reads it, so
+/// since `AET-WO-4418` I8 it is refused by name.
 #[test]
-fn a_constraint_may_name_a_voltage_domain() {
+fn a_constraint_on_a_voltage_domain_is_refused() {
     let mut spec = valid();
     let mut rail = spec.net_constraints[0].clone();
     rail.net_name = "VDD_3V3".into();
     spec.net_constraints.push(rail);
-    assert_eq!(spec.validate(), Ok(()));
+    assert_refusal(
+        spec.validate().unwrap_err(),
+        "UnjudgedDomainConstraint",
+        Some("VDD_3V3"),
+    );
 }
 
 #[test]
