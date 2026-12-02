@@ -1786,7 +1786,7 @@ pub enum IrValidationError {
     NetShadowsDomain { id: String },
     #[error("net_name `{id}` appears more than once in net_constraints")]
     DuplicateNetConstraint { id: String },
-    #[error("net_constraints names `{id}`, which is no signal net or voltage domain")]
+    #[error("net_constraints names `{id}`, which is no signal net")]
     UnknownNet { id: String },
     #[error("net `{id}` has max_capacitance_femtofarads 0")]
     ZeroCapacitance { id: String },
@@ -1894,6 +1894,12 @@ pub enum IrValidationError {
         "net constraint on `{id}`, an SPI bus's MISO or a chip select: no check reads it, so it cannot be held (`AET-WO-4300c` D3, D4)"
     )]
     UnjudgedSpiConstraint { id: String },
+    /// `AET-WO-4418` I8: a net constraint on a voltage domain is read by no
+    /// check, so it cannot be held.
+    #[error(
+        "net constraint on `{id}`, a voltage domain: no check reads a domain's capacitance, rise time or impedance, so it cannot be held"
+    )]
+    UnjudgedDomainConstraint { id: String },
     #[error(
         "device `{id}` is a `{part}`, which its vendor lists as `{status}` ({citation}), and `accept_lifecycle` does not acknowledge it: name the part, its status and why the board uses it (`AET-WO-4210` D1)"
     )]
@@ -2702,6 +2708,7 @@ impl IrValidationError {
             Self::UnwitnessedFieldTwice { .. } => "UnwitnessedFieldTwice",
             Self::UnwitnessedAcknowledgedTwice { .. } => "UnwitnessedAcknowledgedTwice",
             Self::UnjudgedSpiConstraint { .. } => "UnjudgedSpiConstraint",
+            Self::UnjudgedDomainConstraint { .. } => "UnjudgedDomainConstraint",
             Self::PartOnWrongBus { .. } => "PartOnWrongBus",
             Self::I2cAddressNotOffered { .. } => "I2cAddressNotOffered",
             Self::SpiClockAbovePart { .. } => "SpiClockAbovePart",
@@ -2929,6 +2936,7 @@ impl IrValidationError {
             | Self::UnwitnessedFieldTwice { id, .. }
             | Self::UnwitnessedAcknowledgedTwice { id, .. }
             | Self::UnjudgedSpiConstraint { id }
+            | Self::UnjudgedDomainConstraint { id }
             | Self::PartOnWrongBus { id, .. }
             | Self::I2cAddressNotOffered { id, .. }
             | Self::SpiClockAbovePart { id, .. }
@@ -4265,7 +4273,10 @@ impl Specification {
             if !constrained.insert(id.as_str()) {
                 return Err(E::DuplicateNetConstraint { id: id.clone() });
             }
-            if !nets.contains(id.as_str()) && !domains.contains(id.as_str()) {
+            if domains.contains(id.as_str()) {
+                return Err(E::UnjudgedDomainConstraint { id: id.clone() });
+            }
+            if !nets.contains(id.as_str()) {
                 return Err(E::UnknownNet { id: id.clone() });
             }
             if net.max_capacitance_femtofarads == 0 {

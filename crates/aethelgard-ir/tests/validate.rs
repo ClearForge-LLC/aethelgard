@@ -3875,3 +3875,21 @@ fn positional_sequence_form_is_refused_for_each_radio_struct() {
         }
     }
 }
+
+/// `AET-WO-4418` I8: a net constraint naming a voltage domain is refused by
+/// name, as a constraint on an SPI MISO or chip select is: nothing reads a
+/// domain's capacitance, rise time or impedance.
+#[test]
+fn a_net_constraint_on_a_voltage_domain_is_refused() {
+    let mut s = valid();
+    let domain = s.voltage_domains[0].id.clone();
+    let mut c = s.net_constraints[0].clone();
+    c.net_name = domain.clone();
+    c.impedance_ohms = Some(50);
+    s.net_constraints.push(c);
+    assert_refusal(
+        s.validate().unwrap_err(),
+        "UnjudgedDomainConstraint",
+        Some(domain.as_str()),
+    );
+}
