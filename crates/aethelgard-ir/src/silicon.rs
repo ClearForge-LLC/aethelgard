@@ -23,10 +23,12 @@
 //! **The worst case is judged** (`AET-WO-4230` §1.8, contract amendment 1).
 //! Every kernel clock here is HSI-derived, and HSI strays by DS12117 Rev 10
 //! Table 36 (rev Y) / Table 133 (rev V): ±0.3 MHz at 3.3 V 30 °C, −0.12/+0.03 %
-//! over VDD, −2/+1 % over TJ −40 °C to TJmax, summed −25,894 / +14,984 ppm. A
-//! minimum time and the SCL frequency are judged at the fastest kernel (the
-//! ceiling of `nominal × (1 + 14,984 ppm)`), a maximum at the slowest (the
-//! floor of `nominal × (1 − 25,894 ppm)`), so no bound is understated.
+//! over VDD, −2/+1 % over TJ −40 °C to TJmax; this module holds the ruled
+//! figures, [`HSI`], −25,894 / +14,984 ppm (their sum is −25,887.5 /
+//! +14,987.5). A minimum time and the SCL frequency are judged at the
+//! fastest kernel (the ceiling of `nominal × (1 + 14,984 ppm)`), a maximum at
+//! the slowest (the floor of `nominal × (1 − 25,894 ppm)`), so no bound is
+//! understated.
 
 use std::collections::BTreeMap;
 
@@ -35,16 +37,45 @@ use serde::Serialize;
 use crate::clock::Budget;
 use crate::{SolvedClock, SolvedI2cTiming, SolvedSpiController, SpiKernel};
 
+/// The HSI's deviation, this module's own copy (`RUL-20`; `AET-WO-4418` I7,
+/// ruled 2026-12-02T02:52Z (a)), never [`Budget::HSI`], the solver's: the
+/// figures the `AET-WO-4230` contract's amendment 1 rules, +14,984 and
+/// −25,894 ppm, which every HSI verdict has used since. The same value by
+/// ruling is not shared code. DS12117 Rev 10 Table 36 (rev Y, p. 128) =
+/// Table 133 (rev V, p. 232) gives the terms: `fHSI` ±0.3 MHz of 64 MHz
+/// at 3.3 V and 30 °C (±4,687.5 ppm), `ΔVDD` −0.12 % to +0.03 %, `ΔTEMP`
+/// −2 % to +1 % over TJ −40 °C to TJmax. Their sum is +14,987.5 and
+/// −25,887.5 ppm, so +14,988 and −25,888 rounded away from zero, not the
+/// ruled figures (`4240v` F5). Moving to the sum moves the solver's,
+/// svd-hal's and this copy together, with every HSI-derived solved value:
+/// a silicon-facts work order's, never one copy alone, since this module
+/// re-derives the solver's `achieved_max_hz` exactly (27 committed
+/// specifications were refused when only this copy moved).
+pub const HSI: Budget = Budget {
+    fast_ppm: 14_984,
+    slow_ppm: 25_894,
+};
+
+/// The budget every clock of `clock`'s tree derives from, as this module
+/// holds it: the declared HSE's, else its own [`HSI`] (never the solver's
+/// [`SolvedClock::budget`] on the HSI).
+pub fn source_budget(clock: &SolvedClock) -> Budget {
+    clock
+        .hse
+        .as_ref()
+        .map_or(HSI, crate::clock::SolvedHse::budget)
+}
+
 /// The fastest a kernel clock of `nominal_hz` can run on the HSI, rounded up
-/// ([`Budget::HSI`]): every SPI kernel this engine selects is `hsi_ker_ck`.
+/// ([`HSI`]): every SPI kernel this engine selects is `hsi_ker_ck`.
 pub fn fast_hz(nominal_hz: u64) -> u64 {
-    Budget::HSI.fastest_hz(nominal_hz)
+    HSI.fastest_hz(nominal_hz)
 }
 
 /// The slowest a kernel clock of `nominal_hz` can run on the HSI, rounded
 /// down.
 pub fn slow_hz(nominal_hz: u64) -> u64 {
-    Budget::HSI.slowest_hz(nominal_hz)
+    HSI.slowest_hz(nominal_hz)
 }
 
 // ---------------------------------------------------------------- reset clock
@@ -192,8 +223,8 @@ pub fn spi_kernel_on(peripheral: &str, kernel: SpiKernel, clock: &SolvedClock) -
 /// clock.
 pub fn spi_kernel_budget(kernel: SpiKernel, clock: &SolvedClock) -> Budget {
     match kernel {
-        SpiKernel::PerCk | SpiKernel::HsiKerCk => Budget::HSI,
-        SpiKernel::Pll1Q | SpiKernel::Pclk => clock.budget(),
+        SpiKernel::PerCk | SpiKernel::HsiKerCk => HSI,
+        SpiKernel::Pll1Q | SpiKernel::Pclk => source_budget(clock),
     }
 }
 
@@ -611,7 +642,7 @@ pub fn i2c_limits(mode: &str) -> Option<&'static I2cLimits> {
 /// between [`fast_hz`] and [`slow_hz`] of it, the HSI's. `None` for an
 /// unknown mode.
 pub fn check_timingr(kernel_hz: u64, mode: &str, timingr: u32) -> Option<TimingFinding> {
-    check_timingr_on(Budget::HSI, kernel_hz, mode, timingr)
+    check_timingr_on(HSI, kernel_hz, mode, timingr)
 }
 
 /// [`check_timingr`] with the kernel clock's source deviating by `budget`
@@ -698,7 +729,7 @@ pub struct I2cFinding {
 /// own clock with [`check_i2c_on`]; the generator, which builds the HSI's
 /// tree only until `AET-WO-4240b`, calls this.
 pub fn check_i2c(peripheral: &str, t: &SolvedI2cTiming) -> I2cFinding {
-    check_i2c_on(Budget::HSI, peripheral, t)
+    check_i2c_on(HSI, peripheral, t)
 }
 
 /// [`check_i2c`] with the kernel clock's source deviating by `budget`
@@ -881,6 +912,16 @@ mod tests {
             achieved_hz: 64_000_000 >> (mbr + 1),
             achieved_max_hz: 64_958_976 >> (mbr + 1),
         }
+    }
+
+    /// `AET-WO-4418` I7 (a): this module's copy of the HSI budget is its
+    /// own constant, and by ruling holds the solver's value. Moving one copy
+    /// alone refuses every SPI board (`achieved_max_hz` is re-derived
+    /// exactly): the solver's, svd-hal's and this one move together.
+    #[test]
+    fn the_hsi_copy_is_this_modules_own_and_agrees_by_ruling() {
+        assert_eq!((HSI.fast_ppm, HSI.slow_ppm), (14_984, 25_894));
+        assert_eq!(HSI, Budget::HSI);
     }
 
     #[test]

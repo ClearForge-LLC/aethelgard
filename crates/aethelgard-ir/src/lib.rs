@@ -3506,10 +3506,11 @@ impl Specification {
     /// 6. each I2C bus's pull-up again, at its domain's nominal rail, as
     ///    `solve`'s topology judged it last.
     fn solve_static(&self) -> Result<(), IrValidationError> {
+        let constraint = self.constraint_index();
         for bus in &self.i2c_buses {
             let rise_time_ns = [&bus.sda.net, &bus.scl.net]
                 .into_iter()
-                .filter_map(|net| self.net_constraints.iter().find(|c| &c.net_name == net))
+                .filter_map(|net| constraint.get(net.as_str()))
                 .map(|c| c.max_rise_time_nanoseconds)
                 .max()
                 .unwrap_or(0);
@@ -3542,7 +3543,7 @@ impl Specification {
             }
             let limit_femtofarads = electrical::i2c_bus_capacitance_limit_femtofarads(bus.speed_hz);
             for net in [&bus.sda.net, &bus.scl.net] {
-                if let Some(c) = self.net_constraints.iter().find(|c| &c.net_name == net)
+                if let Some(c) = constraint.get(net.as_str())
                     && c.max_capacitance_femtofarads > limit_femtofarads
                 {
                     return Err(IrValidationError::BusCapacitanceOverLimit {
@@ -3570,7 +3571,7 @@ impl Specification {
                 }
             }
             for net in [&bus.sck.net, &bus.mosi.net] {
-                if !self.net_constraints.iter().any(|c| &c.net_name == net) {
+                if !constraint.contains_key(net.as_str()) {
                     return Err(IrValidationError::MissingSpiConstraint {
                         bus: bus.id.clone(),
                         net: net.clone(),
@@ -3607,13 +3608,25 @@ impl Specification {
         Ok(())
     }
 
+    /// Each net constraint by its net's name, which step 12 holds unique
+    /// before any reader, so a lookup searches the index, not every
+    /// constraint (`AET-WO-4418` I9: `validate` was quadratic in them under
+    /// the 16 MiB cap: 11.7 s at 60,000, 0.6 s indexed).
+    fn constraint_index(&self) -> BTreeMap<&str, &NetConstraint> {
+        self.net_constraints
+            .iter()
+            .map(|c| (c.net_name.as_str(), c))
+            .collect()
+    }
+
     /// Step 19: each I2C bus's SDA then SCL carries a net constraint, in
     /// document order, as `solve` required before (`AET-WO-4100` F1): its
     /// rise time bounds the bus's speed, and nothing is defaulted (`INV-06`).
     fn bus_constraints(&self) -> Result<(), IrValidationError> {
+        let constraint = self.constraint_index();
         for bus in &self.i2c_buses {
             for net in [&bus.sda.net, &bus.scl.net] {
-                if !self.net_constraints.iter().any(|c| &c.net_name == net) {
+                if !constraint.contains_key(net.as_str()) {
                     return Err(IrValidationError::MissingBusConstraint {
                         bus: bus.id.clone(),
                         net: net.clone(),
@@ -3631,18 +3644,19 @@ impl Specification {
     /// with no entry is refused (`AET-WO-1206` §1.8, `PartWithoutRow`).
     fn validate_parts(&self, table: &parts::PartsTable) -> Result<(), IrValidationError> {
         // F-a: a declaration nothing judges is refused, not silently unread.
+        let constraint = self.constraint_index();
         let unjudged = self
             .spi_buses
             .iter()
             .map(|b| &b.miso.net)
             .chain(self.spi_devices.iter().map(|d| &d.cs.net));
         for net in unjudged {
-            if self.net_constraints.iter().any(|c| &c.net_name == net) {
+            if constraint.contains_key(net.as_str()) {
                 return Err(IrValidationError::UnjudgedSpiConstraint { id: net.clone() });
             }
         }
         for m in &self.motor_outputs {
-            if self.net_constraints.iter().any(|c| c.net_name == m.label) {
+            if constraint.contains_key(m.label.as_str()) {
                 return Err(IrValidationError::UnjudgedMotorConstraint {
                     id: m.label.clone(),
                 });
@@ -3653,7 +3667,7 @@ impl Specification {
             .iter()
             .flat_map(|p| [&p.tx.net, &p.rx.net]);
         for net in serial_nets {
-            if self.net_constraints.iter().any(|c| &c.net_name == net) {
+            if constraint.contains_key(net.as_str()) {
                 return Err(IrValidationError::UnjudgedSerialConstraint { id: net.clone() });
             }
         }

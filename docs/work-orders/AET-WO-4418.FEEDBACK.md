@@ -101,3 +101,35 @@ Branch `wo/aet-4418-2-firmware` from `main` ad7053b3, with `main` 11b12334 (stag
 **Reduction.** Nothing to remove: `loaded_offset`'s own program-header checks serve the other symbol reads (the identity judge's tables), which do not pass through `executes`.
 
 **Held nowhere.** Whether ArduPilot and ChibiOS honour `STM32_HSE_BYPASS` and a bypassed core supply on this board is unverified on silicon (audit, "Unverified"); emitting them instead of refusing would need that, by bench row.
+
+## Stage 7, 2026-12-02: silicon's own HSI copy, one constraint index (I7, I9)
+
+Branch `wo/aet-4418-7-silicon` from `main` 23f522c3. No refusal and no bump.
+
+**Built.**
+- **I7, ruled (a) (2026-12-02T02:52Z).** `silicon.rs` holds its own `HSI` budget, the 4230 contract's amendment-1 figures, +14,984 / −25,894 ppm. The DS12117 terms and their sum (+14,987.5 / −25,887.5, so 14,988 / 25,888) are written beside it.
+  - Every silicon judgement on the HSI reads it: `fast_hz`, `slow_hz`, `check_timingr`, `check_i2c`, and the HSI arms of `spi_kernel_budget`.
+  - `silicon::source_budget(clock)` gives the declared HSE's budget, else this copy. `spi_kernel_budget`'s `pll1_q`/`pclk` arm and the CLI's ledger (`check_i2c_on`) use it, in place of the solver's `SolvedClock::budget`.
+  - The same value by ruling is not shared code (`RUL-20`). A unit test holds the copy at the ruled value, equal to the solver's.
+- **I9.** `validate`'s three steps that look up net constraints (19, 21 and 14's unjudged-constraint check) build one `BTreeMap` index each (`Specification::constraint_index`), not a search of every constraint per net. Step 12 holds names unique before any of them.
+
+**Measured.**
+- **I7, the stop and the ruling.** A copy at the datasheet sum alone made `generate` refuse 27 committed specifications, `SiliconRuleFails` (bus, 2026-12-02T02:4xZ). The reason is that silicon re-derives the solver's `achieved_max_hz` exactly. The attempt is kept as `~/.cache/aet-4418/kit/i7-attempt.diff`.
+- **I9.** A specification of 30,000 SPI buses and 60,004 constraints (13.1 MiB, under the cap; spi-only's bus copied with fresh nets) validates in 11.66 s on `main`'s debug CLI and 0.60 s here. At 3,000 buses: 0.17 s and 0.07 s. Both pass.
+
+**What moved.** Nothing committed. The hash list from 23f522c3's binary and this head's is byte-identical (every `generate` and `generate hwdef` output, every refusal's kind, `fab/`).
+
+**Mutants** (against `aethelgard-ir`'s tests; `kit/mutants-s7.sh`):
+- M1 silicon's copy moved alone: killed.
+- M2 `spi_kernel_budget`'s `pclk` arm back to the solver's budget: **equivalent by ruling** (the same value). The unit test holds the value, not where it is read.
+- M3 the SPI lookup back to a linear search: **equivalent** (performance only). No test times `validate`, since a timing test would be flaky on CI's runners. The measurement above is the evidence.
+- M4 the SPI constraint check skipped: killed.
+
+**Adversarial pass.**
+- **A1:** svd-hal's generator still passes `clock.budget()`, the solver's, into `check_i2c_on` (`board.rs:402`), and holds a third copy (`board.rs:297`). svd-hal is outside this fence. Both stay equal by ruling until the silicon-facts work order.
+- **A2:** `vos.rs` (the solver's VOS check) calls `silicon::fast_hz`, so it now reads silicon's copy. The value is unchanged.
+- **A3: other quadratic paths** for the same input: none measured in `validate` past the three steps (0.60 s at 60,004 constraints). `solve` and `generate` were not timed on it.
+
+**Backlog (ruled):** one silicon-facts work order moves the solver's, silicon's and svd-hal's HSI copies to the datasheet sum together, with every HSI-derived solved value. Owner: the next silicon-facts work order (with `4240v` F5).
+
+**Reduction.** The index keeps no first-wins logic, since step 12 already refuses a duplicate name.
