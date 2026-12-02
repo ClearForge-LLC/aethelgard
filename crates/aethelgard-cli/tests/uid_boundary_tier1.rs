@@ -331,6 +331,17 @@ fn the_emitted_schematic_names_no_sheet() {
     let sch = dir.0.join("out/sentinel-01.kicad_sch");
     let out = erc(&tb, &sch, None, None);
     assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    // One embedded pin retyped, which KiCad's ERC passes (AET-WO-4418 E1),
+    // is refused before the tool runs.
+    let text = std::fs::read_to_string(&sch).unwrap();
+    let retyped = text.replacen("(pin bidirectional", "(pin passive", 1);
+    assert_ne!(retyped, text);
+    let v = refused(
+        &erc(&tb, &schematic(&dir, &retyped), None, None),
+        3,
+        "SchematicSymbolNotLibrary",
+    );
+    assert_eq!(v["error"]["id"], "MCU_ST_STM32H7:STM32H753ZITx", "{v}");
 }
 
 /// Past `RLIMIT_FSIZE` a tool's output cannot be read as pass or fail: a

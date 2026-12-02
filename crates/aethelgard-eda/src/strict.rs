@@ -1076,6 +1076,13 @@ impl<'a> Node<'a> {
         self.sx.head()
     }
 
+    /// Whether this list is `other`, every element alike: a comparison of
+    /// the whole, which picks no child ([`crate::parity::flat`]'s embedded
+    /// symbols against the pinned library's).
+    pub fn same(&self, other: &Sx) -> bool {
+        self.sx == other
+    }
+
     /// The `i`th element's text (0 is the head).
     pub fn arg(&self, i: usize) -> Option<&'a str> {
         self.sx.arg(i)
