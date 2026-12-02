@@ -349,6 +349,58 @@ struct ValidReport<'a> {
     /// The lifecycle banner (`AET-WO-4210` D1); absent when it is empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lifecycle: Vec<String>,
+    /// A declared crystal's load: informational, never a pass (`AET-WO-4418`
+    /// I3, ruled 2026-12-02T09:36Z (a)); absent without a crystal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hse_load: Option<HseLoad>,
+}
+
+/// The crystal's load capacitors in series, its row's `CL`, and the stray
+/// capacitance that would make up the difference. No held source bounds the
+/// stray, so the load is not judged; AN2867's 5 pF is an example only.
+#[derive(Serialize)]
+struct HseLoad {
+    series_femtofarads: u64,
+    cl_femtofarads: u64,
+    implied_stray_femtofarads: u64,
+    arithmetic: String,
+    judged: &'static str,
+    example: &'static str,
+}
+
+/// [`HseLoad`] of a declared crystal with a crystal row; `None` otherwise
+/// (`validate` has refused a crystal without one, or a series over `CL`).
+fn hse_load(spec: &Specification) -> Option<HseLoad> {
+    let Some(aethelgard_ir::clock::Hse::Crystal(c)) = &spec.mcu.hse else {
+        return None;
+    };
+    let row = aethelgard_ir::power_parts::table().ok()?.get(&c.part)?;
+    let aethelgard_ir::power_parts::Kind::Crystal(x) = &row.kind else {
+        return None;
+    };
+    let cl = u64::try_from(x.load_femtofarads.value).ok()?;
+    let [c1, c2] = c.load_caps_femtofarads;
+    let series = c1.checked_mul(c2)? / c1.checked_add(c2)?.max(1);
+    let stray = cl.checked_sub(series)?;
+    let pf = |ff: u64| format!("{}", ff as f64 / 1000.0);
+    Some(HseLoad {
+        series_femtofarads: series,
+        cl_femtofarads: cl,
+        implied_stray_femtofarads: stray,
+        arithmetic: format!(
+            "CL - CL1·CL2/(CL1 + CL2) = {} - {}·{}/({} + {}) = {} - {} = {} pF",
+            pf(cl),
+            pf(c1),
+            pf(c2),
+            pf(c1),
+            pf(c2),
+            pf(cl),
+            pf(series),
+            pf(stray)
+        ),
+        judged: "not judged: no held source bounds Cs",
+        example: "AN2867 Rev 25 §3.3, pp. 12-13, uses Cs = 5 pF: an example, not a bound",
+    })
 }
 
 #[derive(Serialize)]
@@ -3746,6 +3798,7 @@ fn validate(file: Option<&Path>) -> ExitCode {
                 voltage_domains: spec.voltage_domains.len(),
                 net_constraints: spec.net_constraints.len(),
                 lifecycle: spec.lifecycle_banner().unwrap_or_default(),
+                hse_load: hse_load(&spec),
             },
             0,
         ),

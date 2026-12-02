@@ -547,3 +547,46 @@ fn an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path() {
     );
     assert_eq!(r["error"]["id"], "NOTAPART", "{r}");
 }
+
+/// `AET-WO-4418` I3 (ruled 2026-12-02T09:36Z (a)): a crystal board's
+/// `validate` line carries its load, informational, exit 0: the capacitors in
+/// series, the row's CL and the stray that would make up the difference, with
+/// the arithmetic, not judged, since no held source bounds the stray.
+#[test]
+fn a_crystal_boards_load_is_reported_not_judged() {
+    let input = std::fs::read(example("sentinel-03.json")).unwrap();
+    let output = run(&["validate"], &input);
+    assert_eq!(output.status.code(), Some(0));
+    let r = report(&output);
+    let load = &r["hse_load"];
+    assert_eq!(
+        (
+            &load["series_femtofarads"],
+            &load["cl_femtofarads"],
+            &load["implied_stray_femtofarads"]
+        ),
+        (&Value::from(9000), &Value::from(12000), &Value::from(3000)),
+        "{r}"
+    );
+    assert_eq!(load["judged"], "not judged: no held source bounds Cs");
+    assert!(
+        load["arithmetic"]
+            .as_str()
+            .unwrap()
+            .ends_with("= 12 - 9 = 3 pF"),
+        "{r}"
+    );
+    assert!(
+        load["example"]
+            .as_str()
+            .unwrap()
+            .contains("an example, not a bound"),
+        "{r}"
+    );
+    let input = std::fs::read(example("sentinel-01-minimal.json")).unwrap();
+    assert!(
+        report(&run(&["validate"], &input))
+            .get("hse_load")
+            .is_none()
+    );
+}
