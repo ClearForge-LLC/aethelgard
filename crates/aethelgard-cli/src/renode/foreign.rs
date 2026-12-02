@@ -185,8 +185,8 @@ pub const RULES: &[(&str, &str, &str)] = &[
     ),
     (
         "motor outputs",
-        "dropped",
-        "Weakens: motor outputs are unjudged (their window is anchored on the generated bring-up's CEN; the flight-loop order's backlog)",
+        "replaced (AET-WO-4412, AET-WO-4418 V1)",
+        "a motor output declared DShot is judged from its timer, not from the generated bring-up's CEN window: each paced transfer's frames (16 pulses, a good checksum; foreign_dshot_frame_malformed), and at the run's end the timer's bit rate against the declared protocol's within one prescaler step (foreign_dshot_rate_unmet). A timer that moved frames and ended at another protocol fails (foreign_motor_protocol_unmet); one that moved none (foreign_dshot_silent) leaves the verdict not_verified, reason DshotNotReached, exit 7, unless the input read MOT_PWM_TYPE and the firmware answered another value than the declared protocol's, which fails (foreign_motor_protocol_unconfigured: a firmware's self-report may fail a run, never pass one); one whose PSC or ARR was not read fails (foreign_dshot_period_unread). Weakens: a PWM-declared output is unjudged; the throttle is reported, not judged",
     ),
     (
         "serial pattern and echo",
@@ -196,7 +196,7 @@ pub const RULES: &[(&str, &str, &str)] = &[
     (
         "wall, memory and abort bounds",
         "kept",
-        "30 s, 1 GiB, an aborted machine",
+        "a hang guard of 120 s, or 5 x 12.155 s per virtual second of the window where that is longer (renode::foreign_boot_wall: 729.3 s at 12 s), whose kill is a ToolError, never a finding; 1 GiB of memory; an aborted machine",
     ),
     (
         "device_unmodelled",
@@ -557,11 +557,60 @@ pub const TIMER_LAZY_DIFFERED: &str = "foreign_timer_lazy_differed";
 pub const DMA_STREAM_UNBOUNDED: &str = "foreign_dma_stream_unbounded";
 /// A timer of declared DShot outputs that moved no frame in the window.
 pub const DSHOT_SILENT: &str = "foreign_dshot_silent";
+/// Why a foreign run with a [`DSHOT_SILENT`] timer is `not_verified`
+/// (`AET-WO-4418` V1, ruled 2026-12-01T17:47Z (a)).
+pub const DSHOT_NOT_REACHED: &str = "DshotNotReached";
+
+/// [`DSHOT_NOT_REACHED`] when a timer of declared DShot outputs sent no frame:
+/// what the board is declared to drive was not shown, so a verdict that
+/// would pass is `not_verified`.
+pub fn not_reached(findings: &[Finding]) -> Option<&'static str> {
+    findings
+        .iter()
+        .any(|f| f.kind == DSHOT_SILENT)
+        .then_some(DSHOT_NOT_REACHED)
+}
+
+/// A run in which a declared DShot timer sent no frame, and the firmware,
+/// asked for `MOT_PWM_TYPE` by the input, answered another value than the
+/// declared protocol's (`AET-WO-4418` V1, ruled 2026-12-02T02:52Z (c)).
+pub const MOTOR_PROTOCOL_UNCONFIGURED: &str = "foreign_motor_protocol_unconfigured";
+
+/// [`MOTOR_PROTOCOL_UNCONFIGURED`]: on a run with a [`DSHOT_SILENT`] timer,
+/// the firmware's last `PARAM_VALUE` for `MOT_PWM_TYPE` (`witness.reads`)
+/// when it is not the declared protocol's (`aethelgard_hwdef::mot_pwm_type`).
+/// **A firmware's self-report may fail a run, never pass one** (northstar
+/// §6): with no read, no answer, or the declared value, nothing is said, and
+/// the run stays `not_verified` ([`not_reached`]), never `pass`.
+pub fn protocol_unconfigured(
+    motors: &[crate::renode::Motor],
+    findings: &[Finding],
+    reads: &[ReadReport],
+) -> Option<Finding> {
+    if !findings.iter().any(|f| f.kind == DSHOT_SILENT) {
+        return None;
+    }
+    let (protocol, declared) = motors.iter().find_map(|m| {
+        aethelgard_hwdef::mot_pwm_type(m.observer.protocol).map(|n| (m.observer.protocol, n))
+    })?;
+    let answer = reads.iter().find(|r| r.id == "MOT_PWM_TYPE")?.value?;
+    (answer != f32::from(declared)).then(|| {
+        Finding::plain(
+            MOTOR_PROTOCOL_UNCONFIGURED,
+            format!(
+                "no DShot frame was sent in the window, and the firmware, asked over MAVLink, answered MOT_PWM_TYPE {answer} (its own word), not {declared}, the declared {}'s ({})",
+                protocol.name(),
+                aethelgard_hwdef::MOT_PWM_TYPE_SOURCE
+            ),
+        )
+    })
+}
 
 /// One info finding per timer of declared DShot outputs that moved no paced
 /// transfer, on a platform with the models: its outputs sent no frame in the
 /// window (a short boot can end before the firmware starts them; a firmware
-/// that never sets UDE never sends one), said, not judged.
+/// that never sets UDE never sends one). The verdict is then `not_verified`
+/// ([`not_reached`]).
 fn dshot_silent(
     motors: &[crate::renode::Motor],
     seen: Vec<String>,
@@ -1595,10 +1644,11 @@ fn reads(
 /// is the specification's (`motor_outputs[].protocol`, its bit rate), the
 /// observation the end read's `PSC` and `ARR` at the frequency the platform
 /// builds the timer at. Below half the slowest DShot bit rate (DShot300's)
-/// the timer is not counting DShot bits: unmodified ArduPilot runs PWM until a
-/// `MOT_PWM_TYPE` is set
-/// (its default is PWM, and the generated hwdef sets none). Info, never a
-/// failure, one per timer; `None` where the image does not read the timer.
+/// the timer is not counting DShot bits. One per timer: a failure when the
+/// timer moved DShot frames in the window and ended on another protocol;
+/// info when it moved none, which [`DSHOT_SILENT`] makes `not_verified`
+/// (`AET-WO-4418` V1, ruled 2026-12-01T17:47Z (a)). It names no cause it did
+/// not see.
 pub const MOTOR_PROTOCOL_UNMET: &str = "foreign_motor_protocol_unmet";
 /// A timer counting DShot bits at a rate other than its outputs' declared
 /// one, refused by name (`AET-WO-4412` review, 23:39Z (3)).
@@ -1608,6 +1658,7 @@ pub(crate) fn motor_protocol_unmet(
     image: &aethelgard_twin::boot::Image,
     motors: &[crate::renode::Motor],
     observed: &[[u32; END_READS]],
+    fed: &[String],
 ) -> Vec<Finding> {
     let mut seen = std::collections::BTreeSet::new();
     let mut out = Vec::new();
@@ -1627,7 +1678,19 @@ pub(crate) fn motor_protocol_unmet(
                 .position(|reg| reg.name == name)
                 .map(|i| observed[i][END_READS - 1])
         };
+        let fed = fed.contains(&format!("TIM{}", o.timer));
         let (Some(psc), Some(arr)) = (at("PSC"), at("ARR")) else {
+            // A fed timer's unread ARR is `dshot_report`'s to say.
+            if !fed {
+                out.push(Finding::plain(
+                    DSHOT_PERIOD_UNREAD,
+                    format!(
+                        "TIM{}'s outputs are declared {}, but its PSC or ARR was not read at the run's end, so the protocol it ran is not judged",
+                        o.timer,
+                        o.protocol.name()
+                    ),
+                ));
+            }
             continue;
         };
         let cycles = (u64::from(psc) + 1) * (u64::from(arr) + 1);
@@ -1669,17 +1732,23 @@ pub(crate) fn motor_protocol_unmet(
             .filter(|n| n.observer.timer == o.timer)
             .map(|n| n.observer.label.as_str())
             .collect();
-        out.push(Finding::info(
-            MOTOR_PROTOCOL_UNMET,
-            format!(
-                "ArduPilot runs PWM on a board declared DShot: {} on TIM{} are declared {} ({bit_rate} bit/s), but at the run's end TIM{} updates at {rate} Hz (PSC {psc:#x}, ARR {arr:#x} at {} Hz), not at a DShot bit rate. MOT_PWM_TYPE is an ArduPilot parameter, PWM by default: `generate hwdef` writes it into the board's defaults.parm (AET-WO-4412 (3)), so this ELF was built without that file, or did not embed it",
-                labels.join(", "),
-                o.timer,
-                o.protocol.name(),
-                o.timer,
-                o.kernel_hz
-            ),
-        ));
+        let seen = if fed {
+            "it moved DShot frames in the window, then ended"
+        } else {
+            "it moved no DShot frame in the window and ended"
+        };
+        let message = format!(
+            "{} on TIM{} are declared {} ({bit_rate} bit/s), but {seen} updating at {rate} Hz (PSC {psc:#x}, ARR {arr:#x} at {} Hz), not at a DShot bit rate",
+            labels.join(", "),
+            o.timer,
+            o.protocol.name(),
+            o.kernel_hz
+        );
+        out.push(if fed {
+            Finding::plain(MOTOR_PROTOCOL_UNMET, message)
+        } else {
+            Finding::info(MOTOR_PROTOCOL_UNMET, message)
+        });
     }
     out
 }
@@ -2508,7 +2577,6 @@ pub fn judge(
             ),
         ));
     }
-    findings.extend(motor_protocol_unmet(plan.image, motors, &observed));
     let rc_fields = rc_search_fields()?;
     for (i, reg) in plan.image.registers.iter().enumerate() {
         let Some((rule, narrowed)) = register_rule(&reg.name, frame) else {
@@ -2813,6 +2881,7 @@ pub fn judge(
         .iter()
         .flat_map(|d| d.transfers.iter().map(|t| t.timer.clone()))
         .collect();
+    findings.extend(motor_protocol_unmet(plan.image, motors, &observed, &fed));
     findings.extend(dshot_silent(motors, fed, plan.models));
     report.dshot = dshot;
     // A fault exception, as its hook logs the entry that halted the core
@@ -4493,6 +4562,29 @@ mod tests {
         }
     }
 
+    /// `AET-WO-4418` V9: the bounds row states the bounds the code applies.
+    #[test]
+    fn the_bounds_row_is_the_bounds_applied() {
+        let (_, _, judges) = RULES
+            .iter()
+            .find(|(rule, _, _)| *rule == "wall, memory and abort bounds")
+            .unwrap();
+        let b = crate::renode::BOOT_BOUNDS;
+        let per_s = crate::renode::FOREIGN_WALL_MS_PER_VIRTUAL_S as f64 / 1000.0;
+        let at_12 = crate::renode::foreign_boot_wall(12_000_000_000).as_secs_f64();
+        for said in [
+            format!("{} s", b.wall.as_secs()),
+            format!(
+                "{} x {per_s} s per virtual second",
+                crate::renode::HANG_GUARD_FACTOR
+            ),
+            format!("{at_12:.1} s at 12 s"),
+            format!("{} GiB", b.rss_kib / 1024 / 1024),
+        ] {
+            assert!(judges.contains(&said), "{said}: {judges}");
+        }
+    }
+
     /// The register rules: pins exact, RCC at least, USART frame bits, the
     /// rest of the USART, SysTick, NVIC and timers dropped.
     #[test]
@@ -4948,7 +5040,7 @@ mod tests {
                     [v; END_READS]
                 })
                 .collect();
-            motor_protocol_unmet(&image, &motors, &observed)
+            motor_protocol_unmet(&image, &motors, &observed, &[])
                 .into_iter()
                 .map(|f| f.kind)
                 .collect()
@@ -4956,6 +5048,83 @@ mod tests {
         assert!(kinds(psc(600_000), 7).is_empty());
         assert_eq!(kinds(psc(300_000), 7), [DSHOT_RATE_UNMET]);
         assert_eq!(kinds(psc(1_000), 0x4E1F), [MOTOR_PROTOCOL_UNMET]);
+        // AET-WO-4418 V1: a declared DShot timer whose period the image does
+        // not read is said, unless it moved frames (`dshot_report` says it).
+        let unread = aethelgard_twin::boot::Image {
+            registers: image
+                .registers
+                .iter()
+                .filter(|r| r.name != "TIM1.ARR")
+                .cloned()
+                .collect(),
+            ..image.clone()
+        };
+        let observed: Vec<[u32; END_READS]> = unread
+            .registers
+            .iter()
+            .map(|r| [r.value; END_READS])
+            .collect();
+        let f = motor_protocol_unmet(&unread, &motors, &observed, &[]);
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].kind.as_str(), f[0].severity.as_str()),
+            (DSHOT_PERIOD_UNREAD, "error")
+        );
+        assert!(motor_protocol_unmet(&unread, &motors, &observed, &["TIM1".to_owned()]).is_empty());
+    }
+
+    /// `AET-WO-4418` V1 (ruled 2026-12-02T02:52Z (c)): on a run whose DShot
+    /// was not reached, the firmware's answer for `MOT_PWM_TYPE` fails it
+    /// when it is not the declared protocol's; with the declared value, no
+    /// answer or no read it stays `not_verified`, never `pass`: a firmware's
+    /// self-report may fail a run, never pass one.
+    #[test]
+    fn the_firmwares_own_motor_protocol_may_fail_a_silent_run_never_pass_it() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/motors-dshot600.json");
+        let spec: aethelgard_ir::Specification =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+        let topology = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+        let motors = crate::renode::motors(&topology).unwrap();
+        let silent = [Finding::info(DSHOT_SILENT, String::new())];
+        let read = |value: Option<f32>| {
+            vec![ReadReport {
+                id: "MOT_PWM_TYPE".to_owned(),
+                value,
+            }]
+        };
+        let f = protocol_unconfigured(&motors, &silent, &read(Some(0.0))).unwrap();
+        assert_eq!(
+            (f.kind.as_str(), f.severity.as_str()),
+            (MOTOR_PROTOCOL_UNCONFIGURED, "error")
+        );
+        assert!(
+            f.message.contains("MOT_PWM_TYPE 0 (its own word), not 6"),
+            "{}",
+            f.message
+        );
+        for reads in [read(Some(6.0)), read(None), Vec::new()] {
+            assert!(protocol_unconfigured(&motors, &silent, &reads).is_none());
+            // Still not shown: `not_verified`, never `pass`.
+            assert_eq!(not_reached(&silent), Some(DSHOT_NOT_REACHED));
+        }
+        // A run that sent frames is judged by them, not by the answer.
+        assert!(protocol_unconfigured(&motors, &[], &read(Some(0.0))).is_none());
+    }
+
+    /// `AET-WO-4418` V1 (ruled 2026-12-01T17:47Z (a)): a run in which a timer
+    /// of declared DShot outputs sent no frame did not show what the board
+    /// drives, and is `not_verified`, `DshotNotReached`; every other is not.
+    #[test]
+    fn a_window_with_no_dshot_frame_is_not_reached() {
+        let silent = [Finding::info(DSHOT_SILENT, String::new())];
+        assert_eq!(not_reached(&silent), Some(DSHOT_NOT_REACHED));
+        assert_eq!(
+            not_reached(&[Finding::info(MOTOR_PROTOCOL_UNMET, String::new())]),
+            None
+        );
+        assert_eq!(not_reached(&[]), None);
     }
 
     /// `AET-WO-4412` D2: on Sentinel-03's crystal tree (its RCC registers as

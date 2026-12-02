@@ -475,3 +475,15 @@ and boot["input"]["witness"]["armed"] is not None' dshot12
 s03run s03-reboot "$s03_dshot"'
 and "foreign_reboot" in [f["kind"] for f in v["findings"]] and len(boot["resets_ns"]) == 1
 and boot["input"]["witness"]["armed"] is None' reboot12
+# AET-WO-4418 V1 (ruled 2026-12-01T17:47Z (a)): the same ELF in a 5 s window ends before its first DShot frame
+# (about 5.3 s), so what the board is declared to drive was not shown: not_verified, DshotNotReached, exit 7.
+run_spec=$s03 run s03-not-reached 7 '
+v["verdict"] == "not_verified" and v["reason"] == "DshotNotReached" and kinds == []
+and "foreign_dshot_silent" in [f["kind"] for f in v["findings"]]' --platform "$s03plat" --firmware "$s03elf" --foreign 5000ms
+# AET-WO-4418 V1 (c), ruled 2026-12-02T02:52Z: a firmware's self-report may fail a run, never pass one. Here
+# the firmware answers the declared MOT_PWM_TYPE 6 before its DShot starts, and the run stays not_verified.
+# readearly5 is armread12's frames before 4.9 s with its first MOT_PWM_TYPE read moved from 6.75 s to 3.05 s.
+run_spec=$s03 run s03-not-reached-answered 7 '
+v["verdict"] == "not_verified" and v["reason"] == "DshotNotReached" and kinds == []
+and [(r["id"], r["value"]) for r in boot["input"]["witness"]["reads"]] == [("MOT_PWM_TYPE", 6.0)]' \
+  --platform "$s03plat" --firmware "$s03elf" --foreign 5000ms --input "$s03in/readearly5.json"
