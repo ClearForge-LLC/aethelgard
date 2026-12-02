@@ -3776,3 +3776,53 @@ fn a_declaration_never_falls_below_the_parts_cited_typical() {
         assert_eq!(spec.validate(), Ok(()), "{ff}");
     }
 }
+
+/// `AET-WO-4418` I1: a pull-up has a ceiling as well as a floor. Each line
+/// rises 30 % to 70 % in 0.8473 R C (UM10204 Rev 7 §7.1), which must be
+/// within its declared rise time at its declared capacitance: 4 GΩ is
+/// refused, and on `d1-24-i2c` (2.2 kΩ, 150 pF against 300 ns, ceiling
+/// 2,360 Ω) one ohm over the ceiling is refused and the ceiling passes.
+#[test]
+fn a_pull_up_above_the_rise_ceiling_is_refused() {
+    let read = |path: &str| -> Specification {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    };
+    let mut s = read("../../examples/sentinel-01-minimal.json");
+    s.i2c_buses[0].pull_up_ohms = 4_000_000_000;
+    let err = s.validate().unwrap_err();
+    assert_refusal(
+        err,
+        "PullUpAboveRiseCeiling",
+        Some(s.i2c_buses[0].id.as_str()),
+    );
+    let d1 = read("../aethelgard-cli/tests/fixtures/d1-24-i2c.json");
+    assert_eq!(d1.validate(), Ok(()));
+    let (i, net) = d1
+        .i2c_buses
+        .iter()
+        .enumerate()
+        .find_map(|(i, b)| {
+            d1.net_constraints
+                .iter()
+                .find(|c| c.net_name == b.sda.net && c.max_capacitance_femtofarads == 150_000)
+                .map(|c| (i, c.net_name.clone()))
+        })
+        .expect("a 150 pF bus");
+    for (ohms, ok) in [(2_360, true), (2_361, false)] {
+        let mut t = d1.clone();
+        t.i2c_buses[i].pull_up_ohms = ohms;
+        match t.validate() {
+            Ok(()) => assert!(ok, "{ohms}"),
+            Err(E::PullUpAboveRiseCeiling {
+                net: n,
+                ceiling_ohms,
+                ..
+            }) => {
+                assert!(!ok, "{ohms}");
+                assert_eq!((n.as_str(), ceiling_ohms), (net.as_str(), 2_360));
+            }
+            Err(e) => panic!("{ohms}: {e}"),
+        }
+    }
+}

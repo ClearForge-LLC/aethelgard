@@ -2027,6 +2027,18 @@ pub enum IrValidationError {
         pull_up_ohms: u32,
         floor_ohms: u32,
     },
+    /// `AET-WO-4418` I1: the pull-up's ceiling, the floor's other side.
+    #[error(
+        "I2C bus `{bus}` has a pull-up of {pull_up_ohms} ohms, above the {ceiling_ohms} ohm ceiling at which line `{net}` rises 30 % to 70 % within its declared {rise_time_ns} ns at its declared {capacitance_femtofarads} fF (0.8473 R C, UM10204 Rev 7 §7.1)"
+    )]
+    PullUpAboveRiseCeiling {
+        bus: String,
+        net: String,
+        pull_up_ohms: u32,
+        ceiling_ohms: u64,
+        rise_time_ns: u32,
+        capacitance_femtofarads: u64,
+    },
     /// `solve` raises it too, wrapped (`AET-WO-1206` §1.5: one error set).
     #[error(
         "I2C line `{net}` has a capacitance of {capacitance_femtofarads} fF, over its bus's limit of {limit_femtofarads} fF (UM10204)"
@@ -2706,6 +2718,7 @@ impl IrValidationError {
             Self::SpeedBusMismatch { .. } => "SpeedBusMismatch",
             Self::BusTooFast { .. } => "BusTooFast",
             Self::PullUpBelowSinkFloor { .. } => "PullUpBelowSinkFloor",
+            Self::PullUpAboveRiseCeiling { .. } => "PullUpAboveRiseCeiling",
             Self::BusCapacitanceOverLimit { .. } => "BusCapacitanceOverLimit",
             Self::Hse(r) => r.kind(),
             Self::MotorTimingShape { .. } => "MotorTimingShape",
@@ -2805,6 +2818,7 @@ impl IrValidationError {
             Self::MissingBusConstraint { bus, .. }
             | Self::BusTooFast { bus, .. }
             | Self::PullUpBelowSinkFloor { bus, .. }
+            | Self::PullUpAboveRiseCeiling { bus, .. }
             | Self::RiseTimeTooSlow { bus, .. }
             | Self::SupplyOutsideSpeedTable { bus, .. }
             | Self::MissingSpiConstraint { bus, .. } => vec![bus.clone()],
@@ -2959,7 +2973,8 @@ impl IrValidationError {
             Self::BorLevelOutOfRange { .. } => None,
             Self::CeilingNotDerived { bus, .. }
             | Self::BusTooFast { bus, .. }
-            | Self::PullUpBelowSinkFloor { bus, .. } => Some(bus),
+            | Self::PullUpBelowSinkFloor { bus, .. }
+            | Self::PullUpAboveRiseCeiling { bus, .. } => Some(bus),
             Self::BusCapacitanceOverLimit { net, .. } => Some(net),
             Self::UnknownConnectorPart { id, .. }
             | Self::ConnectorPinUnknown { id, .. }
@@ -3550,6 +3565,27 @@ impl Specification {
                         net: net.clone(),
                         capacitance_femtofarads: c.max_capacitance_femtofarads,
                         limit_femtofarads,
+                    });
+                }
+            }
+            // AET-WO-4418 I1: the pull-up's ceiling, the floor's other side.
+            // Each line rises 30 % to 70 % in 0.8473 R C (UM10204 Rev 7
+            // §7.1), within its declared rise time at its declared
+            // capacitance, in exact integers: 8473 R C_fF <= t_ns x 10^10.
+            for net in [&bus.sda.net, &bus.scl.net] {
+                let Some(c) = constraint.get(net.as_str()) else {
+                    continue;
+                };
+                let rise = u128::from(c.max_rise_time_nanoseconds) * 10_000_000_000;
+                let per_ohm = 8_473 * u128::from(c.max_capacitance_femtofarads);
+                if u128::from(bus.pull_up_ohms) * per_ohm > rise {
+                    return Err(IrValidationError::PullUpAboveRiseCeiling {
+                        bus: bus.id.clone(),
+                        net: net.clone(),
+                        pull_up_ohms: bus.pull_up_ohms,
+                        ceiling_ohms: u64::try_from(rise / per_ohm.max(1)).unwrap_or(u64::MAX),
+                        rise_time_ns: c.max_rise_time_nanoseconds,
+                        capacitance_femtofarads: c.max_capacitance_femtofarads,
                     });
                 }
             }
