@@ -3848,3 +3848,30 @@ fn an_mcu_part_with_no_row_is_refused_on_every_path() {
         }
     }
 }
+
+/// `AET-WO-4418` I5: the radio types are objects only, as every other
+/// specification type is (architecture §2.3). Sentinel-03's module, its
+/// enable and its decoupling capacitor, each as a positional array, are
+/// refused; the audit's `enable` as `[null, null, "U32", false]` validated.
+#[test]
+fn positional_sequence_form_is_refused_for_each_radio_struct() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel-03.json");
+    let spec: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert!(parse(&spec).is_ok());
+    for pointer in [
+        "/radio_modules/0",
+        "/radio_modules/0/enable",
+        "/radio_modules/0/decoupling/0",
+    ] {
+        for array in [
+            serde_json::json!([]),
+            serde_json::json!([null, null, "U32", false]),
+        ] {
+            let mut doc = spec.clone();
+            *doc.pointer_mut(pointer).unwrap() = array;
+            let err = parse(&doc).unwrap_err();
+            assert!(err.contains("object"), "{pointer}: {err}");
+        }
+    }
+}

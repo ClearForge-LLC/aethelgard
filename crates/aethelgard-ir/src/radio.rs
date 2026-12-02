@@ -21,7 +21,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use serde::{Deserialize, Serialize};
+use std::fmt;
+
+use serde::de::value::MapAccessDeserializer;
+use serde::de::{MapAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::pin_devices::PullResistor;
 use crate::serial::SerialRole;
@@ -31,7 +35,7 @@ use crate::{GND, IrValidationError, Specification};
 
 /// One radio module (`radio_modules[]`). Every key is required.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct RadioModule {
     pub reference: String,
     /// A row of the radio parts table.
@@ -60,7 +64,7 @@ pub struct RadioModule {
 /// (`power.rail_monitors`), whose delay replaces the RC. Exactly one of the
 /// two is declared.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct Enable {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resistor: Option<PullResistor>,
@@ -87,11 +91,16 @@ impl Enable {
 
 /// A capacitor by reference and power-parts row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct Capacitor {
     pub reference: String,
     pub part: String,
 }
+
+// Architecture §2.3: a specification type is a JSON object, never a
+// positional array (`AET-WO-4418` I5: `enable` as `[null, null, "U32",
+// false]` validated).
+crate::object_only!(RadioModule, Enable, Capacitor);
 
 /// A strap: left `open` (the module's own pull, if any, holds it), or a
 /// resistor to the module's supply or to `GND`.
