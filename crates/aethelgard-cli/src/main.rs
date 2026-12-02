@@ -3347,23 +3347,29 @@ fn own_models(platform: &Path, dir: &Path) -> Result<Vec<PathBuf>, run::Stop> {
         let path = to.join(file);
         fs::write(&path, text).map_err(written)?;
         let back = fs::read(&path).map_err(written)?;
-        let sha = input::hex(<sha2::Sha256 as sha2::Digest>::digest(&back));
-        // belt-and-suspenders: the bytes written and the pin come from one
-        // build, and the twin's tier-1 test holds them equal, so no test
-        // reaches this refusal (adversarial F8). Ruling D6 asks for the copy
-        // hashed again as written: a scratch a tool can reach is not trusted.
-        if sha != pin {
-            return Err(run::Stop::refused(
-                "ModelPinMismatch",
-                format!(
-                    "the copy of `{}/{file}` hashes to sha256 `{sha}`, not its pin `{pin}`",
-                    aethelgard_twin::model::OWN_DIR
-                ),
-            ));
-        }
+        // Ruling D6: the copy hashed again as written, since a scratch a tool
+        // can reach is not trusted ([`copy_is_pinned`]).
+        copy_is_pinned(file, &back, pin)?;
         out.push(path);
     }
     Ok(out)
+}
+
+/// `ModelPinMismatch` when a model's copy, read back, does not hash to its
+/// pin. The bytes written and the pin come from one build, so only a planted
+/// pin reaches it (`AET-WO-4418` T9, ruled Q8).
+fn copy_is_pinned(file: &str, back: &[u8], pin: &str) -> Result<(), run::Stop> {
+    let sha = input::hex(<sha2::Sha256 as sha2::Digest>::digest(back));
+    if sha == pin {
+        return Ok(());
+    }
+    Err(run::Stop::refused(
+        "ModelPinMismatch",
+        format!(
+            "the copy of `{}/{file}` hashes to sha256 `{sha}`, not its pin `{pin}`",
+            aethelgard_twin::model::OWN_DIR
+        ),
+    ))
 }
 
 /// `PlatformNotEmitted` for the file the boot loads: it must be the
@@ -3444,7 +3450,17 @@ fn boot_report(
                 observed: observed.map(|o| word(o.registers[i])),
             })
             .collect(),
-        unobservable: r.image.unobservable.clone(),
+        // `AET-WO-4418` T2: a non-foreign boot's `MOE` is judged from the
+        // access log (`drive_access`), so it is no longer unobservable.
+        unobservable: {
+            let judged = r.image.drives.judged();
+            r.image
+                .unobservable
+                .iter()
+                .filter(|u| !judged.contains(u))
+                .cloned()
+                .collect()
+        },
         i2c: r
             .image
             .identity
@@ -4508,6 +4524,22 @@ fn diagnose(message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `AET-WO-4418` T9 (ruled Q8): a model's copy that does not hash to its
+    /// pin is refused `ModelPinMismatch`; its pin passes.
+    #[test]
+    fn a_model_copy_off_its_pin_is_refused() {
+        let bytes = b"model text";
+        let pin = input::hex(<sha2::Sha256 as sha2::Digest>::digest(bytes));
+        assert!(copy_is_pinned("m.cs", bytes, &pin).is_ok());
+        let e = copy_is_pinned("m.cs", b"model text, edited", &pin).unwrap_err();
+        assert_eq!(e.kind, "ModelPinMismatch");
+        assert!(
+            e.message.contains(&format!("not its pin `{pin}`")),
+            "{}",
+            e.message
+        );
+    }
 
     fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

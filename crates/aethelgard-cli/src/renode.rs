@@ -809,6 +809,12 @@ impl BootPlan<'_> {
         }
         if self.pwr.is_some() {
             out.push(aethelgard_twin::serial::PWR_RENODE);
+            // `AET-WO-4418` T2: the I2C pins' ports and the advanced timers.
+            for source in self.image.drives.sources() {
+                if !out.contains(&source) {
+                    out.push(source);
+                }
+            }
         }
         out
     }
@@ -1210,6 +1216,10 @@ pub struct Observed {
     /// `AET-WO-4240v` §1.6), empty when nothing; `None` when the log could not
     /// be read whole, or for a boot given no PWR rule.
     pub pwr_access: Option<Vec<String>>,
+    /// What the I2C pins' ports' and the advanced timers' access log shows
+    /// that the generated bring-up never does ([`aethelgard_twin::drives`],
+    /// `AET-WO-4418` T2), empty when nothing; `None` as `pwr_access` is.
+    pub drive_access: Option<Vec<String>>,
     /// What the RCC's, the flash controller's and the PWR's access log of
     /// each boot shows that the generated HSE bring-up never does
     /// ([`aethelgard_twin::hse::judge_clock`], `AET-WO-4240b` §1.6), empty
@@ -2861,6 +2871,7 @@ pub fn judge_boot(
         brown_out: 0,
         flash_access: None,
         pwr_access: None,
+        drive_access: None,
         clock_access: None,
         loops: vec![[0, 0]; plan.self_loops.len()],
         registers: vec![0; plan.image.registers.len()],
@@ -3004,6 +3015,12 @@ pub fn judge_boot(
             )
             .map(|b| aethelgard_twin::serial::judge_pwr(rule, &b))
         });
+    // `AET-WO-4418` T2: what the end reads cannot see, from the writes.
+    observed.drive_access = plan
+        .pwr
+        .filter(|_| out.dropped_log_lines == 0)
+        .and_then(|_| access_boots(&boots, &plan.image.drives.sources()))
+        .map(|b| aethelgard_twin::drives::judge(&plan.image.drives, &b));
     // How many of the last boot's accesses precede each port's injection:
     // the RX pin's words there are rebuilt from them (adversarial pass 2,
     // A2), each port's at its own first byte (`AET-WO-2302` D4).
@@ -3249,6 +3266,9 @@ pub fn judge_boot(
         ));
         if plan.pwr.is_some() {
             findings.extend(pwr_findings(observed.pwr_access.as_deref()));
+            if !plan.image.drives.is_empty() {
+                findings.extend(drive_findings(observed.drive_access.as_deref()));
+            }
         }
         if plan.clock.is_some() {
             findings.extend(clock_findings(observed.clock_access.as_deref()));
@@ -4006,6 +4026,23 @@ pub fn pwr_findings(pwr: Option<&[String]>) -> Option<Finding> {
 
 /// The kind of [`pwr_findings`]'s finding.
 pub const PWR_ACCESS_FINDING: &str = "pwr_access";
+
+/// The finding of what a generated boot drives that Renode does not store
+/// (`AET-WO-4418` T2): each departure in one finding; or, when the log could
+/// not be read whole, that the drives are unwitnessed.
+pub fn drive_findings(drives: Option<&[String]>) -> Option<Finding> {
+    match drives {
+        Some([]) => None,
+        Some(notes) => Some(Finding::plain(DRIVE_ACCESS_FINDING, notes.join("; "))),
+        None => Some(Finding::plain(
+            DRIVE_ACCESS_FINDING,
+            "the I2C pins' ports' and the advanced timers' access log could not be read whole, so their output types and MOE are unwitnessed".to_owned(),
+        )),
+    }
+}
+
+/// The kind of [`drive_findings`]'s finding.
+pub const DRIVE_ACCESS_FINDING: &str = "drive_access";
 
 /// The finding of the generated HSE bring-up's RCC and `FLASH_ACR`
 /// accesses (`AET-WO-4240b` §1.6), once the boot word is set: each departure
@@ -5620,6 +5657,30 @@ mod tests {
         (image, vec![m])
     }
 
+    /// The generated bring-up's writes a [`aethelgard_twin::drives`] rule
+    /// holds a boot to, as Renode logs them: each I2C pin's port's `OTYPER`
+    /// with its pins open-drain, each advanced timer's `BDTR` with `MOE`.
+    fn drive_lines(image: &aethelgard_twin::boot::Image) -> Vec<String> {
+        let mut otyper: std::collections::BTreeMap<&str, (u32, u32)> =
+            std::collections::BTreeMap::new();
+        for p in &image.drives.open_drain {
+            otyper.entry(p.source).or_insert((p.otyper, 0)).1 |= 1 << p.index;
+        }
+        let mut out: Vec<String> = otyper
+            .into_iter()
+            .map(|(source, (offset, v))| {
+                format!("[INFO] {source}: [cpu: 0x8000030] WriteUInt32 to {offset:#X} (unknown), value {v:#X}")
+            })
+            .collect();
+        for t in &image.drives.main_output {
+            out.push(format!(
+                "[INFO] {}: [cpu: 0x8000034] WriteUInt32 to {:#X} (unknown), value {:#X}",
+                t.source, t.bdtr, t.moe
+            ));
+        }
+        out
+    }
+
     fn at(ns: u64, body: &str) -> String {
         format!("[00:00:00.{:09}] {body}", ns)
     }
@@ -6398,6 +6459,12 @@ mod tests {
         let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
         let judge = |log: &[String], cr1: u32, dropped: u64| {
             let mut text = format!("{flash}\n");
+            // The bring-up's drive writes (`AET-WO-4418` T2), first, so a
+            // log's own later write is the last.
+            for l in drive_lines(&image) {
+                text.push_str(&at(0, &l));
+                text.push('\n');
+            }
             for l in log {
                 text.push_str(l);
                 text.push('\n');
@@ -6495,7 +6562,12 @@ mod tests {
         let on = "cpu VectorTableOffset 0x08000000; logLevel -1 sysbus.i2c1.u2; sysbus LogPeripheralAccess sysbus.rcc true; sysbus LogPeripheralAccess sysbus.pwr true; ";
         assert!(c.contains(on), "{c}");
         assert!(c.find(&cold).unwrap() < c.find(on).unwrap(), "{c}");
-        assert_eq!(c.matches("LogPeripheralAccess").count(), 3);
+        // The RCC, the PWR and each source of the drive rule (`AET-WO-4418`
+        // T2: the I2C pins' ports, the advanced timers).
+        assert_eq!(
+            c.matches("LogPeripheralAccess").count(),
+            2 + image.drives.sources().len() + 1
+        );
         let resets = bor3();
         let droop = BootPlan {
             pwr: Some(&PWR),
@@ -6508,13 +6580,22 @@ mod tests {
             )),
             "{c}"
         );
-        // With a serial port, the PWR's log comes after the port's sources.
+        // With a serial port, the PWR's log comes after the port's sources,
+        // and the I2C pins' port last (`AET-WO-4418` T2).
         let serial = console();
         let both = BootPlan {
             pwr: Some(&PWR),
             ..serial_plan(&image, &[], &serial)
         };
-        assert_eq!(both.logged_sources(), ["usart1", "gpioPortA", "rcc", "pwr"]);
+        assert_eq!(
+            both.logged_sources(),
+            ["usart1", "gpioPortA", "rcc", "pwr", "gpioPortB"]
+        );
+        let foreign_sources = BootPlan {
+            pwr: None,
+            ..serial_plan(&image, &[], &serial)
+        };
+        assert!(!foreign_sources.logged_sources().contains(&"gpioPortB"));
         let foreign =
             foreign::commands(&plan(&image, &[]), &[], &[], PANIC_AT, &[], None, None).unwrap();
         assert!(!foreign.contains("sysbus.pwr"), "{foreign}");
@@ -6591,6 +6672,12 @@ mod tests {
         let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
         let judge = |log: &[&str], word: u32, dropped: u64| {
             let mut text = format!("{flash}\n");
+            // The bring-up's drive writes (`AET-WO-4418` T2), first, so a
+            // log's own later write is the last.
+            for l in drive_lines(&image) {
+                text.push_str(&at(0, &l));
+                text.push('\n');
+            }
             for l in log {
                 text.push_str(&at(0, l));
                 text.push('\n');
@@ -6646,6 +6733,23 @@ mod tests {
         let (failing, o) = judge(&good, magic, 0);
         assert!(failing.is_empty(), "{failing:?}");
         assert_eq!(o.pwr_access, Some(Vec::new()));
+        // `AET-WO-4418` T2: the bring-up's drive writes pass; a later
+        // OTYPER word clearing the I2C pins' bits fails `drive_access`.
+        assert_eq!(o.drive_access, Some(Vec::new()));
+        let mut cleared = good.to_vec();
+        let p0 = &image.drives.open_drain[0];
+        let clear = format!(
+            "[INFO] {}: [cpu: 0x8000040] WriteUInt32 to {:#X} (unknown), value 0x0",
+            p0.source, p0.otyper
+        );
+        cleared.push(clear.as_str());
+        let (failing, o) = judge(&cleared, magic, 0);
+        assert_eq!(
+            failing.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            [DRIVE_ACCESS_FINDING],
+            "{failing:?}"
+        );
+        assert!(o.drive_access.unwrap()[0].contains("push-pull"));
         // VOS Scale 3, then the RCC enable before the D3CR write.
         let mut bad = good;
         bad[4] = "[INFO] pwr: [cpu: 0x800002A] WriteUInt32 to 0x18 (unknown), value 0x4000";
@@ -6775,6 +6879,12 @@ mod tests {
         let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
         let judge = |log: &[&str], word: u32, dropped: u64| {
             let mut text = format!("{flash}\n");
+            // The bring-up's drive writes (`AET-WO-4418` T2), first, so a
+            // log's own later write is the last.
+            for l in drive_lines(&image) {
+                text.push_str(&at(0, &l));
+                text.push('\n');
+            }
             for l in log {
                 text.push_str(&at(0, l));
                 text.push('\n');
@@ -8437,6 +8547,7 @@ mod tests {
             brown_out: 0,
             flash_access: None,
             pwr_access: None,
+            drive_access: None,
             clock_access: None,
             loops: Vec::new(),
             registers: Vec::new(),

@@ -214,3 +214,30 @@ Branch `wo/aet-4418-7-silicon` from `main` 23f522c3, with `main` 25b76f62 (stage
 **Backlog (ruled):** one silicon-facts work order moves the solver's, silicon's and svd-hal's HSI copies to the datasheet sum together, with every HSI-derived solved value. Owner: the next silicon-facts work order (with `4240v` F5).
 
 **Reduction.** The index keeps no first-wins logic, since step 12 already refuses a duplicate name.
+
+## Stage 6, 2026-12-02: what Renode does not store (T2), and T9
+
+Branch `wo/aet-4418-6-drives` from `main` 4344e8bd (drafted in a scratch export while stage 8's gate held the worktree). Ruled 2026-12-01T17:47Z: T2 is OTYPER plus MOE, `TIMINGR` goes to backlog; Q8 `ModelPinMismatch`, a test in about 30 lines, else delete it.
+
+**Built.**
+- **T2, `aethelgard_twin::drives`.** The rule of a generated topology:
+  - each solved I2C pin, with its GPIO port's Renode name and `OTYPER`'s offset;
+  - each advanced timer a motor output runs on (TIM1, TIM8, TIM15–17, `has_main_output_enable`), with `BDTR`'s offset and `MOE`, both from ST's header.
+
+  `boot::Image` carries it (`drives`). A non-foreign boot (one given the PWR rule) logs those sources after the PWR's, and `judge` holds the judged boot:
+  - the last `OTYPER` word written to an I2C pin's port must set its bit (open-drain; never written is push-pull at reset);
+  - the last `BDTR` word must set `MOE`.
+
+  A departure is one `drive_access` finding; a log not read whole fails closed. The boot report's `unobservable` drops each judged `TIMn.BDTR.MOE`, while `BKE`, `OCxPE`, `SMCR.ECE`, `TIMINGR` and the port's `OTYPER` (other pins) stay listed. A foreign boot logs and judges none of it.
+- **T9.** `two_emissions_are_byte_identical` deleted: it compared two calls of a pure function, and the netlist line it also checked is asserted by `analog.rs`'s next test. `ModelPinMismatch`'s comparison is `copy_is_pinned`, and `a_model_copy_off_its_pin_is_refused` plants a wrong pin (about 20 lines).
+
+**Tests.** `drives::tests` (push-pull, MOE never set or cleared, last boot and last word only, another pin, port or width). `renode::tests`: a generated boot logs the I2C pins' port, a foreign one does not; `judge_boot` passes the bring-up's drive writes and fails a later OTYPER word clearing the bits (`drive_access`). The tests' recorded logs carry the bring-up's drive writes first (`drive_lines`).
+
+**Mutants** (`kit/mutants-s6.sh`): 6 of 6 killed (open-drain unjudged, MOE unjudged, the first boot judged, the sources not logged, the finding dropped, the pin unchecked).
+
+**Adversarial pass.**
+- **A1: a read-modify-write of `OTYPER`.** Renode reads `OT` back as 0, so a firmware that sets an I2C pin's bit by read-modify-write logs the bit set and passes, while one that clears it logs it clear and fails. The generated bring-up writes each port's `OTYPER` whole (`AET-WO-4230` B0).
+- **A2:** a sub-word write to `OTYPER` or `BDTR` is not read as the word (the rule reads word writes only), so a firmware that sets `MOE` by a half-word write fails. None of ours does.
+- **A3:** `MOE` set and later cleared by a fault is judged at the last word, as silicon would hold it.
+
+**Backlog (ruled):** `TIMINGR` judged against an independent source (`INV-07`). Owner: the twin's next work order.

@@ -38,6 +38,7 @@
 
 pub mod analog;
 pub mod boot;
+pub mod drives;
 pub mod dshot;
 pub mod guard;
 pub mod hse;
