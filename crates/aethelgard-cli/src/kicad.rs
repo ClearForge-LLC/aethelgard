@@ -181,6 +181,9 @@ fn read_schematic(path: &Path) -> Result<String, Stop> {
 }
 
 fn parity_refused(r: aethelgard_eda::parity::ParityRefusal) -> Stop {
+    if let aethelgard_eda::parity::ParityRefusal::Library(_) = r {
+        return Stop::tool_error("aethelgard", r.to_string());
+    }
     Stop {
         code: crate::EXIT_UNREADABLE,
         kind: r.kind(),
