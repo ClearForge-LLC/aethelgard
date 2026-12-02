@@ -300,6 +300,11 @@ pub const MAX_LIFECYCLE_STATEMENT: usize = 512;
 pub struct ConditionAcknowledgement {
     pub id: String,
     pub reason: String,
+    /// The sha256 of the condition's text as the engine renders it, in
+    /// lower-case hex (`AET-WO-4418` I4): an acknowledgement holds for that
+    /// text only, so a later change to the number it acknowledged is refused
+    /// (`ConditionAcknowledgementDrifted`), not silently still acknowledged.
+    pub condition_sha256: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -4420,6 +4425,17 @@ impl Specification {
                 });
             }
             board::source(&a.reason, &format!("acknowledge_conditions[{i}].reason"))?;
+            if a.condition_sha256.len() != 64
+                || !a
+                    .condition_sha256
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return Err(IrValidationError::ConditionAcknowledgementMalformed {
+                    path: format!("acknowledge_conditions[{i}].condition_sha256"),
+                    rule: "a condition's sha256 is 64 lower-case hex digits",
+                });
+            }
             if !ids.insert(a.id.as_str()) {
                 return Err(IrValidationError::ConditionAcknowledgementMalformed {
                     path,

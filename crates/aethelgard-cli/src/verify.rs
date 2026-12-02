@@ -2338,6 +2338,15 @@ pub fn verify(
             EXIT_INVALID_SPEC,
         );
     }
+    // `AET-WO-4418` I4: an acknowledgement holds for its condition's text.
+    if let Some((id, message)) = aethelgard_cli::readiness::drifted(&spec, &conditions) {
+        return refuse(
+            aethelgard_cli::readiness::DRIFTED,
+            Some(&id),
+            message,
+            EXIT_INVALID_SPEC,
+        );
+    }
     let unacknowledged = aethelgard_cli::ledger::acknowledge(&mut ledger, &spec);
     let silicon = aethelgard_cli::ledger::silicon(&topology);
     let project = spec.project_name.clone();

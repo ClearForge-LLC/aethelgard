@@ -2675,415 +2675,518 @@
   "acknowledge_conditions": [
     {
       "id": "buck_junction_screened:U10",
-      "reason": "TI's Figure 9-3 is typical; U10's 1170 mW is screened at the copper extract measures on this board (>= 15 cm2 needed), and the bench reads its case temperature at 2 A"
+      "reason": "TI's Figure 9-3 is typical; U10's 1170 mW is screened at the copper extract measures on this board (>= 15 cm2 needed), and the bench reads its case temperature at 2 A",
+      "condition_sha256": "383d8e614ccd9390f07f89904bbdb805efd329ab4dfad3e576373db9c22f28de"
     },
     {
       "id": "buck_junction_screened:U11",
-      "reason": "TI's Figure 9-3 is typical; U11's 550 mW is screened at the copper extract measures (>= 7 cm2 needed); the bench reads its case temperature"
+      "reason": "TI's Figure 9-3 is typical; U11's 570 mW is screened at the copper extract measures (>= 7 cm2 needed); the bench reads its case temperature",
+      "condition_sha256": "fcd4fd42f9cfb53c0c3e82642882a084688681c1f40a3c055f1362a0166e10a6"
     },
     {
       "id": "buck_timing_conditions:U10",
-      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U10 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin"
+      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U10 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin",
+      "condition_sha256": "33edf99cf273a0355b401c3b6eac39203fb297b1f8b149f5ec391cfea402dca1"
     },
     {
       "id": "buck_timing_conditions:U11",
-      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U11 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin"
+      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U11 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin",
+      "condition_sha256": "33edf99cf273a0355b401c3b6eac39203fb297b1f8b149f5ec391cfea402dca1"
     },
     {
       "id": "bulk_esr_condition:C1",
-      "reason": "C1's ESR is stated at 20 C and -40 C only; the board's -20 C floor sits between them, and the doubled-pack bound does not rely on its damping"
+      "reason": "C1's ESR is stated at 20 C and -40 C only; the board's -20 C floor sits between them, and the doubled-pack bound does not rely on its damping",
+      "condition_sha256": "a799f658462defaa61c6f4c06e7d95fa587a8a6c1a95ee40de2de731f0fc6e33"
     },
     {
       "id": "datasheet_advance_information:Q1",
-      "reason": "DS37198 is marked advance information in its text layer; Q1's VDS, VGS and RDS(on) margins are large (60 V vs 34.8 V), re-read when a final sheet is held"
+      "reason": "DS37198 is marked advance information in its text layer; Q1's VDS, VGS and RDS(on) margins are large (60 V vs 34.8 V), re-read when a final sheet is held",
+      "condition_sha256": "9381ea959536f72975fc928625e63f7ae25a7f25360ad9b24d45da67bf49a178"
     },
     {
       "id": "derating_declared:X5R+X7R+X7S",
-      "reason": "no maker DC-bias curve is held for the output and VCC ceramics; TI's 50 % rule is applied, and the cin ceramics use Murata's own curve"
+      "reason": "no maker DC-bias curve is held for the output and VCC ceramics; TI's 50 % rule is applied, and the cin ceramics use Murata's own curve",
+      "condition_sha256": "1897d16eef1e0db38c17e5ba83f5120a938d9977d8ab71a9558c8ea855f3f05d"
     },
     {
       "id": "dielectric_accepted:C10",
-      "reason": "C10 is X7S (GCM32EC71H106KA03), accepted where TI's example says X7R or better (ruled D-B8); its effective value at 4S is counted from its own curve"
+      "reason": "C10 is X7S (GCM32EC71H106KA03), accepted where TI's example says X7R or better (ruled D-B8); its effective value at 4S is counted from its own curve",
+      "condition_sha256": "6a9b9177133c56ed6c90deac9aebbf543635a50aec379ca0eefe669cd0bf7a01"
     },
     {
       "id": "dielectric_accepted:C20",
-      "reason": "C20 is X7S (GCM32EC71H106KA03), accepted where TI's example says X7R or better (ruled D-B8); its effective value at 4S is counted from its own curve"
+      "reason": "C20 is X7S (GCM32EC71H106KA03), accepted where TI's example says X7R or better (ruled D-B8); its effective value at 4S is counted from its own curve",
+      "condition_sha256": "607269aa9fcc666e2d9e226858d999cd62c08c81025e1b76a5418464471c9979"
     },
     {
       "id": "dielectric_accepted:C60",
-      "reason": "C60, U10's second cin (A6, ruled D8), is X7S like C10, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V"
+      "reason": "C60, U10's second cin (A6, ruled D8), is X7S like C10, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V",
+      "condition_sha256": "a7b07ebe5c29ff080f69c53e8e1bf65ac8b5377395e53fa7e19286db3c315f17"
     },
     {
       "id": "dielectric_accepted:C61",
-      "reason": "C61, U11's second cin (A6, ruled D8), is X7S like C20, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V"
+      "reason": "C61, U11's second cin (A6, ruled D8), is X7S like C20, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V",
+      "condition_sha256": "ed987d63510d47bbbc980e9194297cb87cd10584332718085b9ee3cc3da4d005"
     },
     {
       "id": "drop_not_judged:VDD_5V",
-      "reason": "VDD_5V feeds only J6.1 and J7.1 off-board (DS-009 ports); no on-board load pin exists for the supply gate (ruled D13)"
+      "reason": "VDD_5V feeds only J6.1 and J7.1 off-board (DS-009 ports); no on-board load pin exists for the supply gate (ruled D13)",
+      "condition_sha256": "e499bc6104c730df9d54864b74bbab1d53b35e807de9eac9d040b11eaec98d52"
     },
     {
       "id": "effective_no_minimum:U10.cout",
-      "reason": "U10's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER61C226KE20 is held"
+      "reason": "U10's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER61C226KE20 is held",
+      "condition_sha256": "b947fb106cbdd227ad214448d435addee2bc8058f68a97fb8f5edc17ab7a50cc"
     },
     {
       "id": "effective_no_minimum:U11.cout",
-      "reason": "U11's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER71A226KE20 is held"
+      "reason": "U11's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER71A226KE20 is held",
+      "condition_sha256": "e49f64e70b8240494e54da89c37101680e26ff7a3b30a76cffc3506951044704"
     },
     {
       "id": "effective_typical:U10.cin",
-      "reason": "Murata's DC-bias chart is typical at 25 C; U10's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %"
+      "reason": "Murata's DC-bias chart is typical at 25 C; U10's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %",
+      "condition_sha256": "68acdd7215805782f567ef8a74ac41bedf0d0f3d98fc500510b165d819e03acd"
     },
     {
       "id": "effective_typical:U11.cin",
-      "reason": "Murata's DC-bias chart is typical at 25 C; U11's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %"
+      "reason": "Murata's DC-bias chart is typical at 25 C; U11's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %",
+      "condition_sha256": "8053a7d90fc1283fb0818ac599b9c07beb2264fd3b864f6ff62b5c877d4d00c6"
     },
     {
       "id": "fuse_hot_plug_bound_fuse_only:F1",
-      "reason": "F1's I2t bound counts only its own minimum resistance (no FET, copper, connector or pack minimum is held), so 7 A was ruled (Q1 (a)); holding one is a row"
+      "reason": "F1's I2t bound counts only its own minimum resistance (no FET, copper, connector or pack minimum is held), so 7 A was ruled (Q1 (a)); holding one is a row",
+      "condition_sha256": "5a2a0ccd66b2ea6b33b7dbbf23ec394973d3d5251affd966991d3ea7005ab829"
     },
     {
       "id": "hot_plug_doubled_pack:U10",
-      "reason": "the ring at U10's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it"
+      "reason": "the ring at U10's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it",
+      "condition_sha256": "3d38833737d25273e751048e41d1eb458431c47f8dbda72158f8956ee5dcf453"
     },
     {
       "id": "hot_plug_doubled_pack:U11",
-      "reason": "the ring at U11's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it"
+      "reason": "the ring at U11's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it",
+      "condition_sha256": "ab0f7438bd0feb4c7752d913bdaaf84516524d700b0475bc1004fce39670e0bc"
     },
     {
       "id": "hse_drive_level_unmeasured:HSE",
-      "reason": "AN2867 Rev 25 Step 4 needs a measured Vpp at OSC_IN; Y1's drive level is a bench row before the order"
+      "reason": "AN2867 Rev 25 Step 4 needs a measured Vpp at OSC_IN; Y1's drive level is a bench row before the order",
+      "condition_sha256": "410b1cdaaceeddfb881f460ea88098b897e7ed78ee7743614459e4cfccbe57bd"
     },
     {
       "id": "hse_safety_factor_unmeasured:HSE",
-      "reason": "AN2867 Rev 25 Step 3's negative-resistance safety factor needs the board; gmcrit 0.555 mA/V is under the 1.5 mA/V limit; a bench row"
+      "reason": "AN2867 Rev 25 Step 3's negative-resistance safety factor needs the board; gmcrit 0.555 mA/V is under the 1.5 mA/V limit; a bench row",
+      "condition_sha256": "04bff819cf98286d817a61d8f76cc62e906a2f9812423e3cbb7ef3bc1f0f81ce"
     },
     {
       "id": "inductor_dcr_at_25c:U10",
-      "reason": "L1's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's 70 mV, and holds at 9.0 V"
+      "reason": "L1's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's 70 mV, and holds at 9.0 V",
+      "condition_sha256": "33c4041849bd06ecdc7420e1f372ac29064bc779bbdc5de7262e892322711a1e"
     },
     {
       "id": "inductor_dcr_at_25c:U11",
-      "reason": "L2's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's 70 mV, and holds at 9.0 V"
+      "reason": "L2's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's 70 mV, and holds at 9.0 V",
+      "condition_sha256": "000e905430339285bf372a5eac79c0194d058028ed3f99eadef32d20c3890db2"
     },
     {
       "id": "inductor_ripple_outside_guidance:U10",
-      "reason": "8.2 uH meets Equation 5 but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak current stays under the high-side limit"
+      "reason": "8.2 uH meets Equation 5 but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak current stays under the high-side limit",
+      "condition_sha256": "d248011de78d378ca07ea4a6bc9937c0d7201be45a48eaad0d7ef9240b47b656"
     },
     {
       "id": "inductor_ripple_outside_guidance:U11",
-      "reason": "8.2 uH meets Equation 5 but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak current stays under the high-side limit"
+      "reason": "8.2 uH meets Equation 5 but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak current stays under the high-side limit",
+      "condition_sha256": "a6eb9d17eb62b3dd4df707a2cddfc3cd8e94c436b8d17538d070c92bda783a71"
     },
     {
       "id": "input_path_resistance_at_25c:Q1",
-      "reason": "Q1's RDS(on) and F1's resistance are 25 C figures; hotter, the 80 mV drop grows, a small part of the volts the bucks keep above their need at the 9 V pack minimum; a bench row"
+      "reason": "Q1's RDS(on) and F1's resistance are 25 C figures; hotter, the 80 mV drop grows, a small part of the volts the bucks keep above their need at the 9 V pack minimum; a bench row",
+      "condition_sha256": "7075edf228f6052eb0d04de4a17aa51cbd0020f2798c634636fa9c30ba6c2557"
     },
     {
       "id": "inrush_bulk_at_rated:C1",
-      "reason": "C1 enters the hot-plug I2t at its rated 47 uF (no tolerance in its row); at +20 % the bound is 2.72 A2s, still under F1's 3.25 A2s"
+      "reason": "C1 enters the hot-plug I2t at its rated 47 uF (no tolerance in its row); at +20 % the bound is 2.72 A2s, still under F1's 3.25 A2s",
+      "condition_sha256": "36e839528ce8cfcc76d37b37881b1481b9627146542a32ba36a250ef9f6beeb6"
     },
     {
       "id": "inrush_ceramic_at_rated:C11",
-      "reason": "C11 is 220 nF of the 91.4 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, far inside F1's margin"
+      "reason": "C11 is 220 nF of the 91.4 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, far inside F1's margin",
+      "condition_sha256": "a42b5be85b21d2ff0ddbb877cc96c6d446ba4bd8f81bf02ae60db6d2d09e3f48"
     },
     {
       "id": "inrush_ceramic_at_rated:C21",
-      "reason": "C21 is 220 nF of the 113.7 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, inside F1's margin"
+      "reason": "C21 is 220 nF of the 113.7 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, inside F1's margin",
+      "condition_sha256": "ee62c3955cd4c2d51dd8311ee52e319fc9e231e79423ab441a96faebc1e90d68"
     },
     {
       "id": "isat_typical:L1",
-      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 3.2 times U10's 5.05 A high-side limit maximum (ruled D-B3)"
+      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 3.2 times U10's 5.05 A high-side limit maximum (ruled D-B3)",
+      "condition_sha256": "49fb3b3958fdb3d5fbfcccbe49210ee7d1306141939af6297c661070a2eafd50"
     },
     {
       "id": "isat_typical:L2",
-      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 3.2 times U11's 5.05 A high-side limit maximum (ruled D-B3)"
+      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 3.2 times U11's 5.05 A high-side limit maximum (ruled D-B3)",
+      "condition_sha256": "b016a8e64e6d7d66a2ddeb668fd3c1994765e5acd0450d35cc0611c18783aeba"
     },
     {
       "id": "lifecycle_unread:CRCW0603_F_K",
-      "reason": "CRCW0603_F_K: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "CRCW0603_F_K: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "df0115b6e516b72929cd4d491db6ca35f4881aa87256ab473ec3ca080e3ee51b"
     },
     {
       "id": "lifecycle_unread:DMP6023LSS-13",
-      "reason": "DMP6023LSS-13: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "DMP6023LSS-13: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "28d8ceb487e28096a747666d020959cfd6742cdcbf8a820ff2692f9042a64d8a"
     },
     {
       "id": "lifecycle_unread:GCM188R71H104KA57",
-      "reason": "GCM188R71H104KA57: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GCM188R71H104KA57: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "568548f1107cb96f05ac0b1be6d4f250cccf397792daee857068e917a750e7c8"
     },
     {
       "id": "lifecycle_unread:GCM188R71H224KA64",
-      "reason": "GCM188R71H224KA64: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GCM188R71H224KA64: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "17be8fee0b534a430a48371342bfd214d4b7ee53ab293cf2c59cc1acbfeb5c4f"
     },
     {
       "id": "lifecycle_unread:GCM32EC71H106KA03",
-      "reason": "GCM32EC71H106KA03: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GCM32EC71H106KA03: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "fa52466ea616c0c48d04750f31923811f42345ebfd5ab62e3ce1820810b8e407"
     },
     {
       "id": "lifecycle_unread:GRM188R71C105KA12",
-      "reason": "GRM188R71C105KA12: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GRM188R71C105KA12: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "bed61eb125b17c18d5b9af700335cd74dca8a8735490e73f5d212f7cf356a091"
     },
     {
       "id": "lifecycle_unread:GRM32ER61C226KE20",
-      "reason": "GRM32ER61C226KE20: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GRM32ER61C226KE20: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "e9556804641b284681b296f11275f779675be4495b0b328571c0feebd552a4c6"
     },
     {
       "id": "lifecycle_unread:GRM32ER71A226KE20",
-      "reason": "GRM32ER71A226KE20: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "GRM32ER71A226KE20: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "bceea47fd0e70f3a318b2169ab46533a58019b8b06ae1437b9fb116a23c4e294"
     },
     {
       "id": "lifecycle_unread:IHLP5050FDER8R2M01",
-      "reason": "IHLP5050FDER8R2M01: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "IHLP5050FDER8R2M01: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "845870eb719f65992bf0706e6edc15678be4e49a19a67c41ceddebb182d36375"
     },
     {
       "id": "lifecycle_unread:MMSZ5242BT1G",
-      "reason": "MMSZ5242BT1G: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "MMSZ5242BT1G: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "b7496bf8505ffb614d588d241d3dd5ff322f52a6eea29eee8f086905328e0209"
     },
     {
       "id": "lifecycle_unread:SF-1206F700-2",
-      "reason": "SF-1206F700-2: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "SF-1206F700-2: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "3f1db0b58d3a3f63696acde9843eabcbe81094e17fcaeb6b75caa774fd13b65b"
     },
     {
       "id": "lifecycle_unread:TNPW0603_B_E",
-      "reason": "TNPW0603_B_E: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "TNPW0603_B_E: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "12b528455b253b51270a40798526319b52008bda1dbd457da66743c5edbc3bc1"
     },
     {
       "id": "lifecycle_unread:UCZ1H470MCL1GS",
-      "reason": "UCZ1H470MCL1GS: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)"
+      "reason": "UCZ1H470MCL1GS: no maker lifecycle page is held; its status is read at order time from the distributor's BOM line (FEEDBACK)",
+      "condition_sha256": "fffdd14314306d2022dd17d39d6f378bc4801d9bd4fc3e4745fed8596ee3e9eb"
     },
     {
       "id": "mcu_load_excludes:STM32H753ZITx",
-      "reason": "Table 120's run maximum excludes I/O source currents, VDDA and VDD33USB; USB is unused, and each I/O load is a declared power.loads row"
+      "reason": "Table 120's run maximum excludes I/O source currents, VDDA and VDD33USB; USB is unused, and each I/O load is a declared power.loads row",
+      "condition_sha256": "5d8bf2fb3c1232b5caa1dd63733a582dc63ee2d016c5db5d365fb37e8d05fc53"
     },
     {
       "id": "offboard_declared:J8.2",
-      "reason": "J8's EXT_SCL off-board 20 pF is declared for a 100 mm JST cable and one remote pin; a longer cable or second device is outside the bound"
+      "reason": "J8's EXT_SCL off-board 20 pF is declared for a 100 mm JST cable and one remote pin; a longer cable or second device is outside the bound",
+      "condition_sha256": "034538d888d1b9d1a12a219ac15cced65c87efd1c1b2de0393de3d6a4a09d667"
     },
     {
       "id": "offboard_declared:J8.3",
-      "reason": "J8's EXT_SDA off-board 20 pF is declared for a 100 mm JST cable and one remote pin; a longer cable or second device is outside the bound"
+      "reason": "J8's EXT_SDA off-board 20 pF is declared for a 100 mm JST cable and one remote pin; a longer cable or second device is outside the bound",
+      "condition_sha256": "e8478a8108f023e45cfec0762b5dd701b2e985ecbe13a786d5afb9585864f6d2"
     },
     {
       "id": "pin_capacitance_declared:U5",
-      "reason": "TDK prints C_I < 10 pF typical only for the ICM-42688-P; U5's pins are counted at 10 pF, and IMU_SCK keeps 8.5 pF margin to its bound"
+      "reason": "TDK prints C_I < 10 pF typical only for the ICM-42688-P; U5's pins are counted at 10 pF, and IMU_SCK keeps 8.5 pF margin to its bound",
+      "condition_sha256": "e8ce5adf3be7ee5c938717e6ec4ea102c61b22ab3b8efe892a15dc9ae5575921"
     },
     {
       "id": "pin_capacitance_declared:U7",
-      "reason": "Bosch prints no pin capacitance for the BMP581; U7 is counted at UM10204's 10 pF limit for an I2C pin"
+      "reason": "Bosch prints no pin capacitance for the BMP581; U7 is counted at UM10204's 10 pF limit for an I2C pin",
+      "condition_sha256": "6883018ad0d3445d19796e6559eceadafb2dd4eb46de0eb3da63bae7f74d4562"
     },
     {
       "id": "plane_not_joined:U10.In2.Cu",
-      "reason": "In2.Cu is the VDD_3V3 plane, which U10's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu"
+      "reason": "In2.Cu is the VDD_3V3 plane, which U10's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu",
+      "condition_sha256": "120de8897e940986a695bc0a1eb9ee29502b1779de538ec9739d7c82540b3ac8"
     },
     {
       "id": "plane_not_joined:U11.In2.Cu",
-      "reason": "In2.Cu is the VDD_3V3 plane, which U11's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu"
+      "reason": "In2.Cu is the VDD_3V3 plane, which U11's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu",
+      "condition_sha256": "48bf7e5bc6b89ac3840b679e8d9916cff3427cf77435b9bd622d1c5823a6eb0a"
     },
     {
       "id": "power_in_rating_underated:J4",
-      "reason": "J4 is rated 15 A by AMASS V1.2, with no derating held for 85 C; the branch draws 1.65 A, and no motor current crosses the board"
+      "reason": "J4 is rated 15 A by AMASS V1.2, with no derating held for 85 C; the branch draws 1.65 A, and no motor current crosses the board",
+      "condition_sha256": "f5dedfc3fe3161e1bb8f160225e77e671811d2109dbcac93d83c7c11661bce32"
     },
     {
       "id": "rated_only:U10.cboot",
-      "reason": "TI's row states no effective minimum for U10's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it"
+      "reason": "TI's row states no effective minimum for U10's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it",
+      "condition_sha256": "ab3e8e49644bb9baa55c31f1cec4fef1b5e4f683e932d26a69c30455737c62dd"
     },
     {
       "id": "rated_only:U10.cin_hf",
-      "reason": "TI's row states no effective minimum for U10's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum"
+      "reason": "TI's row states no effective minimum for U10's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum",
+      "condition_sha256": "502dd5f8c6caeb778cb72237543336e9f47ed71a2c46374fc70d3ae289ea709c"
     },
     {
       "id": "rated_only:U10.cvcc",
-      "reason": "TI's row states no effective minimum for U10's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V and above 5.5 V in some conditions (SNVSAN3F pp. 6, 23)"
+      "reason": "TI's row states no effective minimum for U10's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V and above 5.5 V in some conditions (SNVSAN3F pp. 6, 23)",
+      "condition_sha256": "d1688727fe3b695cc2cf0758cdecfad3e7a430dc6c10fb8f1ba75181c8611732"
     },
     {
       "id": "rated_only:U11.cboot",
-      "reason": "TI's row states no effective minimum for U11's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it"
+      "reason": "TI's row states no effective minimum for U11's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it",
+      "condition_sha256": "e5b29863b917989c2369019939d275f93ccee0d2b3fbe02191b6cb877cb37742"
     },
     {
       "id": "rated_only:U11.cin_hf",
-      "reason": "TI's row states no effective minimum for U11's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum"
+      "reason": "TI's row states no effective minimum for U11's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum",
+      "condition_sha256": "ef28a09b3878c73b877ccf5355ee6226a0114f799b0f01f205e0e8a2aafd7446"
     },
     {
       "id": "rated_only:U11.cvcc",
-      "reason": "TI's row states no effective minimum for U11's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V and above 5.5 V in some conditions (SNVSAN3F pp. 6, 23)"
+      "reason": "TI's row states no effective minimum for U11's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V and above 5.5 V in some conditions (SNVSAN3F pp. 6, 23)",
+      "condition_sha256": "c04966249d547c6fc79e196191c649b39242f940256ac7edd179b74be3e7a74a"
     },
     {
       "id": "regulation_not_production_tested:U10",
-      "reason": "TI states VOUT regulation as a design limit, not production tested; U10's 5 V feeds only the DS-009 ports J6 and J7, off the MCU's rail"
+      "reason": "TI states VOUT regulation as a design limit, not production tested; U10's 5 V feeds only the DS-009 ports J6 and J7, off the MCU's rail",
+      "condition_sha256": "fa4e8407530f7a3a5b2aa20801e82ca4342662329d634a8e526384ad2b80dd69"
     },
     {
       "id": "regulation_not_production_tested:U11",
-      "reason": "TI states VOUT regulation as a design limit, not production tested; VDD_3V3's floor is held by its feedback, its drop limit and U12"
+      "reason": "TI states VOUT regulation as a design limit, not production tested; VDD_3V3's floor is held by its feedback, its drop limit and U12",
+      "condition_sha256": "fa4e8407530f7a3a5b2aa20801e82ca4342662329d634a8e526384ad2b80dd69"
     },
     {
       "id": "reservoir_cadc_typical:VBAT_SENSE",
-      "reason": "CADC is typical 4 pF; C50's 100 nF is 3.05 times the 32.8 nF the single-conversion reservoir rule needs (AN2834 p. 45-46, ruled D-B3)"
+      "reason": "CADC is typical 4 pF; C50's 100 nF is 3.05 times the 32.8 nF the single-conversion reservoir rule needs (AN2834 p. 45-46, ruled D-B3)",
+      "condition_sha256": "4a6b076c523ff42f5fbf5e0f20c50b61115a9cdb0c26a07e56e66950fe12e3ef"
     },
     {
       "id": "stackup_condition:copper-max-2oz",
-      "reason": "OSH Park states 1 oz outer and 1/2 oz inner copper, nominal; 70 um (2 oz) is the engine's stated upper bound for every layer"
+      "reason": "OSH Park states 1 oz outer and 1/2 oz inner copper, nominal; 70 um (2 oz) is the engine's stated upper bound for every layer",
+      "condition_sha256": "cb601d20c91f6d27f91a50d97546ce399575beb34d5e3ec13a12f79bbf1dbcde"
     },
     {
       "id": "stackup_condition:copper-temperature-max",
-      "reason": "no fabricator page states the copper's temperature limit; 125 C is the declared ceiling the supply gate's resistivity uses"
+      "reason": "no fabricator page states the copper's temperature limit; 125 C is the declared ceiling the supply gate's resistivity uses",
+      "condition_sha256": "11c14af78d1b3c0f006533b9169247537a93f5fa4db7541802b430878f9f0702"
     },
     {
       "id": "stackup_condition:outer-copper-min",
-      "reason": "OSH Park states 1 oz outer copper, nominal (35 um); 30 um is the declared minimum the supply gate's resistance uses"
+      "reason": "OSH Park states 1 oz outer copper, nominal (35 um); 30 um is the declared minimum the supply gate's resistance uses",
+      "condition_sha256": "53fb3edf71a6d240dbea18f1d30a055a1d6ddedbd67544b57ddbc3e89ad4ae41"
     },
     {
       "id": "stackup_condition:permittivity-fr4-max",
-      "reason": "IPC-4101's FR-4 maximum is not held; OSH Park's FR408HR is 3.61 nominal, and 5.4 is the declared upper bound for the capacitance bound"
+      "reason": "IPC-4101's FR-4 maximum is not held; OSH Park's FR408HR is 3.61 nominal, and 5.4 is the declared upper bound for the capacitance bound",
+      "condition_sha256": "87b60028a34fb0a699a1c07a2ddc0c1b01708b0680d330363b0eff31768f38c4"
     },
     {
       "id": "stackup_condition:plane-copper-min",
-      "reason": "OSH Park states 1/2 oz inner copper, nominal (17.5 um); 15 um is the declared minimum for the GND and VDD_3V3 planes"
+      "reason": "OSH Park states 1/2 oz inner copper, nominal (17.5 um); 15 um is the declared minimum for the GND and VDD_3V3 planes",
+      "condition_sha256": "84298327e5ddd317aa85b389b661439a05c12fa6fff4af2bf501d42a6a1c9168"
     },
     {
       "id": "stackup_condition:plating-min",
-      "reason": "OSH Park states via plating 1 mil, nominal (25 um); 18 um is the declared minimum the supply gate's via barrels use"
+      "reason": "OSH Park states via plating 1 mil, nominal (25 um); 18 um is the declared minimum the supply gate's via barrels use",
+      "condition_sha256": "3230be4e7c28f3c3a6e8ea96cf0586542b9bc523d5c8954c61e2ede9d1596388"
     },
     {
       "id": "stackup_condition:track-width-tolerance",
-      "reason": "OSH Park publishes no track-width tolerance; 20 % is declared for the supply gate's tracks, as JLCPCB states for its own process"
+      "reason": "OSH Park publishes no track-width tolerance; 20 % is declared for the supply gate's tracks, as JLCPCB states for its own process",
+      "condition_sha256": "0772ba57a79172641ea560bebd39f638e3b44b74bd2f60e78c50148adb6f4612"
     },
     {
       "id": "supervisor_delay_unstated:U12",
-      "reason": "TI states U12's 120-280 ms delay only from 3.19 V, above the rail's 3.034 V worst case; below it the delay is unstated, not absent; a bench row times the release"
+      "reason": "TI states U12's 120-280 ms delay only from 3.19 V, above the rail's 3.034 V worst case; below it the delay is unstated, not absent; a bench row times the release",
+      "condition_sha256": "948f6efb2b6f7f124c0a613e00d349fc4bad0ec5f8a08f80fe77008ad1ec4736"
     },
     {
       "id": "supervisor_hysteresis_typical:U12",
-      "reason": "TLV803S's 40 mV hysteresis is typical only; its release at 3.03 V is 4 mV under VDD_3V3's 3034 mV floor at its pin (ruled D6); a bench row"
+      "reason": "TLV803S's 40 mV hysteresis is typical only; its release at 3.03 V is 4 mV under VDD_3V3's 3034 mV floor at its pin (ruled D6); a bench row",
+      "condition_sha256": "1f4465507cfbe9f66d10234f4cfd2292fa4d0b50cd5ede043ca5a5a812410aa9"
     },
     {
       "id": "supervisor_hysteresis_typical:U32",
-      "reason": "TPS3839G33's 31 mV hysteresis is typical only (SBVS193D p. 7); its release at up to 3157 mV is 1 mV under VDD_3V3_RF's 3158 mV floor at its pin (4300k D6's precedent, AET-WO-4413 D1); a bench row"
+      "reason": "TPS3839G33's 31 mV hysteresis is typical only (SBVS193D p. 7); its release at up to 3157 mV is 1 mV under VDD_3V3_RF's 3158 mV floor at its pin (4300k D6's precedent, AET-WO-4413 D1); a bench row",
+      "condition_sha256": "ab3b8db870741122ac37eb7f5d9c18aae33e7f7ea9349cfcb6e6af8838dec6bb"
     },
     {
       "id": "theta_ja_copper_mismatch:U10",
-      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U10's 117.8 C screen has less margin than it shows; a bench thermal row (Q2 options stand)"
+      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U10's 117.8 C screen has less margin than it shows; a bench thermal row (Q2 options stand)",
+      "condition_sha256": "622d6cb15db99d23ec16496b94bdad876dd4c6d40173970ef3ba3bffbb7d172e"
     },
     {
       "id": "theta_ja_copper_mismatch:U11",
-      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U11's 104.8 C screen has less margin than it shows; a bench thermal row"
+      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U11's 104.8 C screen has less margin than it shows; a bench thermal row",
+      "condition_sha256": "7ccf16bb96144e4145ff53de7293cc38d45cf9c229b4845e9ae9253eea6b557f"
     },
     {
       "id": "usb_pair_undeclared:PA11",
-      "reason": "PA11/PA12 are reserved for USB (AET-WO-3400 F5) with no connector drawn on Sentinel-03, so no differential pair exists to judge"
+      "reason": "PA11/PA12 are reserved for USB (AET-WO-3400 F5) with no connector drawn on Sentinel-03, so no differential pair exists to judge",
+      "condition_sha256": "3568fa66d495f6477bba29fc7da42d4fee4a94096132e764fd31199d513f6ca8"
     },
     {
       "id": "vref_is_vdda:VBAT_SENSE",
-      "reason": "Sentinel-03 has no separate VREF+; VDDA is VDD_3V3, and the sense's full scale is judged against VDD_3V3's minimum"
+      "reason": "Sentinel-03 has no separate VREF+; VDDA is VDD_3V3, and the sense's full scale is judged against VDD_3V3's minimum",
+      "condition_sha256": "f5ebb82634b5cfee58ad2c7192fdb1e1646b7bd6f97c587149845c4d88bd71eb"
     },
     {
       "id": "zener_below_test_current:D1",
-      "reason": "D1's VZ is stated at 20 mA; through R60 it carries about 60 uA at 17.4 V, where VZ is lower, so Q1's gate stays under 12.6 V of its 20 V"
+      "reason": "D1's VZ is stated at 20 mA; through R60 it carries about 60 uA at 17.4 V, where VZ is lower, so Q1's gate stays under 12.6 V of its 20 V",
+      "condition_sha256": "3d9e689cce3f0a789352463c873098e7dd814879dbaac12365dece811108a4d7"
     },
     {
       "id": "buck_junction_screened:U13",
-      "reason": "TI's Figure 9-3 (SNVSAW1E) is typical; U13's 512 mW is screened at the copper extract measures (>= 7 cm2 needed); the bench reads its case temperature"
+      "reason": "TI's Figure 9-3 (SNVSAW1E) is typical; U13's 512 mW is screened at the copper extract measures (>= 7 cm2 needed); the bench reads its case temperature",
+      "condition_sha256": "176b3e716f045fbd3da09f0758a49ebc1928b056a5ff6a54f66b5b7b585af95d"
     },
     {
       "id": "buck_timing_conditions:U13",
-      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U13 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin"
+      "reason": "tOFF-MIN, RDS(on) and fSW are stated at VIN 12 V; U13 runs 9.0 to 17.4 V, inside the 3S-4S range the headroom and on-time checks use with margin",
+      "condition_sha256": "096293bc23d728d798665197a22c7b70fab5a9d52d74900d9df084de482116c1"
     },
     {
       "id": "control_after:U11",
-      "reason": "Ruled 2026-11-25T21:17Z (iii): U11 follows U13's PG, so U1's rail drops whenever U13's PG pulls low; power-down order is named (radio_power_down_order:U30)"
+      "reason": "Ruled 2026-11-25T21:17Z (iii): U11 follows U13's PG, so U1's rail drops whenever U13's PG pulls low; power-down order is named (radio_power_down_order:U30)",
+      "condition_sha256": "8c8058a21bf6be6848ec65e5247d33ac649aa3e8dc90d9555e850d776ea7aab2"
     },
     {
       "id": "dielectric_accepted:C30",
-      "reason": "C30, U13's first cin, is X7S (GCM32EC71H106KA03) like U11's, accepted under ruling D-B8; its effective value at 4S is counted from its own curve"
+      "reason": "C30, U13's first cin, is X7S (GCM32EC71H106KA03) like U11's, accepted under ruling D-B8; its effective value at 4S is counted from its own curve",
+      "condition_sha256": "2a78f3c544f78cad842089a4c5fa0889615e8e9e1dde0b451752cc080d4ec777"
     },
     {
       "id": "dielectric_accepted:C63",
-      "reason": "C63, U13's second cin, is X7S like C30, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V"
+      "reason": "C63, U13's second cin, is X7S like C30, accepted under ruling D-B8; the two give 10.87 uF effective at 17.4 V",
+      "condition_sha256": "c78ee4bf20c76c38fb73dd627105c16e71a14ae627b67589cff6ce334b386e9d"
     },
     {
       "id": "effective_no_minimum:U13.cout",
-      "reason": "U13's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER71A226KE20 is held"
+      "reason": "U13's output ceramics have no effective minimum in TI's row; their 44 uF is a placeholder derating until Murata's curve for GRM32ER71A226KE20 is held",
+      "condition_sha256": "79a838abf9b9a5a4767b3e61fd6f07b8a954423309e1167a393e4039dcc5d8ef"
     },
     {
       "id": "effective_typical:U13.cin",
-      "reason": "Murata's DC-bias chart is typical at 25 C; U13's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %"
+      "reason": "Murata's DC-bias chart is typical at 25 C; U13's two cin are counted worst case (curve, -10 % tolerance, -22 % X7S) and clear 10 uF by 8.7 %",
+      "condition_sha256": "e18e7c1ffc27790cd8ced7acfdeba4c319448c15bf611e8a3335ac0b16ca483d"
     },
     {
       "id": "hot_plug_doubled_pack:U13",
-      "reason": "the ring at U13's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it"
+      "reason": "the ring at U13's VIN is bounded by twice the 17.4 V pack, a derivation (ruled D7), under 38 V; C1's damping only lowers it",
+      "condition_sha256": "0b15f0ac9da22ec3e40fc5d748bd62747584c5dfe8cde1040141fea7b110426d"
     },
     {
       "id": "inductor_dcr_at_25c:U13",
-      "reason": "L3's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's drop, and holds at 9.0 V"
+      "reason": "L3's DCR is stated at 25 C and not raised for 85 C; the headroom check counts it, with the input path's drop, and holds at 9.0 V",
+      "condition_sha256": "e2ff57596ff0fe4dc81905776e269598ac613c0a703ac492182320a8dee7b2e7"
     },
     {
       "id": "inductor_ripple_outside_guidance:U13",
-      "reason": "8.2 uH meets SNVSAW1E Equation 5 (0.36 x VOUT / fSW) but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak stays under the high-side limit"
+      "reason": "8.2 uH meets SNVSAW1E Equation 5 (0.36 x VOUT / fSW) but not Equation 4's 20-40 % ripple over the whole 3S-4S range (ruled D6); the peak stays under the high-side limit",
+      "condition_sha256": "663bc129e896037ca45934cdbd2f147205e4faa62093c00d198f1e43b86cc79d"
     },
     {
       "id": "inrush_ceramic_at_rated:C31",
-      "reason": "C31 is 220 nF of the 113.7 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, inside F1's margin"
+      "reason": "C31 is 220 nF of the 113.7 uF the hot-plug bound counts; even 20 % over, it moves that I2t under 0.1 %, inside F1's margin",
+      "condition_sha256": "f4b3e366e722579418a98dbe57ef30ddce55da39f0baa9652296e20b81ec5727"
     },
     {
       "id": "isat_typical:L3",
-      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 4 times U13's 4.0 A high-side limit maximum (SNVSAW1E p. 6)"
+      "reason": "IHLP-5050FD's 16 A saturation is typical only; it is 4 times U13's 4.0 A high-side limit maximum (SNVSAW1E p. 6)",
+      "condition_sha256": "a5d273d49a130338a40c37a17ccf58caf6cff4f3fac3fccc2ecd8b9573f7ddde"
     },
     {
       "id": "plane_not_joined:U13.In2.Cu",
-      "reason": "In2.Cu is the VDD_3V3 plane, which U13's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu"
+      "reason": "In2.Cu is the VDD_3V3 plane, which U13's GND pad cannot join; the screen counts only F.Cu, In1.Cu and B.Cu",
+      "condition_sha256": "c80dcc8d244ee3ae73205ef744dd0a6b4ad43f139abd775ef22f7990ed16f9af"
     },
     {
       "id": "radio_output_load:U30",
-      "reason": "WROOM-02 Table 6-3 states U30's VOH and VOL at a high-impedance load; U31's B4 draws at most 2 uA (SCES935A p. 8), and U30's 0.8 x VDD clears U31's threshold by 388 mV"
+      "reason": "WROOM-02 Table 6-3 states U30's VOH and VOL at a high-impedance load; U31's B4 draws at most 2 uA (SCES935A p. 8), and U30's 0.8 x VDD clears U31's threshold by 388 mV",
+      "condition_sha256": "4483cdc19836b593ecf484e865eff535ea03d0f6020740ca25f8db21aca86789"
     },
     {
       "id": "radio_supply_peak_unbounded:U30",
-      "reason": "U30's 3.6 V is also its absolute maximum (WROOM-02 v1.7 p. 21, Table 6-1): 10.9 mV left at the solved top, a static solve (ruled 21:31Z G1); a bench row reads the peak at U30's pads"
+      "reason": "U30's 3.6 V is also its absolute maximum (WROOM-02 v1.7 p. 21, Table 6-1): 10.9 mV left at the solved top, a static solve (ruled 21:31Z G1); a bench row reads the peak at U30's pads",
+      "condition_sha256": "00a9b12f1f384c03e3f997fc7d1e8c816aae293a7a0f2b020de1001260aa3f2c"
     },
     {
       "id": "rated_only:U31.bypass_a",
-      "reason": "SCES935A's row states no effective minimum for U31's 0.1 uF VCCA bypass; GCM188R71H104KA57 at 50 V rating sees VDD_3V3, 3.4 V"
+      "reason": "SCES935A's row states no effective minimum for U31's 0.1 uF VCCA bypass; GCM188R71H104KA57 at 50 V rating sees VDD_3V3, 3.4 V",
+      "condition_sha256": "7de0182ece44217a99b93a9215e797079539c114421ec348404b3242287609f6"
     },
     {
       "id": "rated_only:U31.bypass_b",
-      "reason": "SCES935A's row states no effective minimum for U31's 0.1 uF VCCB bypass; GCM188R71H104KA57 at 50 V rating sees VDD_3V3_RF, 3.6 V"
+      "reason": "SCES935A's row states no effective minimum for U31's 0.1 uF VCCB bypass; GCM188R71H104KA57 at 50 V rating sees VDD_3V3_RF, 3.6 V",
+      "condition_sha256": "45d40549d7d12ef2efb7ff70ef5d0b9b555684225449ae12e2d7d334986b14b8"
     },
     {
       "id": "translator_supply_drop:U31",
-      "reason": "U31 draws microamps (SCES935A p. 8, ICCA and ICCB); its VCCA and VCCB pins are taken at VDD_3V3's 110 mV and VDD_3V3_RF's 145 mV drop limits, which the supply gate measures at each rail's load"
+      "reason": "U31 draws microamps (SCES935A p. 8, ICCA and ICCB); its VCCA and VCCB pins are taken at VDD_3V3's 110 mV and VDD_3V3_RF's 145 mV drop limits, which the supply gate measures at each rail's load",
+      "condition_sha256": "207276dbc2cd492f9dfbded5715cfe928b9707c63516758f71ae6e53bedba41d"
     },
     {
       "id": "translator_rate_inferred:U31",
-      "reason": "Ruled 04:51Z G2: no TMAX is stated 3.3 V to 3.3 V; WIFI's 57600 bit/s is 174 times under the lowest TMAX stated from a 3.0-3.6 V input, 10 Mbit/s"
+      "reason": "Ruled 04:51Z G2: no TMAX is stated 3.3 V to 3.3 V; WIFI's 57600 bit/s is 174 times under the lowest TMAX stated from a 3.0-3.6 V input, 10 Mbit/s",
+      "condition_sha256": "0721b6e2c403ef9f8e0088abc334fe2f20b4a65474339c664c0b3d7dc5b6a1a3"
     },
     {
       "id": "translator_threshold_inferred:U31",
-      "reason": "Ruled 04:51Z G1 (a): VT+ and VT- scaled from SCES935A's 3 V row, an inference; the bench measures them at the board's rails at bring-up (a bench row)"
+      "reason": "Ruled 04:51Z G1 (a): VT+ and VT- scaled from SCES935A's 3 V row, an inference; the bench measures them at the board's rails at bring-up (a bench row)",
+      "condition_sha256": "906a1680b56a2dc89a5d3ae10e9efff05c41f3645127d12bdef81732afc96e68"
     },
     {
       "id": "uart_internal_pulls:U31",
-      "reason": "U1's PG9 is written FLOATING by the generated hwdef; U30's firmware leaves GPIO20 (U0RXD) with its internal pull-up off, so U31's outputs stay at their 0.1 mA rows"
+      "reason": "U1's PG9 is written FLOATING by the generated hwdef; U30's firmware leaves GPIO20 (U0RXD) with its internal pull-up off, so U31's outputs stay at their 0.1 mA rows",
+      "condition_sha256": "a704071f88c2e270ee03d937219c2aac7f174200bb3ebd3679ef540318d4c8ab"
     },
     {
       "id": "translator_partial_power:U31",
-      "reason": "SCES935A 9.3.5 states isolation under 100 mV only; OE is driven by U32's reset on VCCB, low while VDD_3V3_RF is under 3.003 V, through power-up and down (9.1, AET-WO-4413 D3)"
+      "reason": "SCES935A 9.3.5 states isolation under 100 mV only; OE is driven by U32's reset on VCCB, low while VDD_3V3_RF is under 3.003 V, through power-up and down (9.1, AET-WO-4413 D3)",
+      "condition_sha256": "71379b643e3ef9c7d38e1ed8a3ef7cadf22835cd4ad74ebce322e3d61441a0fb"
     },
     {
       "id": "rated_only:U13.cboot",
-      "reason": "TI's row states no effective minimum for U13's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it"
+      "reason": "TI's row states no effective minimum for U13's 0.1 uF boot capacitor; GCM188R71H104KA57 at 50 V rating sees 5 V across it",
+      "condition_sha256": "a042c37d67ae1ae18f3f5f4f534e54e235ef6b5a6152e5ce75f791f11476f7f0"
     },
     {
       "id": "rated_only:U13.cin_hf",
-      "reason": "TI's row states no effective minimum for U13's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum"
+      "reason": "TI's row states no effective minimum for U13's 0.22 uF HF input capacitor; its bulk cin pair carries the 10 uF effective minimum",
+      "condition_sha256": "a6f80b3952774d4b8da55b7f460767109d40e2b32c94b5c8232705f2b7ebe028"
     },
     {
       "id": "rated_only:U13.cvcc",
-      "reason": "TI's row states no effective minimum for U13's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V (SNVSAW1E)"
+      "reason": "TI's row states no effective minimum for U13's 1 uF VCC capacitor; GRM188R71C105KA12 at 16 V rating sees VCC, nominally 5 V (SNVSAW1E)",
+      "condition_sha256": "f8e66ae8399821b7d014525faf23b76c6c2becff750a009c28a2150d781aa48a"
     },
     {
       "id": "regulation_not_production_tested:U13",
-      "reason": "TI states VOUT regulation as a design limit, not production tested; VDD_3V3_RF's floor is held by its feedback and its 145 mV drop limit"
+      "reason": "TI states VOUT regulation as a design limit, not production tested; VDD_3V3_RF's floor is held by its feedback and its 145 mV drop limit",
+      "condition_sha256": "7858e45c40f6fc6f121d8f7025ad09150b6063b794c60615fb96635d8433ee90"
     },
     {
       "id": "theta_ja_copper_mismatch:U13",
-      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U13's screen has less margin than it shows; a bench thermal row"
+      "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U13's screen has less margin than it shows; a bench thermal row",
+      "condition_sha256": "440b530e514589bcb49b5932b6aa00c0731c847736ce0014f1b0e1890b56969c"
     }
   ],
   "radio_modules": [

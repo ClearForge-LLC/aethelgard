@@ -3788,6 +3788,7 @@ fn validate(file: Option<&Path>) -> ExitCode {
         mcu_pin_table(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
+        conditions_current(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawing_holds(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         Ok((spec, sha256))
     }) {
@@ -3954,6 +3955,25 @@ fn loads_drawn(
 /// list, the classification). With entries but no ledger (the part has no
 /// pin table, the specification does not solve, or the generator refuses
 /// it), the first entry stands for nothing and is refused.
+/// `AET-WO-4418` I4: each acknowledged condition's `condition_sha256` is its
+/// text's, as `verify` holds it.
+fn conditions_current(spec: &Specification) -> Result<(), Refusal> {
+    if spec.acknowledge_conditions.is_empty() {
+        return Ok(());
+    }
+    let Ok(conditions) = aethelgard_cli::readiness::conditions(spec) else {
+        return Ok(());
+    };
+    match aethelgard_cli::readiness::drifted(spec, &conditions) {
+        Some((id, message)) => Err(Refusal::new(
+            aethelgard_cli::readiness::DRIFTED,
+            Some(&id),
+            message,
+        )),
+        None => Ok(()),
+    }
+}
+
 fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
     use aethelgard_cli::ledger;
     let Some(first) = spec.acknowledge_unwitnessed.first() else {
