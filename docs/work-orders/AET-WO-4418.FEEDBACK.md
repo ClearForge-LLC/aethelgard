@@ -250,6 +250,14 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
 - **I8:** `a_constraint_may_name_a_voltage_domain` is now `…_is_refused`.
 - **I2:** the crossing-less variants (`common/power.rs`, ir `power.rs`, `sense_pin.rs`, `offboard.rs`, `validate.rs`) drop U5's load with U5; `readiness_4300k`'s screen test now expects the refusal; the key-removal walk names three removals a rule refuses.
 - **I4:** three hand-built acknowledgements carry a well-formed hash.
+- **I1, two CLI tests the gate found.**
+  - `boot_tier1::a_rise_unfinished_in_the_window_or_a_line_stuck_high_is_a_fault` declared 47 kΩ and 400 pF to reach the analog judge, but its slow rise comes from a stub bridge. It now solves the reference, as the same test did for the floor rule (`AET-WO-1203`). Accepted as mechanical, 2026-12-02T14:23Z.
+  - `twin_tier2::p2_gate_clause_2_analog_half_47k_fails_and_2k2_passes`, the P2 gate's clause 2, ruled (a) with (b)'s refusal beside it, 14:23Z.
+    - Its 2.2 kΩ half is unchanged.
+    - Its 47 kΩ half asserts `solve`'s static refusal (`PullUpAboveRiseCeiling`, ceiling 3,540 Ω).
+    - The dynamic failure runs as a one-scenario campaign (`scenarios/sentinel-01/pullup-47k.json`: the pull-up injected and admitted) on the real bridge: the line `fail` with `analog_rise_exceeds_ceiling` and `i2c_timeout`, both lines' admissions named, and the archive's two `RiseComputed` at 3,982.3 ns (±0.5) past the ceiling, with the bridge's `BusFault` on SENSORS.
+- **The roadmap, for the architect's docs PR** (protected; not edited here). P2's exit gate, clause 2 (`docs/roadmap.md` line 226): "With the specification's I2C pull-up changed to 47 kΩ, the campaign reports a bus failure whose trace shows the rise time exceeding the solved ceiling; with 2.2 kΩ, the same campaign passes."
+  - Since I1 a specification cannot hold that pull-up: the 47 kΩ is a scenario's override, admitted by the campaign. "The specification's I2C pull-up changed" is now true only of the campaign's effective specification.
 
 **Mutants** (`kit/mutants-s8.sh`): 11 guards.
 - Killed: M1 ceiling never, M3 admit everything, M4 admit nothing, M5 I2 a screen again, M6 domain constraint admitted, M8 drift ignored (killed once the validate plant was added), M9 hash format unchecked, M10 the pin-table check skipped, M11 the load reported judged.
