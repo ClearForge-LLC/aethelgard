@@ -83,7 +83,7 @@
   - it fails by name on a missing witness or end, a wrong release constant, or a recorded-mode witness (A3, D3). Each is planted and each has a mutant;
   - `[ERROR]` lines are read as records, not as a failed load on their own (D4).
 - **The scar:** a firmware that trips MODF on Sentinel-02's SPI1 fails `verify` on the guarded twin, where stock Renode passes it.
-- **Memory:** every guarded run peaks under 1.5 GiB (A4).
+- **Memory:** every guarded run peaks under 1.5 GiB (A4). **Amended 2026-12-02:** the cap is 1 GiB since #463 (A4 amended, Tviburi #85). In CI, every guarded run peaks at or under **943,718 KiB** (1 GiB less 10 %), asserted from the verdict's `memory`. If one doesn't, it's a stop, and the cap rises by the fallback rule (1.25 GiB, same margin).
 - **Every board not opted in is byte-identical,** by a hash list. `ORDERED.sha256` holds 10 of 10.
 - **CI is green.** `ci/shard.sh plan` passes before every push.
 
@@ -120,6 +120,6 @@
 - **After (1),** with the table.
 - **A refusal on Sentinel-02 that is our firmware's or our platform's real fault.** Stop and report it; that is what the gate is for.
 - **The release cannot be applied without changing it.**
-- **A guarded run over 1.5 GiB.**
+- **A guarded run over 943,718 KiB in CI** (amended 2026-12-02 from "over 1.5 GiB"; the cap is 1 GiB since #463).
 - **A board property the guards need is held nowhere** (the crystal, the revision, an ADC level).
 - **A stage exceeds about 600 lines.** Propose a finer split.
