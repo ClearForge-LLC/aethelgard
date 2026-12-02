@@ -132,7 +132,13 @@ pub fn rule(topology: &SolvedTopology) -> Result<DriveRule, TwinError> {
 
 /// Each departure in the last of `boots` (each boot's accesses of
 /// [`DriveRule::sources`], in log order), once, in the rule's order.
-pub fn judge(rule: &DriveRule, boots: &[Vec<Access>]) -> Vec<String> {
+///
+/// A source in `locked` (one that boot touched with its clock off, which
+/// Renode refuses and the caller already fails as `locked_peripheral_access`)
+/// is not judged: its words never reached the peripheral, so no drive was
+/// chosen there, and the one cause stays one finding (`AET-WO-4418` T2,
+/// ruled 2026-12-02T20:23Z (a)).
+pub fn judge(rule: &DriveRule, boots: &[Vec<Access>], locked: &[&str]) -> Vec<String> {
     let Some(boot) = boots.last() else {
         return Vec::new();
     };
@@ -142,7 +148,11 @@ pub fn judge(rule: &DriveRule, boots: &[Vec<Access>]) -> Vec<String> {
             .map(|a| a.value)
     };
     let mut out = Vec::new();
-    for p in &rule.open_drain {
+    for p in rule
+        .open_drain
+        .iter()
+        .filter(|p| !locked.contains(&p.source))
+    {
         match last_word(p.source, p.otyper) {
             None => out.push(format!(
                 "{} ({}): its port's OTYPER is never written, so the pin is push-pull at reset; an I2C line is open-drain",
@@ -155,7 +165,11 @@ pub fn judge(rule: &DriveRule, boots: &[Vec<Access>]) -> Vec<String> {
             Some(_) => {}
         }
     }
-    for t in &rule.main_output {
+    for t in rule
+        .main_output
+        .iter()
+        .filter(|t| !locked.contains(&t.source))
+    {
         match last_word(t.source, t.bdtr) {
             None => out.push(format!(
                 "{}.BDTR is never written, so MOE is 0 and its outputs stay off on silicon",
@@ -214,9 +228,9 @@ mod tests {
             write("gpioPortB", 4, 1 << 8),
             write("timer1", 0x44, 1 << 15),
         ];
-        assert!(judge(&r, std::slice::from_ref(&good)).is_empty());
-        assert!(judge(&r, &[vec![], good.clone()]).is_empty());
-        let f = judge(&r, &[vec![]]);
+        assert!(judge(&r, std::slice::from_ref(&good), &[]).is_empty());
+        assert!(judge(&r, &[vec![], good.clone()], &[]).is_empty());
+        let f = judge(&r, &[vec![]], &[]);
         assert_eq!(f.len(), 2, "{f:?}");
         assert!(
             f[0].contains("never written") && f[1].contains("never written"),
@@ -228,7 +242,7 @@ mod tests {
             write("timer1", 0x44, 1 << 15),
             write("timer1", 0x44, 0),
         ];
-        let f = judge(&r, &[cleared]);
+        let f = judge(&r, &[cleared], &[]);
         assert!(
             f[0].contains("leaves bit 8 0") && f[1].contains("leaves MOE 0"),
             "{f:?}"
@@ -243,6 +257,13 @@ mod tests {
             write("gpioPortC", 4, 1 << 8),
             write("timer1", 0x44, 1 << 15),
         ];
-        assert_eq!(judge(&r, &[other]).len(), 1);
+        assert_eq!(judge(&r, &[other], &[]).len(), 1);
+        // A locked port or timer is not judged; another one still is.
+        assert!(judge(&r, &[vec![]], &["gpioPortB", "timer1"]).is_empty());
+        let f = judge(&r, &[vec![]], &["gpioPortB"]);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].starts_with("TIM1.BDTR"), "{f:?}");
+        let f = judge(&r, &[vec![]], &["gpioPortC"]);
+        assert_eq!(f.len(), 2, "{f:?}");
     }
 }

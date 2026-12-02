@@ -241,3 +241,15 @@ Branch `wo/aet-4418-6-drives` from `main` 4344e8bd (drafted in a scratch export 
 - **A3:** `MOE` set and later cleared by a fault is judged at the last word, as silicon would hold it.
 
 **Backlog (ruled):** `TIMINGR` judged against an independent source (`INV-07`). Owner: the twin's next work order.
+
+**CI on #468 (a6c7758f), the seeded P3 case `gpiob-clock-skipped`; ruled 2026-12-02T20:23Z (a).**
+- **What failed.** That case's bring-up never enables GPIOB's clock. Renode refuses each write to the port as a `sysbus` warning ("Tried to write a locked peripheral: machine-0.gpioPortB…"), never as a `gpioPortB` access. So the drive judge saw `OTYPER` never written and added `drive_access` beside `locked_peripheral_access`. That broke the case's manifest and P3 clauses 1 and 2: `attribute` became indeterminate, and `propose` gave `no_proposal`.
+- **The fix.** One cause, two findings. `drives::judge` now takes the sources the judged boot touched locked (`renode::locked_sources`, from that boot's own lines) and does not judge them: their words never reached the peripheral. The run still fails on `locked_peripheral_access`, so nothing that failed before passes.
+  - The same holds for an advanced timer touched locked. The ruling names ports; a timer is the same case, so I applied it there too (accepted 21:16Z).
+- **Tests:** `drives::tests` (a locked port, or port and timer, judges nothing there, while another locked source leaves both judged). `judge_boot_holds_the_pwr_writes_to_the_rule`: the cleared `OTYPER` word with its port locked gives `locked_peripheral_access` alone; with another port locked, it gives both. `a_locked_timer_s_moe_is_the_locked_access_s_alone` (asked for at 21:16Z): TIM1's `MOE` never set fails `drive_access`; with TIM1 touched locked, it gives `locked_peripheral_access` alone.
+- **Mutants** (`kit/mutants-s6a.sh`): 4 of 4 killed (the port's locked filter, the timer's, no locked source passed, none parsed).
+- **The case's manifest is unchanged.** `attribute_seeded` passes in the pinned image with `with-tools`: 11 of 11, P3 clauses 1 and 2 included.
+- **Why my gate did not run it.** `attribute_seeded` is not in `ci/tools-only.tsv`. Its P3 tests are in a `#[cfg(feature = "with-tools")] mod tier2`. `prepush.sh` runs it on the host through `gates.sh`, without `with-tools`, where only its 5 tier-1 tests exist. The image step runs `cargo test` only for the tools-only rows (6 targets), and compiles `with-tools` only for clippy.
+  - So no `with-tools` test body (P3's, `twin_tier2`'s, the other tier-2 modules) runs before CI's `tools` shards.
+  - That gap is in `prepush.sh`'s design, not in a missing row. The architect carries it to the backlog (21:16Z); fixing `prepush.sh` is not in this WO.
+  - Until then, before each push of this WO, I run in the image the `with-tools` tier of every test target the change could reach.

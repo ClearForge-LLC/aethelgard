@@ -523,6 +523,32 @@ const LOCKED: [&str; 2] = [
     "Tried to read a locked peripheral",
 ];
 
+/// The Renode names of the peripherals `lines` touch locked ([`LOCKED`]):
+/// `Tried to write a locked peripheral: machine-0.gpioPortB. Address …`
+/// names `gpioPortB` (spike F10's shape).
+fn locked_sources<'a>(lines: &[&'a str]) -> Vec<&'a str> {
+    let mut out: Vec<&str> = Vec::new();
+    for l in lines {
+        let Some(rest) = LOCKED
+            .iter()
+            .find_map(|w| l.split_once(w).map(|(_, r)| r))
+            .and_then(|r| r.strip_prefix(": "))
+        else {
+            continue;
+        };
+        let path = rest
+            .split_once(". ")
+            .map_or(rest, |(p, _)| p)
+            .trim_end_matches('.');
+        if let Some(name) = path.rsplit('.').next().filter(|n| !n.is_empty())
+            && !out.contains(&name)
+        {
+            out.push(name);
+        }
+    }
+    out
+}
+
 /// One boot: the copies Renode reads, how long it runs, and what the judge
 /// computed from the topology (`INV-07`).
 pub struct BootPlan<'a> {
@@ -3015,12 +3041,15 @@ pub fn judge_boot(
             )
             .map(|b| aethelgard_twin::serial::judge_pwr(rule, &b))
         });
-    // `AET-WO-4418` T2: what the end reads cannot see, from the writes.
+    // `AET-WO-4418` T2: what the end reads cannot see, from the writes; a
+    // source the judged boot touched locked is `locked_peripheral_access`'s
+    // alone (ruled 2026-12-02T20:23Z (a)).
+    let locked = boots.last().map_or_else(Vec::new, |b| locked_sources(b));
     observed.drive_access = plan
         .pwr
         .filter(|_| out.dropped_log_lines == 0)
         .and_then(|_| access_boots(&boots, &plan.image.drives.sources()))
-        .map(|b| aethelgard_twin::drives::judge(&plan.image.drives, &b));
+        .map(|b| aethelgard_twin::drives::judge(&plan.image.drives, &b, &locked));
     // How many of the last boot's accesses precede each port's injection:
     // the RX pin's words there are rebuilt from them (adversarial pass 2,
     // A2), each port's at its own first byte (`AET-WO-2302` D4).
@@ -6653,6 +6682,130 @@ mod tests {
         assert!(!none.contains("LogPeripheralAccess sysbus.usart"), "{none}");
     }
 
+    /// A generated boot's judgement under `p` (its PWR rule set): the flash
+    /// controller's read, `drives` (the bring-up's drive writes, first, so a
+    /// log's own later write is the last), `log`, U2's two bytes, the boot
+    /// word `word`, then `image`'s end reads; its failing findings and what
+    /// it observed.
+    fn pwr_boot(
+        p: &BootPlan<'_>,
+        image: &aethelgard_twin::boot::Image,
+        drives: &[String],
+        log: &[&str],
+        word: u32,
+        dropped: u64,
+    ) -> (Vec<(String, String)>, Observed) {
+        let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
+        let mut text = format!("{flash}\n");
+        // The bring-up's drive writes (`AET-WO-4418` T2), first, so a
+        // log's own later write is the last.
+        for l in drives {
+            text.push_str(&at(0, l));
+            text.push('\n');
+        }
+        for l in log {
+            text.push_str(&at(0, l));
+            text.push('\n');
+        }
+        text.push_str(&at(10_000, "[NOISY] i2c1.u2: Write D0"));
+        text.push('\n');
+        text.push_str(&at(10_000, "[NOISY] i2c1.u2: Read 60"));
+        text.push('\n');
+        text.push_str(&at(
+            30_750,
+            &format!("[WARNING] sysbus: AETHELGARD-BOOTWORD {word:x} 0 3075\n"),
+        ));
+        text.push_str("AETHELGARD-BOOT-BEGIN\n");
+        for (_, read) in p.reads() {
+            let v = match read {
+                Read::BootWord => u64::from(word),
+                Read::Instructions => 10_000_000,
+                Read::Mips => 100,
+                Read::Pc => 0x0800_0010,
+                Read::Icsr => 0x800,
+                Read::Loop(_, 0) => 0xBF10,
+                Read::Loop(_, _) => 0xE7FD,
+                Read::BrownOut => 0x0406_AAF0,
+                Read::Register(i) => u64::from(image.registers[i].value),
+                Read::Record(_, 0) | Read::Unwitnessable(_, 0) => {
+                    u64::from(aethelgard_twin::boot::STATUS_OK)
+                }
+                Read::Record(_, _) | Read::Unwitnessable(_, _) => 0x60,
+                Read::Idr(_) | Read::Dr(_) => 0,
+            };
+            text.push_str(&format!("{v:#x}\n"));
+        }
+        text.push_str("AETHELGARD-BOOT-END\nAvailable peripherals:\n  \u{251c}\u{2500}\u{2500} cpu (CortexM)\n  \u{2502}       Slot: 0\n  \u{251c}\u{2500}\u{2500} u2 (BME280)\n");
+        let out = output(text.into_bytes(), dropped);
+        let (f, _, o) = judge_boot(0, &out, p, &Captured::default()).unwrap();
+        let failing: Vec<(String, String)> = f
+            .iter()
+            .filter(|f| f.severity != "info")
+            .map(|f| (f.kind.clone(), f.message.clone()))
+            .collect();
+        (failing, o.unwrap())
+    }
+
+    /// `AET-WO-4418` T2, ruled 2026-12-02T20:23Z (a) and 21:16Z: an advanced
+    /// timer the boot touched with its clock off is judged by the locked
+    /// access alone: TIM1's `MOE` never set gives `locked_peripheral_access`
+    /// and no `drive_access`; unlocked, the same boot fails `drive_access`.
+    #[test]
+    fn a_locked_timer_s_moe_is_the_locked_access_s_alone() {
+        let mut image = image();
+        // TIM1's `BDTR` at RM0433 Rev 9 §39.4.18 (offset 0x44, `MOE` bit 15).
+        image
+            .drives
+            .main_output
+            .push(aethelgard_twin::drives::MainOutput {
+                timer: "TIM1".into(),
+                source: "timer1",
+                bdtr: 0x44,
+                moe: 1 << 15,
+            });
+        let loops = [0x0800_0010u64];
+        let executable = [(0x0800_0000u64, 0x0801_0000u64)];
+        let p = BootPlan {
+            self_loops: &loops,
+            executable: &executable,
+            pwr: Some(&PWR),
+            ..plan(&image, &[])
+        };
+        // The I2C port's word only: TIM1's `BDTR` is never written.
+        let drives: Vec<String> = drive_lines(&image)
+            .into_iter()
+            .filter(|l| !l.contains("timer1"))
+            .collect();
+        let good = [
+            "[INFO] pwr: [cpu: 0x800000A] ReadUInt32 from 0xC (unknown), returned 0x46",
+            "[INFO] pwr: [cpu: 0x8000014] WriteUInt32 to 0xC (unknown), value 0x42",
+            "[INFO] pwr: [cpu: 0x800002A] WriteUInt32 to 0x18 (unknown), value 0x8000",
+            "[INFO] rcc: [cpu: 0x8000710] WriteUInt32 to 0xE0 (AHB4Clock), value 0x3",
+        ];
+        let magic = aethelgard_twin::boot::BOOT_MAGIC;
+        let (failing, _) = pwr_boot(&p, &image, &drives, &good, magic, 0);
+        assert_eq!(
+            failing.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            [DRIVE_ACCESS_FINDING],
+            "{failing:?}"
+        );
+        assert!(
+            failing[0].1.starts_with("TIM1.BDTR is never written"),
+            "{failing:?}"
+        );
+        let mut locked = good.to_vec();
+        locked.push(
+            "[WARNING] sysbus: [cpu: 0x8000100] Tried to write a locked peripheral: machine-0.timer1. Address 0x40010044, value 0x8000",
+        );
+        let (failing, o) = pwr_boot(&p, &image, &drives, &locked, magic, 0);
+        assert_eq!(
+            failing.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            ["locked_peripheral_access"],
+            "{failing:?}"
+        );
+        assert_eq!(o.drive_access, Some(Vec::new()));
+    }
+
     /// `AET-WO-4240v` §1.4 and §1.6, through `judge_boot` whole: the
     /// generated bring-up's PWR writes as Renode logs them (measured,
     /// FEEDBACK) pass; a departure is `pwr_access`, once the boot word is
@@ -6669,56 +6822,9 @@ mod tests {
             pwr: Some(&PWR),
             ..plan(&image, &[])
         };
-        let flash = "[00:00:00.000000000] [INFO] flashController: [cpu: 0x8000102] ReadUInt32 from 0x1C (OptionStatusCurrent), returned 0x406AAF0";
+        let drives = drive_lines(&image);
         let judge = |log: &[&str], word: u32, dropped: u64| {
-            let mut text = format!("{flash}\n");
-            // The bring-up's drive writes (`AET-WO-4418` T2), first, so a
-            // log's own later write is the last.
-            for l in drive_lines(&image) {
-                text.push_str(&at(0, &l));
-                text.push('\n');
-            }
-            for l in log {
-                text.push_str(&at(0, l));
-                text.push('\n');
-            }
-            text.push_str(&at(10_000, "[NOISY] i2c1.u2: Write D0"));
-            text.push('\n');
-            text.push_str(&at(10_000, "[NOISY] i2c1.u2: Read 60"));
-            text.push('\n');
-            text.push_str(&at(
-                30_750,
-                &format!("[WARNING] sysbus: AETHELGARD-BOOTWORD {word:x} 0 3075\n"),
-            ));
-            text.push_str("AETHELGARD-BOOT-BEGIN\n");
-            for (_, read) in p.reads() {
-                let v = match read {
-                    Read::BootWord => u64::from(word),
-                    Read::Instructions => 10_000_000,
-                    Read::Mips => 100,
-                    Read::Pc => 0x0800_0010,
-                    Read::Icsr => 0x800,
-                    Read::Loop(_, 0) => 0xBF10,
-                    Read::Loop(_, _) => 0xE7FD,
-                    Read::BrownOut => 0x0406_AAF0,
-                    Read::Register(i) => u64::from(image.registers[i].value),
-                    Read::Record(_, 0) | Read::Unwitnessable(_, 0) => {
-                        u64::from(aethelgard_twin::boot::STATUS_OK)
-                    }
-                    Read::Record(_, _) | Read::Unwitnessable(_, _) => 0x60,
-                    Read::Idr(_) | Read::Dr(_) => 0,
-                };
-                text.push_str(&format!("{v:#x}\n"));
-            }
-            text.push_str("AETHELGARD-BOOT-END\nAvailable peripherals:\n  \u{251c}\u{2500}\u{2500} cpu (CortexM)\n  \u{2502}       Slot: 0\n  \u{251c}\u{2500}\u{2500} u2 (BME280)\n");
-            let out = output(text.into_bytes(), dropped);
-            let (f, _, o) = judge_boot(0, &out, &p, &Captured::default()).unwrap();
-            let failing: Vec<(String, String)> = f
-                .iter()
-                .filter(|f| f.severity != "info")
-                .map(|f| (f.kind.clone(), f.message.clone()))
-                .collect();
-            (failing, o.unwrap())
+            pwr_boot(&p, &image, &drives, log, word, dropped)
         };
         let good = [
             "[INFO] pwr: [cpu: 0x800000A] ReadUInt32 from 0xC (unknown), returned 0x46",
@@ -6750,6 +6856,32 @@ mod tests {
             "{failing:?}"
         );
         assert!(o.drive_access.unwrap()[0].contains("push-pull"));
+        // Ruled 2026-12-02T20:23Z (a): the same write to a port the boot
+        // touched with its clock off is the locked access's alone.
+        let lock = format!(
+            "[WARNING] sysbus: [cpu: 0x8000100] Tried to write a locked peripheral: machine-0.{}. Address 0x58020404, value 0xC0",
+            p0.source
+        );
+        let mut locked = cleared.clone();
+        locked.push(lock.as_str());
+        let (failing, o) = judge(&locked, magic, 0);
+        assert_eq!(
+            failing.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            ["locked_peripheral_access"],
+            "{failing:?}"
+        );
+        assert_eq!(o.drive_access, Some(Vec::new()));
+        // Another port locked leaves this one's push-pull pin judged.
+        let mut other = cleared.clone();
+        other.push(
+            "[WARNING] sysbus: [cpu: 0x8000100] Tried to write a locked peripheral: machine-0.gpioPortK. Address 0x58022800, value 0x5",
+        );
+        let (failing, _) = judge(&other, magic, 0);
+        assert_eq!(
+            failing.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            ["locked_peripheral_access", DRIVE_ACCESS_FINDING],
+            "{failing:?}"
+        );
         // VOS Scale 3, then the RCC enable before the D3CR write.
         let mut bad = good;
         bad[4] = "[INFO] pwr: [cpu: 0x800002A] WriteUInt32 to 0x18 (unknown), value 0x4000";
