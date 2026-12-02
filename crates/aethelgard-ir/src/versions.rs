@@ -406,6 +406,18 @@ pub const CHANGES: &[VersionChange] = &[
         &[],
     ),
     row(35, "AET-WO-4415c", &[], &["net_classes[].neck"], &[], &[]),
+    row(
+        36,
+        "AET-WO-4418",
+        &["acknowledge_conditions[].condition_sha256"],
+        &[],
+        &[],
+        &[
+            "PullUpAboveRiseCeiling",
+            "UnjudgedDomainConstraint",
+            "SupplyCurrentNotCounted",
+        ],
+    ),
 ];
 
 /// A row with nothing removed; `replaced` is the only other column a version

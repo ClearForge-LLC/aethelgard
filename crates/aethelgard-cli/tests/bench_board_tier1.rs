@@ -609,7 +609,7 @@ fn a_bench_sheet_missing_or_adding_a_row_fails() {
     unrowed["acknowledge_conditions"]
         .as_array_mut()
         .unwrap()
-        .push(json!({"id": "planted:U99", "reason": "a bench row"}));
+        .push(json!({"id": "planted:U99", "reason": "a bench row", "condition_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}));
     for (case, text, s) in [
         ("a row gone", sheet.replace(b8, "### Gone"), &spec),
         (

@@ -176,9 +176,16 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// control): the monitor is bound at the part's pins, its tap judged on the
 /// routed board by `extract` (`monitor_untapped`), and the part judged by
 /// the monitor's falling minimum at its own pins.
+/// Version 36 (`AET-WO-4418`, the one bump of the 2026-11-30 audit's false
+/// passes) requires `condition_sha256` on each `acknowledge_conditions`
+/// entry, the sha256 of the condition's rendered text, so an acknowledgement
+/// holds for that text only; and refuses a pull-up above its lines' rise
+/// ceiling (`PullUpAboveRiseCeiling`), a net constraint on a voltage domain
+/// (`UnjudgedDomainConstraint`) and a device on a regulated domain no load
+/// names (`SupplyCurrentNotCounted`, a screen before).
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 35;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 36;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";
