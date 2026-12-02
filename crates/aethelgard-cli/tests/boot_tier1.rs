@@ -1390,17 +1390,11 @@ for n in I2C_SCL I2C_SDA; do
 done
 "#;
     let dir = Dir::new("a6");
-    // 47 kΩ and 400 pF.
-    let (spec, platform) = variant(
-        &dir,
-        &[
-            ("\"pull_up_ohms\": 2200", "\"pull_up_ohms\": 47000"),
-            (
-                "\"max_capacitance_femtofarads\": 100000",
-                "\"max_capacitance_femtofarads\": 400000",
-            ),
-        ],
-    );
+    // `AET-WO-4418` I1: `solve` now refuses the 47 kΩ and 400 pF this case
+    // once used (they cannot rise in 300 ns), so the specification is the
+    // reference's. The stub answers what the real bridge answers for that
+    // slow bus (`bridge/tests/edges.rs`); the judgement under test is the same.
+    let (spec, platform) = variant(&dir, &[]);
     let (code, v) = pre_pass_on(Some(SLOW), true, &spec, &platform);
     assert_eq!(code, Some(1), "{v}");
     assert_eq!(v["verdict"], "fail");
