@@ -235,6 +235,10 @@ const PWR_ACCESS: &str = "[00:00:00.000000000] [INFO] pwr: [cpu: 0x800000A] Read
 [00:00:00.000000000] [INFO] pwr: [cpu: 0x8000014] WriteUInt32 to 0xC (unknown), value 0x42\n\
 [00:00:00.000000000] [INFO] pwr: [cpu: 0x800002A] WriteUInt32 to 0x18 (unknown), value 0x8000\n";
 
+/// The I2C port's output type as the generated bring-up writes it
+/// (`AET-WO-4418` T2): `GPIOB.OTYPER` whole, PB6 and PB7 (I2C1) open-drain.
+const DRIVE_ACCESS: &str = "[00:00:00.000000000] [INFO] gpioPortB: [cpu: 0x8000030] WriteUInt32 to 0x4 (OutputType), value 0xC0\n";
+
 /// A transcript: the echoed command line, the run's `log`, the reads between
 /// the markers, then `listing`.
 fn transcript(log: &str, reads: &[&str], listing: &str) -> String {
@@ -243,6 +247,7 @@ fn transcript(log: &str, reads: &[&str], listing: &str) -> String {
     );
     s.push_str(FLASH_ACCESS);
     s.push_str(PWR_ACCESS);
+    s.push_str(DRIVE_ACCESS);
     s.push_str(CONSOLE_ACCESS);
     s.push_str(&injection(0));
     s.push_str(log);
