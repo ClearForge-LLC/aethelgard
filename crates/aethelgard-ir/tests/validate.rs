@@ -3826,3 +3826,25 @@ fn a_pull_up_above_the_rise_ceiling_is_refused() {
         }
     }
 }
+
+/// `AET-WO-4418` I10: an MCU part with no MCU row is refused by `validate`
+/// on every path, with or without a power tree, as step 16 refuses it with
+/// one (`PowerPartUnknown` at `mcu`): `validate` said ok and only `solve`
+/// refused.
+#[test]
+fn an_mcu_part_with_no_row_is_refused_on_every_path() {
+    for path in [
+        "../../examples/sentinel-01-minimal.json",
+        "../../examples/sentinel-02-bench.json",
+        "../../examples/sentinel-03.json",
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        let spec: Specification = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(spec.validate(), Ok(()), "{}", path.display());
+        for part in ["NOTAPART", "BMP581"] {
+            let mut s = spec.clone();
+            s.mcu.part = part.into();
+            assert_refusal(s.validate().unwrap_err(), "PowerPartUnknown", Some("mcu"));
+        }
+    }
+}

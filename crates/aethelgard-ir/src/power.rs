@@ -1594,22 +1594,37 @@ fn mcu_consumer(
 /// MCU's supply domain judged by step 16's own consumer rule
 /// ([`domain_inside_consumer`], [`mcu_consumer`]), so one rule and one floor
 /// hold the MCU's rail whether or not a tree declares its source. With a
-/// tree, step 16 has judged it. A part with no MCU row is the emitter's to
-/// refuse, as before.
+/// tree, step 16 has judged it. A part with no MCU row is refused here as
+/// step 16 refuses it with a tree, `PowerPartUnknown` at `mcu` (`AET-WO-4418`
+/// I10): `validate` said ok to `mcu.part: "BMP581"` and only `solve`
+/// refused it.
 pub(crate) fn mcu_without_tree(spec: &Specification) -> Result<(), IrValidationError> {
     if spec.power.is_some() {
         return Ok(());
     }
     let table = crate::power_parts::table()?;
-    let (Some(row), Some(domain)) = (
-        table.get(&spec.mcu.part),
-        spec.voltage_domains
-            .iter()
-            .find(|d| d.id == spec.mcu.supply),
-    ) else {
-        return Ok(());
-    };
+    let part = &spec.mcu.part;
+    let row = table.get(part).ok_or_else(|| {
+        refuse(
+            Refusal::PowerPartUnknown,
+            "mcu",
+            format!("part `{part}` is not in the power parts table"),
+            "crates/aethelgard-ir/data/power-parts.json",
+        )
+    })?;
     let Kind::Mcu(m) = &row.kind else {
+        return Err(refuse(
+            Refusal::PowerPartUnknown,
+            "mcu",
+            format!("part `{part}` is not a mcu row"),
+            "crates/aethelgard-ir/data/power-parts.json",
+        ));
+    };
+    let Some(domain) = spec
+        .voltage_domains
+        .iter()
+        .find(|d| d.id == spec.mcu.supply)
+    else {
         return Ok(());
     };
     domain_inside_consumer(domain, &mcu_consumer(table, spec, row, m)?)
