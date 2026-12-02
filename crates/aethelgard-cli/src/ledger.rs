@@ -2693,7 +2693,7 @@ pub fn silicon(topology: &SolvedTopology) -> Silicon {
     let i2c: Vec<I2cFinding> = topology
         .i2c_timings
         .iter()
-        .map(|(p, t)| silicon::check_i2c_on(topology.clock.budget(), p, t))
+        .map(|(p, t)| silicon::check_i2c_on(silicon::source_budget(&topology.clock), p, t))
         .collect();
     let usart: Vec<UsartFinding> = topology
         .serial_ports
