@@ -590,3 +590,31 @@ fn a_crystal_boards_load_is_reported_not_judged() {
             .is_none()
     );
 }
+
+/// `AET-WO-4418` I4: an acknowledgement holds for its condition's text. The
+/// audit's input, U10's junction loss changed under Sentinel-03's
+/// acknowledgements, is refused by name, with the hash the changed text
+/// needs; the committed file validates.
+#[test]
+fn an_acknowledgement_whose_condition_changed_is_refused() {
+    let mut spec: Value =
+        serde_json::from_slice(&std::fs::read(example("sentinel-03.json")).unwrap()).unwrap();
+    assert_eq!(
+        run(&["validate"], spec.to_string().as_bytes())
+            .status
+            .code(),
+        Some(0)
+    );
+    spec["power"]["regulators"][0]["junction"]["loss_milliwatts"]["value"] = Value::from(1);
+    let r = assert_refused(
+        &run(&["validate"], spec.to_string().as_bytes()),
+        2,
+        "ConditionAcknowledgementDrifted",
+    );
+    assert_eq!(r["error"]["id"], "buck_junction_screened:U10", "{r}");
+    let m = r["error"]["message"].as_str().unwrap();
+    assert!(
+        m.contains("`buck_junction_screened:U10` expects condition_sha256 "),
+        "{m}"
+    );
+}
