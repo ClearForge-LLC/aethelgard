@@ -923,7 +923,7 @@ fn s02() -> Value {
     v["power"]["loads"]
         .as_array_mut()
         .unwrap()
-        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40");
+        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40" && l["reference"] != "U5");
     v["accept_lifecycle"]
         .as_array_mut()
         .unwrap()

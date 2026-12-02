@@ -894,10 +894,11 @@ fn full_document() -> serde_json::Value {
     // The translator's and its CS pull-up's loads go with the crossing, and
     // J2's with J2, which the connectors below replace (`AET-WO-1209` D4): a
     // load naming a part the board lacks is refused.
-    v["power"]["loads"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|l| !["U13", "R40", "J2"].iter().any(|r| l["reference"] == *r));
+    v["power"]["loads"].as_array_mut().unwrap().retain(|l| {
+        !["U13", "R40", "J2", "U5"]
+            .iter()
+            .any(|r| l["reference"] == *r)
+    });
     v["accept_lifecycle"]
         .as_array_mut()
         .unwrap()
@@ -1054,6 +1055,15 @@ fn an_acknowledgement_s_keys_are_each_required() {
 /// Why a load's `reference` may be absent (`AET-WO-1303b`).
 const OPTIONAL_LOAD_REFERENCE: &str = "AET-WO-1303b: a load's part, optional; the supply gate needs it only on a domain with a drop limit";
 
+/// Keys whose removal parses but a rule then refuses, with its kind: a
+/// device's load without its `reference` leaves that device uncounted
+/// (`AET-WO-4418` I2, `SupplyCurrentNotCounted`).
+const RULE_REFUSED: &[(&str, &str, &str)] = &[
+    ("/power/loads/4", "reference", "SupplyCurrentNotCounted"),
+    ("/power/loads/5", "reference", "SupplyCurrentNotCounted"),
+    ("/power/loads/6", "reference", "SupplyCurrentNotCounted"),
+];
+
 /// Why the fabricator's tolerances may be absent (`AET-WO-1303b`).
 const OPTIONAL_FAB_TOLERANCE: &str = "AET-WO-1303b: a fabricator's tolerance, optional; the supply gate refuses by name one it reads and the specification lacks";
 
@@ -1089,9 +1099,6 @@ const OPTIONAL_KEYS: &[(&str, &str, &str)] = &[
     ),
     ("/power/loads/2", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/3", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/4", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/5", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/6", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/7", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/8", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/9", "reference", OPTIONAL_LOAD_REFERENCE),
@@ -1145,6 +1152,14 @@ fn removing_any_key_of_any_object_is_refused() {
                 .unwrap()
                 .remove(&key);
             let outcome = parse(&cut).and_then(|s| s.validate().map_err(|e| e.to_string()));
+            if let Some((_, _, kind)) = RULE_REFUSED
+                .iter()
+                .find(|(p, k, _)| p == pointer && *k == key)
+            {
+                let err = outcome.expect_err(&format!("{pointer} without `{key}` is accepted"));
+                assert!(err.contains(kind), "{pointer} without `{key}`: {err}");
+                continue;
+            }
             if let Some((_, _, why)) = OPTIONAL_KEYS
                 .iter()
                 .find(|(p, k, _)| p == pointer && *k == key)

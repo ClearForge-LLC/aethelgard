@@ -46,7 +46,7 @@ fn base() -> Value {
     v["power"]["loads"]
         .as_array_mut()
         .unwrap()
-        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40");
+        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40" && l["reference"] != "U5");
     // The IMU's acknowledgement goes with it: one stands only for a part the
     // board uses (`AET-WO-4210` D-B6). The flash's stays (`AET-WO-4211`).
     v["accept_lifecycle"]
@@ -2169,11 +2169,13 @@ fn the_battery_side_is_derived_from_the_specification_and_the_table() {
         .collect();
     assert_eq!(
         sinks,
-        [("U10", 11_645, 3_800, 7_000), ("U11", 2_997, 3_800, 3_800)]
+        // U11's input carries U5's 4 mA on the 1.8 V rail since
+        // `AET-WO-4418` I2 (2,997 mW before).
+        [("U10", 11_645, 3_800, 7_000), ("U11", 3_011, 3_800, 3_800)]
     );
     assert_eq!(
         side.sinks.iter().map(|k| k.input_milliwatts).sum::<u64>(),
-        14_642
+        14_656
     );
     assert_eq!(side.capacitors[0].reference, "C1");
     assert_eq!(side.capacitors[0].picofarads, 47_000_000);

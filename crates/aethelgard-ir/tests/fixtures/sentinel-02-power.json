@@ -664,6 +664,12 @@
         "milliamps": 1,
         "source": "derived: 3.465 V / 100 kOhm = 0.035 mA, rounded up",
         "reference": "R40"
+      },
+      {
+        "domain": "VDD_1V8",
+        "milliamps": 4,
+        "source": "TDK DS-000189 Rev 1.6 s3.4 p.13: 9-axis low-noise 3.11 mA typical; no maximum published. 4 mA is our margin over typical, not a datasheet bound (AET-WO-4418 I2)",
+        "reference": "U5"
       }
     ],
     "sense": [

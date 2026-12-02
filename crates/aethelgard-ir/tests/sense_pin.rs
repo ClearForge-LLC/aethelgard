@@ -46,7 +46,7 @@ fn base() -> Value {
     v["power"]["loads"]
         .as_array_mut()
         .unwrap()
-        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40");
+        .retain(|l| l["reference"] != "U13" && l["reference"] != "R40" && l["reference"] != "U5");
     // U5 goes, so its acknowledgement would stand for no part (`4210`); the
     // flash's stays (`AET-WO-4211`).
     v["accept_lifecycle"]
