@@ -95,7 +95,7 @@ Numbered, because work orders and code cite them by number. Each carries the obs
 | 7 | **`INV-07` The gates are not computed from the artifact they judge.** Pass criteria come from the specification's declared requirements and from independently authored fault scenarios, never from the generated firmware or board. *New in this draft: without it, the evolution loop can satisfy its own gates by changing what they measure.* | Find a gate whose expected value is read from the generated artifact under test |
 | 8 | **`INV-08` Adding a family never moves a verdict.** A new chip family or firmware ecosystem is added as data and adapters. Every verdict on an existing specification and firmware is byte-identical before and after it lands. *Added 2026-11-24 with §3.1: without it, each family added costs a re-proof of every board already made, so the second family is the last one anyone adds.* | Land a family or ecosystem and re-run every committed verdict; any that moved falsifies |
 
-Seven is inside the working range. Argon's draft had six; `INV-07` was added because the loop in `INV-05` mutates the design until gates pass, and a loop that can also move the gates proves nothing. `INV-08` makes eight, added with §3.1's destination.
+Eight is inside the working range. Argon's draft had six; `INV-07` was added because the loop in `INV-05` mutates the design until gates pass, and a loop that can also move the gates proves nothing. `INV-08` makes eight, added with §3.1's destination.
 
 ## 5. Non-goals — deliberately not built
 

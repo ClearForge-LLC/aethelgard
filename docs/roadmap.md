@@ -693,6 +693,20 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
       - **Two corrections to its work order:**
         - V1's acceptance is `simulate --foreign` on Sentinel-03, not `verify` on Sentinel-02. CI's foreign Sentinel-02 declares no motor output, and `verify` takes no foreign firmware.
         - T1 moves to **`AET-WO-4422`** (written), because its fix is in svd-hal's firmware generator.
+    - **Merged 2026-12-01, evening:**
+      - **`AET-WO-4421` is closed** (#456, `ad25df79`). The DMA model suspends a stream as p. 654 says: `TCIF` on an early clear, and a restart at `M0AR` (inferred, with a bench row). The guarded run (a) carries usart1's 8,238 B with 7,360 DShot transfers.
+        - Its stop condition 3, `s03-arm`'s second projection, is host timing in a run main's CLI shows too (2 of 9). It's a backlog row.
+      - **`AET-WO-4418` stages 1 and 2** (#460, `11b12334`; #461, `33f8df4a`):
+        - plain `verify` is `not_verified` / `NoCampaign`;
+        - `fabrication_ready` is in every package's preconditions; Sentinel-01's is `unmet` / `board.stackup.fab_tolerances`;
+        - `check pinout` needs `hwdef.h`, and refuses a no-code ELF;
+        - `generate hwdef` refuses HSE and core-supply bypass.
+    - **Ruled 2026-12-01:**
+      - **Releases (Scotty):** a standing go to cut a release whenever enough has landed or a bump is clearly needed. Tviburi's go through `s25_create_release` only (Tviburi `RUL-09` (f)). Aethelgard's stay manual, for the key ceremony.
+      - **The guarded-boot memory ceiling:** Scotty ruled "tighten after measuring". The measured number is **1 GiB** (`BOOT_BOUNDS.rss_kib` 1,048,576).
+        - From `4421`'s table: the guarded run (a) peaks at 832,420 KiB in reaper terms, stock S03 at about 778,600, and our own S03 firmware at 544,116. CI's S03 foreign runs peak at 817,012–818,720.
+        - Its PR merges only if its own CI's S03 figures sit 10 % under 1 GiB. The fallback is 1.25 GiB by the same rule. `4417` stage e asserts the same margin for the guarded boot in CI.
+        - Tviburi's consumer item A4 moved with its own held-pipe measurement (Tviburi #85).
     - **Tviburi v0.2.0 changes its MANIFEST to format 3:** the ten restatements become tarball members.
       - `container/check-tviburi.sh` reads format 2 and refuses it.
       - Pinning v0.2.0 waits on `AET-WO-4420`, which now carries the reader.
