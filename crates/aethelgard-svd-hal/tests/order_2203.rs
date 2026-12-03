@@ -309,6 +309,13 @@ fn digests() -> Vec<(&'static str, String)> {
 /// `drives`, the I2C pins' open-drain and the advanced timers' `MOE` rule.
 /// With that field cut from the text, it hashes to the digest before,
 /// `5b33b4ce…50ce`; the other three did not move.
+/// Moved in `AET-WO-4418` stage 8 (specification 36) as `4415c` moved them:
+/// the three texts by their specification sha line alone (with the
+/// specification-35 document's sha `0d647bd9…1351` put back for
+/// `a25439d7…585b`, each hashes to the digest before, `02ca22fd…7884`,
+/// `b92ce726…8f59` and `f6274690…1efa`, measured by
+/// `spike/4418/order/order_back_36.rs` with the specification-35 document
+/// read from `d1b109b0`); the boot image did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",

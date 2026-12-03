@@ -2212,6 +2212,10 @@ fn the_floor_is_judged_at_the_buss_declared_speed_not_its_ceilings() {
     for c in spec["net_constraints"].as_array_mut().unwrap() {
         c["max_rise_time_nanoseconds"] = json!(120);
     }
+    // `AET-WO-4418` I1: at 120 ns and 100 pF the rise ceiling is 1416 ohms, so
+    // the base carries 1200 (between the floor and the ceiling); the scenario
+    // injects 2200, admitted as injected.
+    spec["i2c_buses"][0]["pull_up_ohms"] = json!(1200);
     assert_eq!(spec["i2c_buses"][0]["speed_hz"], 400_000);
     work.dir.write("spec.json", spec.to_string().as_bytes());
     let findings = ["analog_rise_exceeds_ceiling", "i2c_timeout"];
