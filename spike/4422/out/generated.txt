@@ -1,0 +1,10 @@
+sentinel-01-ext-bmp581:     settle(649590); first access line 237 main.rs sha256 358f109f524d6a69 elf sha256 1bac6ab86e9089bf
+sentinel-02-bench:     settle(1299180); first access line 215 main.rs sha256 f3d75fb07a179641 elf sha256 2a9c44f0accda4e1
+sentinel-02-bench-hse8:     settle(1382400); first access line 244 main.rs sha256 a19741999cc22a45 elf sha256 4823bd30503416da
+sentinel-03:     settle(1280131); first access line 318 main.rs sha256 693f22502f6ec312 elf sha256 66d9b7f61d705792
+hse-crystal-16:     settle(1280131); first access line 287 main.rs sha256 b10338e4952a46a5 elf sha256 adce8e06f6730bb8
+hse-external-8:     settle(1280064); first access line 287 main.rs sha256 4912351cedbecc56 elf sha256 972fb287dd77dcf5
+logger-4600:     settle(649590); first access line 237 main.rs sha256 a30e1a4e1be1dabd elf sha256 a6ec78c13fcc8e9e
+sentinel-02-own:     settle(1299180); first access line 239 main.rs sha256 602a7be119ffe72b elf sha256 f9d7b25b8014dad5
+sentinel-02-shaped:     settle(1299180); first access line 256 main.rs sha256 6d9ee85fda8729ec elf sha256 1454f8a4965b8c06
+sentinel-03-radio:     settle(1280131); first access line 318 main.rs sha256 7ad7631f4c827643 elf sha256 66d9b7f61d705792
