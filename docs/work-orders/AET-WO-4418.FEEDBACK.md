@@ -315,6 +315,29 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
   - Fixing `gates.sh` is not in this WO. Until it is fixed, after any change to a rule I run the gate's target set that way before the gate.
 - The B1 fixture above was accepted as mechanical (01:52Z).
 
+**CI on #470 (6e76a193, run 47042994555): two reds, ruled 2026-12-03T05:52Z.**
+- **`bench-package-s03-bound`: `SchemaViolation`, missing field `condition_sha256` (my miss, the same I4 class as `ready()`).**
+  - `ci/plant-s03-bound.py` appended `monitor_tap_judged:U30` and `:U31.B` with no hash, and copied U32's `supervisor_hysteresis_typical` acknowledgement to U33 with U32's hash, which would be wrong even with the field present.
+  - **The fix.** No hash is computed or copied in Python. The plant runs twice around the CLI:
+    - The first pass gives each acknowledgement it adds a placeholder hash (64 zeros).
+    - `aethelgard validate` refuses that as `ConditionAcknowledgementDrifted`, naming each expected hash (`readiness::condition_sha256` over `readiness::conditions`' text).
+    - The second pass reads that refusal and fills in each hash.
+    - A refusal that names any other acknowledgement, or misses one, is an error. The CI step runs the three steps, and fails if the placeholder is not refused.
+  - **The plant also moves one committed condition's text.** Q1's `input_path_resistance_at_25c` quotes the input current, which U33's load and U13's extra 1 mA raise (1918 mA to 1919 mA; the drop stays 84 mV). The script names that acknowledgement (`REBOUND`) and binds it again from the same refusal.
+    - An aside, not this WO's: Sentinel-03's committed reason for that condition says "the 80 mV drop", but the condition says 84 mV. I4 binds the condition's text, not the figures in a reason.
+  - **Measured on this machine:** the job's own step in the pinned image, from the checkout as `ci.yml` runs it (`kit/s8-bound.sh`, under `flock -o`, 05:55:48–06:19:09Z, `verify` 1,400 s).
+    - `validate` accepts the filled plant.
+    - `verify --fab-out` gives `fail`, exit 1. One `extract` gate fails, with `monitor_untapped` twice (U30 binds U32, U31.B binds U33) and `supply_drop_over_limit` twice. No other gate is anything but `pass`, and no package is written.
+    - The job's assertion, copied from `ci.yml`, passes.
+- **`bench-package`: `against_fab: differs`.** `MANIFEST.json` alone differed. It is committed from the architect's write dispatch 47045725852 on 6e76a193.
+  - One line moves: `verdict_sha256`, `d9c4fea5…3a5d` to `7dfbb5b2…1853`. The verdict it hashes carries the specification's sha and version, which spec 36 moves.
+  - Every other file in the package is byte-identical, and `ORDERED.sha256` holds 10 of 10.
+- **A gate finding: `prepush.sh` runs none of CI's bench jobs** (`bench-package`, `bench-package-s03`, `bench-package-s03-bound`). So a change to the specification's shape (a bump, a new required field) first meets the planted and packaged boards on CI.
+  - **Proposal.** Split it by cost, in the image after its tools-only rows, when the diff touches `aethelgard-ir`, `examples/`, `fab/` or `ci/plant-*.py`:
+    - **(a) Always:** `plant-s03-bound.py` plus `validate` on the plant, and `validate` on `examples/sentinel-01-bench.json`. That is seconds, and it would have caught this miss.
+    - **(b) Left to CI, with this statement:** the plant's `verify --fab-out` (1,400 s here) and `bench-package`'s `--against-fab` (a Kani, KiCad and campaign run of the same order). Together they would add about half again to a gate that already runs 1 h 15–1 h 25, and CI runs both in parallel on every code PR.
+  - Owner: the architect's backlog, beside the `with-tools` gap and `gates.sh`'s fail-fast.
+
 **Mutants** (`kit/mutants-s8.sh`): 11 guards.
 - Killed: M1 ceiling never, M3 admit everything, M4 admit nothing, M5 I2 a screen again, M6 domain constraint admitted, M8 drift ignored (killed once the validate plant was added), M9 hash format unchecked, M10 the pin-table check skipped, M11 the load reported judged.
 - M2 (`>` to `>=`) is equivalent: 8473 = 37·229, so equality needs a rise time divisible by 8,473 ns, beyond every mode's bound.

@@ -6,6 +6,21 @@ is written. Run as `python3 -I ci/plant-s03-bound.py OUT_DIR` from the
 repository root: writes OUT_DIR/s03-bound.json and its scenarios under
 OUT_DIR/scenarios/sentinel-03/, each rebased onto it.
 
+`AET-WO-4418` I4: an acknowledgement binds its condition's text by
+`condition_sha256`, which only the CLI computes (`readiness::condition_sha256`
+over the text `readiness::conditions` gives). So the plant runs twice:
+first with every acknowledgement it adds at a placeholder hash (64 zeros),
+which `aethelgard validate` refuses as `ConditionAcknowledgementDrifted`,
+naming each one's expected hash; then as
+`python3 -I ci/plant-s03-bound.py OUT_DIR REFUSAL.json`, which reads that
+refusal and gives each acknowledgement the plant added the hash the CLI
+named for its own condition. The plant's added current also moves one
+committed condition's text, Q1's `input_path_resistance_at_25c` (it quotes
+the input current and the drop), so that acknowledgement is bound again at
+its new text the same way (`REBOUND`). No hash is copied or written here,
+and a refusal that names any other acknowledgement, or misses one, is an
+error.
+
 The plant, from examples/sentinel-03.json as committed:
 - U30 binds U32 (`monitor_bound`);
 - a second monitor, U33 (U32's part and bypass part, bypass C96), drives
@@ -17,9 +32,22 @@ The plant, from examples/sentinel-03.json as committed:
 
 import json
 import os
+import re
 import sys
 
 out = sys.argv[1]
+PLACEHOLDER = "0" * 64
+# Committed acknowledgements whose condition text the plant moves.
+REBOUND = ["input_path_resistance_at_25c:Q1"]
+expected = None
+if len(sys.argv) > 2:
+    # The CLI's refusal, its last line: `aethelgard validate`'s JSON.
+    refusal = json.loads(open(sys.argv[2]).read().strip().splitlines()[-1])
+    error = refusal["error"]
+    assert error["kind"] == "ConditionAcknowledgementDrifted", error
+    expected = dict(
+        re.findall(r"`([^`]+)` expects condition_sha256 ([0-9a-f]{64})", error["message"])
+    )
 spec = json.load(open("examples/sentinel-03.json"))
 power = spec["power"]
 u32 = power["rail_monitors"][0]
@@ -51,14 +79,27 @@ u13[0]["junction"]["loss_at_milliamps"] += 1
 acks = spec["acknowledge_conditions"]
 hyst = [a for a in acks if a["id"] == "supervisor_hysteresis_typical:U32"]
 assert len(hyst) == 1, hyst
-acks.append(dict(hyst[0], id="supervisor_hysteresis_typical:U33"))
-for device in ["U30", "U31.B"]:
-    acks.append(
-        {
-            "id": "monitor_tap_judged:" + device,
-            "reason": "the tap is extract's to judge on the routed board (AET-WO-4416 plant)",
-        }
-    )
+planted = [
+    {
+        "id": "supervisor_hysteresis_typical:U33",
+        "reason": hyst[0]["reason"],
+    }
+] + [
+    {
+        "id": "monitor_tap_judged:" + device,
+        "reason": "the tap is extract's to judge on the routed board (AET-WO-4416 plant)",
+    }
+    for device in ["U30", "U31.B"]
+]
+if expected is not None:
+    ids = sorted([a["id"] for a in planted] + REBOUND)
+    assert sorted(expected) == ids, (sorted(expected), ids)
+    for a in acks:
+        if a["id"] in REBOUND:
+            a["condition_sha256"] = expected[a["id"]]
+for a in planted:
+    a["condition_sha256"] = PLACEHOLDER if expected is None else expected[a["id"]]
+    acks.append(a)
 
 os.makedirs(os.path.join(out, "scenarios", "sentinel-03"), exist_ok=True)
 with open(os.path.join(out, "s03-bound.json"), "w") as f:
