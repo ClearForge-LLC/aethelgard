@@ -367,7 +367,7 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
 
 ## Stage 5, 2026-12-03: arming witnessed by the motors (V2)
 
-Drafted from `main` 4344e8bd; applied unchanged to `wo/aet-4418-5-armed` from `main` d1b109b0. Ruled 2026-12-01T17:47Z (the eight stages).
+Drafted from `main` 4344e8bd; applied unchanged to `wo/aet-4418-5-armed` from `main` d1b109b0, with `main` ff26ae8a (stage 8, specification 36) merged in. Ruled 2026-12-01T17:47Z (the eight stages).
 
 **Built.**
 - **The model's arming.** Each DShot position records `first_throttle_ns`, where the first transfer carrying a throttle (48 or more: 0 is disarmed, 1–47 are commands) ended. `motors_armed_ns` is the earliest on a timer of declared DShot outputs, and `None` when no declared timer moved a frame, in which case the run is `not_verified` (stage 4).
@@ -378,7 +378,7 @@ Drafted from `main` 4344e8bd; applied unchanged to `wo/aet-4418-5-armed` from `m
 
 **Tests.** `arming_is_the_motors_and_the_heartbeat_must_agree` (both disagreements fail; agreement, a run with no declared DShot frame and an undeclared timer say nothing). `dshot_frames_are_judged_from_the_dma_models_lines`: a throttle of 0 sets no arming.
 
-**Mutants** (`kit/mutants-s5.sh`): 4 of 4 killed (threshold to 0, the throttle-without-heartbeat case removed, the heartbeat trusted, an undeclared timer counted).
+**Mutants** (`kit/mutants-s5b.sh`, on this branch before the merge): 4 of 4 killed (threshold to 0, the throttle-without-heartbeat case removed, the heartbeat trusted, an undeclared timer counted).
 
 **Live** (pinned image, Sentinel-03, the generated job's ELF from stage 4 (`v1s4/s03-arducopter.elf`), `kit/s5-live.sh`, 2026-12-03 05:32–05:38Z, as `ci/foreign-judge.sh` runs them):
 - `s03-arm` (armread12, 12 s): `pass`. The heartbeat is armed (`source: self_report`, base_mode 209), and all four TIM1 positions carried a throttle from 10,918,871,231 ns (the last is 248).
