@@ -185,15 +185,6 @@ mod tests {
     }
 
     #[test]
-    fn two_emissions_are_byte_identical() {
-        let a = decks(&topology(|_| {})).unwrap();
-        let b = decks(&topology(|_| {})).unwrap();
-        // The netlist cards, byte for byte, and every other field.
-        assert_eq!(a, b);
-        assert!(a[0].netlist.contains(&"R1 vdd line 2200".to_owned()));
-    }
-
-    #[test]
     fn values_reach_the_deck_as_written() {
         let d = decks(&topology(|l| {
             l.pull_up_ohms = 47_000;

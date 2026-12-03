@@ -305,6 +305,10 @@ fn digests() -> Vec<(&'static str, String)> {
 /// before, `62bfb958…ae54`, `434f628b…306c` and `e3d854cc…473e`, measured by
 /// `spike/4415/4415c/order/order_back.rs` with the specification-34 document
 /// read from `f831d405`); the boot image did not move.
+/// The boot image re-taken in `AET-WO-4418` stage 6 (T2): the `Image` gains
+/// `drives`, the I2C pins' open-drain and the advanced timers' `MOE` rule.
+/// With that field cut from the text, it hashes to the digest before,
+/// `5b33b4ce…50ce`; the other three did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",
@@ -320,7 +324,7 @@ const BEFORE: [(&str, &str); 4] = [
     ),
     (
         "boot image",
-        "5b33b4cebaf567a3df3744db6402b12a4532486fce46e1cafc360de7c33450ce",
+        "7f4e1dea269457778cceb132c676789c633a635b3805fea1bb492e231c8b800d",
     ),
 ];
 

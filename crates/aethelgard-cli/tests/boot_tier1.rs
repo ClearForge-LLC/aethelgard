@@ -237,6 +237,12 @@ const PWR_ACCESS: &str =
 [00:00:00.000000000] [INFO] pwr: [cpu: 0x800002A] WriteUInt32 to 0x18 (unknown), value 0x8000
 ";
 
+/// The I2C port's output type as the generated bring-up writes it, in the
+/// shape Renode 1.17.0 logs a GPIO write (`AET-WO-4418` T2): `GPIOB.OTYPER`
+/// whole, PB6 and PB7 (I2C1) open-drain (`AET-WO-4230` B0).
+const DRIVE_ACCESS: &str = "[00:00:00.000000000] [INFO] gpioPortB: [cpu: 0x8000030] WriteUInt32 to 0x4 (OutputType), value 0xC0
+";
+
 /// What USART1's file backend holds after a boot of `firmware` that sent
 /// the console's pattern and echoed its frame (`AET-WO-4300b`; measured).
 fn capture_of(firmware: &[u8]) -> Vec<u8> {
@@ -256,6 +262,7 @@ fn transcript(run_log: &str, reads: &[&str]) -> String {
     );
     s.push_str(FLASH_ACCESS);
     s.push_str(PWR_ACCESS);
+    s.push_str(DRIVE_ACCESS);
     s.push_str(CONSOLE_ACCESS);
     s.push_str(INJECTION);
     s.push_str(run_log);
@@ -1788,14 +1795,16 @@ fn a_log_past_the_filter_s_budget_leaves_every_read_unwitnessed() {
     // Every read, U4's on SPI too (`AET-WO-4200`), the console's writes and
     // its TX pin at the first TDR write (`AET-WO-4300b`), the flash
     // controller's one read (`AET-WO-4230` D10), the PWR's writes
-    // (`AET-WO-4240v` §1.6), and the injection, read from the hooks' own log
-    // lines since `AET-WO-2302`: a dropped line could be one, so the echo is
-    // never counted.
+    // (`AET-WO-4240v` §1.6), the I2C port's output type (`AET-WO-4418` T2),
+    // and the injection, read from the hooks' own log lines since
+    // `AET-WO-2302`: a dropped line could be one, so the echo is never
+    // counted.
     assert_eq!(
         kinds(&v),
         [
             "flash_controller_access",
             "pwr_access",
+            "drive_access",
             "i2c_transaction_unwitnessed",
             "spi_transaction_unwitnessed",
             "serial_tag_mismatch",
