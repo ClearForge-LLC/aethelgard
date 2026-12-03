@@ -82,10 +82,21 @@ min-tb-size = 33554432
 max-tb-size = 536870912
 ";
 
+/// The parts' power-up, past which every test here starts (`AET-WO-4422`):
+/// the BMP581's `t_powup`, 2 ms, which covers the ICM-42688-P's 1 ms.
+const POWERED: &str = "emulation RunFor \"0.002000000\"";
+
+/// [`run_from_power_on`] after [`POWERED`].
+fn run(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
+    let mut all = vec![POWERED.to_owned()];
+    all.extend(commands.iter().cloned());
+    run_from_power_on(b, models, &all)
+}
+
 /// One Renode run: the models included, the platform loaded, both devices
 /// at `Noisy`, then `commands`. Returns every log line of the two devices,
 /// without its timestamp, in order: the witness lines the judge reads.
-fn run(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
+fn run_from_power_on(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
     let mut c: Vec<String> = models
         .iter()
         .map(|m| format!("include @{}", m.display()))
@@ -334,6 +345,44 @@ fn an_access_the_datasheets_forbid_warns() {
             imu("bank 0 read 0x75 -> 0x47"),
             baro("write 0x7E <- 0xB6"),
             warn(&b.baro, "access to 0x01 within 2 ms of a soft reset"),
+            baro("read 0x01 -> 0x50"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            baro("read 0x01 -> 0x50"),
+        ],
+        "{text}"
+    );
+}
+
+/// `AET-WO-4422`: an access before a part's power-up time warns, by its own
+/// text, as an access within a soft reset's does, and fails the firmware's
+/// step: the BMP581's `t_powup` 2 ms (BST-BMP581-DS004-13 Table 4 pp. 10-11),
+/// the ICM-42688-P's start-up for register read/write 1 ms (DS-000347 Table
+/// 4 p. 14), each from power-on. Past both, the same reads are clean.
+#[test]
+fn an_access_before_power_up_warns() {
+    let b = bench("power-up");
+    let mut c = Vec::new();
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    c.push("emulation RunFor \"0.001000000\"".to_owned());
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    c.push("emulation RunFor \"0.001000000\"".to_owned());
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    let (text, lines) = run_from_power_on(&b, &b.models, &c);
+    let imu = |l: &str| format!("[NOISY] {}: {l}", b.imu);
+    let baro = |l: &str| format!("[NOISY] {}: {l}", b.baro);
+    let warn = |d: &str, l: &str| format!("[WARNING] {d}: {l}");
+    assert_eq!(
+        lines,
+        [
+            warn(&b.imu, "bank 0 access to 0x75 within 1 ms of power-up"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            warn(&b.baro, "access to 0x01 within 2 ms of power-on"),
+            baro("read 0x01 -> 0x50"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            warn(&b.baro, "access to 0x01 within 2 ms of power-on"),
             baro("read 0x01 -> 0x50"),
             imu("bank 0 read 0x75 -> 0x47"),
             baro("read 0x01 -> 0x50"),

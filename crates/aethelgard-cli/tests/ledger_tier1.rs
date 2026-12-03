@@ -303,7 +303,7 @@ fn sentinel_02_s_scripted_devices_give_their_waits_and_model_rows() {
         assert!(w.register.is_empty());
         assert!(
             w.note
-                .starts_with(&format!("the bring-up waits once, after every scripted device's configuration and before any data read, for the largest settle_us among them ({largest} µs)")),
+                .starts_with(&format!("after its power-up wait (2341 µs, AET-WO-4422), the bring-up waits once more, after every scripted device's configuration and before any data read, for the largest settle_us among them ({largest} µs)")),
             "{}",
             w.note
         );

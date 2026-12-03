@@ -64,6 +64,9 @@ namespace Antmicro.Renode.Peripherals.Sensors
             pointer = 0; // "By default the start address is set at 8h'00", DS p.40
             lastWriteAddress = 0;
             resetUntil = 0;
+            // t_powup counts from this reset: the machine's creation, or a droop's `machine Reset`
+            // (AET-WO-4422 Q3). Read without SyncTime, as no CPU runs during a reset.
+            powerUntil = machine.LocalTimeSource.ElapsedVirtualTime.Ticks + PowerUpNs;
             ClearTransaction();
             timer.Reset();
         }
@@ -175,11 +178,17 @@ namespace Antmicro.Renode.Peripherals.Sensors
             UpdatePin(false);
         }
 
-        // t_soft_res: the part comes out of a soft reset after 2 ms (DS p.11, p.18); an access
-        // before then is the firmware's fault, which fails its step. The access goes ahead.
+        // t_powup: no communication within 2 ms of power-on (DS Table 4 pp.10-11, 4.3.9 p.18);
+        // t_soft_res: the part comes out of a soft reset after 2 ms (DS p.11, p.18). An access
+        // before either is the firmware's fault, which fails its step. The access goes ahead.
         private void CheckReset(byte reg)
         {
-            if(Now() < resetUntil)
+            var now = Now();
+            if(now < powerUntil)
+            {
+                this.Log(LogLevel.Warning, "access to 0x{0:X2} within 2 ms of power-on", reg);
+            }
+            else if(now < resetUntil)
             {
                 this.Log(LogLevel.Warning, "access to 0x{0:X2} within 2 ms of a soft reset", reg);
             }
@@ -482,8 +491,10 @@ namespace Antmicro.Renode.Peripherals.Sensors
         private const ulong StartupDeepNs = 4000000UL;
         private const ulong PulseNs = 105000UL;
         private const ulong SoftResetNs = 2000000UL; // t_soft_res max 2 ms, DS p.11
+        private const ulong PowerUpNs = 2000000UL; // t_powup max 2 ms, DS Table 4 pp.10-11
         private byte lastWriteAddress;
         private ulong resetUntil;
+        private ulong powerUntil;
         private bool leavingDeep;
 
         // address, reset, kind, write mask

@@ -4276,6 +4276,25 @@ fn without_the_cited_wait_each_data_read_answers_its_reset_value() {
     assert!(!k.contains(&"spi_identity_mismatch"), "{k:?}");
 }
 
+/// `AET-WO-4422`: a firmware that reads either part before its power-up
+/// time fails, each by its model's warning quoted in a finding: the BMP581's
+/// 2 ms `t_powup` and the ICM-42688-P's 1 ms from power-on. The own fixture's
+/// firmware with its power-up wait removed makes its first access at about
+/// 20 us, inside both.
+#[test]
+fn without_the_power_up_wait_each_first_access_fails_by_its_warning() {
+    let (dir, platform, spec_path) = own_board("no-power-up");
+    let elf = mutant_of(&dir, "own-no-power-up", |d| {
+        edit(d, "src/main.rs", "    settle(152069);\n", "");
+    });
+    let (code, v) = boot_on("own no power-up", &platform, &spec_path, &elf, "100ms");
+    assert_eq!(code, Some(1), "{v}");
+    let text = v.to_string();
+    assert!(text.contains("within 2 ms of power-on"), "{v}");
+    assert!(text.contains("within 1 ms of power-up"), "{v}");
+    answer(&format!("own no power-up: kinds {:?}", kinds(&v)));
+}
+
 /// `AET-WO-4220` PB1, D6: the emitted platform loads with its models of our
 /// own included from the CLI's copies, and lists them; a header whose pin is
 /// not the twin's is refused before Renode loads anything.

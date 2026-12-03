@@ -78,6 +78,9 @@ namespace Antmicro.Renode.Peripherals.Sensors
         public void Reset()
         {
             resetUntil = 0;
+            // Start-up for register read/write counts from this reset: the machine's creation, or a
+            // droop's `machine Reset` (AET-WO-4422 Q3). Read without SyncTime, as no CPU runs during a reset.
+            powerUntil = machine.LocalTimeSource.ElapsedVirtualTime.Ticks + PowerUpNs;
             quietUntil = 0;
             ResetRegisters();
             txStarted = false;
@@ -258,12 +261,17 @@ namespace Antmicro.Renode.Peripherals.Sensors
         }
 
         // The datasheet's access rules, which it states and silicon does not answer for: no access
-        // for 1 ms after a soft reset (DS p.64), no write for 200 us after a sensor leaves OFF (DS p.76).
+        // for 1 ms after power-up (DS Table 4 p.14), nor for 1 ms after a soft reset (DS p.64), and
+        // no write for 200 us after a sensor leaves OFF (DS p.76).
         // The access goes ahead; the warning is the firmware's fault, which fails its step.
         private void CheckTiming(int bank, byte reg, bool write)
         {
             var now = Now();
-            if(now < resetUntil)
+            if(now < powerUntil)
+            {
+                this.Log(LogLevel.Warning, "bank {0} access to 0x{1:X2} within 1 ms of power-up", bank, reg);
+            }
+            else if(now < resetUntil)
             {
                 this.Log(LogLevel.Warning, "bank {0} access to 0x{1:X2} within 1 ms of a soft reset", bank, reg);
             }
@@ -829,8 +837,10 @@ namespace Antmicro.Renode.Peripherals.Sensors
         private const int Banks = 5;
         private const ulong Never = ulong.MaxValue;
         private const ulong SoftResetNs = 1000000UL; // DS p.64: wait 1 ms after a soft reset
+        private const ulong PowerUpNs = 1000000UL; // DS Table 4 p.14: start-up for register read/write, 1 ms max
         private const ulong QuietNs = 200000UL;      // DS p.76: 200 us after leaving OFF
         private ulong resetUntil;
+        private ulong powerUntil;
         private ulong quietUntil;
         private const ulong AccelStartNs = 10000000UL; // Table 2 p.12, typ 10 ms
         private const ulong GyroStartNs = 30000000UL;  // Table 1 p.11, typ 30 ms

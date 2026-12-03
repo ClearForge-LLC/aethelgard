@@ -24,17 +24,21 @@ const OWN: &str = "crates/aethelgard-cli/tests/fixtures/sentinel-02-own.json";
 /// together, so no per-device sum). The wait is sized at HSI's fastest,
 /// 64,958,976 cycles a second (§1.9, amendment 1), rounded up: on the own
 /// fixture the ICM-42688-P's 20 ms, which covers the BMP581's 10 ms. A board
-/// with no script is unchanged.
+/// with no script is unchanged. Before any access, one wait for the parts'
+/// power-up (`AET-WO-4422`): the largest, the BMP581's 2,341 us (its 2 ms
+/// `t_powup` and the rail's slowest rise), 152,069 spins at HSI's fastest.
 #[test]
 fn the_firmware_waits_once_for_the_largest_cited_time_before_any_data_read() {
     let (_, files) = board(OWN);
     let main = &files["firmware/src/main.rs"];
     assert_eq!(main.matches("fn settle(spins: u32)").count(), 1, "{main}");
-    assert_eq!(main.matches("    settle(").count(), 1, "{main}");
+    // `AET-WO-4422`: the power-up wait, then the data wait.
+    assert_eq!(main.matches("    settle(").count(), 2, "{main}");
     assert_eq!(main.matches("settle(1299180);").count(), 1, "{main}");
     let at = |what: &str| main.find(what).unwrap_or_else(|| panic!("{what}"));
     // The BMP581's configuration and the ICM-42688-P's (its enable last),
     // then the one wait, then both data reads.
+    assert!(at("settle(152069);") < at("&[0x36, 0x40, 0x81]"));
     assert!(at("&[0x36, 0x40, 0x81]") < at("&[0x4c, 0xc0]"));
     assert!(at("&[0x4c, 0xc0]") < at("&[0x50, 0x66]"));
     assert!(at("&[0x50, 0x66]") < at("&[0x4e, 0x03]"));

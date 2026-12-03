@@ -63,12 +63,12 @@ pub const OWN: [(Model, &str, &str); 2] = [
     (
         Model::Bmp581,
         "BMP581.cs",
-        "7fa329f066b40ee3779063a0054ec630cecf0f38a19ddef1026377ec6342c802",
+        "df6c28fef6f85352e77f264046de403ad0707a88586f44f3ee62610051498e04",
     ),
     (
         Model::Icm42688p,
         "ICM42688P.cs",
-        "17c75a52c071915c2491829a73184a42d2e6586a4c59f7fec5226733043455dd",
+        "e71cabebabeffac653a0b1cb54d8f17cf01a2e891a88066b365458c34fed98b8",
     ),
 ];
 

@@ -1868,22 +1868,22 @@ const MODEL_SETS: [(&str, &str, &str); 5] = [
     (
         "ICM42688P",
         "bank1:0x0F,0x10",
-        "factory-trimmed `0xXX` values with no datasheet fact: read 0x00, writes ignored, a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L200, L287)",
+        "factory-trimmed `0xXX` values with no datasheet fact: read 0x00, writes ignored, a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L203, L295)",
     ),
     (
         "ICM42688P",
         "bank2:0x3B",
-        "a factory-trimmed `0xXX` value with no datasheet fact: read 0x00, writes ignored, a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L200, L287)",
+        "a factory-trimmed `0xXX` value with no datasheet fact: read 0x00, writes ignored, a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L203, L295)",
     ),
     (
         "ICM42688P",
         "bank3,bank4",
-        "banks 3 and 4 are not modelled: every access reads 0x00 with a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L198–201)",
+        "banks 3 and 4 are not modelled: every access reads 0x00 with a warning (AET-WO-4220 FEEDBACK D-B7; models/renode/ICM42688P.cs L201–204)",
     ),
     (
         "BMP581",
         "reserved",
-        "every reserved address reads 0x00, ignores writes and warns (AET-WO-4220 FEEDBACK D-B7; models/renode/BMP581.cs L193, L221)",
+        "every reserved address reads 0x00, ignores writes and warns (AET-WO-4220 FEEDBACK D-B7; models/renode/BMP581.cs L202, L230)",
     ),
 ];
 
@@ -1918,8 +1918,21 @@ fn wait_rows(topology: &SolvedTopology) -> Result<Vec<LedgerRow>, LedgerError> {
             Some((reference, part, settle))
         })
         .collect();
-    // The bring-up waits once, for the largest (`AET-WO-4230` R6).
+    // The data wait is one, the largest (`AET-WO-4230` R6), after the
+    // power-up wait where a part has one (`AET-WO-4422`).
     let wait = settles.iter().map(|s| s.2).max().unwrap_or(0);
+    let power_up = scripted(topology)
+        .iter()
+        .map(|(_, part)| aethelgard_svd_hal::board::power_up_us(part))
+        .max()
+        .unwrap_or(0);
+    let first = if power_up > 0 {
+        format!(
+            "after its power-up wait ({power_up} µs, AET-WO-4422), the bring-up waits once more"
+        )
+    } else {
+        "the bring-up waits once".to_owned()
+    };
     let mut out = Vec::new();
     for (reference, part, settle) in settles {
         let Some(script) = parts.get(&part).and_then(|p| p.script.as_ref()) else {
@@ -1943,7 +1956,7 @@ fn wait_rows(topology: &SolvedTopology) -> Result<Vec<LedgerRow>, LedgerError> {
                 "aethelgard_ir::parts at load (SettleBelowStartUp, WO §1.9): {part}'s settle_us {settle} µs, {condition}"
             ),
             note: format!(
-                "the bring-up waits once, after every scripted device's configuration and before any data read, for the largest settle_us among them ({wait} µs), which covers this one's because the devices power up together (AET-WO-4230 R6, the architect's ruling on Q-E); the twin runs the spin about 1.92 times long and models no instruction timing (AET-WO-4220 F2, D-B5), so only the bench shows the wait suffices; start-up: {}",
+                "{first}, after every scripted device's configuration and before any data read, for the largest settle_us among them ({wait} µs), which covers this one's because the devices power up together (AET-WO-4230 R6, the architect's ruling on Q-E); the twin runs the spin about 1.92 times long and models no instruction timing (AET-WO-4220 F2, D-B5), so only the bench shows the wait suffices; start-up: {}",
                 script.start_up.condition
             ),
             acknowledged: None,
