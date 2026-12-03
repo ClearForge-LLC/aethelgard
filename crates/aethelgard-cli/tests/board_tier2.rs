@@ -931,6 +931,14 @@ fn every_admitted_identifier_character_survives_every_output() {
             }
         }
     }
+    // `AET-WO-4418` I4: a condition's text names its references, so each
+    // renamed one is acknowledged again at its new text's hash.
+    let typed: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
+    let texts = aethelgard_cli::readiness::conditions(&typed).unwrap();
+    for a in spec["acknowledge_conditions"].as_array_mut().unwrap() {
+        let text = &texts[a["id"].as_str().unwrap()];
+        a["condition_sha256"] = aethelgard_cli::readiness::condition_sha256(text).into();
+    }
     let base = std::env::temp_dir().join(format!("aet-1102-names-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).unwrap();

@@ -301,8 +301,19 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
     - Its 47 kΩ half asserts `solve`'s static refusal (`PullUpAboveRiseCeiling`, ceiling 3,540 Ω).
     - The dynamic failure runs as a one-scenario campaign (`scenarios/sentinel-01/pullup-47k.json`: the pull-up injected and admitted) on the real bridge: the line `fail` with `analog_rise_exceeds_ceiling` and `i2c_timeout`, both lines' admissions named, and the archive's two `RiseComputed` at 3,982.3 ns (±0.5) past the ceiling, with the bridge's `BusFault` on SENSORS.
 - **I1, `campaign_tier1::the_floor_is_judged_at_the_buss_declared_speed_not_its_ceilings`** (adversarial B1 of the proposal's floor), found by the same no-fail-fast run. It declared a 120 ns rise ceiling on the reference, whose 2.2 kΩ pull-up I1 then refuses (ceiling 1,416 Ω at 100 pF). Its base now carries 1.2 kΩ, between the 1,022 Ω floor and that ceiling, and its scenario still injects 2.2 kΩ, admitted as injected. Every assertion is unchanged: the proposal's floor 1,022 Ω and target 422 Ω come from the run's effective pull-up, and `solve` takes 1,022 Ω and refuses 1,021 Ω. Mechanical, as `boot_tier1`'s.
+- **I4: two `with-tools` test helpers, found by the image run before the gate (the 21:16Z rule).**
+  - `common/ready.rs`'s `ready()` built its acknowledgements without a hash, so `four_layer_fab_tier2`'s two tests failed to parse.
+  - `board_tier2::every_admitted_identifier_character_survives_every_output` renames references that its conditions' texts name, which I4 refuses as drift.
+  - Each now acknowledges at its condition text's hash, computed by the CLI's own `readiness::condition_sha256`. What each test asserts is unchanged.
 - **The roadmap, for the architect's docs PR** (protected; not edited here). P2's exit gate, clause 2 (`docs/roadmap.md` line 226): "With the specification's I2C pull-up changed to 47 kΩ, the campaign reports a bus failure whose trace shows the rise time exceeding the solved ceiling; with 2.2 kΩ, the same campaign passes."
   - Since I1 a specification cannot hold that pull-up: the 47 kΩ is a scenario's override, admitted by the campaign. "The specification's I2C pull-up changed" is now true only of the campaign's effective specification.
+
+**Gate findings.**
+- **A gate that hides its later failures (ruled 01:52Z: to the backlog, beside the `with-tools` gap).** `gates.sh run` stops at its first failing target: its `cargo test` has no `--no-fail-fast`.
+  - So each of this stage's gates showed one failure and hid the ones after it.
+  - Four targets' five failures surfaced only when I ran the same target set with `--no-fail-fast`, after `main` d1b109b0 merged in (01:10:59Z–01:24:42Z, a scratch copy of `gates.sh run`).
+  - Fixing `gates.sh` is not in this WO. Until it is fixed, after any change to a rule I run the gate's target set that way before the gate.
+- The B1 fixture above was accepted as mechanical (01:52Z).
 
 **Mutants** (`kit/mutants-s8.sh`): 11 guards.
 - Killed: M1 ceiling never, M3 admit everything, M4 admit nothing, M5 I2 a screen again, M6 domain constraint admitted, M8 drift ignored (killed once the validate plant was added), M9 hash format unchecked, M10 the pin-table check skipped, M11 the load reported judged.
