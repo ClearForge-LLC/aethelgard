@@ -42,6 +42,8 @@
 - **F4. The twin runs the spin about 1.9× silicon** (step (1)'s stand-ins). A silicon-sized wait over-covers the twin's dead time by 1.5–2 ms, so the twin cannot show that the wait is tight, only that it is not short. That is the bench row's job.
 - **F5. Kit.** `aethelgard build` refuses an existing ELF (`UnwritableOutput`), so the step (1) kit's `gen` now removes the old ELF first. My first step (2) regeneration booted step (1)'s ELFs against the new models and failed, which was the planted case by accident, not the build.
 
+- **F6. `ci/test-weights.tsv`, outside the fence.** The shard plan refuses a lock-serialised binary's test with no row, so the gate stopped on the two new tests. Their rows are estimates copied from each one's nearest shape (8.150 s and 6.891 s), marked for the next refit as 4421's were. A mechanical follow-on of adding a test, nothing else in `ci/`.
+
 ## Adversarial pass
 
 - **A1. The first access is not a sensor's.** The wait sits before the first transfer of any kind (`buf0`), so it covers every part, the unmodelled ones' identity reads included (they come last). Held by `own_models_tier1`'s order assertion (M6).
