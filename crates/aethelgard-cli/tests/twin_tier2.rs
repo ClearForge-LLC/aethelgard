@@ -2490,7 +2490,10 @@ fn the_sentinel_02_shaped_board_is_witnessed_whole() {
 /// 3 600 810 ns later (measured on this board, `spike/4241/out/rejudge`): at
 /// the settle's 30 ns a spin, 120 027 spins, so the settle is 1 879 973 and
 /// `CEN` is at 99.07 ms again, late by the same margin for the same cause
-/// (the architect's D3: re-pinned from the stated shift).
+/// (the architect's D3: re-pinned from the stated shift). Since `AET-WO-4422`
+/// the bring-up waits 152 069 spins for the parts' power-up before any
+/// access, so the settle is 1 879 973 - 152 069 = 1 727 904, and `CEN` is
+/// where it was.
 #[test]
 fn f2_a_late_dshot_anchor_fails_by_name() {
     let (platform, spec, elf) = motor_board(
@@ -2502,7 +2505,7 @@ fn f2_a_late_dshot_anchor_fails_by_name() {
                 d,
                 "src/main.rs",
                 "    let _tim1 = tim1.start_outputs",
-                "    settle(1_879_973);\n    let _tim1 = tim1.start_outputs",
+                "    settle(1_727_904);\n    let _tim1 = tim1.start_outputs",
             );
         },
     );

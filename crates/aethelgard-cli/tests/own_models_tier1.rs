@@ -38,6 +38,7 @@ fn the_firmware_waits_once_for_the_largest_cited_time_before_any_data_read() {
     let at = |what: &str| main.find(what).unwrap_or_else(|| panic!("{what}"));
     // The BMP581's configuration and the ICM-42688-P's (its enable last),
     // then the one wait, then both data reads.
+    assert!(at("settle(152069);") < at("let mut buf0 = "));
     assert!(at("settle(152069);") < at("&[0x36, 0x40, 0x81]"));
     assert!(at("&[0x36, 0x40, 0x81]") < at("&[0x4c, 0xc0]"));
     assert!(at("&[0x4c, 0xc0]") < at("&[0x50, 0x66]"));
