@@ -1,0 +1,5 @@
+ANSWER 4422 s03-foreign-2ms: verdict=fail booted=null devices=[["U7", "identity", null], ["U4", "identity", null], ["U5", "identity", null]]
+ANSWER 4422 s03-foreign-5ms: verdict=fail booted=null devices=[["U7", "identity", null], ["U4", "identity", null], ["U5", "identity", null]]
+ANSWER 4422 s03-foreign-50ms: verdict=fail booted=null devices=[["U7", "identity", null], ["U4", "identity", null], ["U5", "identity", null]]
+ANSWER 4422 s03-foreign-300ms: verdict=fail booted={"reference": "U4", "device": "spi1.spi1mux.u4", "at_ns": 170144350} devices=[["U7", "identity", null], ["U4", "identity", 170144350], ["U5", "identity", null]]
+ANSWER 4422 s03-foreign-1000ms: verdict=fail booted={"reference": "U4", "device": "spi1.spi1mux.u4", "at_ns": 170144350} devices=[["U7", "identity", 618027460], ["U7", "data (script)", 668231760], ["U4", "identity", 170144350], ["U5", "identity", null]]

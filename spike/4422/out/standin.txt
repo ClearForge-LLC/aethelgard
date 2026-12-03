@@ -1,0 +1,26 @@
+ANSWER 4422 w-sentinel-02-bench-build: exit=0
+ANSWER 4422 w-sentinel-02-bench for=1ms: verdict=fail {"U5": ["identity:invalid", "configure 1:invalid", "configure 2:invalid", "configure 3:invalid", "data:invalid"], "U7": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=2ms: verdict=fail {"U5": ["identity:invalid", "configure 1:invalid", "configure 2:invalid", "configure 3:invalid", "data:invalid"], "U7": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=3ms: verdict=fail {"U5": ["identity:invalid", "configure 1:invalid", "configure 2:invalid", "configure 3:invalid", "data:invalid"], "U7": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=4ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=5ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=6ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=25ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=30ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=40ms: verdict=fail {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:invalid"], "U7": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-02-bench for=45ms: verdict=pass {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-02-bench for=50ms: verdict=pass {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-02-bench for=100ms: verdict=pass {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581-build: exit=0
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=1ms: verdict=fail {"U2": ["identity:invalid"], "U4": ["identity:invalid"], "U5": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=2ms: verdict=fail {"U2": ["identity:invalid"], "U4": ["identity:invalid"], "U5": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=3ms: verdict=fail {"U2": ["identity:invalid"], "U4": ["identity:invalid"], "U5": ["identity:invalid", "configure:invalid", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=4ms: verdict=fail {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=5ms: verdict=fail {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=6ms: verdict=fail {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:invalid"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=25ms: verdict=fail {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=30ms: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=40ms: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=45ms: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=50ms: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 w-sentinel-01-ext-bmp581 for=100ms: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}

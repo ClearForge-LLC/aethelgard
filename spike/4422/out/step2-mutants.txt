@@ -1,0 +1,7 @@
+MUTANT m1-bmp-no-dead-time: killed (rc=101) test an_access_before_power_up_warns ... FAILED 
+MUTANT m2-icm-no-dead-time: killed (rc=101) test an_access_before_power_up_warns ... FAILED 
+MUTANT m3-bmp-once: killed (rc=101) test an_access_before_power_up_warns ... FAILED 
+MUTANT m4-no-wait: killed (rc=101) test the_firmware_waits_once_for_the_largest_cited_time_before_any_data_read ... FAILED 
+MUTANT m5-smallest: killed (rc=101) test the_firmware_waits_once_for_the_largest_cited_time_before_any_data_read ... FAILED 
+MUTANT m6-after-first: killed (rc=101) test the_firmware_waits_once_for_the_largest_cited_time_before_any_data_read ... FAILED 
+MUTANT m7-ledger: killed (rc=101) test sentinel_02_s_scripted_devices_give_their_waits_and_model_rows ... FAILED 

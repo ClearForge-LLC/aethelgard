@@ -703,3 +703,6 @@ tests/ardupilot_clock_tier1.rs	a_generated_tree_is_the_same_with_or_without_a_fo
 # AET-WO-4421 (REFIT RULE 5): models_tier2's two DMA tests, each run alone in the pinned image on Furnace (libtest `finished in`: the first alone 2.10 s, the two together 2.23 s), times 2.8 (AET-WO-1310's factor) as an ESTIMATE of CI, rounded up; replace them at the next refit.
 tests/models_tier2.rs	a_stream_stopped_early_sets_tcif_and_rearms_at_its_programmed_address	6
 tests/models_tier2.rs	a_configure_write_a_rewrite_of_en_and_a_clear_at_the_end_are_not_a_suspension	6
+# AET-WO-4422: two new tests, each an ESTIMATE copied from its nearest shape (the same board, the same steps): the planted power-up test from without_the_cited_wait_each_data_read_answers_its_reset_value (8.150), the power-up warning test from an_access_the_datasheets_forbid_warns (6.891); replace them at the next refit.
+tests/twin_tier2.rs	without_the_power_up_wait_each_first_access_fails_by_its_warning	8.150
+tests/models_tier2.rs	an_access_before_power_up_warns	6.891

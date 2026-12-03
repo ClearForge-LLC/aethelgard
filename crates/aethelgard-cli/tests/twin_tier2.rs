@@ -2490,7 +2490,10 @@ fn the_sentinel_02_shaped_board_is_witnessed_whole() {
 /// 3 600 810 ns later (measured on this board, `spike/4241/out/rejudge`): at
 /// the settle's 30 ns a spin, 120 027 spins, so the settle is 1 879 973 and
 /// `CEN` is at 99.07 ms again, late by the same margin for the same cause
-/// (the architect's D3: re-pinned from the stated shift).
+/// (the architect's D3: re-pinned from the stated shift). Since `AET-WO-4422`
+/// the bring-up waits 152 069 spins for the parts' power-up before any
+/// access, so the settle is 1 879 973 - 152 069 = 1 727 904, and `CEN` is
+/// where it was.
 #[test]
 fn f2_a_late_dshot_anchor_fails_by_name() {
     let (platform, spec, elf) = motor_board(
@@ -2502,7 +2505,7 @@ fn f2_a_late_dshot_anchor_fails_by_name() {
                 d,
                 "src/main.rs",
                 "    let _tim1 = tim1.start_outputs",
-                "    settle(1_879_973);\n    let _tim1 = tim1.start_outputs",
+                "    settle(1_727_904);\n    let _tim1 = tim1.start_outputs",
             );
         },
     );
@@ -4274,6 +4277,25 @@ fn without_the_cited_wait_each_data_read_answers_its_reset_value() {
     assert!(k.contains(&"spi_data_mismatch"), "{k:?}");
     assert!(!k.contains(&"i2c_identity_mismatch"), "{k:?}");
     assert!(!k.contains(&"spi_identity_mismatch"), "{k:?}");
+}
+
+/// `AET-WO-4422`: a firmware that reads either part before its power-up
+/// time fails, each by its model's warning quoted in a finding: the BMP581's
+/// 2 ms `t_powup` and the ICM-42688-P's 1 ms from power-on. The own fixture's
+/// firmware with its power-up wait removed makes its first access at about
+/// 20 us, inside both.
+#[test]
+fn without_the_power_up_wait_each_first_access_fails_by_its_warning() {
+    let (dir, platform, spec_path) = own_board("no-power-up");
+    let elf = mutant_of(&dir, "own-no-power-up", |d| {
+        edit(d, "src/main.rs", "    settle(152069);\n", "");
+    });
+    let (code, v) = boot_on("own no power-up", &platform, &spec_path, &elf, "100ms");
+    assert_eq!(code, Some(1), "{v}");
+    let text = v.to_string();
+    assert!(text.contains("within 2 ms of power-on"), "{v}");
+    assert!(text.contains("within 1 ms of power-up"), "{v}");
+    answer(&format!("own no power-up: kinds {:?}", kinds(&v)));
 }
 
 /// `AET-WO-4220` PB1, D6: the emitted platform loads with its models of our

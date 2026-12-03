@@ -82,10 +82,21 @@ min-tb-size = 33554432
 max-tb-size = 536870912
 ";
 
+/// The parts' power-up, past which every test here starts (`AET-WO-4422`):
+/// the BMP581's `t_powup`, 2 ms, which covers the ICM-42688-P's 1 ms.
+const POWERED: &str = "emulation RunFor \"0.002000000\"";
+
+/// [`run_from_power_on`] after [`POWERED`].
+fn run(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
+    let mut all = vec![POWERED.to_owned()];
+    all.extend(commands.iter().cloned());
+    run_from_power_on(b, models, &all)
+}
+
 /// One Renode run: the models included, the platform loaded, both devices
 /// at `Noisy`, then `commands`. Returns every log line of the two devices,
 /// without its timestamp, in order: the witness lines the judge reads.
-fn run(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
+fn run_from_power_on(b: &Bench, models: &[PathBuf], commands: &[String]) -> (String, Vec<String>) {
     let mut c: Vec<String> = models
         .iter()
         .map(|m| format!("include @{}", m.display()))
@@ -336,6 +347,50 @@ fn an_access_the_datasheets_forbid_warns() {
             warn(&b.baro, "access to 0x01 within 2 ms of a soft reset"),
             baro("read 0x01 -> 0x50"),
             imu("bank 0 read 0x75 -> 0x47"),
+            baro("read 0x01 -> 0x50"),
+        ],
+        "{text}"
+    );
+}
+
+/// `AET-WO-4422`: an access before a part's power-up time warns, by its own
+/// text, as an access within a soft reset's does, and fails the firmware's
+/// step: the BMP581's `t_powup` 2 ms (BST-BMP581-DS004-13 Table 4 pp. 10-11),
+/// the ICM-42688-P's start-up for register read/write 1 ms (DS-000347 Table
+/// 4 p. 14), each from power-on. Past both, the same reads are clean. A
+/// droop's reset is rendered as `machine Reset` (`renode.rs` `assert_reset`),
+/// and the dead time runs again from it (ruled Q3).
+#[test]
+fn an_access_before_power_up_warns() {
+    let b = bench("power-up");
+    let mut c = Vec::new();
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    c.push("emulation RunFor \"0.001000000\"".to_owned());
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    c.push("emulation RunFor \"0.001000000\"".to_owned());
+    c.extend(spi(&b, &[0x75 | 0x80], 1));
+    c.extend(i2c(&b, &[0x01], 1));
+    c.push("machine Reset".to_owned());
+    c.extend(i2c(&b, &[0x01], 1));
+    let (text, lines) = run_from_power_on(&b, &b.models, &c);
+    let imu = |l: &str| format!("[NOISY] {}: {l}", b.imu);
+    let baro = |l: &str| format!("[NOISY] {}: {l}", b.baro);
+    let warn = |d: &str, l: &str| format!("[WARNING] {d}: {l}");
+    assert_eq!(
+        lines,
+        [
+            warn(&b.imu, "bank 0 access to 0x75 within 1 ms of power-up"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            warn(&b.baro, "access to 0x01 within 2 ms of power-on"),
+            baro("read 0x01 -> 0x50"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            warn(&b.baro, "access to 0x01 within 2 ms of power-on"),
+            baro("read 0x01 -> 0x50"),
+            imu("bank 0 read 0x75 -> 0x47"),
+            baro("read 0x01 -> 0x50"),
+            warn(&b.baro, "access to 0x01 within 2 ms of power-on"),
             baro("read 0x01 -> 0x50"),
         ],
         "{text}"
@@ -613,16 +668,19 @@ fn the_fifo_fills_at_the_odr_in_virtual_time_with_the_datasheets_packet() {
     // one each 0.5 ms (61); two read (59); flushed (0).
     assert_eq!(counts, [0, 1, 61, 59, 0, 0], "{text}");
     let data = reads(&lines, &b.imu, 0x30);
+    // The timestamp counts from the model's reset, [`POWERED`]'s 2 ms before
+    // the configuration (`AET-WO-4422`), as silicon's counts from power-on:
+    // the 10.0 ms packet is at 12.0 ms.
     #[rustfmt::skip]
     let want: [u8; 32] = [
         0x68, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x9F, 0x24,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0xF2, 0x2B,
         0x68, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x73, 0x26,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0xC6, 0x2D,
     ];
     assert_eq!(
         data[0], want,
-        "10.0 ms: 9375 = 0x249F; 10.5 ms: 9843 = 0x2673: {text}"
+        "12.0 ms: 11250 = 0x2BF2; 12.5 ms: 11718 = 0x2DC6: {text}"
     );
     assert_eq!(data[1], [0xFF, 0xFF, 0xFF], "{text}");
     assert_eq!(
@@ -846,17 +904,19 @@ fn a_big_endian_packet_with_an_invalid_gyro_slot_follows_the_datasheet() {
     assert_eq!(reads(&lines, &b.imu, 0x2E)[0], [0xA0, 0x02], "{text}");
     let data = reads(&lines, &b.imu, 0x30);
     let packets: Vec<&[u8]> = data[0].chunks(16).collect();
+    // Each timestamp counts from the model's reset, [`POWERED`]'s 2 ms before
+    // the configuration (`AET-WO-4422`): the 30.0 ms packet is at 32.0 ms.
     #[rustfmt::skip]
     let at_30_0: [u8; 16] = [
         0x68, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x06, 0x68, 0x08, 0x6D, 0xDD,
+        0x00, 0x00, 0x00, 0x00, 0x06, 0x68, 0x08, 0x75, 0x30,
     ];
     #[rustfmt::skip]
     let at_30_5: [u8; 16] = [
         0x68, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
-        0x80, 0x00, 0x80, 0x00, 0x80, 0x00, 0x08, 0x6F, 0xB1,
+        0x80, 0x00, 0x80, 0x00, 0x80, 0x00, 0x08, 0x77, 0x04,
     ];
-    assert_eq!(packets[40], at_30_0, "30.0 ms, 28125 = 0x6DDD: {text}");
+    assert_eq!(packets[40], at_30_0, "32.0 ms, 30000 = 0x7530: {text}");
     assert_eq!(packets[41], at_30_5, "30.5 ms, no gyro sample: {text}");
     // Before the gyro's start-up its slots are invalid too, with the bit 0.
     assert_eq!(&packets[0][7..13], [0x80, 0x00, 0x80, 0x00, 0x80, 0x00]);

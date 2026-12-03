@@ -386,6 +386,33 @@ struct Read {
     settle_us: u32,
     /// A scripted part's data read: it comes after the one wait.
     data: bool,
+    /// The part's [`power_up_us`], on each of its steps (`AET-WO-4422`).
+    power_up_us: u32,
+}
+
+/// The wait before the first access to `part` after power-on, in
+/// microseconds (`AET-WO-4422`, ruled Q2 (b)); 0 for a part with none held.
+/// Each is the part's datasheet power-up time plus the rise of the shared
+/// rail from the MCU's lowest power-on-reset release to the part's VDDmin, at
+/// the slowest supply ramp the part permits. The MCU's reset temporization is
+/// not credited: STM32H753 DS12117 rev 10, Table 16 p. 107, gives VPOR rising
+/// 1.62 V min and `tRSTTEMPO` 377 us typical only. Every board carrying these
+/// parts powers them from its 3.3 V domain, so the ramp's 10 % to 90 % spans
+/// 2.64 V; a lower rail would rise more slowly (`AET-WO-4422` FEEDBACK).
+/// - BMP581 (Bosch BST-BMP581-DS004-13 rev 1.13, Table 4 pp. 10-11): VDDmin
+///   1.71 V, `t_VDDramp` 10 ms max, `t_powup` 2 ms max. The rise from 1.62 V
+///   to 1.71 V at 2.64 V per 10 ms is 0.09 x 10 / 2.64 = 0.341 ms, rounded up:
+///   2,000 + 341 = 2,341 us.
+/// - ICM-42688-P (TDK DS-000347 rev 1.9, Table 3 p. 13 and Table 4 p. 14): VDD
+///   min 1.71 V, supply ramp 3 ms max, start-up for register read/write 1 ms
+///   max. The rise is 0.09 x 3 / 2.64 = 0.103 ms, rounded up: 1,000 + 103 =
+///   1,103 us.
+pub fn power_up_us(part: &str) -> u32 {
+    match part {
+        "BMP581" => 2_341,
+        "ICM42688P" => 1_103,
+        _ => 0,
+    }
 }
 
 /// The spins of [`settle`] that make at least `us` microseconds on silicon:
@@ -459,6 +486,7 @@ fn reads(
                 write: step.write,
                 width: step.width,
                 settle_us: step.settle_us,
+                power_up_us: power_up_us(&d.part),
             });
         }
     }
@@ -494,6 +522,7 @@ fn reads(
                 write: step.write,
                 width: step.width,
                 settle_us: step.settle_us,
+                power_up_us: power_up_us(&d.part),
             });
         }
     }
@@ -653,7 +682,7 @@ fn main_rs(plan: &Plan, speeds: &Speeds, reads: &[Read]) -> String {
     // The wait a scripted part's data read needs (`AET-WO-4220`), only where
     // a script states one, so every other board's firmware is unchanged.
     let wakes = plan.bridges.iter().any(|b| b.wake_us.is_some());
-    let records = if reads.iter().any(|r| r.settle_us > 0) || wakes {
+    let records = if reads.iter().any(|r| r.settle_us > 0 || r.power_up_us > 0) || wakes {
         format!(
             "{records}/// Waits at least `spins` core cycles (AET-WO-4220): each iteration is a volatile\n\
              /// load the compiler keeps, at least one cycle. The counts are sized at {sized}\n\
@@ -1024,6 +1053,19 @@ fn main_rs(plan: &Plan, speeds: &Speeds, reads: &[Read]) -> String {
     // write, all of which precede it).
     let wait = reads.iter().map(|r| r.settle_us).max().unwrap_or(0);
     let wait_at = reads.iter().position(|r| r.data).unwrap_or(reads.len());
+    // One wait before the first access to any part, the largest of their
+    // power-up times (`AET-WO-4422`): the parts power up with the MCU, so
+    // the bring-up's own time is not credited (`AET-WO-4230` R6's reading).
+    let power_up = reads.iter().map(|r| r.power_up_us).max().unwrap_or(0);
+    if power_up > 0 {
+        let _ = writeln!(
+            s,
+            "    // One wait for every part's power-up, the largest held with the\n    \
+             // rail's slowest rise (AET-WO-4422), {power_up} us, before any access.\n    \
+             settle({spins});",
+            spins = settle_spins(plan, power_up),
+        );
+    }
     let settle_line = |s: &mut String| {
         if wait > 0 {
             let _ = writeln!(
