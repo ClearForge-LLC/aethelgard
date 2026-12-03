@@ -671,13 +671,15 @@ pub enum Refusal {
     RailMonitorInvalid,
     /// `power.ground_split` (`AET-WO-4415` e, `spike/4415/DESIGN.md` §1.2):
     /// a net folding to `GND`; a member that is no regulator, or whose output
-    /// a drop limit judges; no member; a tie that is no held jumper; the net
-    /// on a plane layer, or a board of two layers.
+    /// a drop limit judges; no member; a tie that is no held jumper or that
+    /// the crossing current overruns; the net on a plane layer, or a board
+    /// of two layers.
     GroundSplitNetName,
     GroundSplitMemberUnknown,
     GroundSplitGateReturn,
     GroundSplitNoMembers,
     GroundSplitTieUnheld,
+    GroundSplitTieOverRated,
     GroundSplitPlaneNet,
     GroundSplitTwoLayers,
 }
@@ -741,6 +743,7 @@ impl Refusal {
             Self::GroundSplitGateReturn => "GroundSplitGateReturn",
             Self::GroundSplitNoMembers => "GroundSplitNoMembers",
             Self::GroundSplitTieUnheld => "GroundSplitTieUnheld",
+            Self::GroundSplitTieOverRated => "GroundSplitTieOverRated",
             Self::GroundSplitPlaneNet => "GroundSplitPlaneNet",
             Self::GroundSplitTwoLayers => "GroundSplitTwoLayers",
         }
@@ -5117,6 +5120,18 @@ impl BatterySink {
     /// The input the sink needs: the higher of its two floors, mV.
     pub fn floor_millivolts(&self) -> u64 {
         self.shutdown_millivolts.max(self.regulation_millivolts)
+    }
+}
+
+impl BatterySide {
+    /// `sink`'s input current at the pack's minimum less the input path's
+    /// drop `input_drop` (mV): the voltage, mV, and mW × 1000 / mV = mA,
+    /// rounded up.
+    pub fn input_milliamps(&self, sink: &BatterySink, input_drop: u64) -> (u64, u64) {
+        let v_mv = (self.v_open_microvolts / 1000)
+            .saturating_sub(input_drop)
+            .max(1);
+        (v_mv, (sink.input_milliwatts * 1000).div_ceil(v_mv))
     }
 }
 

@@ -1781,7 +1781,6 @@ pub fn supplies(
     let mut out = Vec::new();
     let the_mcu = mcu;
     let covered = fanout(spec, board, &the_mcu)?;
-    let n1 = power_ground(spec);
     // `AET-WO-1920` O3 (ruled 2026-12-01T04:29Z): every limit's checks (its load's terminals, every part
     // drawing on it counted, the regulator sourcing it and that regulator's terminal pads) run before any limit's
     // copper model, so a refusal they name never waits behind another limit's model (on Sentinel-03, about
@@ -1989,15 +1988,16 @@ pub fn supplies(
             }
         }
         let own = drop_bound(&pins, &returns, load, shared.as_ref());
-        let split = match n1 {
-            Some(n1) => {
-                let guarded: Vec<&str> = std::iter::once(mcu.as_str())
-                    .chain(shared_module(spec, d, gnd_plane, &mcu, &the_mcu))
-                    .collect();
-                Some(joins(board, n1, &guarded)?)
-            }
-            None => None,
-        };
+        // the power ground as the board spells it: a label until stage g
+        // draws it as a rail (`stack::board_net`)
+        let n1 = aethelgard_ir::ground_split::net(spec).map(|n| crate::stack::board_net(spec, n));
+        let split = split_of(
+            n1.as_deref(),
+            board,
+            &mcu,
+            shared_module(spec, d, gnd_plane, &mcu, &the_mcu),
+        )?;
+        let n1 = split.as_ref().map(|(s, _)| s.net.as_str());
         let solve = |ps: &[&Pad]| entry_bounds(board, &read.routed, gnd, ret_pad, ps, &model);
         // `AET-WO-4310` (3), ruled D5: every other current on this load's
         // ground copper, charged by the maximum principle ([`Other`]).
@@ -2030,27 +2030,13 @@ pub fn supplies(
                         entry.extend(g);
                     }
                 }
-                // With a power ground, each child regulator's input enters at
-                // its own ground pin, and the load leaves at `r`'s
-                // (`AET-WO-4415` §2.1).
                 let mut exit = Vec::new();
                 if let Some(n1) = n1 {
-                    for q in power
-                        .regulators
-                        .iter()
-                        .filter(|q| &q.input == k && q.reference != reg.reference)
-                    {
-                        if let Some((_, pin)) = ground_pin(pp, &q.part) {
-                            let g = ends(board, n1, &[(&q.reference, Some(pin))]);
-                            if !g.is_empty() {
-                                names.push(q.reference.clone());
-                                entry.extend(g);
-                            }
-                        }
-                    }
-                    if let Some((_, pin)) = ground_pin(pp, &r.part) {
-                        exit = ends(board, n1, &[(&r.reference, Some(pin))]);
-                    }
+                    let (children, pads, out) =
+                        split_ends(&power.regulators, pp, board, n1, &reg.reference, r)?;
+                    names.extend(children);
+                    entry.extend(pads);
+                    exit = out;
                 }
                 let what = if names.is_empty() {
                     format!(
@@ -2064,21 +2050,15 @@ pub fn supplies(
                         names.join(", ")
                     )
                 };
-                others.push(match &split {
-                    Some((s, j)) => {
-                        split_charge(what, ma, &entry, &exit, ret_pad, r11, (s, j), &solve)?
-                    }
-                    None => charge(what, ma, &entry, ret_pad, r11, &solve)?,
-                });
+                others.push(charge_either(
+                    what, ma, &entry, &exit, ret_pad, r11, &split, &solve,
+                )?);
             }
             // Each other battery-fed regulator's input current, at its own
             // ground pin, on its way to the battery.
             if let Some(side) = aethelgard_ir::power::battery_side(spec)
                 .map_err(|e| refusal(e.kind(), e.to_string()))?
             {
-                let v_mv = (side.v_open_microvolts / 1000)
-                    .saturating_sub(checked.input_drop_millivolts)
-                    .max(1);
                 for sink in &side.sinks {
                     if sink.reference == reg.reference {
                         continue;
@@ -2093,23 +2073,16 @@ pub fn supplies(
                     let Some((gname, gpin)) = ground_pin(pp, &q.part) else {
                         continue;
                     };
-                    let entry: Vec<&Pad> = match n1 {
-                        Some(n1) => ends(board, n1, &[(&q.reference, Some(gpin))]),
-                        None => pad(board, gnd, &q.reference, gpin).into_iter().collect(),
-                    };
-                    // mW × 1000 / mV = mA, rounded up.
-                    let ma = (sink.input_milliwatts * 1000).div_ceil(v_mv);
+                    let (entry, exit) =
+                        battery_ends(board, n1, &q.reference, gpin, &power.input.reference);
+                    let (v_mv, ma) = side.input_milliamps(sink, checked.input_drop_millivolts);
                     let what = format!(
                         "{}'s input current at the pack's minimum less the input path's drop ({v_mv} mV), entering at its {gname} pin",
                         q.reference
                     );
-                    others.push(match (n1, &split) {
-                        (Some(n1), Some((s, j))) => {
-                            let exit = ends(board, n1, &[(&power.input.reference, None)]);
-                            split_charge(what, ma, &entry, &exit, ret_pad, r11, (s, j), &solve)?
-                        }
-                        _ => charge(what, ma, &entry, ret_pad, r11, &solve)?,
-                    });
+                    others.push(charge_either(
+                        what, ma, &entry, &exit, ret_pad, r11, &split, &solve,
+                    )?);
                 }
             }
         }
@@ -2288,10 +2261,109 @@ fn at_most(ma: u64, entry: Option<u64>, r11: Option<u64>) -> Option<u64> {
     })
 }
 
-/// The power ground's net (`AET-WO-4415` §2): none until stage e declares
-/// `power.ground_split` (ruled Q-d4).
-fn power_ground(_spec: &aethelgard_ir::Specification) -> Option<&str> {
-    None
+/// The power ground `n1`'s joins for a gate, `None` with no power ground
+/// (`AET-WO-4415` §2.1). The load and a shared module are guarded: a ground
+/// pad of theirs on the power ground is `GroundSplitLoadPin`.
+fn split_of<'b>(
+    n1: Option<&str>,
+    board: &'b Board,
+    load: &str,
+    module: Option<&str>,
+) -> Result<Option<(Split, Vec<&'b Pad>)>, crate::extract::Refused> {
+    let Some(n1) = n1 else {
+        return Ok(None);
+    };
+    let guarded: Vec<&str> = std::iter::once(load).chain(module).collect();
+    joins(board, n1, &guarded).map(Some)
+}
+
+/// The children a split's entry names, their ground pads, and the exit.
+type SplitEnds<'b> = (Vec<String>, Vec<&'b Pad>, Vec<&'b Pad>);
+
+/// Under a split, the load of `r`'s domain enters at each child regulator's
+/// ground pin too, the judged regulator `judged` aside (its pin is the
+/// return itself), and leaves at `r`'s (`AET-WO-4415` §2.1): the children,
+/// their pads, and the exit. A child whose row holds no ground pin, or whose
+/// pin is on neither ground on the board as read, is refused, never dropped
+/// from the entry unnamed (F21, ruled 2026-12-03T19:53Z).
+fn split_ends<'b>(
+    regulators: &[aethelgard_ir::power::Regulator],
+    pp: &aethelgard_ir::power_parts::PowerPartsTable,
+    board: &'b Board,
+    n1: &str,
+    judged: &str,
+    r: &aethelgard_ir::power::Regulator,
+) -> Result<SplitEnds<'b>, crate::extract::Refused> {
+    let k = &r.output;
+    let (mut names, mut entry) = (Vec::new(), Vec::new());
+    for q in regulators
+        .iter()
+        .filter(|q| &q.input == k && q.reference != judged)
+    {
+        let why = match ground_pin(pp, &q.part) {
+            None => format!("`{}`'s row holds no ground pin", q.part),
+            Some((name, pin)) => {
+                let pads = ends(board, n1, &[(&q.reference, Some(pin))]);
+                if !pads.is_empty() {
+                    names.push(q.reference.clone());
+                    entry.extend(pads);
+                    continue;
+                }
+                format!(
+                    "its {name} pin, pad {pin}, is on neither `GND` nor `{n1}` on the board as read"
+                )
+            }
+        };
+        return Err(refusal(
+            "GroundSplitChildUnread",
+            format!(
+                "{} draws on `{k}`, and {why}: where its current enters the ground copper is unread",
+                q.reference
+            ),
+        ));
+    }
+    let exit = ground_pin(pp, &r.part)
+        .map(|(_, pin)| ends(board, n1, &[(&r.reference, Some(pin))]))
+        .unwrap_or_default();
+    Ok((names, entry, exit))
+}
+
+/// A battery-fed regulator `q`'s input current enters at its ground pin
+/// `pin`: under a split on either ground, leaving at `power.input`'s
+/// connector `input`'s ground pads (`AET-WO-4415` §2.1); with none, on `GND`,
+/// with no exit read.
+fn battery_ends<'b>(
+    board: &'b Board,
+    n1: Option<&str>,
+    q: &str,
+    pin: &str,
+    input: &str,
+) -> (Vec<&'b Pad>, Vec<&'b Pad>) {
+    match n1 {
+        Some(n1) => (
+            ends(board, n1, &[(q, Some(pin))]),
+            ends(board, n1, &[(input, None)]),
+        ),
+        None => (pad(board, "GND", q, pin).into_iter().collect(), Vec::new()),
+    }
+}
+
+/// [`split_charge`] under a split, [`charge`] with none.
+#[allow(clippy::too_many_arguments)]
+fn charge_either(
+    what: String,
+    ma: u64,
+    entry: &[&Pad],
+    exit: &[&Pad],
+    ret: &Pad,
+    r11: Option<u64>,
+    split: &Option<(Split, Vec<&Pad>)>,
+    solve: &dyn Fn(&[&Pad]) -> EntryBounds,
+) -> Result<Other, crate::extract::Refused> {
+    match split {
+        Some((s, j)) => split_charge(what, ma, entry, exit, ret, r11, (s, j), solve),
+        None => charge(what, ma, entry, ret, r11, solve),
+    }
 }
 
 /// A regulator part's ground pin, by name and pad: PGND on a buck, GND on
@@ -3079,6 +3151,162 @@ mod tests {
         let e = joins(&b, PWR, &["U1"]).unwrap_err();
         assert_eq!(e.kind, "GroundSplitUnjoined");
         assert!(e.message.contains("`GND_PWR`"), "{}", e.message);
+    }
+
+    fn reg(
+        reference: &str,
+        part: &str,
+        input: &str,
+        output: &str,
+    ) -> aethelgard_ir::power::Regulator {
+        aethelgard_ir::power::Regulator {
+            reference: reference.into(),
+            part: part.into(),
+            input: input.into(),
+            output: output.into(),
+            feedback: None,
+            external: Vec::new(),
+            junction: None,
+            controls: Vec::new(),
+        }
+    }
+
+    fn numbers(pads: &[&Pad]) -> Vec<String> {
+        pads.iter().map(|p| p.number.clone()).collect()
+    }
+
+    /// F18 (`AET-WO-4415` e): the joins are read for the declared net with
+    /// the load and a shared module guarded, and not at all with none.
+    #[test]
+    fn a_split_reads_the_joins_with_the_load_and_a_shared_module_guarded() {
+        let mut b = split_board(vec![part("M1", vec![gp("m1g", PWR)])]);
+        assert!(split_of(None, &b, "U1", Some("M1")).unwrap().is_none());
+        let (s, _) = split_of(Some(PWR), &b, "U1", None).unwrap().unwrap();
+        assert_eq!((s.net.as_str(), s.joins), (PWR, 1));
+        let e = split_of(Some(PWR), &b, "U1", Some("M1")).unwrap_err();
+        assert!(
+            e.kind == "GroundSplitLoadPin" && e.message.contains("M1.m1g"),
+            "{}",
+            e.message
+        );
+        b.parts[0].pads.push(gp("u1p", PWR));
+        let e = split_of(Some(PWR), &b, "U1", None).unwrap_err();
+        assert!(
+            e.kind == "GroundSplitLoadPin" && e.message.contains("U1.u1p"),
+            "{}",
+            e.message
+        );
+    }
+
+    /// F18 and F21: under a split, U10's load enters at its child U13's PGND
+    /// as well (the judged U11 aside, its pin the return itself) and leaves
+    /// at U10's PGND; a child whose ground pin is unread is refused by name.
+    #[test]
+    fn a_childs_ground_pin_enters_its_parents_load_or_is_refused_by_name() {
+        let regs = [
+            reg("U10", "LMR33630ADDA", "battery", "VDD_5V"),
+            reg("U11", "LMR33630ADDA", "VDD_5V", "VDD_3V3"),
+            reg("U13", "LMR33620ADDA", "VDD_5V", "VDD_3V3_RF"),
+        ];
+        let pp = aethelgard_ir::power_parts::table().unwrap();
+        let child = |net: &str| {
+            board(vec![
+                part("U10", vec![gp("1", PWR)]),
+                part("U11", vec![gp("1", "GND")]),
+                part("U13", vec![gp("1", net), gp("9", "GND")]),
+            ])
+        };
+        for net in ["GND", PWR] {
+            let b = child(net);
+            let (names, entry, exit) = split_ends(&regs, pp, &b, PWR, "U11", &regs[0]).unwrap();
+            assert_eq!(names, ["U13"], "{net}");
+            assert_eq!(
+                (numbers(&entry), entry[0].net.as_deref()),
+                (vec!["1".to_owned()], Some(net))
+            );
+            assert_eq!(numbers(&exit), ["1"]);
+        }
+        let b = child("SW");
+        let e = split_ends(&regs, pp, &b, PWR, "U11", &regs[0]).unwrap_err();
+        assert_eq!(e.kind, "GroundSplitChildUnread");
+        assert!(
+            e.message.contains("U13 draws on `VDD_5V`")
+                && e.message.contains("PGND pin, pad 1, is on neither"),
+            "{}",
+            e.message
+        );
+        let mut unheld = regs.clone();
+        unheld[2].part = "NO_SUCH_PART".into();
+        let e = split_ends(&unheld, pp, &child("GND"), PWR, "U11", &regs[0]).unwrap_err();
+        assert_eq!(e.kind, "GroundSplitChildUnread");
+        assert!(
+            e.message
+                .contains("`NO_SUCH_PART`'s row holds no ground pin"),
+            "{}",
+            e.message
+        );
+    }
+
+    /// F18: a battery-fed regulator's input enters at its ground pin on
+    /// either net under a split and leaves at the input connector's ground
+    /// pads; with none, on `GND` alone, with no exit read.
+    #[test]
+    fn a_battery_input_enters_at_its_ground_pin_on_either_net_and_leaves_at_the_input() {
+        let b = split_board(vec![
+            part("U12", vec![gp("1", PWR)]),
+            part("U14", vec![gp("1", "GND")]),
+        ]);
+        let (entry, exit) = battery_ends(&b, Some(PWR), "U12", "1", "J4");
+        assert_eq!(
+            (numbers(&entry), numbers(&exit)),
+            (vec!["1".to_owned()], vec!["j4g".to_owned()])
+        );
+        let (entry, exit) = battery_ends(&b, None, "U12", "1", "J4");
+        assert!(entry.is_empty() && exit.is_empty());
+        let (entry, exit) = battery_ends(&b, None, "U14", "1", "J4");
+        assert_eq!((numbers(&entry), exit.len()), (vec!["1".to_owned()], 0));
+    }
+
+    /// F18: the dispatch. Under a split a current beyond the lone join is
+    /// charged 0, named; with none, the same pads are charged at the load's
+    /// own bound, as before.
+    #[test]
+    fn a_split_charges_through_split_charge_and_none_through_charge() {
+        let b = split_board(vec![]);
+        let split = Some(joins(&b, PWR, &["U1"]).unwrap());
+        let (entry, exit) = (
+            ends(&b, PWR, &[("J6", None)]),
+            ends(&b, PWR, &[("U10", None)]),
+        );
+        let solve = |ps: &[&Pad]| -> EntryBounds {
+            Ok(ps.iter().map(|p| split_bound(&p.number)).collect())
+        };
+        let ret = &b.parts[1].pads[0];
+        let o = super::charge_either(
+            "x".into(),
+            2000,
+            &entry,
+            &exit,
+            ret,
+            Some(65_000),
+            &split,
+            &solve,
+        )
+        .unwrap();
+        assert_eq!(o.charge_microvolts, Some(0));
+        assert!(o.condition.is_some());
+        let o = super::charge_either(
+            "x".into(),
+            2000,
+            &entry,
+            &exit,
+            ret,
+            Some(65_000),
+            &None,
+            &solve,
+        )
+        .unwrap();
+        assert_eq!((o.charge_microvolts, o.condition), (Some(130_000), None));
     }
 
     /// Case 4 on copper the gate reads: U6 enters on the power ground and
