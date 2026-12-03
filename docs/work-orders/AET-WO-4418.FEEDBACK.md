@@ -215,6 +215,45 @@ Branch `wo/aet-4418-7-silicon` from `main` 23f522c3, with `main` 25b76f62 (stage
 
 **Reduction.** The index keeps no first-wins logic, since step 12 already refuses a duplicate name.
 
+## Stage 6, 2026-12-02: what Renode does not store (T2), and T9
+
+Branch `wo/aet-4418-6-drives` from `main` 4344e8bd (drafted in a scratch export while stage 8's gate held the worktree). Ruled 2026-12-01T17:47Z: T2 is OTYPER plus MOE, `TIMINGR` goes to backlog; Q8 `ModelPinMismatch`, a test in about 30 lines, else delete it.
+
+**Built.**
+- **T2, `aethelgard_twin::drives`.** The rule of a generated topology:
+  - each solved I2C pin, with its GPIO port's Renode name and `OTYPER`'s offset;
+  - each advanced timer a motor output runs on (TIM1, TIM8, TIM15–17, `has_main_output_enable`), with `BDTR`'s offset and `MOE`, both from ST's header.
+
+  `boot::Image` carries it (`drives`). A non-foreign boot (one given the PWR rule) logs those sources after the PWR's, and `judge` holds the judged boot:
+  - the last `OTYPER` word written to an I2C pin's port must set its bit (open-drain; never written is push-pull at reset);
+  - the last `BDTR` word must set `MOE`.
+
+  A departure is one `drive_access` finding; a log not read whole fails closed. The boot report's `unobservable` drops each judged `TIMn.BDTR.MOE`, while `BKE`, `OCxPE`, `SMCR.ECE`, `TIMINGR` and the port's `OTYPER` (other pins) stay listed. A foreign boot logs and judges none of it.
+- **T9.** `two_emissions_are_byte_identical` deleted: it compared two calls of a pure function, and the netlist line it also checked is asserted by `analog.rs`'s next test. `ModelPinMismatch`'s comparison is `copy_is_pinned`, and `a_model_copy_off_its_pin_is_refused` plants a wrong pin (about 20 lines).
+
+**Tests.** `drives::tests` (push-pull, MOE never set or cleared, last boot and last word only, another pin, port or width). `renode::tests`: a generated boot logs the I2C pins' port, a foreign one does not; `judge_boot` passes the bring-up's drive writes and fails a later OTYPER word clearing the bits (`drive_access`). The tests' recorded logs carry the bring-up's drive writes first (`drive_lines`). The first gate failed `boot_tier1`'s 32 boots: its stand-in Renode transcript, and `campaign_tier1`'s, had no `GPIOB.OTYPER` write. Both now carry the bring-up's one word, `0xC0` (PB6, PB7 open-drain). The flood test now expects `drive_access` among the reads a dropped line leaves unwitnessed. The second gate failed svd-hal's `order_2203`: its "boot image" digest is that of the `Image`'s `Debug` text, which now holds `drives`. It is re-taken, `5b33b4ce…50ce` to `7f4e1dea…800d`. The new text with the `drives` field cut out hashes to the old digest (measured).
+
+**Mutants** (`kit/mutants-s6.sh`): 6 of 6 killed (open-drain unjudged, MOE unjudged, the first boot judged, the sources not logged, the finding dropped, the pin unchecked).
+
+**Adversarial pass.**
+- **A1: a read-modify-write of `OTYPER`.** Renode reads `OT` back as 0, so a firmware that sets an I2C pin's bit by read-modify-write logs the bit set and passes, while one that clears it logs it clear and fails. The generated bring-up writes each port's `OTYPER` whole (`AET-WO-4230` B0).
+- **A2:** a sub-word write to `OTYPER` or `BDTR` is not read as the word (the rule reads word writes only), so a firmware that sets `MOE` by a half-word write fails. None of ours does.
+- **A3:** `MOE` set and later cleared by a fault is judged at the last word, as silicon would hold it.
+
+**Backlog (ruled):** `TIMINGR` judged against an independent source (`INV-07`). Owner: the twin's next work order.
+
+**CI on #468 (a6c7758f), the seeded P3 case `gpiob-clock-skipped`; ruled 2026-12-02T20:23Z (a).**
+- **What failed.** That case's bring-up never enables GPIOB's clock. Renode refuses each write to the port as a `sysbus` warning ("Tried to write a locked peripheral: machine-0.gpioPortB…"), never as a `gpioPortB` access. So the drive judge saw `OTYPER` never written and added `drive_access` beside `locked_peripheral_access`. That broke the case's manifest and P3 clauses 1 and 2: `attribute` became indeterminate, and `propose` gave `no_proposal`.
+- **The fix.** One cause, two findings. `drives::judge` now takes the sources the judged boot touched locked (`renode::locked_sources`, from that boot's own lines) and does not judge them: their words never reached the peripheral. The run still fails on `locked_peripheral_access`, so nothing that failed before passes.
+  - The same holds for an advanced timer touched locked. The ruling names ports; a timer is the same case, so I applied it there too (accepted 21:16Z).
+- **Tests:** `drives::tests` (a locked port, or port and timer, judges nothing there, while another locked source leaves both judged). `judge_boot_holds_the_pwr_writes_to_the_rule`: the cleared `OTYPER` word with its port locked gives `locked_peripheral_access` alone; with another port locked, it gives both. `a_locked_timer_s_moe_is_the_locked_access_s_alone` (asked for at 21:16Z): TIM1's `MOE` never set fails `drive_access`; with TIM1 touched locked, it gives `locked_peripheral_access` alone.
+- **Mutants** (`kit/mutants-s6a.sh`): 4 of 4 killed (the port's locked filter, the timer's, no locked source passed, none parsed).
+- **The case's manifest is unchanged.** `attribute_seeded` passes in the pinned image with `with-tools`: 11 of 11, P3 clauses 1 and 2 included.
+- **Why my gate did not run it.** `attribute_seeded` is not in `ci/tools-only.tsv`. Its P3 tests are in a `#[cfg(feature = "with-tools")] mod tier2`. `prepush.sh` runs it on the host through `gates.sh`, without `with-tools`, where only its 5 tier-1 tests exist. The image step runs `cargo test` only for the tools-only rows (6 targets), and compiles `with-tools` only for clippy.
+  - So no `with-tools` test body (P3's, `twin_tier2`'s, the other tier-2 modules) runs before CI's `tools` shards.
+  - That gap is in `prepush.sh`'s design, not in a missing row. The architect carries it to the backlog (21:16Z); fixing `prepush.sh` is not in this WO.
+  - Until then, before each push of this WO, I run in the image the `with-tools` tier of every test target the change could reach.
+
 ## Stage 8, 2026-12-02: the specification (I1, I2, I3, I4, I5, I8, I10) and the one bump, 35 → 36
 
 Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with stage 7), since both change `validate`'s step 21. Ruled 2026-12-01T17:47Z (Q4–Q7), 2026-12-02T02:57Z (Q4, Q5) and 09:36Z (I1, I10, I3).

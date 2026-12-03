@@ -843,6 +843,10 @@ pub struct Image {
     /// on a generated platform, `PWR_CSR1.ACTVOSRDY` and `PWR_D3CR.VOSRDY`,
     /// which its PWR reads 1 whatever happens (`AET-WO-4240v` §1.6).
     pub unobservable: Vec<String>,
+    /// What a generated boot's access log is held to that the end reads
+    /// cannot see: I2C pins open-drain, advanced timers' `MOE` set
+    /// (`AET-WO-4418` T2, [`crate::drives`]).
+    pub drives: crate::drives::DriveRule,
     /// The identity reads of the devices (`AET-WO-2202`, `AET-WO-4200`).
     pub identity: IdentityPlan,
     /// The brown-out word the boot must record (`AET-WO-4230` D10).
@@ -1238,6 +1242,7 @@ pub fn expected(topology: &SolvedTopology) -> Result<Image, TwinError> {
         cold,
         registers,
         unobservable,
+        drives: crate::drives::rule(topology)?,
         identity,
         brown_out: brown_out(topology)?,
     })
