@@ -309,18 +309,25 @@ fn digests() -> Vec<(&'static str, String)> {
 /// `drives`, the I2C pins' open-drain and the advanced timers' `MOE` rule.
 /// With that field cut from the text, it hashes to the digest before,
 /// `5b33b4ce…50ce`; the other three did not move.
+/// Moved in `AET-WO-4418` stage 8 (specification 36) as `4415c` moved them:
+/// the three texts by their specification sha line alone (with the
+/// specification-35 document's sha `0d647bd9…1351` put back for
+/// `a25439d7…585b`, each hashes to the digest before, `02ca22fd…7884`,
+/// `b92ce726…8f59` and `f6274690…1efa`, measured by
+/// `spike/4418/order/order_back_36.rs` with the specification-35 document
+/// read from `d1b109b0`); the boot image did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",
-        "02ca22fde1cf38fcf87d8e1246e9db8c43e73d196d3065e0be7b79613cf97884",
+        "9dc3973112f15dc8e121b378022d1129a43d93ac09cb97d7c2059726a1195e1c",
     ),
     (
         "platform",
-        "b92ce726658547e5b8133ee9e039576a1c549feb6114e06b90e99ed4dad08f59",
+        "dc78bd761056e12d450958102cac0926d0d7ada2c7ee7d46219cab77a1a32685",
     ),
     (
         "platform faulted",
-        "f6274690d9d6fb02801f7f8c3a8eec538d23527d4dc2baf36875f6f5c9cf1efa",
+        "9fd746cdb82ffd46246cf573696b342157ff24b752c8f87cf894b093a2b8a59f",
     ),
     (
         "boot image",

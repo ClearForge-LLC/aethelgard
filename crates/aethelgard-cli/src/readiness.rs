@@ -67,6 +67,49 @@ pub fn conditions(
     Ok(out)
 }
 
+/// An acknowledgement whose `condition_sha256` is not its condition's
+/// text's (`AET-WO-4418` I4).
+pub const DRIFTED: &str = "ConditionAcknowledgementDrifted";
+
+/// The sha256, lower-case hex, of a condition's rendered text.
+pub fn condition_sha256(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// Every acknowledgement whose `condition_sha256` is not its condition's
+/// text's, in document order, each `id: expected <hash>` so an author can
+/// copy it (`AET-WO-4418` I4); the first id and the message, or `None`.
+pub fn drifted(
+    spec: &Specification,
+    conditions: &BTreeMap<String, String>,
+) -> Option<(String, String)> {
+    let off: Vec<(&str, String)> = spec
+        .acknowledge_conditions
+        .iter()
+        .filter_map(|a| {
+            let text = conditions.get(&a.id)?;
+            let expected = condition_sha256(text);
+            (expected != a.condition_sha256).then_some((a.id.as_str(), expected))
+        })
+        .collect();
+    let (first, _) = off.first()?;
+    Some((
+        (*first).to_owned(),
+        format!(
+            "{} acknowledgement(s) name a condition whose text has changed since: {}",
+            off.len(),
+            off.iter()
+                .map(|(id, h)| format!("`{id}` expects condition_sha256 {h}"))
+                .collect::<Vec<_>>()
+                .join("; ")
+        ),
+    ))
+}
+
 /// The first `acknowledge_conditions` entry no condition produces.
 pub fn stale<'a>(
     spec: &'a Specification,

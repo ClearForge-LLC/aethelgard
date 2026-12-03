@@ -1,5 +1,5 @@
 {
-  "schema_version": 35,
+  "schema_version": 36,
   "project_name": "field-logger",
   "mcu": {
     "part": "STM32H753ZITx",

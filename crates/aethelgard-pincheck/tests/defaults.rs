@@ -461,6 +461,15 @@ fn a_defaults_parm_other_than_the_topologys_is_refused_by_its_first_differing_li
 }
 
 /// The peak resident memory of this process (`VmHWM`), in KiB.
+///
+/// `AET-WO-4418` (ruled 2026-12-03T06:42Z): the kernel reports `VmHWM` as the
+/// larger of the high-water mark, which it updates only at certain points
+/// such as an unmap, and the current RSS. So it is not monotonic: it falls
+/// when memory is freed before the mark has caught up (on this kernel, 7.0, a
+/// 512 MiB mapping read 534,328 kB, and 533,952 kB once unmapped), and more
+/// so when another test thread frees memory. Each measurement therefore runs
+/// [`alone`], and its bound is checked as `after < before + bound`, with no
+/// subtraction to overflow.
 fn peak_kib() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .unwrap()
@@ -468,6 +477,41 @@ fn peak_kib() -> u64 {
         .find_map(|l| l.strip_prefix("VmHWM:"))
         .and_then(|v| v.trim().trim_end_matches(" kB").trim().parse().ok())
         .unwrap()
+}
+
+/// Runs `measure` in a child process of this test binary that runs the test
+/// `name` alone (`--exact`, `--test-threads=1`), so no other test's
+/// allocations or frees reach its `VmHWM` reads ([`peak_kib`]). The parent
+/// passes only when the child ran exactly that one test and it passed. A
+/// child process, not a lock, so a test added later without the lock cannot
+/// break the isolation.
+fn alone(name: &str, measure: impl FnOnce()) {
+    const CHILD: &str = "AET_PINCHECK_MEASURE_ALONE";
+    if std::env::var_os(CHILD).is_some() {
+        return measure();
+    }
+    let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([name, "--exact", "--test-threads=1", "--nocapture"])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success() && stdout.contains("test result: ok. 1 passed"),
+        "`{name}` run alone: {}\n{stdout}{}",
+        out.status,
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// `bound` KiB or more grown between `before` and `after` (two [`peak_kib`]
+/// reads) fails, naming both; a peak that fell is no growth.
+fn assert_grew_under(before: u64, after: u64, bound: u64) {
+    assert!(
+        after < before + bound,
+        "the bomb grew the peak from {before} KiB to {after} KiB ({} KiB), at or over {bound} KiB",
+        i128::from(after) - i128::from(before)
+    );
 }
 
 /// `size` bytes of zeros, raw-deflated in 1 MiB steps, so that a bomb is
@@ -504,21 +548,26 @@ fn zeros_deflated(size: usize) -> Vec<u8> {
 /// size (INV-06: a refusal by name, never an out-of-memory death).
 #[test]
 fn a_defaults_parm_bomb_is_refused_by_its_size_before_it_is_inflated() {
-    const STATED: usize = 256 << 20;
-    let bomb = zeros_deflated(STATED);
-    assert!(bomb.len() < 1 << 20, "{}", bomb.len());
-    let elf = embedding(defaults_file(bomb, STATED)).bytes();
-    let before = peak_kib();
-    let refusal = elf::read_admitting(&elf, Some(S03_DEFAULTS)).unwrap_err();
-    let grew = peak_kib() - before;
-    assert_eq!(refusal.kind(), "ParamDefaultsOverride");
-    assert!(
-        refusal
-            .to_string()
-            .contains(&format!("it states {STATED} bytes, the topology's is")),
-        "{refusal}"
+    alone(
+        "a_defaults_parm_bomb_is_refused_by_its_size_before_it_is_inflated",
+        || {
+            const STATED: usize = 256 << 20;
+            let bomb = zeros_deflated(STATED);
+            assert!(bomb.len() < 1 << 20, "{}", bomb.len());
+            let elf = embedding(defaults_file(bomb, STATED)).bytes();
+            let before = peak_kib();
+            let refusal = elf::read_admitting(&elf, Some(S03_DEFAULTS)).unwrap_err();
+            let after = peak_kib();
+            assert_eq!(refusal.kind(), "ParamDefaultsOverride");
+            assert!(
+                refusal
+                    .to_string()
+                    .contains(&format!("it states {STATED} bytes, the topology's is")),
+                "{refusal}"
+            );
+            assert_grew_under(before, after, 64 << 10);
+        },
     );
-    assert!(grew < 64 << 10, "the bomb grew the peak by {grew} KiB");
 }
 
 /// `AET-WO-1802` (ruled 2026-11-27T07:49Z): a file stating a size within the
@@ -528,20 +577,25 @@ fn a_defaults_parm_bomb_is_refused_by_its_size_before_it_is_inflated() {
 /// and grows the peak by nothing near its size.
 #[test]
 fn a_bomb_stating_a_size_in_the_version_window_inflates_no_further_than_the_window() {
-    let stated = S03_DEFAULTS.len() + 4;
-    let bomb = zeros_deflated(256 << 20);
-    assert!(bomb.len() < 1 << 20, "{}", bomb.len());
-    let elf = embedding(defaults_file(bomb, stated)).bytes();
-    let before = peak_kib();
-    let refusal = elf::read_admitting(&elf, Some(S03_DEFAULTS)).unwrap_err();
-    let grew = peak_kib() - before;
-    assert_eq!(refusal.kind(), "ParamDefaultsOverride");
-    assert!(
-        refusal.to_string().contains(&format!(
-            "it states {stated} bytes, the topology's is {}",
-            S03_DEFAULTS.len()
-        )),
-        "{refusal}"
+    alone(
+        "a_bomb_stating_a_size_in_the_version_window_inflates_no_further_than_the_window",
+        || {
+            let stated = S03_DEFAULTS.len() + 4;
+            let bomb = zeros_deflated(256 << 20);
+            assert!(bomb.len() < 1 << 20, "{}", bomb.len());
+            let elf = embedding(defaults_file(bomb, stated)).bytes();
+            let before = peak_kib();
+            let refusal = elf::read_admitting(&elf, Some(S03_DEFAULTS)).unwrap_err();
+            let after = peak_kib();
+            assert_eq!(refusal.kind(), "ParamDefaultsOverride");
+            assert!(
+                refusal.to_string().contains(&format!(
+                    "it states {stated} bytes, the topology's is {}",
+                    S03_DEFAULTS.len()
+                )),
+                "{refusal}"
+            );
+            assert_grew_under(before, after, 64 << 10);
+        },
     );
-    assert!(grew < 64 << 10, "the bomb grew the peak by {grew} KiB");
 }

@@ -432,7 +432,38 @@ pub fn solve_with_limit(
         spent: 0,
         limit: node_limit,
     };
-    solve_inner(spec, table, specification_sha256, &mut budget, true)
+    solve_inner(
+        spec,
+        table,
+        specification_sha256,
+        &mut budget,
+        true,
+        &BTreeSet::new(),
+    )
+}
+
+/// [`solve`] of a campaign's overridden specification: a line in `injected`
+/// that breaks its pull-up's rise ceiling is admitted, as
+/// [`Specification::validate_admitting`] admits it (`AET-WO-4418` I1, ruled
+/// 2026-12-02T09:36Z (a)); every other refusal holds.
+pub fn solve_admitting(
+    spec: &Specification,
+    table: &PinTable,
+    specification_sha256: &str,
+    injected: &BTreeSet<String>,
+) -> Result<SolvedTopology, SolveError> {
+    let mut budget = Budget {
+        spent: 0,
+        limit: NODE_LIMIT,
+    };
+    solve_inner(
+        spec,
+        table,
+        specification_sha256,
+        &mut budget,
+        true,
+        injected,
+    )
 }
 
 /// The solver proper. `forced` switches the forced-instance check
@@ -444,8 +475,10 @@ fn solve_inner(
     specification_sha256: &str,
     budget: &mut Budget,
     forced: bool,
+    injected: &BTreeSet<String>,
 ) -> Result<SolvedTopology, SolveError> {
-    spec.validate().map_err(SolveError::InvalidSpecification)?;
+    spec.validate_admitting(injected)
+        .map_err(SolveError::InvalidSpecification)?;
     let reserved = all_reserved(spec);
     let pads = analog_pads(&spec.mcu.part).map_err(SolveError::InvalidSpecification)?;
     let mut out = SolvedTopology {
@@ -3056,7 +3089,7 @@ mod differential {
             spent: 0,
             limit: LIMIT,
         };
-        let out = solve_inner(spec, table, HASH, &mut budget, forced);
+        let out = solve_inner(spec, table, HASH, &mut budget, forced, &BTreeSet::new());
         (out, budget.spent)
     }
 
@@ -3283,7 +3316,7 @@ mod differential {
                 spent: 0,
                 limit: 300,
             };
-            solve_inner(&spec, &table, HASH, &mut budget, forced)
+            solve_inner(&spec, &table, HASH, &mut budget, forced, &BTreeSet::new())
         };
         assert!(matches!(tight(true), Err(SolveError::Infeasible { .. })));
         assert!(matches!(

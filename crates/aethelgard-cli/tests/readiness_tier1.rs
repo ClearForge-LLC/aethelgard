@@ -267,7 +267,7 @@ fn an_acknowledgement_no_condition_produces_is_stale() {
     v["acknowledge_conditions"]
         .as_array_mut()
         .unwrap()
-        .push(json!({"id": "nothing:Z9", "reason": "no such condition"}));
+        .push(json!({"id": "nothing:Z9", "reason": "no such condition", "condition_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}));
     assert_eq!(readiness::stale(&spec_of(&v), c), Some("nothing:Z9"));
 }
 

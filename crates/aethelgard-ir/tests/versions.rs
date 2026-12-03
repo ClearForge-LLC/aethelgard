@@ -50,14 +50,16 @@ fn the_last_row_is_the_version_literal_and_none_is_skipped() {
 }
 
 #[test]
-fn a_version_20_file_lists_21_to_35_with_their_work_orders() {
+fn a_version_20_file_lists_21_to_36_with_their_work_orders() {
     let e = refused(20);
     assert_eq!(e.kind(), "UnsupportedSchemaVersion");
     assert_eq!(e.id(), None);
     let c = changes(&e);
     assert_eq!(
         versions_of(c),
-        [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
+        [
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
+        ]
     );
     assert_eq!(
         c.iter().map(|c| c.work_order).collect::<Vec<_>>(),
@@ -76,7 +78,8 @@ fn a_version_20_file_lists_21_to_35_with_their_work_orders() {
             "AET-WO-4413",
             "AET-WO-4415a",
             "AET-WO-4416",
-            "AET-WO-4415c"
+            "AET-WO-4415c",
+            "AET-WO-4418"
         ]
     );
     let m = e.to_string();
@@ -139,9 +142,9 @@ fn a_version_20_file_lists_21_to_35_with_their_work_orders() {
 }
 
 #[test]
-fn a_version_1_file_lists_2_to_35() {
+fn a_version_1_file_lists_2_to_36() {
     let c = changes(&refused(1));
-    assert_eq!(versions_of(c), (2..=35).collect::<Vec<_>>());
+    assert_eq!(versions_of(c), (2..=36).collect::<Vec<_>>());
     assert_eq!(c, CHANGES);
 }
 
