@@ -253,3 +253,114 @@ Branch `wo/aet-4418-6-drives` from `main` 4344e8bd (drafted in a scratch export 
   - So no `with-tools` test body (P3's, `twin_tier2`'s, the other tier-2 modules) runs before CI's `tools` shards.
   - That gap is in `prepush.sh`'s design, not in a missing row. The architect carries it to the backlog (21:16Z); fixing `prepush.sh` is not in this WO.
   - Until then, before each push of this WO, I run in the image the `with-tools` tier of every test target the change could reach.
+
+## Stage 8, 2026-12-02: the specification (I1, I2, I3, I4, I5, I8, I10) and the one bump, 35 → 36
+
+Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with stage 7), since both change `validate`'s step 21. Ruled 2026-12-01T17:47Z (Q4–Q7), 2026-12-02T02:57Z (Q4, Q5) and 09:36Z (I1, I10, I3).
+
+**Built.**
+- **I1.** `PullUpAboveRiseCeiling`: each I2C line must rise 30 % to 70 % (0.8473 R C, UM10204 Rev 7 §7.1) within its declared rise time at its declared capacitance, in exact integers (8473·R·C_fF ≤ t_ns·10¹⁰), after the floor. Ruled (a), narrowed:
+  - the campaign's re-validation (`Specification::validate_admitting`, `solve_admitting`) admits it only on a line the scenario's overrides changed;
+  - the base, and every other rule, still refuses;
+  - the admission is a verdict condition: "PullUpAboveRiseCeiling on line `…` admitted: injected by the scenario (…)".
+  - The five committed slow-pull-up scenarios are unchanged.
+- **I2.** `SupplyCurrentNotCounted`, the A13 screen made a refusal. `sentinel-02-power`'s U5 (ICM-20948) gets its own row, last in `loads`: 4 mA, "TDK DS-000189 Rev 1.6 s3.4 p.13: 9-axis low-noise 3.11 mA typical; no maximum published. 4 mA is our margin over typical, not a datasheet bound". The anonymous 20 mA is unchanged (Q4).
+- **I3.** `validate`'s line carries `hse_load` for a crystal board: series 9 pF, CL 12 pF, implied stray 3 pF, the arithmetic, `judged`: "not judged: no held source bounds Cs", and AN2867 Rev 25 §3.3 pp. 12–13's 5 pF as "an example, not a bound". Informational, exit 0 (ruled (a)).
+- **I4.** `acknowledge_conditions[].condition_sha256`, the sha256 of the condition's rendered text, required at 36. `ConditionAcknowledgementDrifted` at `validate` and `verify` names every expected hash. 181 hashes: Sentinel-03 103, sentinel-03-radio 75, sentinel-01-ready 3.
+  - **The two U11 reasons, corrected as listed moves:** Sentinel-03's says 570 mW (declared 570; was 550, Q6). **sentinel-03-radio's says 760 mW** (declared 760; also was 550): found here, not named by Q6, and corrected on the same cause.
+- **I5.** `RadioModule`, `Enable` and `Capacitor` are `object_only!`: a positional array is refused (`SchemaViolation`).
+- **I8.** `UnjudgedDomainConstraint`: a net constraint on a voltage domain.
+- **I10.** At the CLI's `validate` (ruled 09:36Z): an `mcu.part` with no pin table is refused `UnknownPart`, as `solve` refuses it. The library's `validate` is unchanged, since `solve` and its synthetic-part tests run it. MCP's `validate` runs the CLI's own executable with `validate` (`mcp.rs` `argv`, pinned by its test), so it takes this path.
+- **The bump.**
+  - `SPECIFICATION_SCHEMA_VERSION` 36.
+  - `versions.rs`'s row: requires `acknowledge_conditions[].condition_sha256`; rules `PullUpAboveRiseCeiling`, `UnjudgedDomainConstraint`, `SupplyCurrentNotCounted`.
+  - The README prose, heading, example and rule 1; 40 specification files' version line (spike/4300j/open's two included, which svd-hal's tests read).
+  - svd-hal's committed boards and UI fixtures blessed (`AETHELGARD_BLESS=1`): only their "Solved topology of specification sha256" header lines.
+  - `order_2203`'s three pinned digests, by the specification sha line alone: with the specification-35 document's sha put back, each text hashes to the digest before (`spike/4418/order/order_back_36.rs`, `out_36.txt`); the boot image did not move.
+  - Found after `main` d1b109b0 merged, by a no-fail-fast run of the gate's target set (`gates.sh` stops at its first failing target, so the earlier gates never reached them), the rest of the bump's mechanical list as `4415c` moved it:
+    - `stackups_tier1`'s version lists to 36;
+    - `solve_cli`'s two gate-clause-4 digests, each moved by its specification's sha256 alone (the test's own back-check to specification 24 still met);
+    - the cli README's example hash prefix, `87269584…` → `e90f1516…`;
+    - the seven hwdef fixtures' topology and `hwdef.dat`, and the three DShot boards' `defaults.parm`, regenerated with `solve` and `generate hwdef`: each moves its `specification_sha256` field or its header line, nothing else (compared). I first missed the three `defaults.parm`; the gate's `aethelgard-hwdef` `generate` test found them.
+
+**What moved (listed).**
+- Every specification's bytes (its version line), so every generated file's specification-hash header.
+- Sentinel-03's and sentinel-03-radio's acknowledgements (hashes) and U11 reasons.
+- sentinel-02-power's U5 row: U11's input 2,997 → 3,011 mW in `power.rs`'s battery-side test; the sinks' sum 14,642 → 14,656.
+- `fab/sentinel-01-bench/package` binds `examples/sentinel-01.json`'s sha256, so its MANIFEST moves. **Its bytes come from CI's write dispatch**, as in stage 1, and `ORDERED.sha256` must still hold 10 of 10.
+
+**Tests changed, each for a rule this stage adds (no committed board refused):**
+- **I1:** ir's `valid()` base (400 → 100 pF; at 400 pF and 300 ns no pull-up above the floor can rise: ceiling 885 Ω, floor 1,022 Ω); `i2c_spec`'s pull-up (1.2 kΩ); four solver tests' values (`the_capacitance_limit_per_mode` now expects the ceiling where 400 pF and 550 pF "solved"); one floor case at 300 ns.
+- **I8:** `a_constraint_may_name_a_voltage_domain` is now `…_is_refused`.
+- **I2:** the crossing-less variants (`common/power.rs`, ir `power.rs`, `sense_pin.rs`, `offboard.rs`, `validate.rs`) drop U5's load with U5; `readiness_4300k`'s screen test now expects the refusal; the key-removal walk names three removals a rule refuses.
+- **I4:** three hand-built acknowledgements carry a well-formed hash.
+- **I1, two CLI tests the gate found.**
+  - `boot_tier1::a_rise_unfinished_in_the_window_or_a_line_stuck_high_is_a_fault` declared 47 kΩ and 400 pF to reach the analog judge, but its slow rise comes from a stub bridge. It now solves the reference, as the same test did for the floor rule (`AET-WO-1203`). Accepted as mechanical, 2026-12-02T14:23Z.
+  - `twin_tier2::p2_gate_clause_2_analog_half_47k_fails_and_2k2_passes`, the P2 gate's clause 2, ruled (a) with (b)'s refusal beside it, 14:23Z.
+    - Its 2.2 kΩ half is unchanged.
+    - Its 47 kΩ half asserts `solve`'s static refusal (`PullUpAboveRiseCeiling`, ceiling 3,540 Ω).
+    - The dynamic failure runs as a one-scenario campaign (`scenarios/sentinel-01/pullup-47k.json`: the pull-up injected and admitted) on the real bridge: the line `fail` with `analog_rise_exceeds_ceiling` and `i2c_timeout`, both lines' admissions named, and the archive's two `RiseComputed` at 3,982.3 ns (±0.5) past the ceiling, with the bridge's `BusFault` on SENSORS.
+- **I1, `campaign_tier1::the_floor_is_judged_at_the_buss_declared_speed_not_its_ceilings`** (adversarial B1 of the proposal's floor), found by the same no-fail-fast run. It declared a 120 ns rise ceiling on the reference, whose 2.2 kΩ pull-up I1 then refuses (ceiling 1,416 Ω at 100 pF). Its base now carries 1.2 kΩ, between the 1,022 Ω floor and that ceiling, and its scenario still injects 2.2 kΩ, admitted as injected. Every assertion is unchanged: the proposal's floor 1,022 Ω and target 422 Ω come from the run's effective pull-up, and `solve` takes 1,022 Ω and refuses 1,021 Ω. Mechanical, as `boot_tier1`'s.
+- **I4: two `with-tools` test helpers, found by the image run before the gate (the 21:16Z rule).**
+  - `common/ready.rs`'s `ready()` built its acknowledgements without a hash, so `four_layer_fab_tier2`'s two tests failed to parse.
+  - `board_tier2::every_admitted_identifier_character_survives_every_output` renames references that its conditions' texts name, which I4 refuses as drift.
+  - Each now acknowledges at its condition text's hash, computed by the CLI's own `readiness::condition_sha256`. What each test asserts is unchanged.
+- **The roadmap, for the architect's docs PR** (protected; not edited here). P2's exit gate, clause 2 (`docs/roadmap.md` line 226): "With the specification's I2C pull-up changed to 47 kΩ, the campaign reports a bus failure whose trace shows the rise time exceeding the solved ceiling; with 2.2 kΩ, the same campaign passes."
+  - Since I1 a specification cannot hold that pull-up: the 47 kΩ is a scenario's override, admitted by the campaign. "The specification's I2C pull-up changed" is now true only of the campaign's effective specification.
+
+**Gate findings.**
+- **A gate that hides its later failures (ruled 01:52Z: to the backlog, beside the `with-tools` gap).** `gates.sh run` stops at its first failing target: its `cargo test` has no `--no-fail-fast`.
+  - So each of this stage's gates showed one failure and hid the ones after it.
+  - Four targets' five failures surfaced only when I ran the same target set with `--no-fail-fast`, after `main` d1b109b0 merged in (01:10:59Z–01:24:42Z, a scratch copy of `gates.sh run`).
+  - Fixing `gates.sh` is not in this WO. Until it is fixed, after any change to a rule I run the gate's target set that way before the gate.
+- The B1 fixture above was accepted as mechanical (01:52Z).
+
+**CI on #470 (6e76a193, run 47042994555): two reds, ruled 2026-12-03T05:52Z.**
+- **`bench-package-s03-bound`: `SchemaViolation`, missing field `condition_sha256` (my miss, the same I4 class as `ready()`).**
+  - `ci/plant-s03-bound.py` appended `monitor_tap_judged:U30` and `:U31.B` with no hash, and copied U32's `supervisor_hysteresis_typical` acknowledgement to U33 with U32's hash, which would be wrong even with the field present.
+  - **The fix.** No hash is computed or copied in Python. The plant runs twice around the CLI:
+    - The first pass gives each acknowledgement it adds a placeholder hash (64 zeros).
+    - `aethelgard validate` refuses that as `ConditionAcknowledgementDrifted`, naming each expected hash (`readiness::condition_sha256` over `readiness::conditions`' text).
+    - The second pass reads that refusal and fills in each hash.
+    - A refusal that names any other acknowledgement, or misses one, is an error. The CI step runs the three steps, and fails if the placeholder is not refused.
+  - **The plant also moves one committed condition's text.** Q1's `input_path_resistance_at_25c` quotes the input current, which U33's load and U13's extra 1 mA raise (1918 mA to 1919 mA; the drop stays 84 mV). The script names that acknowledgement (`REBOUND`) and binds it again from the same refusal.
+    - An aside, not this WO's: Sentinel-03's committed reason for that condition says "the 80 mV drop", but the condition says 84 mV. I4 binds the condition's text, not the figures in a reason.
+  - **Measured on this machine:** the job's own step in the pinned image, from the checkout as `ci.yml` runs it (`kit/s8-bound.sh`, under `flock -o`, 05:55:48–06:19:09Z, `verify` 1,400 s).
+    - `validate` accepts the filled plant.
+    - `verify --fab-out` gives `fail`, exit 1. One `extract` gate fails, with `monitor_untapped` twice (U30 binds U32, U31.B binds U33) and `supply_drop_over_limit` twice. No other gate is anything but `pass`, and no package is written.
+    - The job's assertion, copied from `ci.yml`, passes.
+- **`bench-package`: `against_fab: differs`.** `MANIFEST.json` alone differed. It is committed from the architect's write dispatch 47045725852 on 6e76a193.
+  - One line moves: `verdict_sha256`, `d9c4fea5…3a5d` to `7dfbb5b2…1853`. The verdict it hashes carries the specification's sha and version, which spec 36 moves.
+  - Every other file in the package is byte-identical, and `ORDERED.sha256` holds 10 of 10.
+- **The write run's third red (06:42Z addendum): `gates` failed `aethelgard-pincheck --test defaults`.** `a_bomb_stating_a_size_in_the_version_window_inflates_no_further_than_the_window` panicked at `tests/defaults.rs:537`, "attempt to subtract with overflow". The same commit passed `gates` on the PR run.
+  - **The cause (pre-existing since #412, the architect's reading, confirmed).** The test measured growth as `peak_kib() - before` in `u64`, from two `VmHWM` reads. The kernel reports `VmHWM` as the larger of the mm's high-water mark and the current RSS, and it updates the mark only at certain points, such as an unmap. So the figure is not monotonic.
+    - Measured on this machine's kernel (7.0), in one thread: a touched 512 MiB mapping read 534,328 kB, and once unmapped it read 533,952 kB.
+    - With the binary's other tests allocating and freeing in parallel, the second read can fall below the first, and the `u64` subtraction panics.
+  - **The fix.** Each of the two bomb measurements runs `alone`: the test re-runs its own binary as a child with `--exact` and `--test-threads=1` (marked by `AET_PINCHECK_MEASURE_ALONE`). The parent passes only when the child ran exactly that one test and it passed.
+    - I chose a child process over a static `Mutex` because a lock isolates only if every test in the binary takes it. A test added later without it would silently break the isolation. The child has no other test thread at all.
+    - There is no subtraction left. `assert_grew_under` checks `after < before + 64 MiB` and names both reads and the signed growth, so a peak that fell is no growth.
+    - The 64 MiB bound is unchanged, and nothing is `#[ignore]`d.
+  - **Shown.**
+    - Alone, each bomb grows the peak by 0 KiB (from about 4.5 MB).
+    - A planted always-failing bound fails both parents, each naming its child's failure.
+    - The binary run 20 times in a row under `flock -o`: 20 of 20 green, 10 tests each, about 1.7 s a run, 34.2 s in all (06:45:06–06:45:40Z, load 8.14 at start).
+- **A gate finding: `prepush.sh` runs none of CI's bench jobs** (`bench-package`, `bench-package-s03`, `bench-package-s03-bound`). So a change to the specification's shape (a bump, a new required field) first meets the planted and packaged boards on CI.
+  - **Proposal.** Split it by cost, in the image after its tools-only rows, when the diff touches `aethelgard-ir`, `examples/`, `fab/` or `ci/plant-*.py`:
+    - **(a) Always:** `plant-s03-bound.py` plus `validate` on the plant, and `validate` on `examples/sentinel-01-bench.json`. That is seconds, and it would have caught this miss.
+    - **(b) Left to CI, with this statement:** the plant's `verify --fab-out` (1,400 s here) and `bench-package`'s `--against-fab` (a Kani, KiCad and campaign run of the same order). Together they would add about half again to a gate that already runs 1 h 15–1 h 25, and CI runs both in parallel on every code PR.
+  - Owner: the architect's backlog, beside the `with-tools` gap and `gates.sh`'s fail-fast.
+
+**Mutants** (`kit/mutants-s8.sh`): 11 guards.
+- Killed: M1 ceiling never, M3 admit everything, M4 admit nothing, M5 I2 a screen again, M6 domain constraint admitted, M8 drift ignored (killed once the validate plant was added), M9 hash format unchecked, M10 the pin-table check skipped, M11 the load reported judged.
+- M2 (`>` to `>=`) is equivalent: 8473 = 37·229, so equality needs a rise time divisible by 8,473 ns, beyond every mode's bound.
+- M7 (an `object_only!` dropped) does not compile: `remote = "Self"` makes the wrapper the type's only deserializer.
+
+**Adversarial pass.**
+- **A1:** I1's admission keys on the lines an override names. A capacitance override on one line admits that line only. A pull-up override admits both of its bus's lines, since the pull-up is the bus's.
+- **A2:** I4's hash binds the rendered condition text, so a wording change to a condition (not its number) also needs re-acknowledging. That is the rule's intent, and the refusal names the hash.
+- **A3:** I3's `hse_load` reads the crystal row's CL. A crystal whose series exceeds CL was already refused (`HseLoadCapsUnfit`), so `implied_stray` is never negative.
+
+**Backlog rows (ruled):**
+- "not judged" verdicts' weight on fabrication readiness: I3's `hse_load` and stage 4's `foreign_dshot_period_unread`, one later ruling.
+- A held source that bounds PCB stray (Cs), from a crystal vendor's note or a board-house figure (Q5).
+- The silicon-facts work order (stage 7).

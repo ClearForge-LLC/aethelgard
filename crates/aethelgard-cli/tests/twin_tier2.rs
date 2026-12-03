@@ -626,9 +626,11 @@ fn p2_gate_clause_2_analog_half_47k_fails_and_2k2_passes() {
     let dir =
         Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("aet-2200-t2-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
-    for (ohms, rise, tolerance, faulted) in
-        [(2200, 186.40, 0.05, false), (47_000, 3982.30, 0.5, true)]
-    {
+    // The 2.2 kΩ half: the reference specification, solved and simulated.
+    // The 47 kΩ half follows the loop: `solve` refuses it statically since
+    // `AET-WO-4418` I1, and its dynamic failure is a one-scenario campaign
+    // that injects the pull-up (ruled 2026-12-02T14:23Z (a)).
+    for (ohms, rise, tolerance, faulted) in [(2200, 186.40, 0.05, false)] {
         let text = spec_text.replace(
             "\"pull_up_ohms\": 2200",
             &format!("\"pull_up_ohms\": {ohms}"),
@@ -731,62 +733,20 @@ fn p2_gate_clause_2_analog_half_47k_fails_and_2k2_passes() {
             .filter(|f| f["severity"] == "error")
             .map(|f| f["kind"].as_str().unwrap())
             .collect();
-        if faulted {
-            assert_eq!(code, Some(1), "the 47k run fails: {v}");
-            assert_eq!(v["verdict"], "fail", "the 47k run's verdict is fail");
-            // The fault reached the platform: Renode built no BME280.
-            assert!(
-                !bme,
-                "the fault reached the platform: Renode built no BME280: {v}"
-            );
-            let faults = v["faults"].as_array().unwrap();
-            assert_eq!(
-                faults.len(),
-                1,
-                "the 47k run reports exactly one fault: {v}"
-            );
-            assert_eq!(
-                faults[0]["kind"], "bridge.fault_state",
-                "the fault is the bridge's fault state"
-            );
-            assert_eq!(faults[0]["bus"], "SENSORS", "the fault is on bus SENSORS");
-            // The firmware's observation, its own record: U2 timed out at TXIS.
-            assert_eq!(
-                u2["status"], "timeout_txis",
-                "the firmware's own record shows U2 timed out at TXIS: {v}"
-            );
-            assert_eq!(
-                kinds,
-                [
-                    "analog_rise_exceeds_ceiling",
-                    "analog_rise_exceeds_ceiling",
-                    "i2c_timeout"
-                ],
-                "the 47k run's error findings are two slow rises and an I2C timeout: {v}"
-            );
-            for f in &v["findings"].as_array().unwrap()[..2] {
-                let m = f["message"].as_str().unwrap();
-                assert!(
-                    m.contains("`SENSORS`") && m.contains("300 ns ceiling") && m.contains("3982.3"),
-                    "each rise finding names the bus, the 300 ns ceiling and the measured 3982.3 ns: {m}"
-                );
-            }
-        } else {
-            assert_eq!(code, Some(0), "the 2k2 run passes: {v}");
-            assert_eq!(v["verdict"], "pass", "the 2k2 run's verdict is pass");
-            assert_eq!(
-                v["faults"],
-                serde_json::json!([]),
-                "the 2k2 run reports no faults"
-            );
-            assert!(bme, "the unfaulted platform gives Renode a BME280: {v}");
-            assert_eq!(
-                (&u2["status"], &u2["observed"]),
-                (&"ok".into(), &"0x60".into()),
-                "the 2k2 run's U2 record is ok reading 0x60"
-            );
-            assert!(kinds.is_empty(), "the 2k2 run has no error findings: {v}");
-        }
+        assert_eq!(code, Some(0), "the 2k2 run passes: {v}");
+        assert_eq!(v["verdict"], "pass", "the 2k2 run's verdict is pass");
+        assert_eq!(
+            v["faults"],
+            serde_json::json!([]),
+            "the 2k2 run reports no faults"
+        );
+        assert!(bme, "the unfaulted platform gives Renode a BME280: {v}");
+        assert_eq!(
+            (&u2["status"], &u2["observed"]),
+            (&"ok".into(), &"0x60".into()),
+            "the 2k2 run's U2 record is ok reading 0x60"
+        );
+        assert!(kinds.is_empty(), "the 2k2 run has no error findings: {v}");
         let (_, again) = run(2);
         for record in ["analog", "faults"] {
             assert_eq!(
@@ -801,6 +761,94 @@ fn p2_gate_clause_2_analog_half_47k_fails_and_2k2_passes() {
             "a second run reproduces the same i2c record"
         );
     }
+    // The 47 kΩ half, statically: `solve` refuses it before any run, since
+    // 0.8473 x 47 kΩ x 100 pF is 3,982 ns, past the lines' 300 ns
+    // (`AET-WO-4418` I1; the ceiling at 100 pF is 3,540 Ω).
+    let slow = dir.join("spec-47000.json");
+    fs::write(
+        &slow,
+        spec_text.replace("\"pull_up_ohms\": 2200", "\"pull_up_ohms\": 47000"),
+    )
+    .unwrap();
+    let (code, v) = aethelgard(&["solve", "--file", slow.to_str().unwrap()]);
+    assert_eq!(code, Some(2), "{v}");
+    assert_eq!(v["error"]["kind"], "PullUpAboveRiseCeiling", "{v}");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("above the 3540 ohm ceiling"),
+        "{v}"
+    );
+    // The 47 kΩ half, dynamically: the same pull-up injected into the
+    // reference by a one-scenario campaign, admitted (ruled (a)), on the real
+    // bridge: the analog evidence, the bridge's fault and U2's timeout.
+    let (_archive, _code, lines) = run_campaign(
+        "p2-47k",
+        &["scenarios/sentinel-01/pullup-47k.json"],
+        firmware(),
+    );
+    let line = lines
+        .iter()
+        .find(|l| l["scenario"] == "pullup-47k")
+        .unwrap_or_else(|| panic!("the scenario's line: {lines:?}"));
+    assert_eq!(line["verdict"], "fail", "{line}");
+    assert_eq!(line["matched"], true, "{line}");
+    let findings: Vec<&str> = line["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f.as_str().unwrap())
+        .collect();
+    assert!(
+        findings.contains(&"analog_rise_exceeds_ceiling") && findings.contains(&"i2c_timeout"),
+        "two slow rises and U2's timeout: {line}"
+    );
+    let admitted: Vec<&str> = line["conditions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c.as_str().unwrap())
+        .filter(|c| c.contains("admitted: injected by the scenario"))
+        .collect();
+    assert_eq!(admitted.len(), 2, "both lines' admissions: {line}");
+    assert!(
+        admitted
+            .iter()
+            .all(|c| c.starts_with("PullUpAboveRiseCeiling on line `I2C_")),
+        "{line}"
+    );
+    let run = aethelgard_chaos::replay_dir(Path::new(line["run"].as_str().unwrap())).unwrap();
+    let mut rises = 0;
+    let mut fault = false;
+    for r in &run.state.records {
+        match r {
+            aethelgard_chaos::record::Record::RiseComputed {
+                bus,
+                rise_30_70_ps,
+                exceeds,
+                ..
+            } => {
+                assert_eq!(bus, "SENSORS");
+                assert!(
+                    rise_30_70_ps.abs_diff(3_982_300) <= 500,
+                    "{rise_30_70_ps} ps"
+                );
+                assert!(*exceeds);
+                rises += 1;
+            }
+            aethelgard_chaos::record::Record::BusFault { bus, .. } => {
+                assert_eq!(bus, "SENSORS");
+                fault = true;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        (rises, fault),
+        (2, true),
+        "the analog evidence and the bridge's fault"
+    );
     let _ = fs::remove_dir_all(&dir);
 }
 

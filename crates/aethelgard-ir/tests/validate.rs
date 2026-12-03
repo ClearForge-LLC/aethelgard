@@ -103,9 +103,12 @@ fn valid() -> Specification {
                 {"pin": "3", "net": null, "offboard": null},
                 {"pin": "4", "net": "GND", "offboard": null}]}
         ],
+        // 100 pF on each I2C line: 2.2 kΩ rises 30 % to 70 % in 186 ns,
+        // within 300 ns; at UM10204's 400 pF no pull-up above the sink floor
+        // can (`AET-WO-4418` I1).
         "net_constraints": [NetConstraint {
             net_name: "I2C_SDA".into(),
-            max_capacitance_femtofarads: 400_000,
+            max_capacitance_femtofarads: 100_000,
             max_rise_time_nanoseconds: 300,
             impedance_ohms: None,
         }, NetConstraint {
@@ -122,7 +125,7 @@ fn valid() -> Specification {
             // Last, so no index above moves: `validate` requires both I2C
             // lines' constraints (step 19, `AET-WO-1206` §1.2).
             net_name: "I2C_SCL".into(),
-            max_capacitance_femtofarads: 400_000,
+            max_capacitance_femtofarads: 100_000,
             max_rise_time_nanoseconds: 300,
             impedance_ohms: None,
         }],
@@ -620,8 +623,10 @@ fn refuses_unsupported_i2c_speed_zero_pull_up_and_zero_spi_speed() {
         let mut spec = valid();
         spec.i2c_buses[0].speed_hz = value;
         // 1 MHz needs lines Fast-mode Plus allows (120 ns), or step 21
-        // refuses it as `BusTooFast` (`AET-WO-1208` §1.3).
+        // refuses it as `BusTooFast` (`AET-WO-1208` §1.3); and a pull-up
+        // that rises in 120 ns at 100 pF, at most 1,416 Ω (`AET-WO-4418` I1).
         rise_times(&mut spec, 120, 120);
+        spec.i2c_buses[0].pull_up_ohms = 1_200;
         assert_eq!(spec.validate(), Ok(()));
     }
     assert_refusal(
@@ -756,13 +761,19 @@ fn refuses_net_constraint_faults() {
     );
 }
 
+/// A constraint on a voltage domain validated once; nothing reads it, so
+/// since `AET-WO-4418` I8 it is refused by name.
 #[test]
-fn a_constraint_may_name_a_voltage_domain() {
+fn a_constraint_on_a_voltage_domain_is_refused() {
     let mut spec = valid();
     let mut rail = spec.net_constraints[0].clone();
     rail.net_name = "VDD_3V3".into();
     spec.net_constraints.push(rail);
-    assert_eq!(spec.validate(), Ok(()));
+    assert_refusal(
+        spec.validate().unwrap_err(),
+        "UnjudgedDomainConstraint",
+        Some("VDD_3V3"),
+    );
 }
 
 #[test]
@@ -883,10 +894,11 @@ fn full_document() -> serde_json::Value {
     // The translator's and its CS pull-up's loads go with the crossing, and
     // J2's with J2, which the connectors below replace (`AET-WO-1209` D4): a
     // load naming a part the board lacks is refused.
-    v["power"]["loads"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|l| !["U13", "R40", "J2"].iter().any(|r| l["reference"] == *r));
+    v["power"]["loads"].as_array_mut().unwrap().retain(|l| {
+        !["U13", "R40", "J2", "U5"]
+            .iter()
+            .any(|r| l["reference"] == *r)
+    });
     v["accept_lifecycle"]
         .as_array_mut()
         .unwrap()
@@ -1043,6 +1055,15 @@ fn an_acknowledgement_s_keys_are_each_required() {
 /// Why a load's `reference` may be absent (`AET-WO-1303b`).
 const OPTIONAL_LOAD_REFERENCE: &str = "AET-WO-1303b: a load's part, optional; the supply gate needs it only on a domain with a drop limit";
 
+/// Keys whose removal parses but a rule then refuses, with its kind: a
+/// device's load without its `reference` leaves that device uncounted
+/// (`AET-WO-4418` I2, `SupplyCurrentNotCounted`).
+const RULE_REFUSED: &[(&str, &str, &str)] = &[
+    ("/power/loads/4", "reference", "SupplyCurrentNotCounted"),
+    ("/power/loads/5", "reference", "SupplyCurrentNotCounted"),
+    ("/power/loads/6", "reference", "SupplyCurrentNotCounted"),
+];
+
 /// Why the fabricator's tolerances may be absent (`AET-WO-1303b`).
 const OPTIONAL_FAB_TOLERANCE: &str = "AET-WO-1303b: a fabricator's tolerance, optional; the supply gate refuses by name one it reads and the specification lacks";
 
@@ -1078,9 +1099,6 @@ const OPTIONAL_KEYS: &[(&str, &str, &str)] = &[
     ),
     ("/power/loads/2", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/3", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/4", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/5", "reference", OPTIONAL_LOAD_REFERENCE),
-    ("/power/loads/6", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/7", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/8", "reference", OPTIONAL_LOAD_REFERENCE),
     ("/power/loads/9", "reference", OPTIONAL_LOAD_REFERENCE),
@@ -1134,6 +1152,14 @@ fn removing_any_key_of_any_object_is_refused() {
                 .unwrap()
                 .remove(&key);
             let outcome = parse(&cut).and_then(|s| s.validate().map_err(|e| e.to_string()));
+            if let Some((_, _, kind)) = RULE_REFUSED
+                .iter()
+                .find(|(p, k, _)| p == pointer && *k == key)
+            {
+                let err = outcome.expect_err(&format!("{pointer} without `{key}` is accepted"));
+                assert!(err.contains(kind), "{pointer} without `{key}`: {err}");
+                continue;
+            }
             if let Some((_, _, why)) = OPTIONAL_KEYS
                 .iter()
                 .find(|(p, k, _)| p == pointer && *k == key)
@@ -3741,7 +3767,7 @@ fn every_device_carries_pin_capacitance_and_a_version_12_file_is_refused() {
             E::UnsupportedSchemaVersion {
                 changes: _,
                 version: 12,
-                expected: 35
+                expected: 36
             }
         ),
         "{e}"
@@ -3775,4 +3801,99 @@ fn a_declaration_never_falls_below_the_parts_cited_typical() {
         icm(&mut spec, ff);
         assert_eq!(spec.validate(), Ok(()), "{ff}");
     }
+}
+
+/// `AET-WO-4418` I1: a pull-up has a ceiling as well as a floor. Each line
+/// rises 30 % to 70 % in 0.8473 R C (UM10204 Rev 7 §7.1), which must be
+/// within its declared rise time at its declared capacitance: 4 GΩ is
+/// refused, and on `d1-24-i2c` (2.2 kΩ, 150 pF against 300 ns, ceiling
+/// 2,360 Ω) one ohm over the ceiling is refused and the ceiling passes.
+#[test]
+fn a_pull_up_above_the_rise_ceiling_is_refused() {
+    let read = |path: &str| -> Specification {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    };
+    let mut s = read("../../examples/sentinel-01-minimal.json");
+    s.i2c_buses[0].pull_up_ohms = 4_000_000_000;
+    let err = s.validate().unwrap_err();
+    assert_refusal(
+        err,
+        "PullUpAboveRiseCeiling",
+        Some(s.i2c_buses[0].id.as_str()),
+    );
+    let d1 = read("../aethelgard-cli/tests/fixtures/d1-24-i2c.json");
+    assert_eq!(d1.validate(), Ok(()));
+    let (i, net) = d1
+        .i2c_buses
+        .iter()
+        .enumerate()
+        .find_map(|(i, b)| {
+            d1.net_constraints
+                .iter()
+                .find(|c| c.net_name == b.sda.net && c.max_capacitance_femtofarads == 150_000)
+                .map(|c| (i, c.net_name.clone()))
+        })
+        .expect("a 150 pF bus");
+    for (ohms, ok) in [(2_360, true), (2_361, false)] {
+        let mut t = d1.clone();
+        t.i2c_buses[i].pull_up_ohms = ohms;
+        match t.validate() {
+            Ok(()) => assert!(ok, "{ohms}"),
+            Err(E::PullUpAboveRiseCeiling {
+                net: n,
+                ceiling_ohms,
+                ..
+            }) => {
+                assert!(!ok, "{ohms}");
+                assert_eq!((n.as_str(), ceiling_ohms), (net.as_str(), 2_360));
+            }
+            Err(e) => panic!("{ohms}: {e}"),
+        }
+    }
+}
+
+/// `AET-WO-4418` I5: the radio types are objects only, as every other
+/// specification type is (architecture §2.3). Sentinel-03's module, its
+/// enable and its decoupling capacitor, each as a positional array, are
+/// refused; the audit's `enable` as `[null, null, "U32", false]` validated.
+#[test]
+fn positional_sequence_form_is_refused_for_each_radio_struct() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel-03.json");
+    let spec: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert!(parse(&spec).is_ok());
+    for pointer in [
+        "/radio_modules/0",
+        "/radio_modules/0/enable",
+        "/radio_modules/0/decoupling/0",
+    ] {
+        for array in [
+            serde_json::json!([]),
+            serde_json::json!([null, null, "U32", false]),
+        ] {
+            let mut doc = spec.clone();
+            *doc.pointer_mut(pointer).unwrap() = array;
+            let err = parse(&doc).unwrap_err();
+            assert!(err.contains("object"), "{pointer}: {err}");
+        }
+    }
+}
+
+/// `AET-WO-4418` I8: a net constraint naming a voltage domain is refused by
+/// name, as a constraint on an SPI MISO or chip select is: nothing reads a
+/// domain's capacitance, rise time or impedance.
+#[test]
+fn a_net_constraint_on_a_voltage_domain_is_refused() {
+    let mut s = valid();
+    let domain = s.voltage_domains[0].id.clone();
+    let mut c = s.net_constraints[0].clone();
+    c.net_name = domain.clone();
+    c.impedance_ohms = Some(50);
+    s.net_constraints.push(c);
+    assert_refusal(
+        s.validate().unwrap_err(),
+        "UnjudgedDomainConstraint",
+        Some(domain.as_str()),
+    );
 }

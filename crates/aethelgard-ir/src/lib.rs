@@ -43,7 +43,9 @@ pub mod vos;
 
 pub use motor::{MotorOutput, MotorProtocol, PwmTiming, SolvedClock, SolvedMotorOutput};
 pub use serial::{Framing, Parity, PeerDeviationSource, SerialPort, SerialRole, SolvedSerialPort};
-pub use solve::{NODE_LIMIT, RESERVED_PINS, SolveError, reserved_pins, solve, solve_with_limit};
+pub use solve::{
+    NODE_LIMIT, RESERVED_PINS, SolveError, reserved_pins, solve, solve_admitting, solve_with_limit,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -174,9 +176,16 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// control): the monitor is bound at the part's pins, its tap judged on the
 /// routed board by `extract` (`monitor_untapped`), and the part judged by
 /// the monitor's falling minimum at its own pins.
+/// Version 36 (`AET-WO-4418`, the one bump of the 2026-11-30 audit's false
+/// passes) requires `condition_sha256` on each `acknowledge_conditions`
+/// entry, the sha256 of the condition's rendered text, so an acknowledgement
+/// holds for that text only; and refuses a pull-up above its lines' rise
+/// ceiling (`PullUpAboveRiseCeiling`), a net constraint on a voltage domain
+/// (`UnjudgedDomainConstraint`) and a device on a regulated domain no load
+/// names (`SupplyCurrentNotCounted`, a screen before).
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 35;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 36;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";
@@ -298,6 +307,11 @@ pub const MAX_LIFECYCLE_STATEMENT: usize = 512;
 pub struct ConditionAcknowledgement {
     pub id: String,
     pub reason: String,
+    /// The sha256 of the condition's text as the engine renders it, in
+    /// lower-case hex (`AET-WO-4418` I4): an acknowledgement holds for that
+    /// text only, so a later change to the number it acknowledged is refused
+    /// (`ConditionAcknowledgementDrifted`), not silently still acknowledged.
+    pub condition_sha256: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1786,7 +1800,7 @@ pub enum IrValidationError {
     NetShadowsDomain { id: String },
     #[error("net_name `{id}` appears more than once in net_constraints")]
     DuplicateNetConstraint { id: String },
-    #[error("net_constraints names `{id}`, which is no signal net or voltage domain")]
+    #[error("net_constraints names `{id}`, which is no signal net")]
     UnknownNet { id: String },
     #[error("net `{id}` has max_capacitance_femtofarads 0")]
     ZeroCapacitance { id: String },
@@ -1894,6 +1908,12 @@ pub enum IrValidationError {
         "net constraint on `{id}`, an SPI bus's MISO or a chip select: no check reads it, so it cannot be held (`AET-WO-4300c` D3, D4)"
     )]
     UnjudgedSpiConstraint { id: String },
+    /// `AET-WO-4418` I8: a net constraint on a voltage domain is read by no
+    /// check, so it cannot be held.
+    #[error(
+        "net constraint on `{id}`, a voltage domain: no check reads a domain's capacitance, rise time or impedance, so it cannot be held"
+    )]
+    UnjudgedDomainConstraint { id: String },
     #[error(
         "device `{id}` is a `{part}`, which its vendor lists as `{status}` ({citation}), and `accept_lifecycle` does not acknowledge it: name the part, its status and why the board uses it (`AET-WO-4210` D1)"
     )]
@@ -2026,6 +2046,18 @@ pub enum IrValidationError {
         bus: String,
         pull_up_ohms: u32,
         floor_ohms: u32,
+    },
+    /// `AET-WO-4418` I1: the pull-up's ceiling, the floor's other side.
+    #[error(
+        "I2C bus `{bus}` has a pull-up of {pull_up_ohms} ohms, above the {ceiling_ohms} ohm ceiling at which line `{net}` rises 30 % to 70 % within its declared {rise_time_ns} ns at its declared {capacitance_femtofarads} fF (0.8473 R C, UM10204 Rev 7 §7.1)"
+    )]
+    PullUpAboveRiseCeiling {
+        bus: String,
+        net: String,
+        pull_up_ohms: u32,
+        ceiling_ohms: u64,
+        rise_time_ns: u32,
+        capacitance_femtofarads: u64,
     },
     /// `solve` raises it too, wrapped (`AET-WO-1206` §1.5: one error set).
     #[error(
@@ -2690,6 +2722,7 @@ impl IrValidationError {
             Self::UnwitnessedFieldTwice { .. } => "UnwitnessedFieldTwice",
             Self::UnwitnessedAcknowledgedTwice { .. } => "UnwitnessedAcknowledgedTwice",
             Self::UnjudgedSpiConstraint { .. } => "UnjudgedSpiConstraint",
+            Self::UnjudgedDomainConstraint { .. } => "UnjudgedDomainConstraint",
             Self::PartOnWrongBus { .. } => "PartOnWrongBus",
             Self::I2cAddressNotOffered { .. } => "I2cAddressNotOffered",
             Self::SpiClockAbovePart { .. } => "SpiClockAbovePart",
@@ -2706,6 +2739,7 @@ impl IrValidationError {
             Self::SpeedBusMismatch { .. } => "SpeedBusMismatch",
             Self::BusTooFast { .. } => "BusTooFast",
             Self::PullUpBelowSinkFloor { .. } => "PullUpBelowSinkFloor",
+            Self::PullUpAboveRiseCeiling { .. } => "PullUpAboveRiseCeiling",
             Self::BusCapacitanceOverLimit { .. } => "BusCapacitanceOverLimit",
             Self::Hse(r) => r.kind(),
             Self::MotorTimingShape { .. } => "MotorTimingShape",
@@ -2805,6 +2839,7 @@ impl IrValidationError {
             Self::MissingBusConstraint { bus, .. }
             | Self::BusTooFast { bus, .. }
             | Self::PullUpBelowSinkFloor { bus, .. }
+            | Self::PullUpAboveRiseCeiling { bus, .. }
             | Self::RiseTimeTooSlow { bus, .. }
             | Self::SupplyOutsideSpeedTable { bus, .. }
             | Self::MissingSpiConstraint { bus, .. } => vec![bus.clone()],
@@ -2915,6 +2950,7 @@ impl IrValidationError {
             | Self::UnwitnessedFieldTwice { id, .. }
             | Self::UnwitnessedAcknowledgedTwice { id, .. }
             | Self::UnjudgedSpiConstraint { id }
+            | Self::UnjudgedDomainConstraint { id }
             | Self::PartOnWrongBus { id, .. }
             | Self::I2cAddressNotOffered { id, .. }
             | Self::SpiClockAbovePart { id, .. }
@@ -2959,7 +2995,8 @@ impl IrValidationError {
             Self::BorLevelOutOfRange { .. } => None,
             Self::CeilingNotDerived { bus, .. }
             | Self::BusTooFast { bus, .. }
-            | Self::PullUpBelowSinkFloor { bus, .. } => Some(bus),
+            | Self::PullUpBelowSinkFloor { bus, .. }
+            | Self::PullUpAboveRiseCeiling { bus, .. } => Some(bus),
             Self::BusCapacitanceOverLimit { net, .. } => Some(net),
             Self::UnknownConnectorPart { id, .. }
             | Self::ConnectorPinUnknown { id, .. }
@@ -3407,6 +3444,20 @@ impl Specification {
     /// malformed table is refused here, as JSON with a nonzero exit, never as
     /// a panic later.
     pub fn validate(&self) -> Result<(), IrValidationError> {
+        self.validate_admitting(&BTreeSet::new()).map(drop)
+    }
+
+    /// [`Specification::validate`], but a line in `injected` that breaks
+    /// its pull-up's rise ceiling (`PullUpAboveRiseCeiling`) is admitted,
+    /// not refused, and returned: a campaign's scenario injects that slow
+    /// pull-up as the fault its analog judge exists to fail (`AET-WO-4418`
+    /// I1, ruled 2026-12-02T09:36Z (a), narrowed). Every other refusal, and
+    /// the ceiling on every line the overrides did not change, holds as in
+    /// `validate`.
+    pub fn validate_admitting(
+        &self,
+        injected: &BTreeSet<String>,
+    ) -> Result<Vec<IrValidationError>, IrValidationError> {
         self.validate_declared()?;
         let table = parts::table()?;
         self.validate_parts(table)?;
@@ -3432,7 +3483,7 @@ impl Specification {
         // 20a (`AET-WO-1209` §1.2, D3 as ruled)
         names::loads(self)?;
         // 21 (`AET-WO-1207` §1.2, `AET-WO-1208` §1.3)
-        self.solve_static()?;
+        let admitted = self.solve_static(injected)?;
         // 22 (`AET-WO-1208` §1.2, F1/F5 as ruled on PR #182)
         power::mcu_without_tree(self)?;
         // 23 (`AET-WO-1210`, `AET-WO-1209` §1.1): a drawn board only
@@ -3445,7 +3496,8 @@ impl Specification {
         // and the hand pins at a connector
         offboard::validate(self)?;
         // 27 (`AET-WO-4411`): each radio module
-        radio::validate(self)
+        radio::validate(self)?;
+        Ok(admitted)
     }
 
     /// Step 16b (`AET-WO-4415a`): a domain's `fanout_max_um` binds only where
@@ -3505,7 +3557,11 @@ impl Specification {
     ///    clock's one USART/UART kernel clock;
     /// 6. each I2C bus's pull-up again, at its domain's nominal rail, as
     ///    `solve`'s topology judged it last.
-    fn solve_static(&self) -> Result<(), IrValidationError> {
+    fn solve_static(
+        &self,
+        injected: &BTreeSet<String>,
+    ) -> Result<Vec<IrValidationError>, IrValidationError> {
+        let mut admitted = Vec::new();
         let constraint = self.constraint_index();
         for bus in &self.i2c_buses {
             let rise_time_ns = [&bus.sda.net, &bus.scl.net]
@@ -3551,6 +3607,31 @@ impl Specification {
                         capacitance_femtofarads: c.max_capacitance_femtofarads,
                         limit_femtofarads,
                     });
+                }
+            }
+            // AET-WO-4418 I1: the pull-up's ceiling, the floor's other side.
+            // Each line rises 30 % to 70 % in 0.8473 R C (UM10204 Rev 7
+            // §7.1), within its declared rise time at its declared
+            // capacitance, in exact integers: 8473 R C_fF <= t_ns x 10^10.
+            for net in [&bus.sda.net, &bus.scl.net] {
+                let Some(c) = constraint.get(net.as_str()) else {
+                    continue;
+                };
+                let rise = u128::from(c.max_rise_time_nanoseconds) * 10_000_000_000;
+                let per_ohm = 8_473 * u128::from(c.max_capacitance_femtofarads);
+                if u128::from(bus.pull_up_ohms) * per_ohm > rise {
+                    let refusal = IrValidationError::PullUpAboveRiseCeiling {
+                        bus: bus.id.clone(),
+                        net: net.clone(),
+                        pull_up_ohms: bus.pull_up_ohms,
+                        ceiling_ohms: u64::try_from(rise / per_ohm.max(1)).unwrap_or(u64::MAX),
+                        rise_time_ns: c.max_rise_time_nanoseconds,
+                        capacitance_femtofarads: c.max_capacitance_femtofarads,
+                    };
+                    if !injected.contains(net) {
+                        return Err(refusal);
+                    }
+                    admitted.push(refusal);
                 }
             }
         }
@@ -3605,7 +3686,7 @@ impl Specification {
                 }
             }
         }
-        Ok(())
+        Ok(admitted)
     }
 
     /// Each net constraint by its net's name, which step 12 holds unique
@@ -4229,7 +4310,10 @@ impl Specification {
             if !constrained.insert(id.as_str()) {
                 return Err(E::DuplicateNetConstraint { id: id.clone() });
             }
-            if !nets.contains(id.as_str()) && !domains.contains(id.as_str()) {
+            if domains.contains(id.as_str()) {
+                return Err(E::UnjudgedDomainConstraint { id: id.clone() });
+            }
+            if !nets.contains(id.as_str()) {
                 return Err(E::UnknownNet { id: id.clone() });
             }
             if net.max_capacitance_femtofarads == 0 {
@@ -4348,6 +4432,17 @@ impl Specification {
                 });
             }
             board::source(&a.reason, &format!("acknowledge_conditions[{i}].reason"))?;
+            if a.condition_sha256.len() != 64
+                || !a
+                    .condition_sha256
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return Err(IrValidationError::ConditionAcknowledgementMalformed {
+                    path: format!("acknowledge_conditions[{i}].condition_sha256"),
+                    rule: "a condition's sha256 is 64 lower-case hex digits",
+                });
+            }
             if !ids.insert(a.id.as_str()) {
                 return Err(IrValidationError::ConditionAcknowledgementMalformed {
                     path,

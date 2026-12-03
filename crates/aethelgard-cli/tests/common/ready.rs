@@ -100,9 +100,13 @@ pub fn ready(mut spec: Value) -> Value {
     let typed: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
     typed.validate().unwrap();
     let conditions = aethelgard_cli::readiness::conditions(&typed).unwrap();
+    // `AET-WO-4418` I4: each acknowledgement binds its condition's text.
     spec["acknowledge_conditions"] = conditions
-        .keys()
-        .map(|id| json!({"id": id, "reason": REASON}))
+        .iter()
+        .map(|(id, text)| {
+            json!({"id": id, "reason": REASON,
+                   "condition_sha256": aethelgard_cli::readiness::condition_sha256(text)})
+        })
         .collect();
     let typed: aethelgard_ir::Specification = serde_json::from_value(spec.clone()).unwrap();
     typed.validate().unwrap();

@@ -1,5 +1,5 @@
 {
-  "schema_version": 35,
+  "schema_version": 36,
   "acknowledge_unwitnessed": [
     {
       "register": "PWR.CSR1",
@@ -770,15 +770,18 @@
   "acknowledge_conditions": [
     {
       "id": "stackup_condition:test-fixture",
-      "reason": "test fixture (AET-WO-4300k (T)): never ordered; every stackup bound rests on the fixture's own condition: no fabricator stands behind a board no one orders"
+      "reason": "test fixture (AET-WO-4300k (T)): never ordered; every stackup bound rests on the fixture's own condition: no fabricator stands behind a board no one orders",
+      "condition_sha256": "f5d13adea25a2396b41e968dd425538c72e65a89cc7858fd2c22f9bf5c2a7aa6"
     },
     {
       "id": "supervisor_hysteresis_typical:U12",
-      "reason": "test fixture (AET-WO-4300k (T)): never ordered; the release margin rests on TI's typical 40 mV hysteresis, as Sentinel-03's does (D6); a fixture is never benched"
+      "reason": "test fixture (AET-WO-4300k (T)): never ordered; the release margin rests on TI's typical 40 mV hysteresis, as Sentinel-03's does (D6); a fixture is never benched",
+      "condition_sha256": "cd14eaa4a2b80c9cf2e6fc63f9004687e110d490c87bf1f68351029b370f117e"
     },
     {
       "id": "supervisor_delay_unstated:U12",
-      "reason": "test fixture (AET-WO-4300k (T)): never ordered; TI states the reset delay only from 3.19 V, above the domain's declared minimum; a fixture is never benched, so the unstated delay decides nothing"
+      "reason": "test fixture (AET-WO-4300k (T)): never ordered; TI states the reset delay only from 3.19 V, above the domain's declared minimum; a fixture is never benched, so the unstated delay decides nothing",
+      "condition_sha256": "1daf17f7f99da1935b5066467c561491be96e44a152bf3fc712133e60c3d1c47"
     }
   ]
 }

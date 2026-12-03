@@ -646,8 +646,13 @@ fn refusals_come_in_the_readme_order() {
 // ---- I2C ceilings (AET-WO-1202) ---------------------------------------------
 
 /// One I2C bus at `speed_hz` whose two lines declare these rise times.
+/// One bus with its two lines' rise times. Its pull-up, 1.2 kΩ, is inside
+/// both bounds at every mode at 100 pF: the sink floor (1,022 Ω at 3.465 V
+/// and 400 kHz) and the rise ceiling of a 120 ns line (1,416 Ω, `AET-WO-4418`
+/// I1); the 2.2 kΩ of `i2c` cannot rise in 120 ns at 100 pF.
 fn i2c_spec(speed_hz: u32, sda_ns: u32, scl_ns: u32) -> Specification {
     let mut s = spec(vec![i2c("I")], vec![], vec![]);
+    s.i2c_buses[0].pull_up_ohms = 1_200;
     s.i2c_buses[0].speed_hz = speed_hz;
     s.net_constraints = vec![constraint("I_SDA", sda_ns), constraint("I_SCL", scl_ns)];
     s
@@ -678,8 +683,10 @@ fn each_i2c_bus_carries_its_declared_speed_not_its_ceiling() {
 #[test]
 fn each_i2c_line_gets_its_analog_facts_from_the_specification() {
     let mut s = spec(vec![i2c("I"), i2c("J")], vec![spi("S")], vec![]);
-    s.i2c_buses[1].pull_up_ohms = 47_000;
-    s.net_constraints[1].max_capacitance_femtofarads = 250_000;
+    // Inside the rise ceiling (`AET-WO-4418` I1): 3.3 kΩ on J's 300 ns
+    // line at 100 pF, 2.2 kΩ on I's at 140 pF.
+    s.i2c_buses[1].pull_up_ohms = 3_300;
+    s.net_constraints[1].max_capacitance_femtofarads = 140_000;
     s.net_constraints[2].max_rise_time_nanoseconds = 1000;
     s.i2c_buses[1].speed_hz = 100_000;
     s.voltage_domains[0].nominal_millivolts = 1800;
@@ -695,9 +702,9 @@ fn each_i2c_line_gets_its_analog_facts_from_the_specification() {
         t.analog_lines,
         BTreeMap::from([
             ("I_SDA".into(), line("I", 2200, 100_000, 300)),
-            ("I_SCL".into(), line("I", 2200, 250_000, 300)),
-            ("J_SDA".into(), line("J", 47_000, 100_000, 1000)),
-            ("J_SCL".into(), line("J", 47_000, 100_000, 300)),
+            ("I_SCL".into(), line("I", 2200, 140_000, 300)),
+            ("J_SDA".into(), line("J", 3_300, 100_000, 1000)),
+            ("J_SCL".into(), line("J", 3_300, 100_000, 300)),
         ])
     );
     assert!(
@@ -864,14 +871,17 @@ fn ceiling_refusals_come_before_the_pin_search_and_after_validation() {
     assert_eq!(refused(&s).kind(), "ZeroNominalVoltage");
 }
 
-/// A pull-up far above the floor and a capacitance at the limit leave the
-/// ceiling to the rise time alone (`AET-WO-1203`: the rules only refuse).
+/// A pull-up above the floor and a capacitance up to the rise ceiling's
+/// bound leave the ceiling to the rise time alone (`AET-WO-1203`: the rules
+/// only refuse). Since `AET-WO-4418` I1 a pull-up has a ceiling too: 1.5 kΩ
+/// at 200 pF rises within 300 ns (0.8473 R C = 254 ns); the old 47 kΩ at
+/// 400 pF would take 15.9 µs and is refused.
 #[test]
 fn pull_up_and_capacitance_within_the_rules_do_not_move_the_ceiling() {
     let mut s = i2c_spec(400_000, 300, 300);
-    s.i2c_buses[0].pull_up_ohms = 47_000;
+    s.i2c_buses[0].pull_up_ohms = 1_500;
     for c in &mut s.net_constraints {
-        c.max_capacitance_femtofarads = 400_000;
+        c.max_capacitance_femtofarads = 200_000;
     }
     assert_eq!(ok(&s).i2c_ceilings["I"], 400_000);
 }
@@ -906,6 +916,11 @@ fn the_pull_up_floor_at_3v3_and_400khz() {
     assert_eq!(refused(&s).kind(), "PullUpBelowSinkFloor");
     let mut s = with_pull_up(400_000, 1516);
     s.voltage_domains[0].tolerance_permille = 500;
+    // 300 ns lines, which 400 kHz admits: a 120 ns line's rise ceiling at
+    // 100 pF is 1,416 Ω, under this floor (`AET-WO-4418` I1).
+    for c in &mut s.net_constraints {
+        c.max_rise_time_nanoseconds = 300;
+    }
     assert_eq!(refused(&s).kind(), "PullUpBelowSinkFloor");
     s.i2c_buses[0].pull_up_ohms = 1517;
     ok(&s);
@@ -953,11 +968,17 @@ fn with_capacitance(speed_hz: u32, sda_ff: u64, scl_ff: u64) -> Specification {
     s
 }
 
-/// `AET-WO-1203` §3: 400 pF solves at 400 kHz and 401 pF is refused; 550 pF
-/// solves at 1 MHz.
+/// `AET-WO-1203` §3: 400 pF passes the limit at 400 kHz and 401 pF is
+/// refused; 550 pF passes it at 1 MHz. A line at the limit cannot also rise in
+/// 120 ns through any pull-up above the sink floor, so since `AET-WO-4418` I1
+/// it is refused by the rise ceiling instead (UM10204's own limits conflict
+/// there: 0.8473 x 400 pF x 1,022 Ω is 346 ns).
 #[test]
 fn the_capacitance_limit_per_mode() {
-    ok(&with_capacitance(400_000, 400_000, 400_000));
+    assert_eq!(
+        refused(&with_capacitance(400_000, 400_000, 400_000)).kind(),
+        "PullUpAboveRiseCeiling"
+    );
     assert_eq!(
         refused(&with_capacitance(400_000, 401_000, 100_000)),
         SolveError::InvalidSpecification(IrValidationError::BusCapacitanceOverLimit {
@@ -968,7 +989,10 @@ fn the_capacitance_limit_per_mode() {
     );
     let err = refused(&with_capacitance(100_000, 100_000, 401_000));
     assert_eq!(err.id(), Some("I_SCL"));
-    ok(&with_capacitance(1_000_000, 550_000, 550_000));
+    assert_eq!(
+        refused(&with_capacitance(1_000_000, 550_000, 550_000)).kind(),
+        "PullUpAboveRiseCeiling"
+    );
     assert_eq!(
         refused(&with_capacitance(1_000_000, 550_001, 1)).kind(),
         "BusCapacitanceOverLimit"

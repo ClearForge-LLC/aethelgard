@@ -605,6 +605,10 @@ pub enum Refusal {
     DropLimitUndeclared,
     /// A regulated domain nothing loads (`AET-WO-4300k` A13).
     RegulatedDomainUnloaded,
+    /// A device on a regulated domain no `power.loads` entry names, so its
+    /// supply current is not in the domain's load (`AET-WO-4418` I2; a
+    /// screen since `AET-WO-4300k` A13).
+    SupplyCurrentNotCounted,
     /// An `after` control that names no regulator, itself, a regulator
     /// whose row has no open-drain `PG`, or sits on a pin that is no enable,
     /// or a loop of them (`AET-WO-4411` (iii)).
@@ -694,6 +698,7 @@ impl Refusal {
             Self::DcBiasBeyondCurve => "DcBiasBeyondCurve",
             Self::DropLimitUndeclared => "DropLimitUndeclared",
             Self::RegulatedDomainUnloaded => "RegulatedDomainUnloaded",
+            Self::SupplyCurrentNotCounted => "SupplyCurrentNotCounted",
             Self::ControlAfterInvalid => "ControlAfterInvalid",
             Self::RadioRailUnsequenced => "RadioRailUnsequenced",
             Self::LineLevelUnmet => "LineLevelUnmet",
@@ -4995,14 +5000,19 @@ format!(
                 }
             }
         }
+        // `AET-WO-4418` I2: refused, no longer a screen. Every regulator,
+        // drop, inductor and thermal check reads the domain's load, which an
+        // omitted device would shrink.
         if !uncounted.is_empty() {
-            ctx.screen(
-                "supply_current_not_counted",
+            return Err(refuse(
+                Refusal::SupplyCurrentNotCounted,
                 &d.reg.output,
                 format!(
-                "{}: the supply currents of {} are not in its load, which counts only declared `loads` and the MCU's row (A1)",
-                d.reg.output,
-                uncounted.join(", ")
+                    "{}: the supply currents of {} are not in its load, which counts only declared `loads` and the MCU's row: name each in a `power.loads` entry with its source",
+                    d.reg.output,
+                    uncounted.join(", ")
+                ),
+                "AET-WO-4418 I2",
             ));
         }
         for (domain, name, floor) in &ctx.floors {

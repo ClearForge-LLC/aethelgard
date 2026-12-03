@@ -679,7 +679,11 @@ jobs:
 
       - name: a bound monitor the copper does not tap refuses its package by name (AET-WO-4416)
         run: |
+          # AET-WO-4418 I4: the plant's acknowledgements take their hashes from the CLI's own refusal.
           python3 -I ci/plant-s03-bound.py s03-bound
+          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
+            validate --file s03-bound.json > "$RUNNER_TEMP/s03-bound-drift.json" && { echo "the placeholder hashes were not refused"; exit 1; }
+          python3 -I ci/plant-s03-bound.py s03-bound "$RUNNER_TEMP/s03-bound-drift.json"
           scenarios=$(cd s03-bound && ls scenarios/sentinel-03/*.json | sort)
           set +e
           # shellcheck disable=SC2086

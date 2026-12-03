@@ -349,6 +349,58 @@ struct ValidReport<'a> {
     /// The lifecycle banner (`AET-WO-4210` D1); absent when it is empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lifecycle: Vec<String>,
+    /// A declared crystal's load: informational, never a pass (`AET-WO-4418`
+    /// I3, ruled 2026-12-02T09:36Z (a)); absent without a crystal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hse_load: Option<HseLoad>,
+}
+
+/// The crystal's load capacitors in series, its row's `CL`, and the stray
+/// capacitance that would make up the difference. No held source bounds the
+/// stray, so the load is not judged; AN2867's 5 pF is an example only.
+#[derive(Serialize)]
+struct HseLoad {
+    series_femtofarads: u64,
+    cl_femtofarads: u64,
+    implied_stray_femtofarads: u64,
+    arithmetic: String,
+    judged: &'static str,
+    example: &'static str,
+}
+
+/// [`HseLoad`] of a declared crystal with a crystal row; `None` otherwise
+/// (`validate` has refused a crystal without one, or a series over `CL`).
+fn hse_load(spec: &Specification) -> Option<HseLoad> {
+    let Some(aethelgard_ir::clock::Hse::Crystal(c)) = &spec.mcu.hse else {
+        return None;
+    };
+    let row = aethelgard_ir::power_parts::table().ok()?.get(&c.part)?;
+    let aethelgard_ir::power_parts::Kind::Crystal(x) = &row.kind else {
+        return None;
+    };
+    let cl = u64::try_from(x.load_femtofarads.value).ok()?;
+    let [c1, c2] = c.load_caps_femtofarads;
+    let series = c1.checked_mul(c2)? / c1.checked_add(c2)?.max(1);
+    let stray = cl.checked_sub(series)?;
+    let pf = |ff: u64| format!("{}", ff as f64 / 1000.0);
+    Some(HseLoad {
+        series_femtofarads: series,
+        cl_femtofarads: cl,
+        implied_stray_femtofarads: stray,
+        arithmetic: format!(
+            "CL - CL1·CL2/(CL1 + CL2) = {} - {}·{}/({} + {}) = {} - {} = {} pF",
+            pf(cl),
+            pf(c1),
+            pf(c2),
+            pf(c1),
+            pf(c2),
+            pf(cl),
+            pf(series),
+            pf(stray)
+        ),
+        judged: "not judged: no held source bounds Cs",
+        example: "AN2867 Rev 25 §3.3, pp. 12-13, uses Cs = 5 pF: an example, not a bound",
+    })
 }
 
 #[derive(Serialize)]
@@ -3749,8 +3801,10 @@ fn bytes(write: &[u8]) -> String {
 
 fn validate(file: Option<&Path>) -> ExitCode {
     match read_spec(file).and_then(|(spec, sha256)| {
+        mcu_pin_table(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
+        conditions_current(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawing_holds(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         Ok((spec, sha256))
     }) {
@@ -3761,10 +3815,27 @@ fn validate(file: Option<&Path>) -> ExitCode {
                 voltage_domains: spec.voltage_domains.len(),
                 net_constraints: spec.net_constraints.len(),
                 lifecycle: spec.lifecycle_banner().unwrap_or_default(),
+                hse_load: hse_load(&spec),
             },
             0,
         ),
         Err((refusal, code)) => emit(&refusal, code),
+    }
+}
+
+/// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
+/// `solve` and `generate` refuse it (`UnknownPart`, `id` the part), on every
+/// power path: `validate` said ok to `mcu.part: "BMP581"` and only `solve`
+/// refused it. The library's `validate` takes no pin table, so its solver
+/// tests may name a synthetic part with a table of their own.
+fn mcu_pin_table(spec: &Specification) -> Result<(), Refusal> {
+    match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
+        Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => Err(Refusal::new(
+            err.kind(),
+            Some(&spec.mcu.part),
+            err.to_string(),
+        )),
+        _ => Ok(()),
     }
 }
 
@@ -3900,6 +3971,25 @@ fn loads_drawn(
 /// list, the classification). With entries but no ledger (the part has no
 /// pin table, the specification does not solve, or the generator refuses
 /// it), the first entry stands for nothing and is refused.
+/// `AET-WO-4418` I4: each acknowledged condition's `condition_sha256` is its
+/// text's, as `verify` holds it.
+fn conditions_current(spec: &Specification) -> Result<(), Refusal> {
+    if spec.acknowledge_conditions.is_empty() {
+        return Ok(());
+    }
+    let Ok(conditions) = aethelgard_cli::readiness::conditions(spec) else {
+        return Ok(());
+    };
+    match aethelgard_cli::readiness::drifted(spec, &conditions) {
+        Some((id, message)) => Err(Refusal::new(
+            aethelgard_cli::readiness::DRIFTED,
+            Some(&id),
+            message,
+        )),
+        None => Ok(()),
+    }
+}
+
 fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
     use aethelgard_cli::ledger;
     let Some(first) = spec.acknowledge_unwitnessed.first() else {
@@ -4184,6 +4274,17 @@ fn solve_spec(
     spec: &Specification,
     sha256: &str,
 ) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
+    solve_spec_admitting(spec, sha256, &std::collections::BTreeSet::new())
+}
+
+/// [`solve_spec`] of a campaign scenario's specification: a pull-up rise
+/// ceiling broken on a line in `injected`, which the scenario changed, is
+/// admitted (`AET-WO-4418` I1).
+fn solve_spec_admitting(
+    spec: &Specification,
+    sha256: &str,
+    injected: &std::collections::BTreeSet<String>,
+) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
     let table = match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
         Ok(table) => table,
         Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => {
@@ -4197,7 +4298,7 @@ fn solve_spec(
             return Err(ExitCode::from(EXIT_INTERNAL));
         }
     };
-    match aethelgard_ir::solve(spec, &table, sha256) {
+    match aethelgard_ir::solve_admitting(spec, &table, sha256, injected) {
         Ok(topology) => Ok((topology, table)),
         Err(err) => Err(emit(
             &Refusal::new(err.kind(), err.id(), err.to_string()).claimed(err.claimants()),

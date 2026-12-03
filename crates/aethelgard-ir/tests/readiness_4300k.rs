@@ -662,7 +662,7 @@ fn acknowledged(v: &mut Value, id: &str) {
     v["acknowledge_conditions"]
         .as_array_mut()
         .unwrap()
-        .push(json!({"id": id, "reason": "a test reason, no more"}));
+        .push(json!({"id": id, "reason": "a test reason, no more", "condition_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}));
 }
 
 #[test]
@@ -751,6 +751,8 @@ fn every_device_named_in_loads_leaves_no_uncounted_supply_line() {
     assert!(uncounted.is_empty(), "{uncounted:?}");
 }
 
+/// `AET-WO-4418` I2: a device whose load names no reference is refused,
+/// no longer screened, naming that device alone.
 #[test]
 fn a_device_whose_load_names_no_reference_is_the_only_one_listed() {
     let mut v = base();
@@ -759,15 +761,14 @@ fn a_device_whose_load_names_no_reference_is_the_only_one_listed() {
             l.as_object_mut().unwrap().remove("reference");
         }
     }
-    let c = checked(&v);
-    let lines: Vec<_> = c
-        .screened
-        .iter()
-        .filter(|(k, _)| k.starts_with("supply_current_not_counted:"))
-        .collect();
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    let (id, text) = lines[0];
-    assert_eq!(id, "supply_current_not_counted:VDD_3V3");
+    let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+    let e = spec.validate().unwrap_err();
+    assert_eq!(
+        (e.kind(), e.id()),
+        ("SupplyCurrentNotCounted", Some("VDD_3V3")),
+        "{e}"
+    );
+    let text = e.to_string();
     assert!(
         text.contains("the supply currents of U3 are not in its load"),
         "{text}"
@@ -941,4 +942,20 @@ fn the_protections_and_junctions_assumptions_are_named_where_they_hold() {
         "{}",
         c.screened["input_path_resistance_at_25c:Q1"]
     );
+}
+
+/// `AET-WO-4418` I4: an acknowledgement's `condition_sha256` is 64
+/// lower-case hex digits, else refused at its path.
+#[test]
+fn a_condition_hash_is_64_lower_case_hex() {
+    for bad in ["", "abc", &"A".repeat(64), &"g".repeat(64), &"0".repeat(63)] {
+        let mut v = base();
+        v["acknowledge_conditions"][0]["condition_sha256"] = serde_json::json!(bad);
+        match refused(&v) {
+            E::ConditionAcknowledgementMalformed { path, .. } => {
+                assert_eq!(path, "acknowledge_conditions[0].condition_sha256", "{bad}");
+            }
+            other => panic!("{bad}: {other}"),
+        }
+    }
 }
