@@ -576,6 +576,72 @@ pub fn not_reached(findings: &[Finding]) -> Option<&'static str> {
 /// declared protocol's (`AET-WO-4418` V1, ruled 2026-12-02T02:52Z (c)).
 pub const MOTOR_PROTOCOL_UNCONFIGURED: &str = "foreign_motor_protocol_unconfigured";
 
+/// How the verdict labels the firmware's own MAVLink word (`AET-WO-4418`
+/// V2): never a witness of the motors (northstar §6).
+pub const SELF_REPORT: &str = "self_report";
+
+/// The firmware's heartbeat and the motors disagree on arming (`AET-WO-4418`
+/// V2): the model saw a declared DShot output carry a throttle while the
+/// heartbeat never said armed, or the heartbeat said armed while every
+/// declared output carried none.
+pub const ARMED_DISAGREES: &str = "foreign_armed_disagrees";
+
+/// Arming as the model witnessed it: the first transfer on a timer of
+/// declared DShot outputs that carried a throttle ([`DSHOT_THROTTLE_MIN`]
+/// or more) at any position, its end; `None` when none did, or when no
+/// declared timer moved a frame (the run is then `not_verified`).
+pub fn motors_armed_ns(
+    motors: &[crate::renode::Motor],
+    dshot: Option<&DshotReport>,
+) -> Option<Option<u64>> {
+    let declared: Vec<String> = motors
+        .iter()
+        .filter(|m| m.observer.protocol.bit_rate().is_some())
+        .map(|m| format!("TIM{}", m.observer.timer))
+        .collect();
+    let streams: Vec<&DshotStream> = dshot?
+        .transfers
+        .iter()
+        .filter(|s| declared.contains(&s.timer))
+        .collect();
+    if streams.is_empty() {
+        return None;
+    }
+    Some(
+        streams
+            .iter()
+            .flat_map(|s| s.positions.iter().filter_map(|p| p.first_throttle_ns))
+            .min(),
+    )
+}
+
+/// [`ARMED_DISAGREES`] when the model's arming ([`motors_armed_ns`]) and the
+/// heartbeat's (`witness.armed`, the firmware's own word) disagree; nothing
+/// when no declared DShot timer moved a frame, or when they agree.
+pub fn armed_disagrees(
+    motors: &[crate::renode::Motor],
+    dshot: Option<&DshotReport>,
+    heartbeat: Option<&ArmedReport>,
+) -> Option<Finding> {
+    let model = motors_armed_ns(motors, dshot)?;
+    match (model, heartbeat) {
+        (Some(ns), None) => Some(Finding::plain(
+            ARMED_DISAGREES,
+            format!(
+                "a declared DShot output carried a throttle (48 or more) from {ns} ns, but the firmware's heartbeat never said armed (self_report)"
+            ),
+        )),
+        (None, Some(h)) => Some(Finding::plain(
+            ARMED_DISAGREES,
+            format!(
+                "the firmware's heartbeat said armed (self_report, base_mode {:#x} at byte {}), but no declared DShot output carried a throttle in the window: every frame was 0 or a command",
+                h.base_mode, h.offset
+            ),
+        )),
+        _ => None,
+    }
+}
+
 /// [`MOTOR_PROTOCOL_UNCONFIGURED`]: on a run with a [`DSHOT_SILENT`] timer,
 /// the firmware's last `PARAM_VALUE` for `MOT_PWM_TYPE` (`witness.reads`)
 /// when it is not the declared protocol's (`aethelgard_hwdef::mot_pwm_type`).
@@ -691,8 +757,18 @@ pub struct DshotPosition {
     /// ended, and what was wrong.
     pub malformed_at: Vec<String>,
     pub last_throttle: Option<u16>,
+    /// Where the first transfer carrying a throttle at this position ended
+    /// ([`DSHOT_THROTTLE_MIN`] or more: a throttle, not a command), `null`
+    /// when none did: the motor armed, as the model saw it (`AET-WO-4418`
+    /// V2).
+    pub first_throttle_ns: Option<u64>,
     pub telemetry_requests: u64,
 }
+
+/// DShot's least throttle value: 0 is disarmed and 1 to 47 are commands
+/// (the DShot protocol's 11-bit value; ArduPilot's `AP_HAL/RCOutput.h`
+/// `DSHOT_ZERO_THROTTLE` 48).
+pub const DSHOT_THROTTLE_MIN: u16 = 48;
 
 /// The DShot report and its findings from the run's kept lines: each line of
 /// the DMA model's, decoded at its timer's period (`ARR + 1`, as the end
@@ -755,6 +831,7 @@ fn dshot_report(
                             malformed: 0,
                             malformed_at: Vec::new(),
                             last_throttle: None,
+                            first_throttle_ns: None,
                             telemetry_requests: 0,
                         })
                         .collect(),
@@ -789,6 +866,9 @@ fn dshot_report(
                     telemetry,
                 } => {
                     p.last_throttle = Some(throttle);
+                    if throttle >= DSHOT_THROTTLE_MIN && p.first_throttle_ns.is_none() {
+                        p.first_throttle_ns = Some(t.end_ns);
+                    }
                     p.telemetry_requests += u64::from(telemetry);
                 }
                 Frame::Pulses { count: 0 } => p.empty += 1,
@@ -3783,6 +3863,10 @@ pub struct ReadReport {
 
 #[derive(Serialize)]
 pub struct ArmedReport {
+    /// `self_report`: the firmware's own word, never a witness of the motors
+    /// (northstar §6; `AET-WO-4418` V2). [`armed_disagrees`] holds it to the
+    /// model's.
+    pub source: &'static str,
     pub offset: usize,
     pub system: u8,
     pub component: u8,
@@ -3977,6 +4061,7 @@ pub fn witness_report(
             armed: w
                 .armed
                 .map(|(offset, system, component, base_mode)| ArmedReport {
+                    source: SELF_REPORT,
                     offset,
                     system,
                     component,
@@ -4917,6 +5002,8 @@ mod tests {
         assert_eq!(s.positions[0].malformed_at.len(), 1);
         assert!(s.positions[0].malformed_at[0].starts_with("6180997224 ns: BadChecksum"));
         assert_eq!(s.positions[1].last_throttle, Some(0));
+        // A throttle of 0 is disarmed, not armed (`AET-WO-4418` V2).
+        assert_eq!(s.positions[1].first_throttle_ns, None);
         assert_eq!(findings.len(), 1);
         assert_eq!(findings[0].kind, DSHOT_FRAME_MALFORMED);
         assert!(
@@ -5071,6 +5158,65 @@ mod tests {
             (DSHOT_PERIOD_UNREAD, "error")
         );
         assert!(motor_protocol_unmet(&unread, &motors, &observed, &["TIM1".to_owned()]).is_empty());
+    }
+
+    /// `AET-WO-4418` V2: arming is witnessed by the motors, the heartbeat is
+    /// the firmware's word, and a disagreement fails. The audit's input, a
+    /// heartbeat armed while every frame is 0, is refused; so is a throttle
+    /// with no armed heartbeat; agreement and a run with no declared DShot
+    /// frame say nothing.
+    #[test]
+    fn arming_is_the_motors_and_the_heartbeat_must_agree() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/motors-dshot600.json");
+        let spec: aethelgard_ir::Specification =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+        let topology = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+        let motors = crate::renode::motors(&topology).unwrap();
+        let report = |timer: &str, first: Option<u64>| DshotReport {
+            read: DSHOT_READ_AT,
+            transfers: vec![DshotStream {
+                timer: timer.to_owned(),
+                request: 15,
+                stream: 0,
+                count: 1,
+                first_ns: 1,
+                last_ns: 1,
+                positions: vec![DshotPosition {
+                    position: 0,
+                    frames: 1,
+                    empty: 0,
+                    malformed: 0,
+                    malformed_at: Vec::new(),
+                    last_throttle: Some(if first.is_some() { 248 } else { 0 }),
+                    first_throttle_ns: first,
+                    telemetry_requests: 0,
+                }],
+            }],
+        };
+        let hb = ArmedReport {
+            source: SELF_REPORT,
+            offset: 7866,
+            system: 1,
+            component: 1,
+            base_mode: 209,
+        };
+        let zero = report("TIM1", None);
+        let f = armed_disagrees(&motors, Some(&zero), Some(&hb)).unwrap();
+        assert_eq!(f.kind, ARMED_DISAGREES);
+        assert!(f.message.contains("self_report"), "{}", f.message);
+        let spun = report("TIM1", Some(5_400_000_000));
+        assert!(armed_disagrees(&motors, Some(&spun), None).is_some());
+        assert!(armed_disagrees(&motors, Some(&spun), Some(&hb)).is_none());
+        assert!(armed_disagrees(&motors, Some(&zero), None).is_none());
+        // No declared DShot timer fed: not_verified governs, nothing here.
+        assert!(armed_disagrees(&motors, None, Some(&hb)).is_none());
+        assert!(armed_disagrees(&motors, Some(&report("TIM3", None)), Some(&hb)).is_none());
+        assert_eq!(
+            motors_armed_ns(&motors, Some(&spun)),
+            Some(Some(5_400_000_000))
+        );
     }
 
     /// `AET-WO-4418` V1 (ruled 2026-12-02T02:52Z (c)): on a run whose DShot

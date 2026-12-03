@@ -3004,6 +3004,13 @@ fn simulate_with(
         let unconfigured =
             renode::foreign::protocol_unconfigured(&motors, &findings, &witness.reads);
         findings.extend(unconfigured);
+        // AET-WO-4418 V2: the heartbeat is the firmware's word; the motors'
+        // throttle is the model's, and the two must agree.
+        findings.extend(renode::foreign::armed_disagrees(
+            &motors,
+            report.dshot.as_ref(),
+            witness.armed.as_ref(),
+        ));
         let run_id = match (archive, &out.ended) {
             (Some(dir), ended) if whole && !matches!(ended, run::Ended::Bounded(_)) => {
                 Some(renode::foreign::archive(
