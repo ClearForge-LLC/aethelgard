@@ -223,7 +223,7 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
 **Exit gate: passed 2026-11-09, as reconciled in §7.** Every clause below is owned by merged work.
 
 - The P1 firmware image boots in the container's Renode and logs at least one complete I2C transaction with the sensor model, with no host interaction.
-- With the specification's I2C pull-up changed to 47 kΩ, the campaign reports a bus failure whose trace shows the rise time exceeding the solved ceiling; with 2.2 kΩ, the same campaign passes.
+- With the I2C pull-up at 47 kΩ, set by a campaign scenario's override, the campaign reports a bus failure whose trace shows the rise time exceeding the solved ceiling; with 2.2 kΩ, the same campaign passes. *Amended 2026-12-03:* since `4418` I1 (#470), `validate` refuses a specification whose pull-up breaks the solved ceiling (`PullUpAboveRiseCeiling`). The campaign admits the breach only on a line the scenario's override changed, and names it in the verdict's conditions. The gate's intent is unchanged.
 - Every failing campaign's trace replays from the archive to the same state sequence hash, twice (`INV-04`).
 - Trace bytes per campaign are recorded in `architecture.md` §2 by amendment, and `OQ-03` is answered or escalated.
 
@@ -710,7 +710,11 @@ P0 ──> P1 ──> P2 ──> P3 ──> P4
     - **Tviburi v0.2.0 changes its MANIFEST to format 3:** the ten restatements become tarball members.
       - `container/check-tviburi.sh` reads format 2 and refuses it.
       - Pinning v0.2.0 waits on `AET-WO-4420`, which now carries the reader.
-    - **Next:** `4415`'s stages d–h; `4417`'s e–g after Tviburi's `TVI-WO-1309`; queue: `4421`, `4418`, Farfield's `1103`, Tviburi's `1309` (after `1300d`), `4415` e, `4419`, `4420`. **Pace from 2026-11-28 (Scotty): at most two builders at a time.**
+    - **Merged 2026-12-02 and 03:** `AET-WO-4418` stages 3, 4 and 7 (#465, #466, #467), the 1 GiB cap's documentation (#464), then:
+      - **Stage 6** (#468, `d1b109b0`; T2, T9): a generated boot must write its I2C pins open-drain and set its advanced timers' MOE, judged from Renode's access log. T9's vacuous test is deleted; `ModelPinMismatch` is reached by a planted pin.
+      - **Stage 8** (#470, `dd6fe7d4`): the specification's false passes (I1, I2, I3, I4, I5, I8, I10), and the one version bump, 35 → 36. The P2 gate's 47 kΩ clause moves to a scenario override (amended in place above).
+    - **Running from 2026-12-03:** `AET-WO-4418` stage 5, its last; Farfield's `FAR-WO-1103`; Tviburi's `TVI-WO-1309`.
+    - **Next:** when `4418` closes, `AET-WO-4422`; then `4415`'s stages d–h, `4419`, `4420`; `4417`'s e–g after Tviburi's `TVI-WO-1309`. **Pace from 2026-12-02 (Scotty): three builders at a time.** The two-builder trial (2026-12-02) ran gates about 1.2× slower than alone, with no failure that only the overlap caused.
   - **Merged:** `AET-WO-4310a` (#419, `cb71dd77`): `gates`' 1 h 47 min on `808766ea` was a 2.07× slower runner, and its growth since `4411` is Sentinel-03's emit, run once per binary. Four emit-only binaries run in the tools shards alone (`ci/tools-only.tsv`), weighed there, with nothing skipped and the libm census holding. On #419's own run, `cargo test` took 42.5 min on a 1.30× slower runner: about 1,831 s of binaries at `86a1f280`'s speed, against 1,517 s predicted. The ~310 s left is `4413`'s Sentinel-03 emit, about 39 % heavier (103–107 s to 144–147 s on Furnace), in `radio_tier1`, `emit_tier1` and `battery_sag_tier1`, which stay in both because they reach `verify` or `check drc`.
   - **Written:** `AET-WO-1802` (Scotty, 2026-11-26: "the header fix and bump to 0.3.0 sooner rather than later"; 0.4.0 at P4's exit). The engine names itself truthfully: `main` carries `0.4.0-dev` between releases, and the commit goes only where no committed byte moves (`--version`, `doctor`, the trace header). Then the 0.3.0 release, `aethelgard-hwdef`'s first publish among it. It is prepared now; the bump and the one package regeneration come after `4412` (#410).
   - **Merged:** `AET-WO-1802` (#412, `ec440f71`): every crate at **0.3.0**, ready for Scotty's publish (`RELEASE-0.3.0.md`).
@@ -1525,6 +1529,8 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | No held source bounds a crystal circuit's PCB stray capacitance (Cs). AN2867 Rev 25 §3.3 pp. 12–13 gives only an example (5 pF). `4418` stage 8's `validate` reports Sentinel-03's implied 3 pF (CL 12 pF − 18·18/36) as not judged | `4418` I3 (Q5) | when a held source states one |
 | **How a not-judged fact weighs on fabrication readiness.** One ruling covers two cases. `foreign_dshot_period_unread` fails a silent timer whose `PSC`/`ARR` the image does not read, a gap in Aethelgard's own read list (#466's review). `validate`'s `hse_load` is informational only (`4418` I3 (b), deferred). Neither is a pass, and readiness says nothing of them | #466 review; `4418` I3 | the architect's ruling, then its work order · before `4500` |
 | `ci/prepush.sh` runs no `with-tools` test body: `gates.sh` runs host tests without the feature, the image step tests only `ci/tools-only.tsv`'s rows, and `with-tools` is built only for clippy. So `attribute_seeded`'s P3 gate tests first ran in CI (#468, 2026-12-02). Interim: a builder runs the reachable `with-tools` targets in the image before pushing | `4418` stage 6 FEEDBACK | the next CI work order |
+| `ci/gates.sh` stops at its first failing target: `cargo test` runs without `--no-fail-fast`: one red hides every later one, and a PR can need one CI cycle per failing target | `4418` stage 8, #470 | the next CI work order |
+| `ci/prepush.sh` runs no CI-only bench job (`plant-s03-bound`, `bench-package`). So #470's plant-script and stale-MANIFEST reds first showed in CI. The builder's proposal: run plant and `validate` in the image always, and leave `verify` to CI | `4418` stage 8 FEEDBACK | the next CI work order |
 
 ## 8. Amendments
 
@@ -1723,6 +1729,7 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | 2026-11-30 | §5, §7.1; `RELEASE-0.3.0.md`, README | `4417c`, `4417d1`, the `IMAGE` bump and `4415c` c2 merged; `4417` d2 split; the 2026-11-30 audit recorded with its response; 0.3.0's known issue stated; `AET-WO-4418`, `4419` and `4420` written; `4417` stage e waits for Tviburi's audit work order; two rows (CI's timing tests, shard 1's single block) | Scotty, 2026-11-30 ("I agree with all your recs") |
 | 2026-12-01 | §5 | `4417` d2a–d2c, `4415` d and #450 recorded; `AET-WO-1920`'s census; `AET-WO-4421` written (the DMA model's stream suspension, found by Tviburi `1300d`); the guarded boot's memory re-measured (a ruling for Scotty) | the merges; Tviburi `1300d` stage (1) |
 | 2026-12-02 | §5, §7.1 | `AET-WO-4418` stages 3, 4 and 7 merged (#465, #466, #467), and the 1 GiB cap's documentation (#464). Tviburi v0.2.0 was published through `s25_create_release`, its first live run (tag `v0.2.0` → `d9e9c1a0`; asset sha256 `a85c7f05…`), the release `4420` pins (`4417` stage e waits for v0.3.0, from Tviburi `TVI-WO-1309`). Five rows: the static ROMFS read, the HSI copies, the stray-capacitance source, not-judged facts against readiness, and `prepush.sh`'s `with-tools` gap | the merges; the release; `4418`'s FEEDBACK |
+| 2026-12-03 | P2 gate, §5, §7.1 | P2's exit-gate clause 2 amended in place: the 47 kΩ is a scenario's override, because `validate` now refuses it (`4418` I1). `4418` stages 6 and 8 merged (#468, #470), and 12-02's merges entered in §5, which the 12-02 row named and did not do. The pace is three builders. Two rows: `gates.sh` stops at the first failure, and `prepush.sh` runs no CI-only bench job | the merges; Scotty, 2026-12-02 (three builders); `4418`'s FEEDBACK |
 
 ## 9. Provenance
 
