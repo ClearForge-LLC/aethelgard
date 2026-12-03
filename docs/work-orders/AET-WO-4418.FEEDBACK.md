@@ -253,3 +253,33 @@ Branch `wo/aet-4418-6-drives` from `main` 4344e8bd (drafted in a scratch export 
   - So no `with-tools` test body (P3's, `twin_tier2`'s, the other tier-2 modules) runs before CI's `tools` shards.
   - That gap is in `prepush.sh`'s design, not in a missing row. The architect carries it to the backlog (21:16Z); fixing `prepush.sh` is not in this WO.
   - Until then, before each push of this WO, I run in the image the `with-tools` tier of every test target the change could reach.
+
+## Stage 5, 2026-12-03: arming witnessed by the motors (V2)
+
+Drafted from `main` 4344e8bd; applied unchanged to `wo/aet-4418-5-armed` from `main` d1b109b0. Ruled 2026-12-01T17:47Z (the eight stages).
+
+**Built.**
+- **The model's arming.** Each DShot position records `first_throttle_ns`, where the first transfer carrying a throttle (48 or more: 0 is disarmed, 1–47 are commands) ended. `motors_armed_ns` is the earliest on a timer of declared DShot outputs, and `None` when no declared timer moved a frame, in which case the run is `not_verified` (stage 4).
+- **The heartbeat is labelled `"source": "self_report"`** in `witness.armed`: the firmware's own word (northstar §6).
+- **`foreign_armed_disagrees`** fails a run with an input when the two disagree:
+  - a declared output carried a throttle and the heartbeat never said armed;
+  - the heartbeat said armed and every declared output carried none (the audit's input).
+
+**Tests.** `arming_is_the_motors_and_the_heartbeat_must_agree` (both disagreements fail; agreement, a run with no declared DShot frame and an undeclared timer say nothing). `dshot_frames_are_judged_from_the_dma_models_lines`: a throttle of 0 sets no arming.
+
+**Mutants** (`kit/mutants-s5.sh`): 4 of 4 killed (threshold to 0, the throttle-without-heartbeat case removed, the heartbeat trusted, an undeclared timer counted).
+
+**Live** (pinned image, Sentinel-03, the generated job's ELF from stage 4 (`v1s4/s03-arducopter.elf`), `kit/s5-live.sh`, 2026-12-03 05:32–05:38Z, as `ci/foreign-judge.sh` runs them):
+- `s03-arm` (armread12, 12 s): `pass`. The heartbeat is armed (`source: self_report`, base_mode 209), and all four TIM1 positions carried a throttle from 10,918,871,231 ns (the last is 248).
+- `s03-dshot` (dshot12, 12 s): `pass`. The heartbeat is armed, and the first throttle is at 10,917,843,533 ns on all four.
+- `s03-reboot` (reboot12, 12 s): `pass`. No armed heartbeat, and no throttle: every position's `first_throttle_ns` is `null` (the last is 0).
+- `s03-not-reached` and `s03-not-reached-answered` (5 s): `not_verified` / `DshotNotReached`, exit 7, unchanged. No declared timer moved a frame, so the cross-check says nothing.
+- No foreign firmware we hold arms with every frame 0, or spins with no armed heartbeat, so the two disagreements are held by the unit test alone. Live, both runs that armed agree.
+
+**CI.** `ci/foreign-judge.sh`'s three S03 input runs now also hold `witness.armed.source == "self_report"` on the two armed runs, every position's `first_throttle_ns` set on those two, and `null` on the reboot run. These are names and presence, never stamps (4412's 15:27Z (ii)). Their `pass` holds no `foreign_armed_disagrees`.
+
+**Hash list.** Unchanged by construction: the diff touches `simulate --foreign`'s verdict alone (`armed_disagrees` is called only from `simulate_with`'s input join, and `DshotPosition` and `ArmedReport` are serialized only into that verdict), so no `generate`, `solve` or `hwdef` output can move.
+
+**Adversarial pass.**
+- **A1:** a firmware that arms and sends a throttle on only one of four motors is armed by the model (the earliest position counts). Its other outputs are judged by DShot's frames, not by arming.
+- **A2:** a heartbeat that arrives after the window's last frame, with throttle already sent, still agrees: the cross-check reads the run, not an order.
