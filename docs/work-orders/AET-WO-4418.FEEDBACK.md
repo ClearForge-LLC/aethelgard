@@ -332,6 +332,18 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
 - **`bench-package`: `against_fab: differs`.** `MANIFEST.json` alone differed. It is committed from the architect's write dispatch 47045725852 on 6e76a193.
   - One line moves: `verdict_sha256`, `d9c4fea5…3a5d` to `7dfbb5b2…1853`. The verdict it hashes carries the specification's sha and version, which spec 36 moves.
   - Every other file in the package is byte-identical, and `ORDERED.sha256` holds 10 of 10.
+- **The write run's third red (06:42Z addendum): `gates` failed `aethelgard-pincheck --test defaults`.** `a_bomb_stating_a_size_in_the_version_window_inflates_no_further_than_the_window` panicked at `tests/defaults.rs:537`, "attempt to subtract with overflow". The same commit passed `gates` on the PR run.
+  - **The cause (pre-existing since #412, the architect's reading, confirmed).** The test measured growth as `peak_kib() - before` in `u64`, from two `VmHWM` reads. The kernel reports `VmHWM` as the larger of the mm's high-water mark and the current RSS, and it updates the mark only at certain points, such as an unmap. So the figure is not monotonic.
+    - Measured on this machine's kernel (7.0), in one thread: a touched 512 MiB mapping read 534,328 kB, and once unmapped it read 533,952 kB.
+    - With the binary's other tests allocating and freeing in parallel, the second read can fall below the first, and the `u64` subtraction panics.
+  - **The fix.** Each of the two bomb measurements runs `alone`: the test re-runs its own binary as a child with `--exact` and `--test-threads=1` (marked by `AET_PINCHECK_MEASURE_ALONE`). The parent passes only when the child ran exactly that one test and it passed.
+    - I chose a child process over a static `Mutex` because a lock isolates only if every test in the binary takes it. A test added later without it would silently break the isolation. The child has no other test thread at all.
+    - There is no subtraction left. `assert_grew_under` checks `after < before + 64 MiB` and names both reads and the signed growth, so a peak that fell is no growth.
+    - The 64 MiB bound is unchanged, and nothing is `#[ignore]`d.
+  - **Shown.**
+    - Alone, each bomb grows the peak by 0 KiB (from about 4.5 MB).
+    - A planted always-failing bound fails both parents, each naming its child's failure.
+    - The binary run 20 times in a row under `flock -o`: 20 of 20 green, 10 tests each, about 1.7 s a run, 34.2 s in all (06:45:06–06:45:40Z, load 8.14 at start).
 - **A gate finding: `prepush.sh` runs none of CI's bench jobs** (`bench-package`, `bench-package-s03`, `bench-package-s03-bound`). So a change to the specification's shape (a bump, a new required field) first meets the planted and packaged boards on CI.
   - **Proposal.** Split it by cost, in the image after its tools-only rows, when the diff touches `aethelgard-ir`, `examples/`, `fab/` or `ci/plant-*.py`:
     - **(a) Always:** `plant-s03-bound.py` plus `validate` on the plant, and `validate` on `examples/sentinel-01-bench.json`. That is seconds, and it would have caught this miss.
