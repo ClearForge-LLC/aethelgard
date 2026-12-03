@@ -418,6 +418,7 @@ pub const CHANGES: &[VersionChange] = &[
             "SupplyCurrentNotCounted",
         ],
     ),
+    row(37, "AET-WO-4415e", &[], &["power.ground_split"], &[], &[]),
 ];
 
 /// A row with nothing removed; `replaced` is the only other column a version

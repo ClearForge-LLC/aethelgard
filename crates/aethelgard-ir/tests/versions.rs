@@ -50,7 +50,7 @@ fn the_last_row_is_the_version_literal_and_none_is_skipped() {
 }
 
 #[test]
-fn a_version_20_file_lists_21_to_36_with_their_work_orders() {
+fn a_version_20_file_lists_21_to_37_with_their_work_orders() {
     let e = refused(20);
     assert_eq!(e.kind(), "UnsupportedSchemaVersion");
     assert_eq!(e.id(), None);
@@ -58,7 +58,7 @@ fn a_version_20_file_lists_21_to_36_with_their_work_orders() {
     assert_eq!(
         versions_of(c),
         [
-            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
         ]
     );
     assert_eq!(
@@ -79,7 +79,8 @@ fn a_version_20_file_lists_21_to_36_with_their_work_orders() {
             "AET-WO-4415a",
             "AET-WO-4416",
             "AET-WO-4415c",
-            "AET-WO-4418"
+            "AET-WO-4418",
+            "AET-WO-4415e"
         ]
     );
     let m = e.to_string();
@@ -138,13 +139,17 @@ fn a_version_20_file_lists_21_to_36_with_their_work_orders() {
     );
     assert!(m.contains("voltage_domains[].fanout_max_um"), "{m}");
     assert!(m.contains("net_classes[].neck"), "{m}");
+    assert!(
+        m.contains(" 37 (AET-WO-4415e)") && m.contains("power.ground_split"),
+        "{m}"
+    );
     assert!(!m.contains(" 20 ("), "{m}");
 }
 
 #[test]
-fn a_version_1_file_lists_2_to_36() {
+fn a_version_1_file_lists_2_to_37() {
     let c = changes(&refused(1));
-    assert_eq!(versions_of(c), (2..=36).collect::<Vec<_>>());
+    assert_eq!(versions_of(c), (2..=37).collect::<Vec<_>>());
     assert_eq!(c, CHANGES);
 }
 

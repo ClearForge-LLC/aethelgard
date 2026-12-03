@@ -174,9 +174,13 @@ use sha2::{Digest, Sha256};
 /// Before: `01b13db9…d0f2` and `049f2f6d…8194`. Moved by `AET-WO-4415c`
 /// (specification 35) the same way, the back-check still met. Moved by
 /// `AET-WO-4418` stage 8 (specification 36) the same way, the back-check
-/// still met. Before: `e8a7a7e1…854e` and `aa1e9e62…9456`.
-const REFERENCE_DIGEST: &str = "27d4ceae05bcc376d01e72d81639508cfae3ff253958d8dae70a22df0ba1acf0";
-const STRESS_DIGEST: &str = "52685b181d6a2caf85462871c392bd9860c835b8cbc8c5a72ecadeb3febbe940";
+/// still met. Before: `e8a7a7e1…854e` and `aa1e9e62…9456`. Moved by
+/// `AET-WO-4415e` (specification 37) the same way: with the
+/// specification-36 sha256 put back (`e90f1516…`, `6e71644f…`), each output
+/// hashes to the digest before, `27d4ceae…acf0` and `52685b18…e940`
+/// (measured), and the back-check still met.
+const REFERENCE_DIGEST: &str = "e2ee5a7d6e99d62aa50aaa9850dfab92e39d8aba8e207bc34dbc162b636734ef";
+const STRESS_DIGEST: &str = "a9467814dd361ece4e5813a22d18332b97ee52f2213854cb9b8a7c27c26d9751";
 /// `1211c`'s digests, with each file's sha256 at specification 24.
 const REFERENCE_DIGEST_24: &str =
     "651e9e56b0a4f91782dfe44100b5f69ed30357c7d329f248a4a9f0a18ca47e9d";
