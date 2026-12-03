@@ -1,0 +1,10 @@
+ANSWER 4422 sentinel-01-ext-bmp581-boot steps: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 sentinel-02-bench-boot steps: verdict=pass {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 sentinel-02-bench-hse8-boot steps: verdict=pass {"U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 sentinel-03-boot steps: verdict=pass {"U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 hse-crystal-16-boot steps: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 hse-external-8-boot steps: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 logger-4600-boot steps: verdict=pass {"U20": ["identity:ok", "configure:ok", "data:ok"], "U30": ["identity:ok"]}
+ANSWER 4422 sentinel-02-own-boot steps: verdict=pass {"U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 sentinel-02-shaped-boot steps: verdict=pass {"U2": ["identity:ok"], "U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}
+ANSWER 4422 sentinel-03-radio-boot steps: verdict=pass {"U4": ["identity:ok"], "U5": ["identity:ok", "configure 1:ok", "configure 2:ok", "configure 3:ok", "data:ok"], "U7": ["identity:ok", "configure:ok", "data:ok"]}

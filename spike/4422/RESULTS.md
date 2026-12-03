@@ -127,3 +127,14 @@ The kit is `probe/image.sh`, in the pinned image under `flock -o`. Outputs are i
 5. **Q5, the access check's form.** The soft-reset path warns and lets the access go ahead, and the warning fails the step. The work order says "refuses … by name, as the soft-reset path already behaves". Lean: the same form, with its own text ("access to 0x.. within 2 ms of power-on"; ICM: "… within 1 ms of power-up"). The judge already fails a step on a model warning.
 
 **Bench row (for silicon to confirm):** on Sentinel-02-bench, scope VDD_3V3 against NRST from power-on: the rail's 10–90 % rise, and the time from VDD = 1.71 V to NRST release. Then read the BMP581's `INT_STATUS.por` (expect 0x10) and the ICM-42688-P's `WHO_AM_I` at the first access after the 2 ms wait.
+
+## 8. The ruling (2026-12-03T16:09Z), Q1's record
+
+Q1 ruled: a copy whose sha256 equals `parts.json`'s citation is the cited document. The copies read here:
+
+| Document | Path read | sha256 (= `crates/aethelgard-ir/data/parts.json`) |
+|---|---|---|
+| Bosch BST-BMP581-DS004-13 rev 1.13 | `~/.cache/aet-ds/aet-4220/ds/baro/bmp581.pdf` (the same bytes in `~/.cache/aet-4230/ds/bmp581.pdf`) | `ddcf4202c4fdf2ab6ad86f22b67ba4d2471d76b9ce510397cacfe398400ab439` |
+| TDK DS-000347 rev 1.9 | `~/.cache/aet-ds/aet-4220/ds/imu/icm42688p_ds.pdf` (the same bytes in `~/.cache/aet-4230/ds/icm42688p_ds.pdf`) | `9c6b57b0a2e45cf0251dd2423878573bd4da46e0cc2faa93dc558c28af51300a` |
+
+Q2 was ruled (b), Q3 recur, Q4 admitted, Q5 the soft-reset form; the build is in `docs/work-orders/AET-WO-4422.FEEDBACK.md`.

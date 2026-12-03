@@ -36,7 +36,7 @@ case $1 in
   build) cargo build --locked -p aethelgard-cli && cargo build --manifest-path bridge/Cargo.toml --locked ;;
   gen)
     name=$2 spec=$3
-    rm -rf "/w/gen/$name"; mkdir -p /w/gen
+    rm -rf "/w/gen/$name" "/w/gen/$name.elf"; mkdir -p /w/gen
     run "$name-generate" generate --spec "$spec" --out "/w/gen/$name"
     run "$name-build" build --crate "/w/gen/$name/board" --out "/w/gen/$name.elf"
     repl=$(ls /w/gen/$name/board/*.repl | grep -v foreign | head -1)
