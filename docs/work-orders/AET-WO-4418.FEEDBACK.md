@@ -281,7 +281,7 @@ Branch `wo/aet-4418-8-bump`, on stage 7 (#467, d77bc0fa: `main` 25b76f62 with st
     - `stackups_tier1`'s version lists to 36;
     - `solve_cli`'s two gate-clause-4 digests, each moved by its specification's sha256 alone (the test's own back-check to specification 24 still met);
     - the cli README's example hash prefix, `87269584…` → `e90f1516…`;
-    - the seven hwdef fixtures' topology and `hwdef.dat`, regenerated with `solve` and `generate hwdef`: each moves its `specification_sha256` field and its header line, nothing else (compared).
+    - the seven hwdef fixtures' topology and `hwdef.dat`, and the three DShot boards' `defaults.parm`, regenerated with `solve` and `generate hwdef`: each moves its `specification_sha256` field or its header line, nothing else (compared). I first missed the three `defaults.parm`; the gate's `aethelgard-hwdef` `generate` test found them.
 
 **What moved (listed).**
 - Every specification's bytes (its version line), so every generated file's specification-hash header.
