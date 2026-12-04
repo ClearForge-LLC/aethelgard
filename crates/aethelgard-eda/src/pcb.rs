@@ -2990,6 +2990,30 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
 
 #[cfg(test)]
 mod tests {
+    /// `AET-WO-4415` f: until stage g the emitter draws a zone over the
+    /// whole board only; a region is refused, never written as the outline.
+    #[test]
+    fn the_emitter_refuses_a_zone_that_is_not_the_whole_board() {
+        let o = Rect {
+            x0: 0,
+            y0: 0,
+            x1: 10_000_000,
+            y1: 10_000_000,
+        };
+        let stack = crate::stack::reference();
+        let mut routed = route::Routed {
+            zones: vec![route::Zone::outline("GND", "B.Cu", o)],
+            ..route::Routed::default()
+        };
+        assert!(copper("p", &routed, o, &stack).is_ok());
+        routed.zones[0].region = vec![Rect { x1: 5_000_000, ..o }];
+        let e = copper("p", &routed, o, &stack).unwrap_err();
+        assert!(
+            e.to_string().contains("the B.Cu zone of GND is a region"),
+            "{e}"
+        );
+    }
+
     /// `AET-WO-4400d`: the seat's turn on the ICM-42688-P's own footprint
     /// for each forward edge and top-side X, and each refusal a footprint
     /// can trip that the embedded parts table cannot: pin groups that are

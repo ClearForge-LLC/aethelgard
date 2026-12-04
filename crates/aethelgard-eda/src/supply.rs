@@ -736,11 +736,13 @@ pub fn copper(
     let mut outer_shapes: Vec<Vec<Shape>> = Vec::new();
     for name in &stack.copper {
         let outer = name == "F.Cu" || name == "B.Cu";
-        let plane = stack
+        // the plane's net as the stack spells it, which its zone carries
+        let plane_net = stack
             .planes
             .iter()
-            .any(|(l, n)| l == name && crate::extract::board_net(n) == net)
-            || stack.planes.iter().any(|(l, n)| l == name && n == net);
+            .find(|(l, n)| l == name && (crate::extract::board_net(n) == net || n == net))
+            .map(|(_, n)| n.as_str());
+        let plane = plane_net.is_some();
         let mut cells = Vec::new();
         if outer {
             let layer = if name == "F.Cu" { Layer::F } else { Layer::B };
@@ -819,7 +821,7 @@ pub fn copper(
         } else if plane {
             // the plane's own region (`AET-WO-4415` f), the outline until a
             // region is drawn
-            let region = routed.region_of(net, name, o);
+            let region = routed.region_of(plane_net.unwrap_or(net), name, o);
             let inside = |x0: i64, y0: i64, x1: i64, y1: i64, d: i64| {
                 crate::route::covers(
                     &region,
@@ -3924,6 +3926,7 @@ mod tests {
             ..base.clone()
         };
         let (origin, h, cells) = in1(&routed);
+        let cells_len = cells.len();
         assert!(
             !cells.is_empty() && cells.len() < whole.len(),
             "{} of {}",
@@ -3934,6 +3937,16 @@ mod tests {
             let x1 = origin.0 + (i + 1) * h;
             assert!(x1 <= half.x1, "cell {i},{j} past the region");
         }
+        // A foreign via 1 mm inside the region's edge: its knockout's ring
+        // is witnessed only by discs inside the region. Measured: 10,322
+        // cells, where witnesses taken from the outline would admit 10,324.
+        let mut ringed = routed.clone();
+        ringed.vias.push(Via {
+            net: "GND".into(),
+            at: (half.x1 - 1_000_000, 4_000_000),
+        });
+        let (_, _, ring) = in1(&ringed);
+        assert_eq!((ring.len(), cells_len), (10_322, 10_552));
     }
 
     fn joins_of(nc: &NetCopper, at: (i64, i64)) -> Vec<String> {

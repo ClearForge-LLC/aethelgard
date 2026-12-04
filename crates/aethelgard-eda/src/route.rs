@@ -420,9 +420,11 @@ pub struct Routed {
 }
 
 impl Routed {
-    /// The region of `net`'s zone on `layer` (`AET-WO-4415` f); the whole
-    /// board when none is held: a thermal pour, which the emitter adds at
-    /// write, so the router's own `Routed` holds none.
+    /// The region of `net`'s zone on `layer` (`AET-WO-4415` f), `net` as the
+    /// stack spells it; the whole board when none is held. A read board holds
+    /// a zone for every plane (`read.rs` refuses one that does not), so that
+    /// is a thermal pour, which the emitter adds at write, or a unit test's
+    /// planted `Routed`.
     pub fn region_of(&self, net: &str, layer: &str, outline: Rect) -> Vec<Rect> {
         self.zones
             .iter()
@@ -6452,6 +6454,9 @@ mod tests {
         assert!(covers(&l, rect(1, 3, 3, 7)), "across the seam");
         assert!(covers(&l, rect(0, 0, 10, 5)) && covers(&l, rect(0, 0, 4, 10)));
         assert!(!covers(&l, rect(6, 6, 8, 8)), "in the notch");
+        // a box of no width is its own line: outside the region, not covered
+        assert!(!covers(&l, rect(11, 11, 11, 11)) && !covers(&[o, o], rect(11, 11, 11, 11)));
+        assert!(covers(&l, rect(2, 7, 2, 7)));
         assert!(!covers(&l, rect(3, 4, 5, 6)), "across the notch's corner");
     }
 
@@ -6475,7 +6480,12 @@ mod tests {
                     pads: false,
                     fill: true,
                 }],
-                inner_keepouts: Vec::new(),
+                inner_keepouts: vec![InnerKeepout {
+                    layer: "In1.Cu".into(),
+                    rect: rect(MM, 17 * MM, 3 * MM, 19 * MM),
+                    vias: false,
+                    fill: true,
+                }],
             }],
             stack: crate::stack::reference(),
         };
@@ -6486,6 +6496,14 @@ mod tests {
         let e = keepouts(&board, &routed, &[]).unwrap_err();
         assert!(e.contains("would meet K's keepout"), "{e}");
         routed.zones[0].region = vec![rect(0, 0, 20 * MM, 15 * MM)];
+        keepouts(&board, &routed, &[]).unwrap();
+        // an inner layer's fill keepout, the same way
+        routed
+            .zones
+            .push(Zone::outline("VDD", "In1.Cu", board.outline));
+        let e = keepouts(&board, &routed, &[]).unwrap_err();
+        assert!(e.contains("a fill on In1.Cu would meet K's keepout"), "{e}");
+        routed.zones[1].region = vec![rect(0, 0, 20 * MM, 15 * MM)];
         keepouts(&board, &routed, &[]).unwrap();
     }
 
