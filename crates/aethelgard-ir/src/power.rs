@@ -675,6 +675,8 @@ pub enum Refusal {
     /// on a plane layer, or a board of two layers.
     GroundSplitNetName,
     GroundSplitMemberUnknown,
+    /// A regulator listed twice among the members (#474's review).
+    GroundSplitMemberTwice,
     GroundSplitGateReturn,
     GroundSplitNoMembers,
     GroundSplitTieUnheld,
@@ -738,6 +740,7 @@ impl Refusal {
             Self::SupervisorOutOfRange => "SupervisorOutOfRange",
             Self::GroundSplitNetName => "GroundSplitNetName",
             Self::GroundSplitMemberUnknown => "GroundSplitMemberUnknown",
+            Self::GroundSplitMemberTwice => "GroundSplitMemberTwice",
             Self::GroundSplitGateReturn => "GroundSplitGateReturn",
             Self::GroundSplitNoMembers => "GroundSplitNoMembers",
             Self::GroundSplitTieUnheld => "GroundSplitTieUnheld",

@@ -104,7 +104,7 @@ fn a_port_on_an_undeclared_power_ground_is_an_unknown_net() {
 fn each_malformed_block_is_refused_by_name() {
     // From the ports on `GND`, so a renamed net leaves no port on a net that
     // no longer exists.
-    let cases: [Case; 7] = [
+    let cases: [Case; 8] = [
         (
             |v| block(v)["net"] = json!("Gnd"),
             Refusal::GroundSplitNetName,
@@ -124,6 +124,11 @@ fn each_malformed_block_is_refused_by_name() {
             |v| block(v)["members"]["regulators"] = json!(["U10", "U99"]),
             Refusal::GroundSplitMemberUnknown,
             "U99",
+        ),
+        (
+            |v| block(v)["members"]["regulators"] = json!(["U10", "U10"]),
+            Refusal::GroundSplitMemberTwice,
+            "U10",
         ),
         (
             |v| block(v)["members"]["regulators"] = json!(["U10", "U13"]),
