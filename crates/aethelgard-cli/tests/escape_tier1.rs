@@ -383,7 +383,38 @@ fn a_zone_that_is_not_one_rectilinear_polygon_in_the_board_is_refused_by_name() 
             region(&[(x0, y0), (x1, y0), (x1, ym), (xm, ym), (xm, y1), (x0, y1)]),
             vec![rect(x0, y0, x1, ym), rect(x0, ym, xm, y1)]
         );
-        let wrong: [(&str, Vec<(i64, i64)>); 6] = [
+        let at = |pts: &[(i64, i64)]| -> Vec<(i64, i64)> {
+            pts.iter()
+                .map(|&(x, y)| (x0 + x * MM, y0 + y * MM))
+                .collect()
+        };
+        // more points than the reader reads: the outline with 253 on an edge
+        let mut many = vec![(x0, y0)];
+        many.extend((1..=253).map(|k| (x0 + k * (x1 - x0) / 254, y0)));
+        many.extend([(x1, y0), (x1, y1), (x0, y1)]);
+        let wrong: [(&str, Vec<(i64, i64)>); 9] = [
+            ("too many points", many),
+            // a cell wound twice, a lobe the other way making up its area
+            // (f2's adversarial pass)
+            (
+                "wound twice",
+                at(&[
+                    (0, 0),
+                    (2, 0),
+                    (2, 3),
+                    (1, 3),
+                    (1, 1),
+                    (3, 1),
+                    (3, 2),
+                    (3, 3),
+                    (4, 3),
+                    (4, 2),
+                    (3, 2),
+                    (0, 2),
+                ]),
+            ),
+            // a parallelogram: its vertical edges alone bound another shape
+            ("diagonal sides", at(&[(0, 0), (2, 1), (2, 3), (0, 2)])),
             // two squares crossing at a point: its area cancels, its cells
             // do not
             (

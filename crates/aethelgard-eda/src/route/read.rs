@@ -489,13 +489,19 @@ fn through_hole(
     Ok((Some(d), join))
 }
 
+/// The most points a zone's polygon may hold: the reader's cost grows with
+/// their cube (`AET-WO-4415` f2's adversarial pass). The engine draws four.
+pub const MAX_ZONE_POINTS: usize = 256;
+
 /// A zone's region (`AET-WO-4415` f2, DESIGN §3; it replaces `AET-WO-1307`
 /// K6's outline-only rule, 4100 F7): its one `polygon`, when that is a simple
 /// rectilinear polygon inside the board's outline, as the union of
-/// horizontal strips; `None` for any other. Every edge is axis-aligned and of
-/// non-zero length, every point lies inside the outline, and the polygon's
-/// own area equals the cells it encloses (even-odd), so a walk that crosses
-/// or doubles back on itself is refused. The strips are canonical: each
+/// horizontal strips; `None` for any other. At most [`MAX_ZONE_POINTS`]
+/// points, every edge axis-aligned and of non-zero length, every point
+/// inside the outline, and every cell wound once, all one way, or not at all:
+/// a walk that crosses itself (a cell wound twice, or both ways) is refused,
+/// since KiCad's fill of it is not established. A walk that doubles back or
+/// touches itself at a point encloses what it reads. The strips are canonical: each
 /// band's runs, a run merged downward while the next band repeats it, so the
 /// outline, walked from any corner, either way and with a point on an edge,
 /// is exactly `[outline]`. A `filled_polygon` (KiCad's saved fill) is not
@@ -529,37 +535,29 @@ fn zone_region(zone: &strict::Node<'_>, outline: Rect) -> Result<Option<Vec<Rect
         let (a, b) = (p[i], p[(i + 1) % n]);
         (a.0 == b.0) != (a.1 == b.1)
     };
-    // belt-and-suspenders: a diagonal edge also fails the area test below
-    // (its shoelace area is not the cells its vertical edges enclose); the
-    // axis test names the rule the reader holds, a rectilinear polygon.
-    if n < 4 || !p.iter().all(inside) || !(0..n).all(axis) {
+    // the axis test is required: the cells are read from the vertical edges
+    // alone, so a diagonal one would be read as copper it does not bound
+    if n > MAX_ZONE_POINTS || !p.iter().all(inside) || !(0..n).all(axis) {
         return Ok(None);
     }
-    // twice the signed area (shoelace)
-    let twice: i128 = (0..n)
-        .map(|i| {
-            let (a, b) = (p[i], p[(i + 1) % n]);
-            i128::from(a.0) * i128::from(b.1) - i128::from(b.0) * i128::from(a.1)
-        })
-        .sum();
     let mut xs: Vec<i64> = p.iter().map(|q| q.0).collect();
     let mut ys: Vec<i64> = p.iter().map(|q| q.1).collect();
     xs.sort_unstable();
     xs.dedup();
     ys.sort_unstable();
     ys.dedup();
-    // a cell's centre (doubled) is inside when a ray to +x crosses the
-    // polygon's vertical edges an odd number of times
-    let enclosed = |cx2: i64, cy2: i64| {
+    // a cell's winding about its centre (doubled): each vertical edge to
+    // its right that spans it, +1 upward and -1 downward
+    let winding = |cx2: i64, cy2: i64| -> i64 {
         (0..n)
-            .filter(|&i| {
-                let (a, b) = (p[i], p[(i + 1) % n]);
+            .map(|i| (p[i], p[(i + 1) % n]))
+            .filter(|(a, b)| {
                 a.0 == b.0 && 2 * a.0 > cx2 && 2 * a.1.min(b.1) < cy2 && cy2 < 2 * a.1.max(b.1)
             })
-            .count()
-            % 2
-            == 1
+            .map(|(a, b)| if b.1 > a.1 { 1 } else { -1 })
+            .sum()
     };
+    let mut sense = 0i64;
     let mut strips: Vec<Rect> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
     let mut cells: i128 = 0;
@@ -567,7 +565,12 @@ fn zone_region(zone: &strict::Node<'_>, outline: Rect) -> Result<Option<Vec<Rect
         let (y0, y1) = (w[0], w[1]);
         let mut runs: Vec<(i64, i64)> = Vec::new();
         for v in xs.windows(2) {
-            if enclosed(v[0] + v[1], y0 + y1) {
+            let w = winding(v[0] + v[1], y0 + y1);
+            if w != 0 && (w.abs() != 1 || (sense != 0 && w != sense)) {
+                return Ok(None);
+            }
+            if w != 0 {
+                sense = w;
                 cells += i128::from(v[1] - v[0]) * i128::from(y1 - y0);
                 match runs.last_mut() {
                     Some(r) if r.1 == v[0] => r.1 = v[1],
@@ -594,7 +597,7 @@ fn zone_region(zone: &strict::Node<'_>, outline: Rect) -> Result<Option<Vec<Rect
         }
         open = next;
     }
-    Ok((cells > 0 && twice.abs() == 2 * cells).then_some(strips))
+    Ok((cells > 0).then_some(strips))
 }
 
 /// A board that does not agree with the specification's declared board,

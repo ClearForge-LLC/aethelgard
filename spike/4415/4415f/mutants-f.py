@@ -32,11 +32,13 @@ M = [
     ("pour-region", P, POUR, "let region = routed.region_of(fill_net, layer, o);", "let region = vec![o];"),
     ("emitter-refusal", E, PCB, "if z.region != [o] {", "if false {"),
     # f2: the reader's admission (route/read.rs), against the CLI's escape test
-    ("reader-inside", READ, ESCAPE, "if n < 4 || !p.iter().all(inside) || !(0..n).all(axis) {", "if n < 4 || !(0..n).all(axis) {"),
-    ("reader-axis", READ, ESCAPE, "if n < 4 || !p.iter().all(inside) || !(0..n).all(axis) {", "if n < 4 || !p.iter().all(inside) {"),
-    ("reader-area", READ, ESCAPE, "Ok((cells > 0 && twice.abs() == 2 * cells).then_some(strips))", "Ok((cells > 0).then_some(strips))"),
+    ("reader-inside", READ, ESCAPE, "if n > MAX_ZONE_POINTS || !p.iter().all(inside) || !(0..n).all(axis) {", "if n > MAX_ZONE_POINTS || !(0..n).all(axis) {"),
+    ("reader-axis", READ, ESCAPE, "if n > MAX_ZONE_POINTS || !p.iter().all(inside) || !(0..n).all(axis) {", "if n > MAX_ZONE_POINTS || !p.iter().all(inside) {"),
+    ("reader-cap", READ, ESCAPE, "if n > MAX_ZONE_POINTS || !p.iter().all(inside)", "if !p.iter().all(inside)"),
+    ("reader-twice", READ, ESCAPE, "if w != 0 && (w.abs() != 1 || (sense != 0 && w != sense)) {", "if w != 0 && (sense != 0 && w != sense) {"),
+    ("reader-sense", READ, ESCAPE, "if w != 0 && (w.abs() != 1 || (sense != 0 && w != sense)) {", "if w != 0 && w.abs() != 1 {"),
     ("reader-merge", READ, ESCAPE, "r.x0 == x0 && r.x1 == x1 && r.y1 == y0", "false"),
-    ("reader-parity", READ, ESCAPE, "            % 2\n            == 1", "            % 2\n            == 0"),
+    ("reader-sign", READ, ESCAPE, ".map(|(a, b)| if b.1 > a.1 { 1 } else { -1 })", ".map(|_| 1)"),
 ]
 only = sys.argv[1:]
 os.chdir(root)
