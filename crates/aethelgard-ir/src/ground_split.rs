@@ -131,7 +131,14 @@ pub(crate) fn check(
             "no member is declared: nothing is on the power ground".into(),
         );
     }
-    for r in &g.members.regulators {
+    for (i, r) in g.members.regulators.iter().enumerate() {
+        if g.members.regulators[..i].contains(r) {
+            return no(
+                Refusal::GroundSplitMemberTwice,
+                r,
+                "is listed twice among the members".into(),
+            );
+        }
         let Some(reg) = power.regulators.iter().find(|q| &q.reference == r) else {
             return no(
                 Refusal::GroundSplitMemberUnknown,

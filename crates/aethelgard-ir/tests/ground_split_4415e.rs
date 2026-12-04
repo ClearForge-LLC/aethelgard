@@ -156,7 +156,7 @@ fn a_tie_the_crossing_current_overruns_is_refused_with_the_current() {
 fn each_malformed_block_is_refused_by_name() {
     // From the ports on `GND`: every refusal here comes before the tie's
     // rating, which that board overruns.
-    let cases: [Case; 7] = [
+    let cases: [Case; 8] = [
         (
             |v| block(v)["net"] = json!("Gnd"),
             Refusal::GroundSplitNetName,
@@ -176,6 +176,11 @@ fn each_malformed_block_is_refused_by_name() {
             |v| block(v)["members"]["regulators"] = json!(["U10", "U99"]),
             Refusal::GroundSplitMemberUnknown,
             "U99",
+        ),
+        (
+            |v| block(v)["members"]["regulators"] = json!(["U10", "U10"]),
+            Refusal::GroundSplitMemberTwice,
+            "U10",
         ),
         (
             |v| block(v)["members"]["regulators"] = json!(["U10", "U13"]),

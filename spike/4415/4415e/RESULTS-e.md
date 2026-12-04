@@ -64,4 +64,4 @@
   - Fixed: two undercounts, the mutant script's stale anchor, and an end-to-end assertion a mutant would have passed.
   - Recorded: the rest are FEEDBACK F27.
 - **Reduction (diff):** 1 duplicate removed (the members as structs). 1 dead path removed (the radio clause). The planted JSON goes through helpers (−26).
-- **Mutants: 31 of 31 killed** (`mutants-e.py`, one per new guard of e): 9 in the supply glue, 2 for F21, 7 in the block, 10 in the tie's rating, 3 in `emit`'s refusal. e1's 11 were run on #474's code too.
+- **Mutants: 32 of 32 killed** (`mutants-e.py`, one per new guard of e): 9 in the supply glue, 2 for F21, 8 in the block (`GroundSplitMemberTwice` from #474's review), 10 in the tie's rating, 3 in `emit`'s refusal. e1's 12 were run on #474's code too.

@@ -37,6 +37,7 @@ M = [
     ("two-layers", G, IR, "if spec.board.copper_layers < 4 {", "if false {"),
     ("plane-net", G, IR, ".find(|l| l.net.as_deref() == Some(g.net.as_str()))", ".find(|_| false)"),
     ("no-members", G, IR, "if !g.members.input && g.members.regulators.is_empty() {", "if false {"),
+    ("member-twice", G, IR, "if g.members.regulators[..i].contains(r) {", "if false {"),
     ("member-unknown", G, IR, "power.regulators.iter().find(|q| &q.reference == r)",
      "power.regulators.iter().find(|q| &q.reference == r).or(power.regulators.first())"),
     ("gate-return", G, IR, "if power.drop_limits.iter().any(|l| l.domain == reg.output) {", "if false {"),
