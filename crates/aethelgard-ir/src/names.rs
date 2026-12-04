@@ -234,6 +234,8 @@ pub fn own_nets(spec: &Specification) -> Result<Vec<String>, E> {
                 format!("{}_GATE", x.fet.reference),
             ]);
         }
+        // `AET-WO-4415` e: the power ground
+        out.extend(p.ground_split.iter().map(|g| g.net.clone()));
         // `AET-WO-4413` (2): each rail monitor's reset net
         out.extend(
             p.rail_monitors

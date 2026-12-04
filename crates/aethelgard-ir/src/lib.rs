@@ -19,6 +19,7 @@ pub mod connectors;
 mod drawn;
 pub mod ds009;
 pub mod electrical;
+pub mod ground_split;
 pub mod kernel_clock;
 pub mod levels;
 pub mod motor;
@@ -183,9 +184,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// ceiling (`PullUpAboveRiseCeiling`), a net constraint on a voltage domain
 /// (`UnjudgedDomainConstraint`) and a device on a regulated domain no load
 /// names (`SupplyCurrentNotCounted`, a screen before).
+/// Version 37 (`AET-WO-4415e`) adds `power.ground_split`, a power ground
+/// joined to `GND` by one declared tie, which `extract`'s supply gate reads
+/// as the power ground (`spike/4415/DESIGN.md` §1).
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
-pub const SPECIFICATION_SCHEMA_VERSION: u32 = 36;
+pub const SPECIFICATION_SCHEMA_VERSION: u32 = 37;
 
 /// The ground net: the emitter's ground symbol, never a declared domain.
 pub const GND: &str = "GND";
@@ -3471,6 +3475,8 @@ impl Specification {
         let checked = power::check(self)?;
         // 16b (`AET-WO-4415a`): each declared fan-out cap binds
         self.fanout_caps()?;
+        // 16c (`AET-WO-4415` e): the power ground's block
+        ground_split::check(self, checked.as_ref())?;
         // 16a (`AET-WO-4300k` (9))
         supervisor::check(self, checked.as_ref())?;
         // 17, 18 (`AET-WO-4300g`)

@@ -161,3 +161,31 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 **Stage d, the passes** (`spike/4415/4415d/RESULTS-d.md`):
 - **Adversarial (a fresh reviewer, from the commit's git objects):** one latent bug fixed. The judged regulator, fed from another domain, was an entry of that domain's load, at the return pin itself, which reads as disconnected and overcharges. It is now excluded: a current at the reference pin raises nothing. Six test gaps closed, each with a mutant.
 - **Reduction pass (diff):** −18 net, nearly all in the planted tests (their pads through one helper) · 1 duplicate removed (the join's `GND` filter, once) · 1 dead guard removed (the split's `Some` re-checked beside `n1`) · 0 protected kept · F21 above.
+
+**F22. `GroundSplitUndeclared` is not built** (DESIGN §1.2; ruled 2026-12-03, Ruling 3).
+- A port naming an undeclared power ground is already refused, `ConnectorNetUnknown`, naming the net: a connector cannot invent a net.
+- A second name would have to guess "ground-like" from the net's spelling.
+- DESIGN §1.2's table still lists it; the architect changes it in the docs PR if needed.
+
+**F23. Until stage g, `emit` refuses a declared power ground by name** (Q-e1, ruled (b) at 2026-12-03T21:46Z, under `INV-06`).
+- **The refusal:** `GroundSplitUndrawn` names what the emitter does not draw, the tie, then each member (the input by its connector), before anything is written.
+- **Why (b), not (a):** a board emitted in e would put ports' ground pins on the power ground with nothing designed to join it to `GND`. Whatever joined it would be an accident (F24), a board that looks finished and isn't. (a), a success-line note naming the undrawn tie, was built and withdrawn.
+- **What still runs:**
+  - `validate` judges the whole block: the tie's jumper (its rating from e2), and every refusal in §1.2.
+  - The split path in `supplies()` is proven on planted boards, through its helpers (e2).
+- **`GroundSplitNoMembers` stands as DESIGN §1.2's own row.** A ports-only block is no member, and is refused.
+- **For the architect: g's work order deletes `GroundSplitUndrawn` together with its plant** (`a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn`), when g draws the tie and the members.
+
+**F24. F20 is wider: the SM04B footprint's mounting pads are drawn on `GND`** (measured on s024l, emitted with a power ground before ruling (b); backlog row for the board follow-up, ruled 2026-12-03).
+- Any such port with a ground pin on the power ground is itself a join (s024l's J9).
+- The follow-up puts the split ports' mounting pads on the power ground, or uses a footprint without them.
+
+**Stage e1, the passes** (the evidence is in e1's PR):
+- **Adversarial (a fresh reviewer, from the commits' git objects):** e1's part is the refusal order and the emit path; F27 (e2) holds the rest.
+- **The tie's rating moved to e2** (`GroundSplitTieOverRated`, the crossing current: F25, in e2). Re-counted at the 21:46Z ruling, e1 with it was about 660 lines against about 600. Until e2 merges, `validate` judges the tie's part but not its rating. `emit` refuses every declared split meanwhile (F23), so no board comes of it.
+- **Reduction pass (diff):** 1 duplicate removed (the members as structs beside `g.members.regulators`) · 1 withdrawn mechanism (the undrawn-tie note, F23) · the planted ports and blocks through helpers · 0 protected kept.
+- **S01-bench's package bytes come from the write dispatch, run 47237986690 at `03bca580`** (ruled 00:42Z; as 4418's did).
+  - My local re-bind differed from it in `verdict_sha256` alone, so `bench-package`'s `--against-fab` refused it on CI and passed it on Furnace.
+  - The verdict's hash depends on where the verdict is made, which is why the bytes come from CI.
+- **#474's review (00:43Z):** a regulator listed twice among the members is refused, `GroundSplitMemberTwice`, planted in `each_malformed_block_is_refused_by_name`.
+- **Mutants:** e1's 12 rows of `mutants-e.py` (the block and emit), 12 of 12 killed.

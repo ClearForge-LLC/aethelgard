@@ -328,6 +328,10 @@ impl NetKind<'_> {
 /// invent a net: it joins nets the specification already declares.
 fn net_kinds(spec: &Specification) -> BTreeMap<&str, NetKind<'_>> {
     let mut kinds = BTreeMap::from([(crate::GND, NetKind::Ground)]);
+    // `AET-WO-4415` e: the power ground, which DS-009 admits on a ground pin
+    if let Some(g) = spec.power.as_ref().and_then(|p| p.ground_split.as_ref()) {
+        kinds.insert(g.net.as_str(), NetKind::Ground);
+    }
     for n in crate::DEBUG_NETS {
         kinds.insert(n, NetKind::Debug);
     }

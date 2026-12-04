@@ -218,6 +218,13 @@ pub enum EmitError {
         "`{reference}` ({part}) is a pin device; the emitter draws nothing for it (AET-WO-1211a)"
     )]
     PinDeviceNotDrawn { reference: String, part: String },
+    /// `AET-WO-4415` e (ruled 2026-12-03T21:46Z, (b)): a declared power
+    /// ground, whose tie and members the emitter does not draw until stage g.
+    #[error(
+        "power.ground_split is declared, and the emitter does not draw {} until AET-WO-4415 stage g: a board with nothing designed to join the power ground to `GND` is refused, never emitted",
+        undrawn.join(", ")
+    )]
+    GroundSplitUndrawn { undrawn: Vec<String> },
     /// `AET-WO-1211d`: a pin device whose declaration leaves a pin the arm
     /// cannot draw without inventing a connection.
     #[error("`{reference}` ({part}) cannot be drawn: {why}")]
@@ -284,6 +291,7 @@ impl EmitError {
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
+            Self::GroundSplitUndrawn { .. } => "GroundSplitUndrawn",
             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
             Self::PassiveValueUnstated { .. } => "PassiveValueUnstated",
             Self::BridgeOutputNotOnConnector { .. } => "BridgeOutputNotOnConnector",
@@ -318,6 +326,7 @@ impl EmitError {
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
+            Self::GroundSplitUndrawn { .. } => Some("power.ground_split"),
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
             Self::Library(_)
             | Self::BoardUnroutable(_)
@@ -1649,6 +1658,10 @@ pub(crate) fn design(
             reference: reference.clone(),
             part: d.part.clone(),
         });
+    }
+    let undrawn = aethelgard_ir::ground_split::undrawn(spec);
+    if !undrawn.is_empty() {
+        return Err(EmitError::GroundSplitUndrawn { undrawn });
     }
     // belt-and-suspenders: the name re-checks below (`#`, a reference twice,
     // `GND` or the battery's net spelled by the specification) are

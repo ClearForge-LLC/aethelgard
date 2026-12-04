@@ -269,3 +269,39 @@ fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
         "SupplyTerminalMissing"
     );
 }
+
+/// `AET-WO-4415` e (Q-e1, ruled (b) at 2026-12-03T21:46Z): a declared power
+/// ground, its tie R70 and its member U12, which the emitter does not draw
+/// until stage g, passes `validate` and is refused by `emit` by name before
+/// anything is drawn, never emitted with nothing designed to join the power
+/// ground to `GND` (`INV-06`).
+#[test]
+fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
+    let mut v = s024l();
+    v["power"]["ground_split"] = json!({
+        "net": "GND_PWR",
+        "members": {"input": false, "regulators": ["U12"]},
+        "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
+        "source": "AET-WO-4415 e: a planted member"
+    });
+    let spec = write("s024l-undrawn", &v);
+    let (code, out) = common::supply::run(&["validate", "--file", spec.to_str().unwrap()]);
+    assert_eq!(code, 0, "{out}");
+    let dir = common::supply::scratch("s024l-undrawn-board");
+    let (code, out) = common::supply::run(&[
+        "emit",
+        "--file",
+        spec.to_str().unwrap(),
+        "--out",
+        dir.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0, "{out}");
+    assert_eq!(out["error"]["kind"], "GroundSplitUndrawn", "{out}");
+    assert!(
+        out["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("does not draw R70, U12 until AET-WO-4415 stage g"),
+        "{out}"
+    );
+}

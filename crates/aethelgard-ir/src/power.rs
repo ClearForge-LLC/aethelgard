@@ -131,6 +131,7 @@ pub fn references(p: &Power) -> Vec<&String> {
         out.push(t.reference);
         out.extend(t.external.iter().map(|e| &e.reference));
     }
+    out.extend(p.ground_split.iter().map(|g| &g.tie.reference));
     out
 }
 
@@ -163,6 +164,15 @@ pub struct Power {
     /// not written back.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rail_monitors: Vec<crate::supervisor::RailMonitor>,
+    /// A power ground joined to `GND` by one tie (`AET-WO-4415` e). Optional:
+    /// absent is today's board and is not written back; an explicit `null`
+    /// is refused.
+    #[serde(
+        default,
+        deserialize_with = "crate::board::present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ground_split: Option<crate::ground_split::GroundSplit>,
 }
 
 /// One domain's drop limit: VDD plus VSS, mV, at most, with its source.
@@ -659,6 +669,19 @@ pub enum Refusal {
     /// rail, names no declared monitor, or is too fast for the part it holds
     /// (`AET-WO-4413` (2)).
     RailMonitorInvalid,
+    /// `power.ground_split` (`AET-WO-4415` e, `spike/4415/DESIGN.md` §1.2):
+    /// a net folding to `GND`; a member that is no regulator, or whose output
+    /// a drop limit judges; no member; a tie that is no held jumper; the net
+    /// on a plane layer, or a board of two layers.
+    GroundSplitNetName,
+    GroundSplitMemberUnknown,
+    /// A regulator listed twice among the members (#474's review).
+    GroundSplitMemberTwice,
+    GroundSplitGateReturn,
+    GroundSplitNoMembers,
+    GroundSplitTieUnheld,
+    GroundSplitPlaneNet,
+    GroundSplitTwoLayers,
 }
 
 impl Refusal {
@@ -715,11 +738,19 @@ impl Refusal {
             Self::SupervisorAboveRail => "SupervisorAboveRail",
             Self::RailMonitorInvalid => "RailMonitorInvalid",
             Self::SupervisorOutOfRange => "SupervisorOutOfRange",
+            Self::GroundSplitNetName => "GroundSplitNetName",
+            Self::GroundSplitMemberUnknown => "GroundSplitMemberUnknown",
+            Self::GroundSplitMemberTwice => "GroundSplitMemberTwice",
+            Self::GroundSplitGateReturn => "GroundSplitGateReturn",
+            Self::GroundSplitNoMembers => "GroundSplitNoMembers",
+            Self::GroundSplitTieUnheld => "GroundSplitTieUnheld",
+            Self::GroundSplitPlaneNet => "GroundSplitPlaneNet",
+            Self::GroundSplitTwoLayers => "GroundSplitTwoLayers",
         }
     }
 }
 
-fn refuse(
+pub(crate) fn refuse(
     kind: Refusal,
     id: &str,
     detail: impl Into<String>,
