@@ -356,11 +356,6 @@ impl Zone {
             region: vec![outline],
         }
     }
-
-    /// Whether the region is the whole board.
-    pub fn is_outline(&self, outline: Rect) -> bool {
-        self.region == [outline]
-    }
 }
 
 /// Whether the closed box `b` lies inside the union of `region`'s closed
@@ -6430,8 +6425,6 @@ mod tests {
         assert!(e.contains("too close"), "{e}");
     }
 
-    /// A ground via the zone cannot reach, a zone taken away, and a via with
-    /// copper on one layer only, each leave the copper unjoined.
     /// `AET-WO-4415` f: `covers` is the outline's comparison for one
     /// rectangle, and on a union covers a box across a seam but not one in
     /// a notch.
@@ -6456,6 +6449,8 @@ mod tests {
         assert!(!covers(&l, rect(6, 6, 8, 8)), "in the notch");
         // a box of no width is its own line: outside the region, not covered
         assert!(!covers(&l, rect(11, 11, 11, 11)) && !covers(&[o, o], rect(11, 11, 11, 11)));
+        // a line on the region's own edge is covered (closed)
+        assert!(covers(&l, rect(10, 1, 10, 3)));
         assert!(covers(&l, rect(2, 7, 2, 7)));
         assert!(!covers(&l, rect(3, 4, 5, 6)), "across the notch's corner");
     }
@@ -6544,8 +6539,15 @@ mod tests {
             notched.region_of("/A", "B.Cu", board.outline),
             vec![board.outline]
         );
+        // a second zone of the same net on the same layer is refused
+        let mut twice = routed.clone();
+        twice.zones.push(twice.zones[0].clone());
+        let e = connectivity(&board, &twice).unwrap_err();
+        assert!(e.starts_with("zones "), "{e}");
     }
 
+    /// A ground via the zone cannot reach, a zone taken away, and a via with
+    /// copper on one layer only, each leave the copper unjoined.
     #[test]
     fn connectivity_needs_the_zone_and_both_layers_of_a_via() {
         let board = Board {

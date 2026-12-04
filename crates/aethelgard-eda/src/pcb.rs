@@ -2920,7 +2920,7 @@ fn copper(
     // stage g draws a region; another is refused, never written as the outline
     let mut zones = Vec::new();
     for z in &routed.zones {
-        if !z.is_outline(o) {
+        if z.region != [o] {
             return Err(EmitError::Internal(format!(
                 "the {} zone of {} is a region; the emitter draws a zone over the whole board only until AET-WO-4415 stage g",
                 z.layer, z.net

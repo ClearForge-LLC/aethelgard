@@ -742,7 +742,6 @@ pub fn copper(
             .iter()
             .find(|(l, n)| l == name && (crate::extract::board_net(n) == net || n == net))
             .map(|(_, n)| n.as_str());
-        let plane = plane_net.is_some();
         let mut cells = Vec::new();
         if outer {
             let layer = if name == "F.Cu" { Layer::F } else { Layer::B };
@@ -818,10 +817,10 @@ pub fn copper(
             });
             eligible.push(BTreeSet::new());
             outer_shapes.push(shapes);
-        } else if plane {
+        } else if let Some(plane_net) = plane_net {
             // the plane's own region (`AET-WO-4415` f), the outline until a
             // region is drawn
-            let region = routed.region_of(plane_net.unwrap_or(net), name, o);
+            let region = routed.region_of(plane_net, name, o);
             let inside = |x0: i64, y0: i64, x1: i64, y1: i64, d: i64| {
                 crate::route::covers(
                     &region,
