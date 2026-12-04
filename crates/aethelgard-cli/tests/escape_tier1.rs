@@ -311,17 +311,25 @@ fn with_zone(board: &str, points: Option<&[(i64, i64)]>, extra: &str) -> String 
     out
 }
 
-/// Ruled K6 (4100 F7): each zone has exactly one `polygon` whose four points
-/// are the `Edge.Cuts` rectangle's corners, in any cyclic order and
-/// direction; a smaller, larger, offset, holed or extra-vertex outline, or a
-/// diagonal walk of the corners, is refused by name; a `filled_polygon` is
-/// not read. On the 4-layer fixture's GND plane, and the reference's B.Cu
-/// zone.
+/// Ruled K6 (4100 F7), as `AET-WO-4415` f2 amends it (DESIGN §3): each
+/// zone has exactly one `polygon`, a simple rectilinear polygon inside the
+/// `Edge.Cuts` rectangle, read as its region. The rectangle's corners in any
+/// cyclic order and direction, or with a point on an edge, are the whole
+/// board; a smaller rectangle and an L are their regions. A larger, offset or
+/// holed outline, a diagonal walk, three corners, and a walk doubling back
+/// are refused by name; a `filled_polygon` is not read. On the 4-layer
+/// fixture's GND plane, and the reference's B.Cu zone.
 #[test]
-fn a_zone_that_is_not_the_board_outline_is_refused_by_name() {
+fn a_zone_that_is_not_one_rectilinear_polygon_in_the_board_is_refused_by_name() {
     for (spec, refusal) in [
-        (FOUR, "zone `GND` on In1.Cu: its outline is not the board's"),
-        (SPEC, "zone `GND` on B.Cu: its outline is not the board's"),
+        (
+            FOUR,
+            "zone `GND` on In1.Cu: its outline is not one rectilinear polygon inside the board's",
+        ),
+        (
+            SPEC,
+            "zone `GND` on B.Cu: its outline is not one rectilinear polygon inside the board's",
+        ),
     ] {
         let (board, _, text) = emitted("zone", spec);
         let o = board.outline;
@@ -336,7 +344,8 @@ fn a_zone_that_is_not_the_board_outline_is_refused_by_name() {
                 if reverse {
                     pts.reverse();
                 }
-                read(&with_zone(&text, Some(&pts), "")).unwrap();
+                let (_, r) = read(&with_zone(&text, Some(&pts), "")).unwrap();
+                assert_eq!(r.zones[0].region, vec![o], "{pts:?}");
             }
         }
         let poly = |head: &str, pts: [(i64, i64); 3]| {
@@ -348,10 +357,45 @@ fn a_zone_that_is_not_the_board_outline_is_refused_by_name() {
         };
         let fill = poly("filled_polygon", [(x0, y0), (x1, y0), (x1, y1)]);
         read(&with_zone(&text, None, &fill)).unwrap();
-        let wrong: [(&str, Vec<(i64, i64)>); 7] = [
+        let region = |pts: &[(i64, i64)]| {
+            read(&with_zone(&text, Some(pts), "")).unwrap().1.zones[0]
+                .region
+                .clone()
+        };
+        let rect = |x0, y0, x1, y1| aethelgard_eda::pcb::Rect { x0, y0, x1, y1 };
+        // a point on an edge is still the whole board; on a vertical edge,
+        // two bands of one run, merged
+        assert_eq!(
+            region(&[(x0, y0), ((x0 + x1) / 2, y0), (x1, y0), (x1, y1), (x0, y1)]),
+            vec![o]
+        );
+        assert_eq!(
+            region(&[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, (y0 + y1) / 2)]),
+            vec![o]
+        );
+        // a smaller rectangle, and an L, are their regions, in strips
+        assert_eq!(
+            region(&[(x0 + MM, y0), (x1, y0), (x1, y1), (x0 + MM, y1)]),
+            vec![rect(x0 + MM, y0, x1, y1)]
+        );
+        let (xm, ym) = (x0 + 2 * MM, y0 + 2 * MM);
+        assert_eq!(
+            region(&[(x0, y0), (x1, y0), (x1, ym), (xm, ym), (xm, y1), (x0, y1)]),
+            vec![rect(x0, y0, x1, ym), rect(x0, ym, xm, y1)]
+        );
+        let wrong: [(&str, Vec<(i64, i64)>); 6] = [
+            // two squares crossing at a point: its area cancels, its cells
+            // do not
             (
-                "smaller",
-                vec![(x0 + MM, y0), (x1, y0), (x1, y1), (x0 + MM, y1)],
+                "crossing",
+                vec![
+                    (x0, y0),
+                    (x0 + 2 * MM, y0),
+                    (x0 + 2 * MM, y0 + 4 * MM),
+                    (x0 + 4 * MM, y0 + 4 * MM),
+                    (x0 + 4 * MM, y0 + 2 * MM),
+                    (x0, y0 + 2 * MM),
+                ],
             ),
             (
                 "larger",
@@ -362,10 +406,6 @@ fn a_zone_that_is_not_the_board_outline_is_refused_by_name() {
                 vec![(x0 + MM, y0), (x1 + MM, y0), (x1 + MM, y1), (x0 + MM, y1)],
             ),
             ("diagonal", vec![(x0, y0), (x1, y1), (x1, y0), (x0, y1)]),
-            (
-                "extra vertex",
-                vec![(x0, y0), ((x0 + x1) / 2, y0), (x1, y0), (x1, y1), (x0, y1)],
-            ),
             ("three corners", vec![(x0, y0), (x1, y0), (x1, y1)]),
             (
                 "a corner twice",

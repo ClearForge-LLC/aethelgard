@@ -1,4 +1,4 @@
-"""AET-WO-4415f (f1) mutants, one per new guard: apply, run the suite it lives in, restore (cp + touch), record.
+"""AET-WO-4415f mutants, one per new guard: apply, run the suite it lives in, restore (cp + touch), record.
 
 Each runs the eda unit tests of the module its guard lives in.
 Usage: python3 mutants-f.py [name ...]
@@ -10,11 +10,13 @@ R = "crates/aethelgard-eda/src/route.rs"
 S = "crates/aethelgard-eda/src/supply.rs"
 P = "crates/aethelgard-eda/src/pour.rs"
 E = "crates/aethelgard-eda/src/pcb.rs"
+READ = "crates/aethelgard-eda/src/route/read.rs"
 def lib(module):
     return ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", f"{module}::tests"]
 
 
 ROUTE, SUPPLY, POUR, PCB = lib("route"), lib("supply"), lib("pour"), lib("pcb")
+ESCAPE = ["cargo", "test", "-p", "aethelgard-cli", "--test", "escape_tier1", "rectilinear"]
 M = [
     ("covers-fast", R, ROUTE, "return r.x0 <= b.x0", "return r.x0 < b.x0"),
     ("covers-zero-width", R, ROUTE, "vec![2 * v[0]]", "Vec::new()"),
@@ -29,13 +31,19 @@ M = [
     ("witness-region", S, SUPPLY, "let inner = |c: (i64, i64)| inside(c.0, c.1, c.0, c.1, raw_edge + wit);", "let inner = |c: (i64, i64)| { let d = raw_edge + wit; crate::route::covers(&[o], crate::pcb::Rect { x0: c.0 - d, y0: c.1 - d, x1: c.0 + d, y1: c.1 + d }) };"),
     ("pour-region", P, POUR, "let region = routed.region_of(fill_net, layer, o);", "let region = vec![o];"),
     ("emitter-refusal", E, PCB, "if z.region != [o] {", "if false {"),
+    # f2: the reader's admission (route/read.rs), against the CLI's escape test
+    ("reader-inside", READ, ESCAPE, "if n < 4 || !p.iter().all(inside) || !(0..n).all(axis) {", "if n < 4 || !(0..n).all(axis) {"),
+    ("reader-axis", READ, ESCAPE, "if n < 4 || !p.iter().all(inside) || !(0..n).all(axis) {", "if n < 4 || !p.iter().all(inside) {"),
+    ("reader-area", READ, ESCAPE, "Ok((cells > 0 && twice.abs() == 2 * cells).then_some(strips))", "Ok((cells > 0).then_some(strips))"),
+    ("reader-merge", READ, ESCAPE, "r.x0 == x0 && r.x1 == x1 && r.y1 == y0", "false"),
+    ("reader-parity", READ, ESCAPE, "            % 2\n            == 1", "            % 2\n            == 0"),
 ]
 only = sys.argv[1:]
 os.chdir(root)
 env = dict(os.environ, CARGO_BUILD_JOBS="6", RUST_TEST_THREADS="6")
 mut = os.path.expanduser("~/.cache/aet-4415/f/mut")
 os.makedirs(mut, exist_ok=True)
-keep = {f: f"{mut}/{os.path.basename(f)}.keep" for f in (R, S, P, E)}
+keep = {f: f"{mut}/{os.path.basename(f)}.keep" for f in (R, S, P, E, READ)}
 for f, k in keep.items():
     shutil.copy2(f, k)
 try:
