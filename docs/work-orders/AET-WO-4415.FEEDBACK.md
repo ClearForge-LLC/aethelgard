@@ -253,3 +253,25 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - **Four guards a mutant survived, now planted:** a box of no width outside a region; an inner layer's fill keep-out; the emitter's refusal; the witness bound's region (a foreign via 1 mm inside the region's edge: 10,322 cells, against 10,324 with the outline).
 - **Reduction (diff):** −5 net · 1 single-caller method inlined (`Zone::is_outline`) · 1 dead fallback removed (the plane branch binds its net) · 1 protected kept (`covers`' fast path, the router's hot loop) · 0 findings beyond F29.
 - **Mutants:** 13 of 13 killed (`spike/4415/4415f/mutants-f.py`). Two survived the first run (a line on a region's edge; a repeated zone) and were planted.
+
+**F30. f2 as built: the reader admits a zone that is one rectilinear polygon inside the board** (DESIGN §3; it amends `AET-WO-1307` K6, 4100 F7).
+- **What's admitted:** `route/read.rs`'s `zone_region` reads a zone's one polygon with at most 256 points, every edge axis-aligned and every point inside the outline, and every cell wound once, all one way, or not at all.
+- **How it's read:** as canonical horizontal strips. The outline, from any corner, either way, or with points on its edges, is exactly `[outline]`, so every committed board reads as before.
+- **What's refused, by name:**
+  - a self-crossing walk: a cell wound twice, or both ways (KiCad's fill of it is not established, `INV-06`);
+  - a diagonal edge;
+  - a point outside the outline;
+  - more than 256 points.
+- **Admitted, reading only what it encloses:** a walk that doubles back or touches itself at a point. `covers` and `pour`'s opening never join copper across such a point.
+- **escape_tier1's K6 case is amended:**
+  - newly admitted: a smaller rectangle, an L and a C, as their strips;
+  - newly refused: a crossing walk, a walk wound twice, a parallelogram, too many points.
+- **Not bounded here:** `MAX_COORD_NM` for zone points on the reader paths that skip it. Coordinates past about 4.6 × 10¹⁸ nm would overflow, as `covers`' doubled midpoints would. That needs an absurd board; it's g's to bound with the rest.
+
+**Stage f2, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects):
+  - **One real gap, fixed:** the area test (shoelace against even-odd) did not prove the polygon simple. A walk with a cell wound twice, balanced by a lobe the other way, passed. A signed winding per cell replaces it.
+  - **My `belt-and-suspenders` label on the axis test was wrong:** a parallelogram passes without it and misreads the copper. The test is required, and planted.
+  - **Planted:** the wound-twice walk, a square walked twice, the parallelogram, a C, and 257 points.
+- **Reduction (diff):** −12 net · the shoelace area test removed (the winding check subsumes it) · 1 dead guard removed (`n < 4`: every n ≤ 3 fails the axis test or encloses nothing) · 0 protected kept.
+- **Mutants:** 7 of 7 killed (`mutants-f.py`'s reader rows). Two survived the first run, and two more after the fix (`reader-twice`, `reader-sign`); each was planted. Stage f in all: 20 of 20.
