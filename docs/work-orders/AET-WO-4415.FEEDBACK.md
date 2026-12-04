@@ -189,3 +189,39 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - The verdict's hash depends on where the verdict is made, which is why the bytes come from CI.
 - **#474's review (00:43Z):** a regulator listed twice among the members is refused, `GroundSplitMemberTwice`, planted in `each_malformed_block_is_refused_by_name`.
 - **Mutants:** e1's 12 rows of `mutants-e.py` (the block and emit), 12 of 12 killed.
+
+**F25. The tie's crossing current, as built (e2)** (DESIGN §1.1; e2's adversarial pass. It moved from e1 when e1 was re-counted at the 21:46Z ruling).
+- **The rule:** each current whose source returns on one ground and its load on the other.
+- **Ports are never credited.** A port with ground pins on both nets, or with none, may return on either net, so it crosses whichever its source is on.
+- **A child regulator** crosses at its input current as the tree's `loads` counts it: its domain's load, plus an LDO's ground current.
+  - A buck child is taken at its output load, the tree's own approximation (`buck_bias_not_counted`). That is conservative while Vout/(Vin·η) < 1.
+- **The radio clause is removed.** A radio module's rail always needs a drop limit, so no member can source it.
+- **Not planted:** the rating's boundary (`>` against `>=` at exactly the rating).
+- **Two undercounts the adversarial pass found, fixed, each planted** (ruled 22:46Z: in FEEDBACK with their plants):
+  - **A port with no ground pin was credited as not crossing.** Its return is off the board, so it may come back on either net.
+    - Fixed: it returns on both.
+    - Plant: `a_port_with_ground_pins_on_both_nets_crosses_whichever_its_source`, J9 on `VDD_3V3` with no ground pin, 50 mA over its twin grounded on `GND` alone.
+    - Mutant: `cross-no-ground`, killed.
+  - **A member LDO child was counted at its domain's load alone.** The tree's `loads` adds its ground current.
+    - Fixed: the same term, and a child whose current is not derived is refused rather than read as 0.
+    - Plant: `a_member_ldos_input_crosses_with_its_ground_current`, sentinel-02-power's U12 on Sentinel-03's four layers, (24 + 1) + 24 + 2,000 mA.
+    - Mutant: `child-ignd`, killed.
+  - **Also planted (the ruling's dual-ground port):** a port with ground pins on both nets crosses on a member's rail, J9 on `VDD_5V` at 613 + 2,000 mA, and on a non-member's. Mutants: `cross-both` and `cross-both-nonmember`, each killed.
+
+**F26. F18 and F21 closed in e2.**
+- `supplies()` reads the declared net (`ground_split::net`) as the board spells it (`stack::board_net`).
+- The split arms' choices are helpers planted boards reach: `split_of`, `split_ends`, `battery_ends`, `charge_either`.
+- A child whose row holds no ground pin, or whose pin is on neither ground, is `GroundSplitChildUnread` (refused, as ruled; F21 had proposed charging it at R11).
+- **The three glue lines in `supplies()` itself are reached on a planted board** (the 21:46Z ruling's option, built after #475 opened):
+  - **The lines:** the net's board spelling, `n1` from the split, and `Gate::split`.
+  - **The board:** `crates/aethelgard-cli/tests/fixtures/s024l-split.kicad_pcb`, a fixture and not an emitted board. e2's own emitter drew it once, with `GroundSplitUndrawn` bypassed for the run.
+  - **The case:** `a_planted_power_ground_is_read_from_the_copper_and_written` extracts it, then asserts the split written and the power ground's condition. Each line's mutant is killed.
+  - **For that,** `emit`'s refusal moves from `design()` to `place()`: every drawing still refuses a declared split, and `extract`, which designs without drawing, reads it.
+  - **Cost:** about 7 minutes of `supply_four_layer_tier1`, in the tools shards.
+  - **For g:** g regenerates or deletes the fixture when it draws the power ground.
+
+**F27. For stage g and later** (e2's adversarial pass).
+- **Board spelling in hashed text.** Until g draws the power ground as a rail, it is the label `/GND_PWR`, and `Split.net` carries that spelling into the condition text, the refusals and the JSON. Acknowledgements hash the condition text, so when g changes the spelling every acknowledgement will drift. g should carry the specification's spelling for text and the board's for matching pads.
+- **Refusal order.** `split_of` runs after the limit's copper models. Its refusals (`GroundSplitLoadPin`, `GroundSplitUnjoined`) could join 1920's pre-pass (O3).
+- **A silent `continue`.** The battery loop still continues past a battery sink whose row has no ground pin, on both paths. That is unreachable (a battery-fed regulator is a buck with PGND), and the None path's `continue` is today's behaviour (`INV-08`).
+- **An empty or malformed `net`** is refused by the identifier rule (`InvalidIdentifier`), not `GroundSplitNetName`.

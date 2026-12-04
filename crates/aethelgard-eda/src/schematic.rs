@@ -1122,6 +1122,13 @@ fn place(
     moves: &[crate::pcb::Move],
 ) -> Result<Placed, EmitError> {
     spec.validate().map_err(EmitError::InvalidSpecification)?;
+    // `AET-WO-4415` e, ruled (b): nothing is drawn of a declared power
+    // ground until stage g. `design` alone still reads it, so `extract`
+    // reads a board that carries it.
+    let undrawn = aethelgard_ir::ground_split::undrawn(spec);
+    if !undrawn.is_empty() {
+        return Err(EmitError::GroundSplitUndrawn { undrawn });
+    }
     let (parts, rails) = design(spec, solved, table)?;
     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
     // no class declaring a via it cannot hold
@@ -1658,10 +1665,6 @@ pub(crate) fn design(
             reference: reference.clone(),
             part: d.part.clone(),
         });
-    }
-    let undrawn = aethelgard_ir::ground_split::undrawn(spec);
-    if !undrawn.is_empty() {
-        return Err(EmitError::GroundSplitUndrawn { undrawn });
     }
     // belt-and-suspenders: the name re-checks below (`#`, a reference twice,
     // `GND` or the battery's net spelled by the specification) are

@@ -80,7 +80,7 @@ pub(crate) fn check(
     spec: &Specification,
     checked: Option<&Checked>,
 ) -> Result<(), IrValidationError> {
-    let (Some(power), Some(_)) = (&spec.power, checked) else {
+    let (Some(power), Some(checked)) = (&spec.power, checked) else {
         return Ok(());
     };
     let Some(g) = &power.ground_split else {
@@ -160,16 +160,100 @@ pub(crate) fn check(
         }
     }
     let table = pp::table()?;
-    if !matches!(
-        table.get(&g.tie.part).map(|row| &row.kind),
-        Some(Kind::Jumper(_))
-    ) {
+    let Some(Kind::Jumper(tie)) = table.get(&g.tie.part).map(|row| &row.kind) else {
         return no(
             Refusal::GroundSplitTieUnheld,
             &g.tie.reference,
             format!(
                 "part `{}` is not a jumper row of the power parts table",
                 g.tie.part
+            ),
+        );
+    };
+    // The DC current that crosses the tie (§1.1): each current whose source
+    // returns on one ground and its load on the other. A member's source
+    // returns on the power ground. A load at a connector returns where the
+    // connector's ground pins are (an anonymous load, where every connector
+    // carrying its domain does): a port with ground pins on both nets may
+    // return on either, so it crosses whichever its source is on. Every
+    // other load returns on `GND`. A radio module's rail is always limited
+    // (`DropLimitUndeclared`), so no member sources it.
+    let member = |r: &str| g.members.regulators.iter().any(|m| m == r);
+    // A port with no ground pin returns off the board, so on either net.
+    let returns = |c: &crate::connectors::Connector| {
+        let on = |net: &str| c.pins.iter().any(|p| p.net.as_deref() == Some(net));
+        match (on(crate::GND), on(&g.net)) {
+            (false, false) => (true, true),
+            both => both,
+        }
+    };
+    let connectors = spec.declared_connectors();
+    let mut crossing = 0u64;
+    if let Some(side) = crate::power::battery_side(spec)? {
+        for sink in side
+            .sinks
+            .iter()
+            .filter(|s| member(&s.reference) != g.members.input)
+        {
+            crossing += side.input_milliamps(sink, checked.input_drop_millivolts).1;
+        }
+    }
+    for reg in &power.regulators {
+        let (k, source_n1) = (&reg.output, member(&reg.reference));
+        let carriers: Vec<_> = connectors
+            .iter()
+            .filter(|c| c.pins.iter().any(|p| p.net.as_ref() == Some(k)))
+            .collect();
+        for l in power.loads.iter().filter(|l| &l.domain == k) {
+            // (on `GND`, on the power ground), as the load may return
+            let (gnd, n1) = match &l.reference {
+                Some(r) => connectors
+                    .iter()
+                    .find(|c| &c.reference == r)
+                    .map_or((true, false), returns),
+                None if carriers.is_empty() => (true, false),
+                None => carriers.iter().fold((false, false), |(a, b), c| {
+                    let (x, y) = returns(c);
+                    (a || x, b || y)
+                }),
+            };
+            let crosses = if source_n1 { gnd || !n1 } else { n1 };
+            crossing += if crosses { u64::from(l.milliamps) } else { 0 };
+        }
+        for child in power
+            .regulators
+            .iter()
+            .filter(|c| &c.input == k && member(&c.reference) != source_n1)
+        {
+            // its input current as the tree's `loads` counts it: its
+            // domain's load, plus an LDO's ground current
+            let load = checked.domains.get(&child.output).map(|d| d.load_milliamps);
+            let ignd = match table.get(&child.part).map(|row| &row.kind) {
+                Some(Kind::Ldo(l)) => u64::try_from(l.ignd_max_microamps.value)
+                    .ok()
+                    .map(|ua| ua.div_ceil(1000)),
+                _ => Some(0),
+            };
+            let (Some(load), Some(ignd)) = (load, ignd) else {
+                return no(
+                    Refusal::GroundSplitTieOverRated,
+                    &child.reference,
+                    format!(
+                        "its input current, which crosses the tie, is not derived for `{}`",
+                        child.part
+                    ),
+                );
+            };
+            crossing += load + ignd;
+        }
+    }
+    if i128::from(crossing) > i128::from(tie.max_milliamps.value) {
+        return no(
+            Refusal::GroundSplitTieOverRated,
+            &g.tie.reference,
+            format!(
+                "{crossing} mA crosses it, over `{}`'s {} mA",
+                g.tie.part, tie.max_milliamps.value
             ),
         );
     }

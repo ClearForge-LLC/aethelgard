@@ -2,7 +2,8 @@
 //! ground joined to `GND` by one declared tie. It is optional and not
 //! written back when absent; declared, it is judged against the tree and
 //! refused by name. Sentinel-03 with J6–J8's ground pins on the power ground
-//! is the clean case: U10 and the input are members.
+//! is the clean case: U10 and the input are members, and U11's and U13's
+//! input currents cross the tie.
 
 use aethelgard_ir::Specification;
 use aethelgard_ir::power::Refusal;
@@ -19,6 +20,16 @@ fn declare(v: &mut Value, members: Value) {
     let tie = json!({"reference": "R70", "part": "CRCW0402_Z_0"});
     v["power"]["ground_split"] =
         json!({"net": N1, "members": members, "tie": tie, "source": "planted"});
+}
+
+/// J9, an SM04B port: pin 1 on `rail`, pins 3 and 4 on `grounds`.
+fn port(v: &mut Value, rail: &str, grounds: [Option<&str>; 2]) {
+    let nets = [Some(rail), None, grounds[0], grounds[1]];
+    let pins: Vec<Value> = (0..4)
+        .map(|i| json!({"pin": (i + 1).to_string(), "net": nets[i], "offboard": null}))
+        .collect();
+    let j9 = json!({"reference": "J9", "part": "SM04B-GHS-TB", "standard": null, "pins": pins});
+    v["connectors"].as_array_mut().unwrap().push(j9);
 }
 
 /// The IR's sentinel-02-power, on two layers.
@@ -47,6 +58,35 @@ fn split(ports: bool) -> Value {
         }
     }
     v
+}
+
+/// The current the tie refuses, mA, from its refusal.
+fn crossing(v: &Value) -> u64 {
+    let e = refused(v);
+    assert_power(&e, Refusal::GroundSplitTieOverRated, "R70");
+    let m = e.to_string();
+    m.split(" mA crosses")
+        .next()
+        .unwrap()
+        .rsplit(' ')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap()
+}
+
+fn pins(v: &mut Value, reference: &str, from: &str, to: &str) {
+    let c = v["connectors"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|c| c["reference"] == reference)
+        .unwrap();
+    for p in c["pins"].as_array_mut().unwrap() {
+        if p["net"] == from {
+            p["net"] = json!(to);
+        }
+    }
 }
 
 /// A planted change, the refusal it draws and the id it names.
@@ -100,10 +140,22 @@ fn a_port_on_an_undeclared_power_ground_is_an_unknown_net() {
     assert_eq!(e.kind(), "ConnectorNetUnknown", "{e}");
 }
 
+/// The crossing current is U11's and U13's inputs (613 mA, `DESIGN.md`
+/// §1.1) under the tie's 1,500 mA. With J6–J8 still on `GND`, VDD_5V's
+/// 2,000 mA crosses too; with the input off the members, U10's input crosses
+/// and U11's and U13's do not.
+#[test]
+fn a_tie_the_crossing_current_overruns_is_refused_with_the_current() {
+    assert_eq!(crossing(&split(false)), 613 + 2_000);
+    let mut v = split(true);
+    block(&mut v)["members"]["input"] = json!(false);
+    spec(&v).validate().unwrap();
+}
+
 #[test]
 fn each_malformed_block_is_refused_by_name() {
-    // From the ports on `GND`, so a renamed net leaves no port on a net that
-    // no longer exists.
+    // From the ports on `GND`: every refusal here comes before the tie's
+    // rating, which that board overruns.
     let cases: [Case; 8] = [
         (
             |v| block(v)["net"] = json!("Gnd"),
@@ -163,11 +215,60 @@ fn a_split_on_a_two_layer_board_is_refused() {
 
 #[test]
 fn a_power_ground_named_as_a_declared_net_is_refused_at_the_names() {
+    // The input alone a member: every battery-fed input crosses, under the
+    // tie's rating, so the block passes to step 20.
     let mut v = split(false);
+    block(&mut v)["members"]["regulators"] = json!([]);
     block(&mut v)["net"] = json!("CRSF_TX");
+    for l in v["power"]["loads"].as_array_mut().unwrap() {
+        if l["domain"] == "VDD_5V" {
+            l["milliamps"] = json!(100);
+        }
+    }
     let e = refused(&v);
     assert!(e.to_string().contains("CRSF_TX"), "{e}");
     assert_eq!(e.kind(), "ReservedName", "{e}");
+}
+
+/// Each other way a current crosses, from J6–J8 on `GND` (2,613 mA): J3's
+/// 50 mA on `VDD_3V3`, when its ground pin is on the power ground; and U13
+/// fed from U10's `VDD_5V`, a non-member under a member, at its domain's load
+/// (measured: 2,857 mA, U13's battery input no longer among the sinks).
+#[test]
+fn a_port_and_a_child_each_cross_by_their_own_return() {
+    let mut v = split(false);
+    pins(&mut v, "J3", "GND", N1);
+    assert_eq!(crossing(&v), 2_613 + 50);
+    let mut v = split(false);
+    v["power"]["regulators"][2]["input"] = json!("VDD_5V");
+    assert_eq!(crossing(&v), 2_857);
+}
+
+/// A port on a member's rail with ground pins on both nets may return on
+/// either, so its share of `VDD_5V`'s anonymous 2,000 mA crosses, as with
+/// J6–J8 on `GND`: the tie is never credited a return the copper may not take.
+#[test]
+fn a_port_with_ground_pins_on_both_nets_crosses_whichever_its_source() {
+    let mut v = split(true);
+    port(&mut v, "VDD_5V", [Some("GND"), Some(N1)]);
+    assert_eq!(crossing(&v), 613 + 2_000);
+    // On a non-member's rail, `VDD_3V3`, a port with pins on both nets, or
+    // with no ground pin at all, may return on the power ground: its 50 mA
+    // crosses too, over the same port grounded on `GND` alone (whose load
+    // raises U11's crossing input as much), from J6–J8 on `GND`.
+    let on_3v3 = |grounds: [Option<&str>; 2]| {
+        let mut v = split(false);
+        port(&mut v, "VDD_3V3", grounds);
+        let load =
+            json!({"domain": "VDD_3V3", "milliamps": 50, "reference": "J9", "source": "planted"});
+        v["power"]["loads"].as_array_mut().unwrap().push(load);
+        crossing(&v)
+    };
+    let gnd = on_3v3([Some("GND"), None]);
+    assert!(gnd > 2_613, "{gnd}");
+    for grounds in [[Some("GND"), Some(N1)], [None, None]] {
+        assert_eq!(on_3v3(grounds), gnd + 50, "{grounds:?}");
+    }
 }
 
 /// Q-e1, ruled (b) at 2026-12-03T21:46Z: `emit` refuses a declared split
@@ -185,4 +286,22 @@ fn what_emit_cannot_draw_is_named_and_ports_alone_are_no_member() {
     let mut v = split(true);
     block(&mut v)["members"] = json!({"input": false, "regulators": []});
     assert_power(&refused(&v), Refusal::GroundSplitNoMembers, N1);
+}
+
+/// A member LDO under a non-member's rail (sentinel-02-power's U12, on
+/// Sentinel-03's four layers, as the CLI's s024l): its input current crosses,
+/// its domain's load plus its ground current (40 µA, 1 mA up), as the tree's
+/// `loads` counts it; and `VDD_1V8`'s own loads return on `GND`, crossing
+/// back. With `VDD_1V8`'s 20 + 4 mA, and J9, a 5 V port grounded on the
+/// power ground under the non-member U10 (2,000 mA): (24 + 1) + 24 + 2,000.
+#[test]
+fn a_member_ldos_input_crosses_with_its_ground_current() {
+    let mut v = sentinel_02_power();
+    let s3 = sentinel_03();
+    for k in ["copper_layers", "layers", "stackup"] {
+        v["board"][k] = s3["board"][k].clone();
+    }
+    port(&mut v, "VDD_5V", [None, Some(N1)]);
+    declare(&mut v, json!({"input": false, "regulators": ["U12"]}));
+    assert_eq!(crossing(&v), 24 + 1 + 24 + 2_000);
 }

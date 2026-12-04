@@ -644,7 +644,7 @@ fn switch_nets(spec: &Specification, nets: &[String]) -> Vec<String> {
 
 /// The board's name for a specification net: a rail (a voltage domain or
 /// `GND`) by its own name, a signal by its root-sheet label (`pcb`).
-fn board_net(spec: &Specification, net: &str) -> String {
+pub(crate) fn board_net(spec: &Specification, net: &str) -> String {
     let rail = net == crate::schematic::GND
         || spec.voltage_domains.iter().any(|d| d.id == net)
         || (spec.power.is_some() && net == aethelgard_ir::power::BATTERY_NET);
