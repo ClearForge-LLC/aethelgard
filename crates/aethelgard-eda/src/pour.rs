@@ -390,7 +390,85 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 
 #[cfg(test)]
 mod tests {
-    use super::nearest;
+    use super::{joined, nearest};
+    use crate::pcb::Rect;
+    use crate::route::{Array, Board, Pad, Part, Routed, Zone};
+
+    /// `AET-WO-4415` f: a plane's joined copper is counted inside its zone's
+    /// region. A solid through-hole `GND` pad on a 4-layer board joins less
+    /// of its In2.Cu plane when the region is the pad's half of the board.
+    #[test]
+    fn a_planes_joined_copper_is_counted_inside_its_region() {
+        const MM: i64 = 1_000_000;
+        let o = Rect {
+            x0: 0,
+            y0: 0,
+            x1: 20 * MM,
+            y1: 20 * MM,
+        };
+        let mut stack = crate::stack::reference();
+        stack.copper = vec![
+            "F.Cu".into(),
+            "In1.Cu".into(),
+            "In2.Cu".into(),
+            "B.Cu".into(),
+        ];
+        stack.planes = vec![("In2.Cu".into(), "GND".into())];
+        let board = Board {
+            outline: o,
+            parts: vec![Part {
+                rotation: 0,
+                reference: "U1".into(),
+                pads: vec![Pad {
+                    number: "1".into(),
+                    net: Some("GND".into()),
+                    rect: Rect {
+                        x0: 4 * MM,
+                        y0: 9 * MM,
+                        x1: 6 * MM,
+                        y1: 11 * MM,
+                    },
+                    corner_nm: 0,
+                    drill_nm: Some(800_000),
+                    join: Some(crate::stack::Join::Solid),
+                }],
+                courtyard: Vec::new(),
+                keepouts: Vec::new(),
+                inner_keepouts: Vec::new(),
+            }],
+            stack,
+        };
+        let area = |routed: &Routed| {
+            let j = joined(&board, routed, &[("U1".into(), "1".into())]);
+            j[0].layers
+                .iter()
+                .find(|(l, _)| l == "In2.Cu")
+                .map_or(0, |(_, a)| *a)
+        };
+        // the pad's thermal array seeds its plane
+        let base = Routed {
+            arrays: vec![Array {
+                reference: "U1".into(),
+                pad: "1".into(),
+                net: "GND".into(),
+                via_nm: 600_000,
+                drill_nm: 300_000,
+                at: vec![(5 * MM, 10 * MM)],
+            }],
+            ..Routed::default()
+        };
+        let whole = area(&base);
+        let half = Routed {
+            zones: vec![Zone {
+                net: "GND".into(),
+                layer: "In2.Cu".into(),
+                region: vec![Rect { x1: 10 * MM, ..o }],
+            }],
+            ..base.clone()
+        };
+        let part = area(&half);
+        assert!(part > 0 && part < whole, "{part} of {whole}");
+    }
 
     /// The split is strict: a cell nearer one pad counts for it, a tie for
     /// neither, and a cell with no other pad counts.

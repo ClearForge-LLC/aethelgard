@@ -6430,6 +6430,104 @@ mod tests {
 
     /// A ground via the zone cannot reach, a zone taken away, and a via with
     /// copper on one layer only, each leave the copper unjoined.
+    /// `AET-WO-4415` f: `covers` is the outline's comparison for one
+    /// rectangle, and on a union covers a box across a seam but not one in
+    /// a notch.
+    #[test]
+    fn a_region_covers_a_box_across_its_seam_and_not_in_its_notch() {
+        let o = rect(0, 0, 10, 10);
+        for b in [
+            rect(0, 0, 10, 10),
+            rect(1, 1, 9, 9),
+            rect(-1, 0, 5, 5),
+            rect(5, 5, 11, 6),
+            rect(3, 3, 3, 3),
+        ] {
+            // the general path (two rectangles) agrees with the outline's
+            assert_eq!(covers(&[o, o], b), covers(&[o], b), "{b:?}");
+        }
+        assert!(covers(&[o], rect(0, 0, 10, 10)) && !covers(&[o], rect(0, 0, 10, 11)));
+        // an L: the bottom bar and the left column above it
+        let l = [rect(0, 0, 10, 5), rect(0, 5, 4, 10)];
+        assert!(covers(&l, rect(1, 3, 3, 7)), "across the seam");
+        assert!(covers(&l, rect(0, 0, 10, 5)) && covers(&l, rect(0, 0, 4, 10)));
+        assert!(!covers(&l, rect(6, 6, 8, 8)), "in the notch");
+        assert!(!covers(&l, rect(3, 4, 5, 6)), "across the notch's corner");
+    }
+
+    /// `AET-WO-4415` f: a fill meets a keepout only inside its region. A
+    /// B.Cu fill keepout in a corner is met by a ground zone over the board,
+    /// and not by one whose region stops short of the corner.
+    #[test]
+    fn a_fill_meets_a_keepout_only_inside_its_region() {
+        let board = Board {
+            outline: rect(0, 0, 20 * MM, 20 * MM),
+            parts: vec![Part {
+                rotation: 0,
+                reference: "K".into(),
+                pads: Vec::new(),
+                courtyard: Vec::new(),
+                keepouts: vec![Keepout {
+                    layer: Layer::B,
+                    rect: rect(17 * MM, 17 * MM, 19 * MM, 19 * MM),
+                    tracks: false,
+                    vias: false,
+                    pads: false,
+                    fill: true,
+                }],
+                inner_keepouts: Vec::new(),
+            }],
+            stack: crate::stack::reference(),
+        };
+        let mut routed = Routed {
+            zones: vec![Zone::outline(GROUND, "B.Cu", board.outline)],
+            ..Routed::default()
+        };
+        let e = keepouts(&board, &routed, &[]).unwrap_err();
+        assert!(e.contains("would meet K's keepout"), "{e}");
+        routed.zones[0].region = vec![rect(0, 0, 20 * MM, 15 * MM)];
+        keepouts(&board, &routed, &[]).unwrap();
+    }
+
+    /// `AET-WO-4415` f: the judge floods each zone inside its own region. A
+    /// ground zone notched round the first ground via reaches it nowhere, so
+    /// the board is refused; the same zone over the whole board joins it.
+    #[test]
+    fn a_zone_notched_round_a_via_does_not_reach_it() {
+        let board = Board {
+            outline: rect(0, 0, 20 * MM, 20 * MM),
+            parts: vec![
+                resistor("R1", 5 * MM, GROUND, "/A"),
+                resistor("R2", 15 * MM, GROUND, "/A"),
+            ],
+            stack: crate::stack::reference(),
+        };
+        let routed = route(&board).unwrap();
+        let v = routed.vias.iter().find(|v| v.net == GROUND).unwrap().at;
+        let (x0, y0, x1, y1) = (v.0 - MM, v.1 - MM, v.0 + MM, v.1 + MM);
+        let mut notched = routed.clone();
+        notched.zones[0].region = vec![
+            rect(0, 0, x0, 20 * MM),
+            rect(x1, 0, 20 * MM, 20 * MM),
+            rect(x0, 0, x1, y0),
+            rect(x0, y1, x1, 20 * MM),
+        ];
+        let e = connectivity(&board, &notched).unwrap_err();
+        assert!(
+            e.contains("does not reach") || e.contains("reaches no via"),
+            "{e}"
+        );
+        connectivity(&board, &routed).unwrap();
+        assert_eq!(
+            notched.region_of(GROUND, "B.Cu", board.outline),
+            notched.zones[0].region
+        );
+        assert_eq!(
+            notched.region_of("/A", "B.Cu", board.outline),
+            vec![board.outline]
+        );
+    }
+
     #[test]
     fn connectivity_needs_the_zone_and_both_layers_of_a_via() {
         let board = Board {

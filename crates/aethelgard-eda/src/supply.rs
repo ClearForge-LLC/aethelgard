@@ -3867,6 +3867,75 @@ mod tests {
         b
     }
 
+    /// `AET-WO-4415` f: a plane is read inside its zone's region. VDD's
+    /// In1.Cu plane over the board's left half holds fewer cells than over
+    /// the whole board, every one of them inside the half.
+    #[test]
+    fn a_plane_is_read_inside_its_zones_region() {
+        let b = board4(vec![
+            part(
+                "J1",
+                vec![pad("1", "VDD", 1_000_000, 2_000_000, 2_000_000, 3_000_000)],
+            ),
+            part(
+                "J2",
+                vec![pad(
+                    "1", "VDD", 12_000_000, 2_000_000, 13_000_000, 3_000_000,
+                )],
+            ),
+        ]);
+        let (src, snk) = (&b.parts[0].pads[0], &b.parts[1].pads[0]);
+        let in1 = |routed: &Routed| {
+            let nc = copper(&b, routed, "VDD", &[src, snk], &model()).unwrap();
+            let l = nc.layers.iter().find(|l| l.name == "In1.Cu").unwrap();
+            assert!(l.plane);
+            (nc.origin, nc.h_nm, l.cells.clone())
+        };
+        // a via beside each pad, joined to it on F.Cu, reaches the plane
+        let base = Routed {
+            segments: vec![
+                seg(Layer::F, (1_500_000, 2_500_000), (4_000_000, 2_500_000)),
+                seg(Layer::F, (12_500_000, 2_500_000), (16_000_000, 2_500_000)),
+            ],
+            vias: vec![
+                Via {
+                    net: "VDD".into(),
+                    at: (4_000_000, 2_500_000),
+                },
+                Via {
+                    net: "VDD".into(),
+                    at: (16_000_000, 2_500_000),
+                },
+            ],
+            ..Routed::default()
+        };
+        let (_, _, whole) = in1(&base);
+        let o = b.outline;
+        let half = crate::pcb::Rect {
+            x1: (o.x0 + o.x1) / 2,
+            ..o
+        };
+        let routed = Routed {
+            zones: vec![crate::route::Zone {
+                net: "VDD".into(),
+                layer: "In1.Cu".into(),
+                region: vec![half],
+            }],
+            ..base.clone()
+        };
+        let (origin, h, cells) = in1(&routed);
+        assert!(
+            !cells.is_empty() && cells.len() < whole.len(),
+            "{} of {}",
+            cells.len(),
+            whole.len()
+        );
+        for (i, j) in cells {
+            let x1 = origin.0 + (i + 1) * h;
+            assert!(x1 <= half.x1, "cell {i},{j} past the region");
+        }
+    }
+
     fn joins_of(nc: &NetCopper, at: (i64, i64)) -> Vec<String> {
         nc.vias
             .iter()
