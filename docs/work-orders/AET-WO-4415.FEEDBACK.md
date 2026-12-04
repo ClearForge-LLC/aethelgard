@@ -212,7 +212,13 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - `supplies()` reads the declared net (`ground_split::net`) as the board spells it (`stack::board_net`).
 - The split arms' choices are helpers planted boards reach: `split_of`, `split_ends`, `battery_ends`, `charge_either`.
 - A child whose row holds no ground pin, or whose pin is on neither ground, is `GroundSplitChildUnread` (refused, as ruled; F21 had proposed charging it at R11).
-- **Unreached until g, named rather than hidden** (as d named F18): three glue lines in `supplies()` itself, the net's board spelling (`stack::board_net`), `n1` taken from the split, and `Gate::split`. Under ruling (b) no emitted board carries the power ground, and the eda crate's tests cannot call `supplies()` (no pin table, and no JSON under `workspace_shape`). Before (b), an emitted s024l with a power ground and two ports was read end to end, the split written from the copper (`/GND_PWR`, J = 2: J10 and J9, F24). g's fixture should reach all three.
+- **The three glue lines in `supplies()` itself are reached on a planted board** (the 21:46Z ruling's option, built after #475 opened):
+  - **The lines:** the net's board spelling, `n1` from the split, and `Gate::split`.
+  - **The board:** `crates/aethelgard-cli/tests/fixtures/s024l-split.kicad_pcb`, a fixture and not an emitted board. e2's own emitter drew it once, with `GroundSplitUndrawn` bypassed for the run.
+  - **The case:** `a_planted_power_ground_is_read_from_the_copper_and_written` extracts it, then asserts the split written and the power ground's condition. Each line's mutant is killed.
+  - **For that,** `emit`'s refusal moves from `design()` to `place()`: every drawing still refuses a declared split, and `extract`, which designs without drawing, reads it.
+  - **Cost:** about 7 minutes of `supply_four_layer_tier1`, in the tools shards.
+  - **For g:** g regenerates or deletes the fixture when it draws the power ground.
 
 **F27. For stage g and later** (e2's adversarial pass).
 - **Board spelling in hashed text.** Until g draws the power ground as a rail, it is the label `/GND_PWR`, and `Split.net` carries that spelling into the condition text, the refusals and the JSON. Acknowledgements hash the condition text, so when g changes the spelling every acknowledgement will drift. g should carry the specification's spelling for text and the board's for matching pads.

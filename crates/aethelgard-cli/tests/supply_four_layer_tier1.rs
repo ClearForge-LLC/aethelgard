@@ -305,3 +305,65 @@ fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
         "{out}"
     );
 }
+
+/// The planted power ground's specification: s024l gated at 165 mV, the block
+/// with U12 its member, J9 a 1.8 V port grounded on the power ground, J10 a port
+/// with a ground pin on each net.
+fn s024l_split() -> Value {
+    let mut v = gated(s024l(), 165);
+    v["power"]["ground_split"] = json!({
+        "net": "GND_PWR",
+        "members": {"input": false, "regulators": ["U12"]},
+        "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
+        "source": "AET-WO-4415 e: a planted power ground"
+    });
+    let port = |reference: &str, nets: [Option<&str>; 4]| {
+        let pins: Vec<Value> = (0..4)
+            .map(|i| json!({"pin": (i + 1).to_string(), "net": nets[i], "offboard": null}))
+            .collect();
+        json!({"reference": reference, "part": "SM04B-GHS-TB", "standard": null, "pins": pins})
+    };
+    let connectors = v["connectors"].as_array_mut().unwrap();
+    connectors.push(port("J9", [Some("VDD_1V8"), None, None, Some("GND_PWR")]));
+    connectors.push(port("J10", [Some("GND"), None, None, Some("GND_PWR")]));
+    v
+}
+
+/// `AET-WO-4415` e (F18, the 21:46Z ruling's planted board): the split path
+/// in `supplies()`, end to end. Under ruling (b) `emit` refuses a declared
+/// power ground until stage g, so this board is a fixture, not an emitted
+/// board: `tests/fixtures/s024l-split.kicad_pcb`, drawn once by e2's own
+/// emitter from [`s024l_split`] with that refusal bypassed for the run.
+/// J9 grounds `VDD_1V8` on the power ground (`/GND_PWR`, a label until g),
+/// and J10, a port with a ground pin on each net, stands for the tie. The
+/// gate reads the net the block names, counts the joins on the read copper
+/// (J10, and J9, whose footprint's mounting pads are on `GND`: F24), writes
+/// the split, and charges `VDD_1V8`'s load per crossing under the named
+/// condition, which only a pad on the power ground raises.
+#[test]
+fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+    let spec = write("s024l-split", &s024l_split());
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/s024l-split.kicad_pcb");
+    let (code, v) = extract(&board, &spec);
+    let s = &v["supplies"][0];
+    assert_eq!(s["domain"], "VDD_3V3", "{v}");
+    assert_eq!(
+        s["ground_split"],
+        json!({"net": "/GND_PWR", "joins": 2, "parts": ["J10", "J9"]}),
+        "{v}"
+    );
+    let low = s["others"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["what"].as_str().unwrap().starts_with("`VDD_1V8`'s load"))
+        .unwrap_or_else(|| panic!("{s}"));
+    assert!(
+        low["condition"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{low}"))
+            .contains("it enters on `/GND_PWR`, which joins GND at J10, J9 alone"),
+        "{low}"
+    );
+    assert_ne!(code, 2, "{v}");
+}

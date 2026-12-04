@@ -1,9 +1,8 @@
 """AET-WO-4415e mutants, one per new guard: apply, run the suite it lives in, restore (cp + touch), record.
 
-The supply glue's (F18, F21) run against `supply.rs`'s unit tests, the block's and the tie's rating (DESIGN §1)
-against `ground_split_4415e`, and emit's refusal against its CLI case. Under ruling (b) (2026-12-03T21:46Z) no
-emitted board carries the power ground until stage g, so three glue lines in `supplies()` itself (the net's board
-spelling, `n1` from the split, `Gate::split`) have no planted reach: FEEDBACK F26 names them for g.
+The supply glue's (F18, F21) run against `supply.rs`'s unit tests; the three glue lines in `supplies()` itself
+against the CLI's planted board (`a_planted_power_ground_is_read_from_the_copper_and_written`); the block's and the
+tie's rating (DESIGN §1) against `ground_split_4415e`; and emit's refusal against its CLI case.
 Usage: python3 mutants-e.py [name ...]
 """
 import os, shutil, subprocess, sys, time
@@ -14,6 +13,7 @@ G = "crates/aethelgard-ir/src/ground_split.rs"
 E = "crates/aethelgard-eda/src/schematic.rs"
 EDA = ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", "supply::tests"]
 IR = ["cargo", "test", "-p", "aethelgard-ir", "--test", "ground_split_4415e"]
+CLI = ["cargo", "test", "-p", "aethelgard-cli", "--test", "supply_four_layer_tier1", "a_planted_power_ground"]
 UNDRAWN = ["cargo", "test", "-p", "aethelgard-cli", "--test", "supply_four_layer_tier1", "a_declared_power_ground_validates"]
 M = [
     # F18: the glue
@@ -27,6 +27,9 @@ M = [
     ("battery-entry-gnd", S, EDA, "            ends(board, n1, &[(q, Some(pin))]),\n",
      "            pad(board, \"GND\", q, pin).into_iter().collect(),\n"),
     ("battery-exit-empty", S, EDA, "            ends(board, n1, &[(input, None)]),\n", "            Vec::new(),\n"),
+    ("n1-spelling", S, CLI, ".map(|n| crate::stack::board_net(spec, n));", ".map(|n| n.to_owned());"),
+    ("n1-none", S, CLI, "let n1 = split.as_ref().map(|(s, _)| s.net.as_str());", "let n1: Option<&str> = None;"),
+    ("split-none", S, CLI, "split: split.map(|(s, _)| s),", "split: None,"),
     ("dispatch", S, EDA, "Some((s, j)) => split_charge(what, ma, entry, exit, ret, r11, (s, j), solve),",
      "Some(_) => charge(what, ma, entry, ret, r11, solve),"),
     # F21: refused, never dropped

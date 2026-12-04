@@ -27,17 +27,18 @@
   - a port with no ground pin;
   - a member LDO child with its ground current.
 
-**E3. The glue's mutants (F18): partly. 9 of the 12 listed are killed on planted boards; 3 have no planted reach until g (FEEDBACK F26).**
-- Killed through the helpers `supplies()` calls:
+**E3. The glue's mutants (F18): held, every one killed.**
+- **Through the helpers `supplies()` calls:**
   - 1, the net: now `ground_split::net`, IR-tested;
   - 2–3, the guard;
   - 4–6, the children and the exit;
   - 7–8, the battery's ends;
   - 9–10, the dispatch, now one helper;
   - 12, F21.
-- Unreached, and named: 11 (`Gate::split`), plus two lines the build added, the net's board spelling and `n1` taken from the split.
-  - Under (b) no emitted board carries the power ground, and eda's tests cannot call `supplies()` (no pin table; no JSON under `workspace_shape`).
-  - **Before (b), an emitted s024l with a power ground was read end to end:** the split was written from the copper, `/GND_PWR`, J = 2. All three lines were reached then, unmutated.
+- **On a planted board, through the CLI:**
+  - 11, `Gate::split`;
+  - two lines the build added: the net's board spelling, and `n1` taken from the split.
+- **The board:** `tests/fixtures/s024l-split.kicad_pcb`, a fixture. Under (b) no emitted board carries the power ground, and eda's tests cannot call `supplies()`. e2's own emitter drew it once, with the refusal bypassed for the run.
 
 **E4. F21's two cases are refused, `GroundSplitChildUnread`: held.**
 
@@ -64,4 +65,4 @@
   - Fixed: two undercounts, the mutant script's stale anchor, and an end-to-end assertion a mutant would have passed.
   - Recorded: the rest are FEEDBACK F27.
 - **Reduction (diff):** 1 duplicate removed (the members as structs). 1 dead path removed (the radio clause). The planted JSON goes through helpers (−26).
-- **Mutants: 32 of 32 killed** (`mutants-e.py`, one per new guard of e): 9 in the supply glue, 2 for F21, 8 in the block (`GroundSplitMemberTwice` from #474's review), 10 in the tie's rating, 3 in `emit`'s refusal. e1's 12 were run on #474's code too.
+- **Mutants: 35 of 35 killed** (`mutants-e.py`, one per new guard of e): 12 in the supply glue (3 of them on the planted board), 2 for F21, 8 in the block (`GroundSplitMemberTwice` from #474's review), 10 in the tie's rating, 3 in `emit`'s refusal. e1's 12 were run on #474's code too.
