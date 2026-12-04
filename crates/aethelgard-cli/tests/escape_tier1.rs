@@ -392,7 +392,40 @@ fn a_zone_that_is_not_one_rectilinear_polygon_in_the_board_is_refused_by_name() 
         let mut many = vec![(x0, y0)];
         many.extend((1..=253).map(|k| (x0 + k * (x1 - x0) / 254, y0)));
         many.extend([(x1, y0), (x1, y1), (x0, y1)]);
-        let wrong: [(&str, Vec<(i64, i64)>); 9] = [
+        // a C: the cell in its mouth has two edges to its right, one each
+        // way, so it is outside
+        assert_eq!(
+            region(&at(&[
+                (0, 0),
+                (3, 0),
+                (3, 3),
+                (0, 3),
+                (0, 2),
+                (2, 2),
+                (2, 1),
+                (0, 1)
+            ])),
+            vec![
+                rect(x0, y0, x0 + 3 * MM, y0 + MM),
+                rect(x0 + 2 * MM, y0 + MM, x0 + 3 * MM, y0 + 2 * MM),
+                rect(x0, y0 + 2 * MM, x0 + 3 * MM, y0 + 3 * MM)
+            ]
+        );
+        let wrong: [(&str, Vec<(i64, i64)>); 10] = [
+            // a square walked twice, every cell wound twice one way
+            (
+                "walked twice",
+                at(&[
+                    (0, 0),
+                    (2, 0),
+                    (2, 2),
+                    (0, 2),
+                    (0, 0),
+                    (2, 0),
+                    (2, 2),
+                    (0, 2),
+                ]),
+            ),
             ("too many points", many),
             // a cell wound twice, a lobe the other way making up its area
             // (f2's adversarial pass)
