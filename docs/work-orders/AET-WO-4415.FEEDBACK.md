@@ -225,3 +225,31 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **Refusal order.** `split_of` runs after the limit's copper models. Its refusals (`GroundSplitLoadPin`, `GroundSplitUnjoined`) could join 1920's pre-pass (O3).
 - **A silent `continue`.** The battery loop still continues past a battery sink whose row has no ground pin, on both paths. That is unreachable (a battery-fed regulator is a buck with PGND), and the None path's `continue` is today's behaviour (`INV-08`).
 - **An empty or malformed `net`** is refused by the identifier rule (`InvalidIdentifier`), not `GroundSplitNetName`.
+
+**F28. f1 as built: each zone carries its region, and every reader of a zone's shape reads it** (DESIGN §3; the 11:57Z ruling; `spike/4415/4415f/PREDICTIONS-f.md`).
+- **The type:**
+  - `Routed.zones` is `Zone { net, layer, region }`, a region being a union of axis-aligned rectangles.
+  - `route::covers` says whether a box lies in the union. For one rectangle it is the comparison it replaces, with no allocation.
+- **The readers on the region:**
+  - the judge's `zone_core` (the router passes `[outline]` until g);
+  - both keep-out tests;
+  - `copper()`'s plane inset and witness bound;
+  - `pour::joined`.
+- **Not moved:**
+  - `tap` reads a fill over the whole board. It joins more, so it refuses more.
+  - extract's dielectric condition and fab's stackup text are the stack's text, not a shape.
+- **The emitter** refuses a zone that isn't the whole board, until g draws regions.
+- **`route/read.rs` still admits only the outline.** Admitting a region is f2, last, once every reader reads it.
+- **`Routed::region_of`** falls back to the whole board only for a thermal pour, which the emitter adds at write, and a unit test's planted `Routed`. A read board holds a zone for every plane.
+
+**F29. For f2 and g** (f1's adversarial pass).
+- **The region inside the outline.** Eroding a region is conservative only if the region lies inside the board. f2's reader must refuse a polygon even partly outside the outline, and g's region builder must clip to it.
+- **Cost.** `covers`' general path allocates per call, and `zone_core`, both pour rasters and `copper()` call it per grid node. That's free at `[outline]` (the fast path), but g should compute one coverage mask per region before a region is drawn.
+- **Stale words.** `supply.rs`'s note "plane fill at least the outline less…" is kept byte for byte; g rewords it.
+
+**Stage f1, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects): every rewritten comparison equals the old one on `[outline]`, boundaries included, and `covers` is right on a union.
+  - **One latent bug, fixed:** `copper()` looked a plane's region up by the board's spelling while zones carry the stack's, so it fell back to the whole board, which overstates copper.
+  - **Four guards a mutant survived, now planted:** a box of no width outside a region; an inner layer's fill keep-out; the emitter's refusal; the witness bound's region (a foreign via 1 mm inside the region's edge: 10,322 cells, against 10,324 with the outline).
+- **Reduction (diff):** −5 net · 1 single-caller method inlined (`Zone::is_outline`) · 1 dead fallback removed (the plane branch binds its net) · 1 protected kept (`covers`' fast path, the router's hot loop) · 0 findings beyond F29.
+- **Mutants:** 13 of 13 killed (`spike/4415/4415f/mutants-f.py`). Two survived the first run (a line on a region's edge; a repeated zone) and were planted.

@@ -272,7 +272,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
         }
         files.insert(format!("{}-{suffix}", b.project), stripped);
     }
-    for (net, layer) in &routed.zones {
+    for aethelgard_eda::route::Zone { net, layer, .. } in &routed.zones {
         let plotted = copper
             .get(layer.as_str())
             .map(Vec::as_slice)

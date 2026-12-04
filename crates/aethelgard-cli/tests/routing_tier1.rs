@@ -197,7 +197,14 @@ fn every_nets_copper_is_connected() {
     let d = Dir::new("connected");
     let (board, routed) = read(&emitted(&d));
     route::connectivity(&board, &routed).unwrap();
-    assert_eq!(routed.zones, vec![("GND".to_owned(), "B.Cu".to_owned())]);
+    assert_eq!(
+        routed.zones,
+        vec![aethelgard_eda::route::Zone::outline(
+            "GND",
+            "B.Cu",
+            board.outline
+        )]
+    );
     // A track taken away leaves a net in pieces, and the check says so.
     let mut cut = routed.clone();
     let i = cut
