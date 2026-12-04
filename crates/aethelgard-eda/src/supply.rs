@@ -103,7 +103,7 @@ pub const ARC_NM: i64 = 5_000;
 fn witnessed(
     cell: (i64, i64, i64),
     near: &[((i64, i64), i64)],
-    inner: (i64, i64, i64, i64),
+    inner: &dyn Fn((i64, i64)) -> bool,
     cover: i64,
     clear: i64,
 ) -> bool {
@@ -138,10 +138,7 @@ fn witnessed(
         }))
         .any(|(px, py)| {
             let c = ((cc.0 + px).round() as i64, (cc.1 + py).round() as i64);
-            c.0 >= inner.0
-                && c.1 >= inner.1
-                && c.0 <= inner.2
-                && c.1 <= inner.3
+            inner(c)
                 && corners
                     .iter()
                     .all(|&(px, py)| sq(i128::from(px - c.0)) + sq(i128::from(py - c.1)) <= w2)
@@ -820,12 +817,20 @@ pub fn copper(
             eligible.push(BTreeSet::new());
             outer_shapes.push(shapes);
         } else if plane {
-            let inset = (
-                o.x0 + m.edge_nm,
-                o.y0 + m.edge_nm,
-                o.x1 - m.edge_nm,
-                o.y1 - m.edge_nm,
-            );
+            // the plane's own region (`AET-WO-4415` f), the outline until a
+            // region is drawn
+            let region = routed.region_of(net, name, o);
+            let inside = |x0: i64, y0: i64, x1: i64, y1: i64, d: i64| {
+                crate::route::covers(
+                    &region,
+                    crate::pcb::Rect {
+                        x0: x0 - d,
+                        y0: y0 - d,
+                        x1: x1 + d,
+                        y1: y1 + d,
+                    },
+                )
+            };
             // every knockout: its centre, raw radius and whether the fill's
             // opening applies beside it (a hole of the net's own is not the
             // fill's: no opening, no witness)
@@ -883,12 +888,7 @@ pub fn copper(
                 }
             }
             let raw_edge = m.edge_nm - m.opening_nm;
-            let inner = (
-                o.x0 + raw_edge + wit,
-                o.y0 + raw_edge + wit,
-                o.x1 - raw_edge - wit,
-                o.y1 - raw_edge - wit,
-            );
+            let inner = |c: (i64, i64)| inside(c.0, c.1, c.0, c.1, raw_edge + wit);
             let mut admitted = 0usize;
             for &(i, j) in ring.keys() {
                 if out.contains(&(i, j)) {
@@ -905,7 +905,7 @@ pub fn copper(
                     .map(|&(c, r, _)| (c, r))
                     .collect();
                 let hard = ring[&(i, j)].iter().any(|&k| !knockouts[k].2);
-                if hard || !witnessed((x0, y0, h), &near, inner, cover, wit) {
+                if hard || !witnessed((x0, y0, h), &near, &inner, cover, wit) {
                     out.insert((i, j));
                 } else {
                     admitted += 1;
@@ -920,12 +920,7 @@ pub fn copper(
             for i in i0..=i1 {
                 for j in j0..=j1 {
                     let (x0, y0) = (origin.0 + i * h, origin.1 + j * h);
-                    if x0 >= inset.0
-                        && y0 >= inset.1
-                        && x0 + h <= inset.2
-                        && y0 + h <= inset.3
-                        && !out.contains(&(i, j))
-                    {
+                    if inside(x0, y0, x0 + h, y0 + h, m.edge_nm) && !out.contains(&(i, j)) {
                         ok.insert((i, j));
                         if !in_region.contains(&(i, j)) {
                             cells.push((i, j));
@@ -3739,21 +3734,21 @@ mod tests {
     fn a_ring_cell_is_copper_only_when_a_witness_disc_covers_it() {
         let (w, clear) = (OPENING_NM - ARC_NM, OPENING_NM + ARC_NM);
         let k = ((0, 0), 500_000);
-        let inner = (-10_000_000, -10_000_000, 10_000_000, 10_000_000);
+        let inner = |c: (i64, i64)| c.0.abs() <= 10_000_000 && c.1.abs() <= 10_000_000;
         let h = PITCH_NM;
         // just outside the raw knockout: no disc of radius w both covers it
         // and clears the knockout
-        assert!(!witnessed((500_000, 0, h), &[k], inner, w, clear));
+        assert!(!witnessed((500_000, 0, h), &[k], &inner, w, clear));
         // farther out, within the conservative ring
-        assert!(witnessed((560_000, 0, h), &[k], inner, w, clear));
+        assert!(witnessed((560_000, 0, h), &[k], &inner, w, clear));
         // the same cell pinched between two knockouts is not
         let k2 = ((1_180_000, 31_250), 500_000);
-        assert!(!witnessed((560_000, 0, h), &[k, k2], inner, w, clear));
+        assert!(!witnessed((560_000, 0, h), &[k, k2], &inner, w, clear));
         // nor next to the board's raw edge
         assert!(!witnessed(
             (560_000, 0, h),
             &[k],
-            (0, -10_000_000, 600_000, 10_000_000),
+            &|c: (i64, i64)| (0..=600_000).contains(&c.0) && c.1.abs() <= 10_000_000,
             w,
             clear
         ));

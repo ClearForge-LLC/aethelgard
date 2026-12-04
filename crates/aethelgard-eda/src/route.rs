@@ -337,18 +337,98 @@ pub struct Via {
     pub at: (i64, i64),
 }
 
+/// One zone, as drawn or read (`AET-WO-4415` f, DESIGN §3): its net, its
+/// KiCad layer and its region, a union of axis-aligned rectangles. The
+/// board's outline is one rectangle, and the only region drawn until stage g.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Zone {
+    pub net: String,
+    pub layer: String,
+    pub region: Vec<Rect>,
+}
+
+impl Zone {
+    /// `net`'s zone on `layer` over the whole board.
+    pub fn outline(net: &str, layer: &str, outline: Rect) -> Self {
+        Zone {
+            net: net.to_owned(),
+            layer: layer.to_owned(),
+            region: vec![outline],
+        }
+    }
+
+    /// Whether the region is the whole board.
+    pub fn is_outline(&self, outline: Rect) -> bool {
+        self.region == [outline]
+    }
+}
+
+/// Whether the closed box `b` lies inside the union of `region`'s closed
+/// rectangles: every sub-box between the rectangles' edges inside `b` lies
+/// in one of them. For one rectangle it is the comparison every reader of a
+/// zone made against the outline: a point's distance to the edge at least
+/// t is the box of half-side t around it covered.
+pub fn covers(region: &[Rect], b: Rect) -> bool {
+    // the outline, as every board has until stage g: no allocation
+    if let [r] = region {
+        return r.x0 <= b.x0
+            && b.x0 <= b.x1
+            && b.x1 <= r.x1
+            && r.y0 <= b.y0
+            && b.y0 <= b.y1
+            && b.y1 <= r.y1;
+    }
+    let cuts = |lo: i64, hi: i64, edges: &mut dyn Iterator<Item = i64>| {
+        let mut v: Vec<i64> = std::iter::once(lo)
+            .chain(edges.filter(|&e| lo < e && e < hi))
+            .chain(std::iter::once(hi))
+            .collect();
+        v.sort_unstable();
+        v.dedup();
+        // each piece by its midpoint (doubled); a degenerate side by itself
+        if v.len() == 1 {
+            vec![2 * v[0]]
+        } else {
+            v.windows(2).map(|w| w[0] + w[1]).collect::<Vec<i64>>()
+        }
+    };
+    let xs = cuts(b.x0, b.x1, &mut region.iter().flat_map(|r| [r.x0, r.x1]));
+    let ys = cuts(b.y0, b.y1, &mut region.iter().flat_map(|r| [r.y0, r.y1]));
+    b.x0 <= b.x1
+        && b.y0 <= b.y1
+        && xs.iter().all(|&x2| {
+            ys.iter().all(|&y2| {
+                region
+                    .iter()
+                    .any(|r| 2 * r.x0 <= x2 && x2 <= 2 * r.x1 && 2 * r.y0 <= y2 && y2 <= 2 * r.y1)
+            })
+        })
+}
+
 /// The copper the router adds.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Routed {
     pub segments: Vec<Segment>,
     pub vias: Vec<Via>,
-    /// Each zone's net and KiCad layer name; its outline is the board's.
-    pub zones: Vec<(String, String)>,
+    /// Each zone: its net, KiCad layer name and region (`AET-WO-4415` f).
+    pub zones: Vec<Zone>,
     /// The thermal-via arrays under declared pads (`AET-WO-1309` §1.2).
     pub arrays: Vec<Array>,
     /// How many nets were taken up and routed again (not read back from a
     /// board).
     pub ripups: usize,
+}
+
+impl Routed {
+    /// The region of `net`'s zone on `layer` (`AET-WO-4415` f); the whole
+    /// board when none is held: a thermal pour, which the emitter adds at
+    /// write, so the router's own `Routed` holds none.
+    pub fn region_of(&self, net: &str, layer: &str, outline: Rect) -> Vec<Rect> {
+        self.zones
+            .iter()
+            .find(|z| z.net == net && z.layer == layer)
+            .map_or_else(|| vec![outline], |z| z.region.clone())
+    }
 }
 
 impl Routed {
@@ -2984,7 +3064,7 @@ impl<'a> Router<'a> {
         let planes = self.board.stack.has_planes();
         zone_core(
             &self.grid,
-            self.board.outline,
+            &[self.board.outline],
             self.board.s(),
             self.edges
                 .iter()
@@ -3189,7 +3269,7 @@ fn to_edge(o: Rect, (x, y): (i64, i64)) -> i64 {
 /// See [`Router::zone_core`]. `clearance` is the declared one.
 fn zone_core(
     grid: &Grid,
-    outline: Rect,
+    region: &[Rect],
     clearance: i64,
     tracks: impl Iterator<Item = Shape>,
     vias: impl Iterator<Item = Shape>,
@@ -3198,8 +3278,16 @@ fn zone_core(
     let mut core = vec![true; grid.len()];
     for (n, c) in core.iter_mut().enumerate() {
         let (x, y) = grid.at(n);
-        let edge = to_edge(outline, (x, y));
-        if edge < EDGE_NM + MIN_THICKNESS_NM / 2 + EPS_NM {
+        let t = EDGE_NM + MIN_THICKNESS_NM / 2 + EPS_NM;
+        if !covers(
+            region,
+            Rect {
+                x0: x - t,
+                y0: y - t,
+                x1: x + t,
+                y1: y + t,
+            },
+        ) {
             *c = false;
         }
     }
@@ -3621,18 +3709,19 @@ fn route_run(
             }
         }
         let Some((g, by)) = split else {
+            // every zone the router draws is the whole board until stage g
             break if board.stack.has_planes() {
                 board
                     .stack
                     .planes
                     .iter()
-                    .map(|(l, n)| (n.clone(), l.clone()))
+                    .map(|(l, n)| Zone::outline(n, l, board.outline))
                     .collect()
             } else if stitched
                 .iter()
                 .any(|&g| r.vias.values().any(|&v| v == g) || !r.anchors[g].is_empty())
             {
-                vec![(GROUND.to_owned(), "B.Cu".to_owned())]
+                vec![Zone::outline(GROUND, "B.Cu", board.outline)]
             } else {
                 Vec::new()
             };
@@ -5218,18 +5307,18 @@ fn keepouts(board: &Board, routed: &Routed, all: &[Item<'_>]) -> Result<(), Stri
                 }
             }
             let name = k.layer.name();
-            // A fill covers the board, so it meets a keepout that reaches
-            // inside the outline (`AET-WO-4411`: a radio module's lies off
-            // the board's edge). A thermal pour (`AET-WO-4300k` (a)) may share
-            // the layer: KiCad's refill keeps it out of the keepout, the DRC
-            // gate judges the filled board, and `pour` counts the keepout as
-            // no copper.
+            // A fill covers its region, so it meets a keepout that reaches
+            // inside it (`AET-WO-4411`: a radio module's lies off the board's
+            // edge; `AET-WO-4415` f: a region is part of the board). A thermal
+            // pour (`AET-WO-4300k` (a)) may share the layer: KiCad's refill
+            // keeps it out of the keepout, the DRC gate judges the filled
+            // board, and `pour` counts the keepout as no copper.
             if k.fill
-                && k.rect.overlaps(board.outline)
-                && routed
-                    .zones
-                    .iter()
-                    .any(|(n, layer)| layer == name && !board.stack.is_pour(n, layer))
+                && routed.zones.iter().any(|z| {
+                    z.layer == name
+                        && !board.stack.is_pour(&z.net, &z.layer)
+                        && z.region.iter().any(|r| k.rect.overlaps(*r))
+                })
             {
                 return Err(format!(
                     "a fill on {name} would meet {}'s keepout",
@@ -5250,8 +5339,10 @@ fn keepouts(board: &Board, routed: &Routed, all: &[Item<'_>]) -> Result<(), Stri
                 }
             }
             if k.fill
-                && k.rect.overlaps(board.outline)
-                && routed.zones.iter().any(|(_, layer)| *layer == k.layer)
+                && routed
+                    .zones
+                    .iter()
+                    .any(|z| z.layer == k.layer && z.region.iter().any(|r| k.rect.overlaps(*r)))
             {
                 return Err(format!(
                     "a fill on {} would meet {}'s keepout",
@@ -5582,30 +5673,40 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
     // the router has not yet poured holds only the planes.
     let planes = declared.len();
     declared.extend(stack.pour_zones());
-    let mut zones = routed.zones.clone();
+    // each zone once, by its net and layer (`AET-WO-4415` f: two regions of
+    // one net on one layer are refused as a repeat)
+    let keys: Vec<(String, String)> = routed
+        .zones
+        .iter()
+        .map(|z| (z.net.clone(), z.layer.clone()))
+        .collect();
+    let mut zones = keys.clone();
     zones.sort();
     zones.dedup();
-    if zones.len() != routed.zones.len() || zones.iter().any(|z| !declared.contains(z)) {
+    if zones.len() != keys.len() || zones.iter().any(|z| !declared.contains(z)) {
         return Err(format!(
-            "zones {:?}; the specification declares {declared:?}",
-            routed.zones
+            "zones {keys:?}; the specification declares {declared:?}"
         ));
     }
     let poured = zones.iter().filter(|(n, l)| stack.is_pour(n, l)).count();
     if stack.has_planes() && zones.len() - poured != planes {
         return Err(format!(
-            "planes {:?}; the specification declares {declared:?}",
-            routed.zones
+            "planes {keys:?}; the specification declares {declared:?}"
         ));
     }
     // A thermal pour (`AET-WO-4300k` (a)) joins nothing a plane does not:
     // KiCad drops its islands, and it adds only its own net's copper, so it
     // is not flooded here.
-    for (net, layer) in zones.iter().filter(|(n, l)| !stack.is_pour(n, l)) {
+    for z in routed
+        .zones
+        .iter()
+        .filter(|z| !stack.is_pour(&z.net, &z.layer))
+    {
+        let (net, layer) = (&z.net, &z.layer);
         let b_cu = layer == "B.Cu";
         let core = zone_core(
             &grid,
-            board.outline,
+            &z.region,
             board.s(),
             routed
                 .segments
@@ -6340,7 +6441,10 @@ mod tests {
             stack: crate::stack::reference(),
         };
         let routed = route(&board).unwrap();
-        assert_eq!(routed.zones, vec![(GROUND.to_owned(), "B.Cu".to_owned())]);
+        assert_eq!(
+            routed.zones,
+            vec![Zone::outline(GROUND, "B.Cu", board.outline)]
+        );
         connectivity(&board, &routed).unwrap();
         let mut no_zone = routed.clone();
         no_zone.zones.clear();
@@ -6787,8 +6891,8 @@ mod tests {
             stack: crate::stack::reference(),
         };
         for zone in [
-            ("VDD".to_owned(), "B.Cu".to_owned()),
-            (GROUND.to_owned(), "F.Cu".to_owned()),
+            Zone::outline("VDD", "B.Cu", board.outline),
+            Zone::outline(GROUND, "F.Cu", board.outline),
         ] {
             let r = Routed {
                 zones: vec![zone.clone()],

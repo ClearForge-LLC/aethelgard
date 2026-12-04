@@ -2762,7 +2762,7 @@ pub(crate) fn write_placed_at(
         uuid_sx(&format!("{project}/outline")),
     ]));
     if let Some(routed) = &routed {
-        out.extend(copper(project, routed, o, stack));
+        out.extend(copper(project, routed, o, stack)?);
     }
     out.push(Sx::node("embedded_fonts", &["no"]));
     let text = sexpr::write(&Sx::List(out));
@@ -2861,7 +2861,12 @@ pub(crate) fn small_passive(lib: &str) -> bool {
 /// keyed by its content. A zone's outline is the board's; it carries no
 /// `connect_pads` clearance, which the gate refuses (`AET-WO-1300` B2), and
 /// no fill, which the gate's `--refill-zones` computes.
-fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::Stack) -> Vec<Sx> {
+fn copper(
+    project: &str,
+    routed: &route::Routed,
+    o: Rect,
+    stack: &crate::stack::Stack,
+) -> Result<Vec<Sx>, EmitError> {
     let net = |n: &str| Sx::List(vec![Sx::atom("net"), Sx::str(n)]);
     let layer = |l: route::Layer| Sx::List(vec![Sx::atom("layer"), Sx::str(l.name())]);
     let mut out = Vec::new();
@@ -2911,8 +2916,20 @@ fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::
             ]));
         }
     }
-    let pours = stack.pour_zones();
-    for (n, l) in routed.zones.iter().chain(&pours) {
+    // `AET-WO-4415` f: every zone the router draws is the whole board until
+    // stage g draws a region; another is refused, never written as the outline
+    let mut zones = Vec::new();
+    for z in &routed.zones {
+        if !z.is_outline(o) {
+            return Err(EmitError::Internal(format!(
+                "the {} zone of {} is a region; the emitter draws a zone over the whole board only until AET-WO-4415 stage g",
+                z.layer, z.net
+            )));
+        }
+        zones.push((z.net.clone(), z.layer.clone()));
+    }
+    zones.extend(stack.pour_zones());
+    for (n, l) in &zones {
         let corner = |x, y| Sx::node("xy", &[&mm(x), &mm(y)]);
         out.push(Sx::List(vec![
             Sx::atom("zone"),
@@ -2940,7 +2957,7 @@ fn copper(project: &str, routed: &route::Routed, o: Rect, stack: &crate::stack::
             ]),
         ]));
     }
-    out
+    Ok(out)
 }
 
 /// The router's refusal as the emitter's: its work past the bound

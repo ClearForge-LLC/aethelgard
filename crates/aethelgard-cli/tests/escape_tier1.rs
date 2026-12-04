@@ -143,12 +143,13 @@ fn named_back(routed: &Routed, back: &BTreeMap<String, String>) -> Routed {
     for v in &mut out.vias {
         v.net = back[&v.net].clone();
     }
-    for (n, _) in &mut out.zones {
-        *n = back[n].clone();
+    for z in &mut out.zones {
+        z.net = back[&z.net].clone();
     }
     out.segments.sort();
     out.vias.sort();
-    out.zones.sort();
+    out.zones
+        .sort_by(|a, b| (&a.net, &a.layer).cmp(&(&b.net, &b.layer)));
     out.ripups = 0;
     out
 }
@@ -159,7 +160,8 @@ fn named_back(routed: &Routed, back: &BTreeMap<String, String>) -> Routed {
 fn one_geometry(label: &str, spec: &str, seeds: std::ops::Range<u64>) {
     let (board, emitted, _) = emitted(label, spec);
     let mut own = emitted.clone();
-    own.zones.sort();
+    own.zones
+        .sort_by(|a, b| (&a.net, &a.layer).cmp(&(&b.net, &b.layer)));
     for seed in seeds {
         let (b, back) = renamed(&board, seed);
         assert_ne!(b.parts, board.parts, "{label} seed {seed}: nothing renamed");

@@ -198,6 +198,9 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
     let mut areas: BTreeMap<usize, Vec<(String, u64)>> = BTreeMap::new();
     for (layer, fill_net) in &layers {
         let outer = layer == "F.Cu" || layer == "B.Cu";
+        // the fill's own region (`AET-WO-4415` f), the outline until a
+        // region is drawn; a pour the emitter adds at write is the outline
+        let region = routed.region_of(fill_net, layer, o);
         let raster = |extra: i64| {
             // KiCad's fill keeps 0.2025 mm at a 0.2 mm clearance (measured,
             // `supply::FILL_CLEARANCE_NM`): the larger, so no counted cell's
@@ -216,11 +219,13 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
             for j in 0..h {
                 for i in 0..w {
                     let c = g.centre(i, j);
-                    if c.0 - o.x0 < edge
-                        || o.x1 - c.0 < edge
-                        || c.1 - o.y0 < edge
-                        || o.y1 - c.1 < edge
-                    {
+                    let square = Rect {
+                        x0: c.0 - edge,
+                        y0: c.1 - edge,
+                        x1: c.0 + edge,
+                        y1: c.1 + edge,
+                    };
+                    if !route::covers(&region, square) {
                         g.free[j * w + i] = false;
                     }
                 }

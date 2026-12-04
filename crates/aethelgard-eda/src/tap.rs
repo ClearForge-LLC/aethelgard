@@ -229,9 +229,11 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         .filter(|(_, n)| n == net)
         .map(|(l, _)| l.clone())
         .collect();
-    for (n, l) in &routed.zones {
-        if n == net && !fills.contains(l) {
-            fills.push(l.clone());
+    // A fill is taken over the whole board, its region aside (`AET-WO-4415`
+    // f): it joins more, so the tap is refused more, never less.
+    for z in &routed.zones {
+        if z.net == *net && !fills.contains(&z.layer) {
+            fills.push(z.layer.clone());
         }
     }
     let first_fill = items.len();
