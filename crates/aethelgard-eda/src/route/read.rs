@@ -493,6 +493,50 @@ fn through_hole(
 /// their cube (`AET-WO-4415` f2's adversarial pass). The engine draws four.
 pub const MAX_ZONE_POINTS: usize = 256;
 
+/// `stack` split over a declared power ground's region as the board draws it
+/// (`AET-WO-4415` g2; DESIGN §3: a reader takes a zone's region from the
+/// board, never from the specification). The first of its zones must be one
+/// rectangle, stage g's limit (f2's reader admits any rectilinear polygon); [`crate::stack::Stack::split_ground`] then gives both regions,
+/// and `read` holds every zone of the two nets to them, so `GND` drawn over
+/// the power ground's region, or the power ground's zones disagreeing, is
+/// refused. A stack with no power ground, or already split, is unchanged.
+fn split_read<'s>(
+    board: &strict::Node<'_>,
+    stack: &'s crate::stack::Stack,
+    outline: Rect,
+) -> Result<std::borrow::Cow<'s, crate::stack::Stack>, String> {
+    let Some(n1) = stack
+        .power_ground
+        .as_deref()
+        .filter(|_| stack.regions.is_empty())
+    else {
+        return Ok(std::borrow::Cow::Borrowed(stack));
+    };
+    let mut first = None;
+    for z in board.all("zone") {
+        if one(&z, "net")?.and_then(|n| n.arg(1)) == Some(n1) {
+            first = Some(z);
+            break;
+        }
+    }
+    let z = first.ok_or_else(|| {
+        format!("the power ground `{n1}` has no zone, and its region is read from its zone")
+    })?;
+    let region = match zone_region(&z, outline)?.as_deref() {
+        Some([r]) => *r,
+        _ => {
+            return Err(format!(
+                "the power ground `{n1}`'s zone is not one rectangle inside the board: a power ground's region is one rectangle until AET-WO-4415 stage h"
+            ));
+        }
+    };
+    let mut split = stack.clone();
+    split
+        .split_ground(n1, region, outline)
+        .map_err(|e| format!("the power ground `{n1}`'s zone: {e}"))?;
+    Ok(std::borrow::Cow::Owned(split))
+}
+
 /// A zone's region (`AET-WO-4415` f2, DESIGN §3; it replaces `AET-WO-1307`
 /// K6's outline-only rule, 4100 F7): its one `polygon`, when that is a simple
 /// rectilinear polygon inside the board's outline, as the union of
@@ -654,9 +698,9 @@ pub fn declared(tree: &Tree, stack: &crate::stack::Stack) -> Result<(), Disagree
         zones.push((net, layer));
     }
     let planes: Vec<(String, String)> = stack
-        .planes
-        .iter()
-        .map(|(l, n)| (n.clone(), l.clone()))
+        .declared_planes()
+        .into_iter()
+        .map(|(l, n)| (n, l))
         .collect();
     // `AET-WO-4300k` (a): the thermal pours are declared zones too.
     let pours = stack.pour_zones();
@@ -1056,6 +1100,8 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
         });
     }
     let outline = span(a, b);
+    let split = split_read(&board, stack, outline)?;
+    let stack: &crate::stack::Stack = &split;
     for z in board.all("zone") {
         let layer = one(&z, "layer")?
             .and_then(|l| l.arg(1))

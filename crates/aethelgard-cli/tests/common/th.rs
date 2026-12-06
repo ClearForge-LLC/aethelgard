@@ -284,6 +284,26 @@ pub const SPLIT: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
     y1: 110_000_000,
 };
 
+/// A region's zone corners as the emitter writes them.
+pub fn corners(region: &[aethelgard_eda::pcb::Rect]) -> String {
+    let mm = aethelgard_eda::sexpr::mm;
+    aethelgard_eda::route::region::boundary(region)
+        .unwrap()
+        .iter()
+        .map(|&(x, y)| format!("(xy {} {})", mm(x), mm(y)))
+        .collect::<Vec<_>>()
+        .join("\n\t\t\t\t")
+}
+
+/// [`split_board`]'s text with `GND`'s In1.Cu zone redrawn over the whole
+/// board, overlapping `GND_PWR`'s region.
+pub fn gnd_over_split(stack: &Stack, text: &str) -> String {
+    let (_, _, o) = split_board();
+    let gnd = corners(&stack.region("GND", "In1.Cu", o));
+    assert!(text.contains(&gnd), "{gnd}");
+    text.replacen(&gnd, &corners(&[o]), 1)
+}
+
 /// A split ground (`AET-WO-4415` g1), the region passed in as h's placer
 /// will: the 4-layer board with `GND_PWR` a plane on In1.Cu over [`SPLIT`]
 /// and `GND` over the rest. U5 stands for U10: its exposed pad on

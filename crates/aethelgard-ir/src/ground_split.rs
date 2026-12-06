@@ -52,24 +52,16 @@ pub fn net(spec: &Specification) -> Option<&str> {
     Some(spec.power.as_ref()?.ground_split.as_ref()?.net.as_str())
 }
 
-/// What `emit` cannot draw of a declared block until stage g: the tie, then
-/// each member (`power.input` by its connector). `emit` refuses a declared
-/// split by name, naming them (`GroundSplitUndrawn`, ruled 2026-12-03T21:46Z
-/// under `INV-06`: ports grounded on the power ground with nothing designed
-/// to join it to `GND` are a board that looks finished and is not).
-pub fn undrawn(spec: &Specification) -> Vec<String> {
-    let Some((p, g)) = spec
-        .power
-        .as_ref()
-        .and_then(|p| Some((p, p.ground_split.as_ref()?)))
-    else {
-        return Vec::new();
-    };
-    let input = g.members.input.then(|| p.input.reference.clone());
-    std::iter::once(g.tie.reference.clone())
-        .chain(input)
-        .chain(g.members.regulators.iter().cloned())
-        .collect()
+/// The power ground's net when `reference` is one of its members, whose
+/// ground pins the schematic draws on it (stage g2): the input by its
+/// connector, its hot-plug bulk and its protection's ground side; a regulator
+/// by its reference. `None` when no block is declared or it is no member.
+pub fn member<'s>(spec: &'s Specification, reference: &str) -> Option<&'s str> {
+    let p = spec.power.as_ref()?;
+    let g = p.ground_split.as_ref()?;
+    let on = (g.members.input && p.input.reference == reference)
+        || g.members.regulators.iter().any(|r| r == reference);
+    on.then_some(g.net.as_str())
 }
 
 /// Step 16c of `validate`: the block against the tree, each refusal by name.

@@ -477,7 +477,7 @@ pub(crate) fn draw(
                 gate.clone(),
                 None,
             )?;
-            let g = b.ground();
+            let g = b.ground_of(&p.input.reference);
             resistor(b, &x.gate_resistor, gate, g)?;
             input
         }
@@ -485,7 +485,7 @@ pub(crate) fn draw(
     };
     // The power-in connector, drawn like `4300f`'s connectors (it is placed
     // with them, at the board's edge).
-    let minus = b.ground();
+    let minus = b.ground_of(&p.input.reference);
     b.parts.push(Part {
         lib_id: POWER_IN_SYMBOL,
         reference: p.input.reference.clone(),
@@ -630,7 +630,7 @@ fn hot_plug(
         let pf = u64::try_from(c.rated_picofarads.value)
             .map_err(|_| refuse(&h.reference, "a negative capacitance"))?;
         let plus = b.rail(BATTERY_NET);
-        let minus = b.ground();
+        let minus = b.ground_of(&p.input.reference);
         b.parts.push(Part {
             lib_id: r.symbol.as_str(),
             reference: h.reference.clone(),
@@ -808,7 +808,7 @@ fn regulator(
     let u = &reg.reference;
     let input = supply(b, &reg.input);
     let output = b.rail(&reg.output);
-    let g = b.ground();
+    let g = b.ground_of(&reg.reference);
     let of = |role: Role| reg.external.iter().filter(move |e| e.role == role);
     let not_regulator = || refuse(u, format!("`{}` is not a regulator", reg.part));
     let (Kind::Buck(_) | Kind::Ldo(_)) = &r.kind else {

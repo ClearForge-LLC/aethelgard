@@ -218,13 +218,13 @@ pub enum EmitError {
         "`{reference}` ({part}) is a pin device; the emitter draws nothing for it (AET-WO-1211a)"
     )]
     PinDeviceNotDrawn { reference: String, part: String },
-    /// `AET-WO-4415` e (ruled 2026-12-03T21:46Z, (b)): a declared power
-    /// ground, whose tie and members the emitter does not draw until stage g.
+    /// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground,
+    /// whose rail, members and tie are drawn, and whose region on the `GND`
+    /// plane layers is the placer's, which stage h builds.
     #[error(
-        "power.ground_split is declared, and the emitter does not draw {} until AET-WO-4415 stage g: a board with nothing designed to join the power ground to `GND` is refused, never emitted",
-        undrawn.join(", ")
+        "power.ground_split `{net}` is declared, and its region is the placer's, AET-WO-4415 stage h: no board is emitted without it"
     )]
-    GroundSplitUndrawn { undrawn: Vec<String> },
+    GroundSplitUnplaced { net: String },
     /// `AET-WO-1211d`: a pin device whose declaration leaves a pin the arm
     /// cannot draw without inventing a connection.
     #[error("`{reference}` ({part}) cannot be drawn: {why}")]
@@ -291,7 +291,7 @@ impl EmitError {
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
-            Self::GroundSplitUndrawn { .. } => "GroundSplitUndrawn",
+            Self::GroundSplitUnplaced { .. } => "GroundSplitUnplaced",
             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
             Self::PassiveValueUnstated { .. } => "PassiveValueUnstated",
             Self::BridgeOutputNotOnConnector { .. } => "BridgeOutputNotOnConnector",
@@ -326,7 +326,7 @@ impl EmitError {
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
-            Self::GroundSplitUndrawn { .. } => Some("power.ground_split"),
+            Self::GroundSplitUnplaced { .. } => Some("power.ground_split"),
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
             Self::Library(_)
             | Self::BoardUnroutable(_)
@@ -912,12 +912,19 @@ impl Builder<'_> {
         Conn::Rail(GND.to_owned())
     }
 
+    /// The ground `reference`'s ground pins go to: the power ground's rail
+    /// for a member of a declared split (`AET-WO-4415` g2), `GND` otherwise.
+    fn ground_of(&mut self, reference: &str) -> Conn {
+        match aethelgard_ir::ground_split::member(self.spec, reference) {
+            Some(net) => self.rail(net),
+            None => self.ground(),
+        }
+    }
+
     /// A net the specification declares, as a connector pin or test point
-    /// names it: `GND` or a domain as its rail, any other as a label.
+    /// names it: a rail ([`crate::stack::drawn_rail`]) or a label.
     fn declared(&mut self, net: &str) -> Conn {
-        if net == GND {
-            self.ground()
-        } else if self.spec.voltage_domains.iter().any(|d| d.id == net) {
+        if crate::stack::drawn_rail(self.spec, net) {
             self.rail(net)
         } else {
             Conn::Net(net.to_owned())
@@ -999,6 +1006,31 @@ pub fn emit_moved(
     table: &PinTable,
     moves: &[crate::pcb::Move],
 ) -> Result<Emission, EmitError> {
+    emit_at(spec, solved, table, moves, None)
+}
+
+/// [`emit`], with a declared power ground split over `region` on its `GND`
+/// plane layers (`AET-WO-4415` g2, ruled 2026-12-06T09:52Z): the placer's
+/// input, which stage h builds and which replaces this. Every refusal of
+/// [`emit`] but `GroundSplitUnplaced` stands; a region the split refuses
+/// ([`crate::stack::Stack::split_ground`]) is an internal error, naming why.
+#[doc(hidden)]
+pub fn emit_planted(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    region: crate::pcb::Rect,
+) -> Result<Emission, EmitError> {
+    emit_at(spec, solved, table, &[], Some(region))
+}
+
+fn emit_at(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    moves: &[crate::pcb::Move],
+    region: Option<crate::pcb::Rect>,
+) -> Result<Emission, EmitError> {
     let Placed {
         parts,
         rails,
@@ -1006,7 +1038,7 @@ pub fn emit_moved(
         ruled,
         footprints,
         outline,
-    } = place(spec, solved, table, moves)?;
+    } = place(spec, solved, table, moves, region)?;
     necked(&stack, &footprints, outline)?;
     let stack = fanned(spec, &parts, stack, &footprints, outline)?;
     let (board, ladder) = if ruled {
@@ -1025,7 +1057,12 @@ pub fn emit_moved(
         (board, None)
     };
     Ok(Emission {
-        schematic: write_sheet(&spec.project_name, &parts, &rails)?,
+        schematic: write_sheet(
+            &spec.project_name,
+            &parts,
+            &rails,
+            aethelgard_ir::ground_split::net(spec),
+        )?,
         // A test point is a bare pad: its symbol is out of the BOM, as its
         // footprint is (`AET-WO-1312`).
         bom: crate::bom::write(
@@ -1114,20 +1151,32 @@ pub fn ladder_runs(spec: &Specification) -> Result<bool, &'static str> {
 /// Validates, designs and places, refusing by name as [`emit`] does: the
 /// specification, the via ring rule's inputs and classes
 /// (`FabToleranceUndeclared`, `ViaRingUnheld`), the declared outline
-/// (`OutlineTooSmall`, `OutlineUnreachable`, `CompactionUnbounded`).
+/// (`OutlineTooSmall`, `OutlineUnreachable`, `CompactionUnbounded`), and a
+/// declared power ground with no `region` (`GroundSplitUnplaced`).
 fn place(
     spec: &Specification,
     solved: &SolvedTopology,
     table: &PinTable,
     moves: &[crate::pcb::Move],
+    region: Option<crate::pcb::Rect>,
 ) -> Result<Placed, EmitError> {
     spec.validate().map_err(EmitError::InvalidSpecification)?;
-    // `AET-WO-4415` e, ruled (b): nothing is drawn of a declared power
-    // ground until stage g. `design` alone still reads it, so `extract`
-    // reads a board that carries it.
-    let undrawn = aethelgard_ir::ground_split::undrawn(spec);
-    if !undrawn.is_empty() {
-        return Err(EmitError::GroundSplitUndrawn { undrawn });
+    // `AET-WO-4415` g2: a declared power ground's region is the placer's
+    // (stage h). `design` alone still reads the block, so `extract` reads a
+    // board that carries it.
+    let split = aethelgard_ir::ground_split::net(spec);
+    match (split, region) {
+        (Some(net), None) => {
+            return Err(EmitError::GroundSplitUnplaced {
+                net: net.to_owned(),
+            });
+        }
+        (None, Some(_)) => {
+            return Err(EmitError::Internal(
+                "a power ground's region, and no power ground declared".into(),
+            ));
+        }
+        _ => {}
     }
     let (parts, rails) = design(spec, solved, table)?;
     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
@@ -1149,6 +1198,12 @@ fn place(
     }
     let (footprints, outline) =
         crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
+    let mut stack = stack;
+    if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
+        stack
+            .split_ground(&net, region, outline)
+            .map_err(EmitError::Internal)?;
+    }
     Ok(Placed {
         parts,
         rails,
@@ -1170,7 +1225,29 @@ pub fn placement(
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<String, EmitError> {
-    let p = place(spec, solved, table, &[])?;
+    placed_at(spec, solved, table, None)
+}
+
+/// [`placement`], with a declared power ground split over `region`, as
+/// [`emit_planted`] splits it (`AET-WO-4415` g2): h's input, which h
+/// replaces.
+#[doc(hidden)]
+pub fn placement_planted(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    region: crate::pcb::Rect,
+) -> Result<String, EmitError> {
+    placed_at(spec, solved, table, Some(region))
+}
+
+fn placed_at(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    region: Option<crate::pcb::Rect>,
+) -> Result<String, EmitError> {
+    let p = place(spec, solved, table, &[], region)?;
     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
 }
 
@@ -1916,6 +1993,8 @@ pub(crate) fn design(
     motor_pulls(&mut b)?;
     // `AET-WO-4411`: last, so no other part's reference or place moves.
     radio::draw(&mut b)?;
+    // `AET-WO-4415` g2: after it, for the same reason.
+    ground_tie(&mut b)?;
     Ok((b.parts, b.rails))
 }
 
@@ -1976,6 +2055,19 @@ fn motor_pulls(b: &mut Builder<'_>) -> Result<(), EmitError> {
         }
     }
     Ok(())
+}
+
+/// `AET-WO-4415` g2: a declared power ground's tie, the one part designed to
+/// join it to `GND`, a held jumper (`validate` refuses any other,
+/// `GroundSplitTieUnheld`), drawn as `motor_pulls`' link is.
+fn ground_tie(b: &mut Builder<'_>) -> Result<(), EmitError> {
+    let spec = b.spec;
+    let Some(g) = spec.power.as_ref().and_then(|p| p.ground_split.as_ref()) else {
+        return Ok(());
+    };
+    let (n1, gnd) = (b.rail(&g.net), b.ground());
+    let value = format!("0 {}", g.tie.part);
+    power::two_pin(b, &g.tie.reference, &g.tie.part, value, n1, gnd, None)
 }
 
 /// Whether pin `number` of symbol `lib_id` is a `power_in` pin.
@@ -2058,7 +2150,9 @@ fn bench(b: &mut Builder<'_>, mcu: &str) -> Result<(), EmitError> {
 
 /// Each declared connector, after every other part: a pin's net is drawn as
 /// the rail it names (`GND` or a domain), or a label, or a no-connect when it
-/// is `null`; the mounting pin goes to `GND` (`AET-WO-4300f` D3).
+/// is `null`; the mounting pin goes to `GND` (`AET-WO-4300f` D3), or to a
+/// declared power ground when the connector's pins name it and not `GND`
+/// (`AET-WO-4415` g2, F24: the port's ground is then the power ground alone).
 fn connectors(b: &mut Builder<'_>) -> Result<(), EmitError> {
     let spec = b.spec;
     for c in spec.declared_connectors() {
@@ -2067,7 +2161,12 @@ fn connectors(b: &mut Builder<'_>) -> Result<(), EmitError> {
         let (lib_id, footprint) = connector_library(&c.part).ok_or_else(|| {
             EmitError::Internal(format!("{}: no library entry for {}", c.reference, c.part))
         })?;
-        let mut conns = BTreeMap::from([("MP".to_owned(), b.ground())]);
+        let names = |net: &str| c.pins.iter().any(|p| p.net.as_deref() == Some(net));
+        let mount = match aethelgard_ir::ground_split::net(spec) {
+            Some(n1) if names(n1) && !names(GND) => b.rail(n1),
+            _ => b.ground(),
+        };
+        let mut conns = BTreeMap::from([("MP".to_owned(), mount)]);
         let mut offboard = BTreeMap::new();
         for p in &c.pins {
             let conn = match p.net.as_deref() {
@@ -2174,6 +2273,8 @@ fn outward(angle: i64) -> Result<(i64, i64), EmitError> {
 
 struct Sheet<'a> {
     project: &'a str,
+    /// A declared power ground, drawn with `GND`'s symbol (`AET-WO-4415` g2).
+    power_ground: Option<&'a str>,
     root: String,
     syms: BTreeMap<&'static str, Sx>,
     items: Vec<Sx>,
@@ -2277,7 +2378,11 @@ impl Sheet<'_> {
     fn power_symbol(&mut self, rail: &str, pos: (i64, i64)) -> Result<(), EmitError> {
         self.power += 1;
         let r = format!("#PWR{:03}", self.power);
-        let lib = if rail == GND { GND_SYMBOL } else { RAIL_SYMBOL };
+        let lib = if rail == GND || self.power_ground == Some(rail) {
+            GND_SYMBOL
+        } else {
+            RAIL_SYMBOL
+        };
         let key = format!("{}/power/{r}", self.project);
         self.instance(lib, &r, rail, None, pos, &key)
     }
@@ -2419,6 +2524,7 @@ fn write_sheet(
     project: &str,
     parts: &[Part],
     rails: &BTreeSet<String>,
+    power_ground: Option<&str>,
 ) -> Result<String, EmitError> {
     let root = uuid(&format!("{project}/root"));
     let mut ids: BTreeSet<&'static str> = parts.iter().map(|p| p.lib_id).collect();
@@ -2429,6 +2535,7 @@ fn write_sheet(
     }
     let mut sheet = Sheet {
         project,
+        power_ground,
         root: root.clone(),
         syms,
         items: Vec::new(),
@@ -2566,7 +2673,7 @@ mod tests {
             beside: None,
         };
         let parts = [r("R1", true), r("R2", false)];
-        let sheet = write_sheet("p", &parts, &BTreeSet::new()).unwrap();
+        let sheet = write_sheet("p", &parts, &BTreeSet::new(), None).unwrap();
         let tree = crate::strict::schematic(&sheet).unwrap();
         let dnp: BTreeMap<String, String> = tree
             .root()

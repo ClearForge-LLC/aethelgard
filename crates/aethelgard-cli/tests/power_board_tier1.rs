@@ -69,7 +69,7 @@ fn every_loop_rule_holds_on_the_fixtures_own_board() {
         assert_eq!(r.verdict, "pass", "{r:#?}");
     }
     let b = read(spec, &e.board);
-    loops::source_pads(&b, solved).unwrap();
+    loops::source_pads(&b, solved, spec).unwrap();
     // The reservoir sits by the MCU pin its net was solved onto.
     let sense = &solved.power.as_ref().unwrap().sense["VBAT_SENSE"];
     let c50 = records.iter().find(|r| r.part == "C50").unwrap();
@@ -126,7 +126,7 @@ fn a_source_or_return_pad_off_its_net_fails_k5() {
             .find(|p| p.number == pad)
             .unwrap();
         p.net = Some(net.to_owned());
-        let err = loops::source_pads(&b, solved).unwrap_err();
+        let err = loops::source_pads(&b, solved, spec).unwrap_err();
         assert!(err.contains(reference) && err.contains("K5"), "{err}");
     }
 }

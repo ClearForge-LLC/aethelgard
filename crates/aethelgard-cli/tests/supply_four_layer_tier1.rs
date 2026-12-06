@@ -270,13 +270,11 @@ fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
     );
 }
 
-/// `AET-WO-4415` e (Q-e1, ruled (b) at 2026-12-03T21:46Z): a declared power
-/// ground, its tie R70 and its member U12, which the emitter does not draw
-/// until stage g, passes `validate` and is refused by `emit` by name before
-/// anything is drawn, never emitted with nothing designed to join the power
-/// ground to `GND` (`INV-06`).
+/// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground, its
+/// tie R70 and its member U12, passes `validate` and is refused by `emit` by
+/// name before anything is placed: its region is the placer's, stage h's.
 #[test]
-fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
+fn a_declared_power_ground_validates_and_is_refused_by_emit_until_placed() {
     let mut v = s024l();
     v["power"]["ground_split"] = json!({
         "net": "GND_PWR",
@@ -296,20 +294,23 @@ fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
         dir.to_str().unwrap(),
     ]);
     assert_ne!(code, 0, "{out}");
-    assert_eq!(out["error"]["kind"], "GroundSplitUndrawn", "{out}");
+    assert_eq!(out["error"]["kind"], "GroundSplitUnplaced", "{out}");
+    assert_eq!(out["error"]["id"], "power.ground_split", "{out}");
     assert!(
         out["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("does not draw R70, U12 until AET-WO-4415 stage g"),
+            .contains("`GND_PWR` is declared, and its region is the placer's, AET-WO-4415 stage h"),
         "{out}"
     );
 }
 
 /// The planted power ground's specification: s024l gated at 165 mV, the block
-/// with U12 its member, J9 a 1.8 V port grounded on the power ground, J10 a port
-/// with a ground pin on each net.
-fn s024l_split() -> Value {
+/// with U12 its member and R70 its tie, and J9 a 1.8 V port grounded on the
+/// power ground alone, its mounting pads with it (F24), so R70 is the one
+/// join; with `j9_on_gnd`, J9's pin 2 on `GND` as well, so J9 is a second
+/// join (F20).
+fn s024l_split(j9_on_gnd: bool) -> Value {
     let mut v = gated(s024l(), 165);
     v["power"]["ground_split"] = json!({
         "net": "GND_PWR",
@@ -317,53 +318,263 @@ fn s024l_split() -> Value {
         "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
         "source": "AET-WO-4415 e: a planted power ground"
     });
-    let port = |reference: &str, nets: [Option<&str>; 4]| {
-        let pins: Vec<Value> = (0..4)
-            .map(|i| json!({"pin": (i + 1).to_string(), "net": nets[i], "offboard": null}))
-            .collect();
-        json!({"reference": reference, "part": "SM04B-GHS-TB", "standard": null, "pins": pins})
-    };
-    let connectors = v["connectors"].as_array_mut().unwrap();
-    connectors.push(port("J9", [Some("VDD_1V8"), None, None, Some("GND_PWR")]));
-    connectors.push(port("J10", [Some("GND"), None, None, Some("GND_PWR")]));
+    let nets = [
+        Some("VDD_1V8"),
+        j9_on_gnd.then_some("GND"),
+        None,
+        Some("GND_PWR"),
+    ];
+    let pins: Vec<Value> = (0..4)
+        .map(|i| json!({"pin": (i + 1).to_string(), "net": nets[i], "offboard": null}))
+        .collect();
+    v["connectors"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"reference": "J9", "part": "SM04B-GHS-TB", "standard": null, "pins": pins}));
     v
 }
 
-/// `AET-WO-4415` e (F18, the 21:46Z ruling's planted board): the split path
-/// in `supplies()`, end to end. Under ruling (b) `emit` refuses a declared
-/// power ground until stage g, so this board is a fixture, not an emitted
-/// board: `tests/fixtures/s024l-split.kicad_pcb`, drawn once by e2's own
-/// emitter from [`s024l_split`] with that refusal bypassed for the run.
-/// J9 grounds `VDD_1V8` on the power ground (`/GND_PWR`, a label until g),
-/// and J10, a port with a ground pin on each net, stands for the tie. The
-/// gate reads the net the block names, counts the joins on the read copper
-/// (J10, and J9, whose footprint's mounting pads are on `GND`: F24), writes
-/// the split, and charges `VDD_1V8`'s load per crossing under the named
-/// condition, which only a pad on the power ground raises.
+/// `AET-WO-4415` g2: the members as DESIGN §1.1 declares them on
+/// Sentinel-03, the input and U10, drawn on the power ground's rail and
+/// placed over a region at the board's top-left corner
+/// ([`aethelgard_eda::schematic::placement_planted`], no routing): J4's
+/// minus pin, its hot-plug bulk C1, its protection's gate resistor R60 and
+/// U10's every ground pin, with R70 the tie, and U11 and U13, no members, on
+/// `GND`. The 5 V ports name the power ground on their ground pins (or
+/// 2,000 mA more crosses R70), so a connector pin draws it as the rail. A
+/// region with no power ground declared, and one the split refuses, are
+/// refused before anything is drawn.
 #[test]
-fn a_planted_power_ground_is_read_from_the_copper_and_written() {
-    let spec = write("s024l-split", &s024l_split());
-    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/s024l-split.kicad_pcb");
-    let (code, v) = extract(&board, &spec);
+fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
+    use aethelgard_eda::pcb::Rect;
+    use aethelgard_eda::schematic::{placement, placement_planted};
+    let solve = |v: Value| {
+        let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+        let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+        (spec, solved, table)
+    };
+    let read = |spec: &aethelgard_ir::Specification, text: &str| {
+        let tree = aethelgard_eda::strict::board(text).unwrap();
+        let stack = aethelgard_eda::stack::Stack::of(spec).unwrap();
+        aethelgard_eda::route::read(&tree, &stack).unwrap().0
+    };
+    let (plain, solved, table) = solve(s03());
+    let o = read(&plain, &placement(&plain, &solved, &table).unwrap()).outline;
+    let corner = Rect {
+        x0: 0,
+        y0: 0,
+        x1: o.x0 + 10_000_000,
+        y1: o.y0 + 8_000_000,
+    };
+    let e = placement_planted(&plain, &solved, &table, corner).unwrap_err();
+    assert!(e.to_string().contains("no power ground declared"), "{e}");
+    let mut v = s03();
+    v["power"]["ground_split"] = json!({
+        "net": "GND_PWR",
+        "members": {"input": true, "regulators": ["U10"]},
+        "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
+        "source": "AET-WO-4415 g2: the members planted"
+    });
+    for c in v["connectors"].as_array_mut().unwrap() {
+        if ["J6", "J7", "J8"].contains(&c["reference"].as_str().unwrap()) {
+            for p in c["pins"].as_array_mut().unwrap() {
+                if p["net"] == "GND" {
+                    p["net"] = json!("GND_PWR");
+                }
+            }
+        }
+    }
+    let (spec, solved, table) = solve(v);
+    let interior = Rect {
+        x0: o.x0 + 5_000_000,
+        y0: o.y0 + 5_000_000,
+        ..corner
+    };
+    let e = placement_planted(&spec, &solved, &table, interior).unwrap_err();
+    assert!(
+        e.to_string().contains("leaves `GND` a hole or two pieces"),
+        "{e}"
+    );
+    let text = placement_planted(&spec, &solved, &table, corner)
+        .unwrap_or_else(|e| panic!("{}: {e}", e.kind()));
+    // a placed board carries no zone, so its pads are read without the split
+    let b = read(&plain, &text);
+    let nets = |reference: &str| -> Vec<&str> {
+        let p = b.parts.iter().find(|p| p.reference == reference).unwrap();
+        let mut n: Vec<&str> = p.pads.iter().filter_map(|p| p.net.as_deref()).collect();
+        n.sort_unstable();
+        n.dedup();
+        n
+    };
+    for (reference, on, off) in [
+        ("J4", "GND_PWR", "GND"),
+        ("C1", "GND_PWR", "GND"),
+        ("R60", "GND_PWR", "GND"),
+        ("U10", "GND_PWR", "GND"),
+        ("U11", "GND", "GND_PWR"),
+        ("U13", "GND", "GND_PWR"),
+    ] {
+        let n = nets(reference);
+        assert!(n.contains(&on) && !n.contains(&off), "{reference}: {n:?}");
+    }
+    assert_eq!(nets("R70"), ["GND", "GND_PWR"]);
+    assert!(nets("J6").contains(&"GND_PWR"), "{:?}", nets("J6"));
+}
+
+/// The planted power ground's region on s024l, h's input until its placer
+/// builds one: from the left edge around U12, C30 and C31, clear of C24 and
+/// C26, with R70 2 mm below it.
+const S024L_SPLIT_REGION: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
+    x0: 65_350_000,
+    y0: 88_000_000,
+    x1: 87_000_000,
+    y1: 93_500_000,
+};
+
+/// [`s024l_split`] emitted through the planted entry
+/// ([`aethelgard_eda::schematic::emit_planted`]) over
+/// [`S024L_SPLIT_REGION`], no refusal bypassed, with its specification's
+/// path and its solved topology.
+fn planted(
+    j9_on_gnd: bool,
+) -> (
+    aethelgard_eda::schematic::Emission,
+    PathBuf,
+    aethelgard_ir::Specification,
+    aethelgard_ir::SolvedTopology,
+) {
+    let v = s024l_split(j9_on_gnd);
+    let path = write(&format!("s024l-split-{j9_on_gnd}"), &v);
+    let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+    let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+    let e = aethelgard_eda::schematic::emit_planted(&spec, &solved, &table, S024L_SPLIT_REGION)
+        .unwrap_or_else(|e| panic!("{}: {e}", e.kind()));
+    (e, path, spec, solved)
+}
+
+/// The supply gate's split and its charge for `VDD_1V8`'s load, which J9
+/// grounds on the power ground: `(ground_split, charge, condition)`.
+fn split_charged(board: &Path, spec: &Path) -> (Value, Value, String) {
+    let (code, v) = extract(board, spec);
+    assert_ne!(code, 2, "{v}");
     let s = &v["supplies"][0];
     assert_eq!(s["domain"], "VDD_3V3", "{v}");
-    assert_eq!(
-        s["ground_split"],
-        json!({"net": "/GND_PWR", "joins": 2, "parts": ["J10", "J9"]}),
-        "{v}"
-    );
     let low = s["others"]
         .as_array()
         .unwrap()
         .iter()
         .find(|o| o["what"].as_str().unwrap().starts_with("`VDD_1V8`'s load"))
         .unwrap_or_else(|| panic!("{s}"));
+    let condition = low["condition"].as_str().unwrap_or_else(|| panic!("{low}"));
+    (
+        s["ground_split"].clone(),
+        low["charge_microvolts"].clone(),
+        condition.to_owned(),
+    )
+}
+
+/// `AET-WO-4415` g2 (F26; the 08:51Z ruling's point 1 and the 15:41Z
+/// ruling): the split path in `supplies()`, end to end, on the board the
+/// emitter draws through its planted entry ([`planted`]), a single tie:
+/// `tests/fixtures/s024l-split.kicad_pcb`, held to the emitter's bytes.
+/// U12, the member, grounds on the rail `GND_PWR`, R70 ties it to `GND`, and
+/// J9 grounds `VDD_1V8` on it alone, its mounting pads with it. The rail is
+/// drawn with `GND`'s symbol. ERC, DRC and parity pass, and `K5` reads U12's return on the power ground. The gate
+/// counts one join on the read copper, R70, writes the split, and charges
+/// `VDD_1V8`'s load, which never crosses the tie, 0 under the named
+/// condition.
+#[test]
+fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+    let (e, path, spec, solved) = planted(false);
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/s024l-split.kicad_pcb");
+    if std::env::var_os("AETHELGARD_BLESS").is_some() {
+        std::fs::write(&board, &e.board).unwrap();
+    }
     assert!(
-        low["condition"]
-            .as_str()
-            .unwrap_or_else(|| panic!("{low}"))
-            .contains("it enters on `/GND_PWR`, which joins GND at J10, J9 alone"),
-        "{low}"
+        e.board == std::fs::read_to_string(&board).unwrap(),
+        "the emitter no longer draws {}: `AETHELGARD_BLESS=1 cargo test -p aethelgard-cli --test supply_four_layer_tier1 a_planted_power_ground` rewrites it",
+        board.display()
     );
-    assert_ne!(code, 2, "{v}");
+    // the power ground's rail is drawn with `GND`'s symbol
+    let symbols: Vec<&str> = e.schematic.split("\n\t(symbol\n").skip(1).collect();
+    assert!(
+        symbols.iter().any(|b| b.contains("(lib_id \"power:GND\")")
+            && b.contains("(property \"Value\" \"GND_PWR\"")),
+        "no `power:GND` symbol valued `GND_PWR`"
+    );
+    // ERC, then DRC and parity, on the emitted pair
+    let dir = common::supply::scratch("s024l-split-pair");
+    let (pcb, sch) = (dir.join("s024l.kicad_pcb"), dir.join("s024l.kicad_sch"));
+    std::fs::write(&pcb, &e.board).unwrap();
+    std::fs::write(&sch, &e.schematic).unwrap();
+    let (code, out) = common::supply::run(&["check", "erc", "--schematic", sch.to_str().unwrap()]);
+    assert_eq!(code, 0, "{out}");
+    let (code, out) = common::supply::run(&[
+        "check",
+        "drc",
+        "--board",
+        pcb.to_str().unwrap(),
+        "--spec",
+        path.to_str().unwrap(),
+        "--schematic",
+        sch.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{out}");
+    // K5: U12, a member, returns on the power ground; with no block, on `GND`
+    let tree = aethelgard_eda::strict::board(&e.board).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&spec).unwrap();
+    let (b, _) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    aethelgard_eda::loops::source_pads(&b, &solved, &spec).unwrap();
+    let mut plain = spec.clone();
+    plain.power.as_mut().unwrap().ground_split = None;
+    let k5 = aethelgard_eda::loops::source_pads(&b, &solved, &plain).unwrap_err();
+    assert!(
+        k5.contains("`VDD_1V8`'s return pad") && k5.contains("`GND_PWR`, not `GND`"),
+        "{k5}"
+    );
+    let (split, charge, condition) = split_charged(&board, &path);
+    assert_eq!(
+        split,
+        json!({"net": "GND_PWR", "joins": 1, "parts": ["R70"]})
+    );
+    assert_eq!(charge, 0);
+    assert!(
+        condition.contains("it enters on `GND_PWR`, which joins GND at R70 alone"),
+        "{condition}"
+    );
+}
+
+/// The conservative path (the 15:41Z ruling): J9 left on both nets, its pin 2
+/// on `GND` and its mounting pads with it, as before g2, is a second join
+/// (F20), so
+/// `VDD_1V8`'s load is charged per crossing of the two, under the condition
+/// naming both.
+#[test]
+fn a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged() {
+    let (e, path, spec, _) = planted(true);
+    // its mounting pads stay on `GND`, as a port's on both nets did before g2
+    let tree = aethelgard_eda::strict::board(&e.board).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&spec).unwrap();
+    let (b, _) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    let j9 = b.parts.iter().find(|p| p.reference == "J9").unwrap();
+    let mounts: Vec<_> = j9.pads.iter().filter(|p| p.number == "MP").collect();
+    assert!(!mounts.is_empty(), "{j9:?}");
+    assert!(
+        mounts.iter().all(|p| p.net.as_deref() == Some("GND")),
+        "{mounts:?}"
+    );
+    let board = common::supply::scratch("s024l-split-two").join("s024l.kicad_pcb");
+    std::fs::write(&board, &e.board).unwrap();
+    let (split, charge, condition) = split_charged(&board, &path);
+    assert_eq!(
+        split,
+        json!({"net": "GND_PWR", "joins": 2, "parts": ["J9", "R70"]})
+    );
+    assert!(charge.as_u64().unwrap() > 0, "{charge}");
+    assert!(
+        condition.contains("it enters on `GND_PWR`, which joins GND at J9, R70 alone"),
+        "{condition}"
+    );
 }

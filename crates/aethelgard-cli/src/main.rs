@@ -1716,7 +1716,7 @@ fn power_gate(
         location: Vec::new(),
     };
     let mut findings = Vec::new();
-    if let Err(m) = loops::source_pads(&b, &solved) {
+    if let Err(m) = loops::source_pads(&b, &solved, spec) {
         findings.push(finding("source_pad", m));
     }
     for l in records.iter().filter(|l| l.verdict == "fail") {

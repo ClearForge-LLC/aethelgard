@@ -326,3 +326,67 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **Reduction (diff):** 1 duplicate removed (`strips` moved, not copied: 66 lines, one home for the reader and the emitter) · 4 guards removed as subsumed, each with a mutant that survived for every input (`boundary`'s pinch test: the bounded walk refuses a pinch; `split`'s area test: no cells; `split_ground`'s `GND` test: a plane; the grown region's clip: the snap clips it) · 2 helpers shared (`four_layer` for the stack's and fab's tests; `fill_points` under `fill_radii`) · 1 test dropped (the swapped zones: the reader refuses it first) · 0 protected kept.
 - **Mutants:** 19 of 19 killed (`spike/4415/4415g/mutants-g1.py`). Before the adversarial pass, five survived the first run: three subsumed guards, removed, and two planted (U5's array into In1.Cu; a pad of each net across the edge, so the core's region decides where each via goes). After it, the clip, planted (a region past the top-left).
 - **Size:** about 235 lines of code and 450 of tests (`git diff --numstat` +752 −121, of which 66 moved). That is over the ruled stop of about 600, from the plants; see the bus.
+
+**F33. g2 as built: the power ground is drawn as a rail with its members and tie, and every reader takes its region from the board** (DESIGN §1.1, §3; the 09:52Z, 14:58Z and 15:41Z rulings).
+- **The schematic:**
+  - The power ground is a rail in the specification's spelling (`GND_PWR`, F27), drawn with `GND`'s symbol.
+  - **Members:**
+    - The input's connector minus, its hot-plug bulk and its protection's gate resistor go on it.
+    - Each member regulator's one ground (`g`: PGND, EP, CIN, CIN_HF, the output capacitors, CVCC and the feedback divider's bottom) goes on it.
+    - One predicate decides membership: `ground_split::member`, which replaces `undrawn`.
+  - **The tie** is a jumper from it to `GND`, drawn last, as `motor_pulls`' link is.
+  - **A connector** whose pins name the power ground and not `GND` has its mounting pads on the power ground too (F24's rule). Any other keeps them on `GND`, so a port on both nets is a join (F20).
+  - **One rail predicate,** `stack::drawn_rail`, serves `declared()` and `board_net`, so a connector pin and the board spell the power ground alike.
+- **The refusal:**
+  - `GroundSplitUndrawn` and `ground_split::undrawn` are deleted.
+  - `GroundSplitUnplaced` ("the region is the placer's, AET-WO-4415 stage h"), with id `power.ground_split`, is refused in `place()` before anything is designed. It is named in the CLI README's `emit` kinds.
+  - The hidden entries `emit_planted` and `placement_planted` reach the same `place()` with a region; h replaces them.
+  - A region with no power ground declared, or one `split_ground` refuses, is an internal error that names why.
+- **The read side** (scope item 3, ruled 15:41Z):
+  - `Stack::of` records the declared power ground (`power_ground`).
+  - `route::declared` holds the board's zones to `declared_planes`: the power ground beside `GND` on each of its layers.
+  - `route::read` splits a copy of the stack over the region the power ground's first zone draws, then holds every zone of both nets to the split's regions (g1's check).
+  - So `board.stack` carries both planes downstream, to `supplies()`, `pour` and `copper()`.
+  - **g's limit: the power ground's zone must be one rectangle.** f2's reader admits any rectilinear polygon, and h may place one. The refusal says so.
+- **K5:** a member regulator's domain returns on the power ground.
+- **The F26 case, on the emitted board** (`tests/fixtures/s024l-split.kicad_pcb`, held to the emitter's bytes; `AETHELGARD_BLESS=1` rewrites it):
+  - J10 is removed. J9's ground is the power ground alone, so the bridge count is 1, R70.
+  - `VDD_1V8`'s load is charged 0 under the named condition.
+  - ERC, DRC with parity, and K5 pass on the emitted pair.
+  - **Moved assertions:**
+    - the net `/GND_PWR` → `GND_PWR`;
+    - joins 2 (J10, J9) → 1 (R70);
+    - the condition's "J10, J9" → "R70";
+    - the charge is now asserted, 0.
+  - **The conservative path** (J9 on both nets) is its own plant: joins 2 (J9, R70), charged above 0.
+- **The take-ifs:**
+  - **`split_ends`, taken.** A source regulator whose row holds no ground pin is refused, `GroundSplitExitUnread`, as F21's child is, rather than read as no exit.
+  - **`supply.rs`'s note, not taken.** The note is `extract`'s condition text in every four-layer verdict. Rewording it moves those verdicts, and any acknowledgement over them, and no split board needs it before h emits one. It stays for h.
+- **No predictions file.** g2 was scoped on the bus (15:0xZ, ruled 15:41Z) and built in one pass. Its evidence is the plants and the mutants below.
+
+**F34. For h** (g2's adversarial pass and build).
+- **`check support` and the power ground:**
+  - A test point on the power ground is drawn on the rail, but `check support` expects the label `/GND_PWR`, `test_point_off_net` (support.rs:676-681). A connector pin on it is not judged at all, because `expected` returns None.
+  - A one-line fix (`drawn_rail`) was built and withdrawn: planting it needs a KiCad netlist, and no split board reaches `check support` before h.
+  - `check support` also reads without `declared` (main.rs:1595), so there `split_read` takes a power-ground zone on any layer.
+- **A regulator control wired to the power ground** is drawn as a label. The emitter's and `validate`'s rail sets lack the split net, so it would not join the rail. h should add the net to both, so the control is refused as a strap.
+- **fab's notes and Gerber list** take `Stack::of` (cli fab.rs:174), unsplit. On a split board the stackup text would say "plane, net GND". F31's "nets GND, GND_PWR" holds only for a split stack. h should pass `board.stack`.
+- **The hot-plug anchor can span the tie:**
+  - With `members.input` and a non-member battery-fed regulator, C1's minus is on the power ground and anchored to a PGND on `GND`.
+  - Nothing refuses it.
+  - It is h's placer's question, or a `validate` rule.
+- **A refused planted region is `Internal`.** That is acceptable while the entries are hidden. h's placer should refuse a region it cannot draw by name.
+- **The outer pours stay `GND`** over a member's exposed pad (F32, h's).
+
+**Stage g2, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects):
+  - It found no `INV-08` break: every path is keyed on the block.
+  - It found no read-side hole once `declared` runs: the power ground's zone on only some layers, on a non-plane layer, twice on a layer, with different rectangles per layer, or with `GND` overlapping it is refused.
+  - **Fixed:**
+    - the power ground drawn with a supply's glyph, now `GND`'s symbol;
+    - `split_read`'s and `split_board`'s docs, misplaced;
+    - three stale "until stage g" comments.
+  - **To F34:** `check support` (the latent test-point bug), a control strapped to the power ground, fab's unsplit stack, the hot-plug anchor across the tie, and `Internal` for a refused region.
+- **Reduction (diff):** −8 net in the IR (`undrawn` replaced by `member`, one predicate for the schematic and K5) · 2 duplicates removed (the rail test in `declared()` and `board_net` is one, `drawn_rail`, and `declared()`'s `GND` branch goes; the split's plane order is one helper, `beside_gnd`, for `split_ground` and `declared_planes`) · 1 mechanism withdrawn (`check support`'s spelling, F34) · test helpers shared (`planted` and `split_charged` for the case and its two-join plant; `th::corners` and `gnd_over_split` for g1's and g2's reader tests) · 0 protected kept.
+- **Mutants:** 26 of 26 killed (`spike/4415/4415g/mutants-g2.py`). The case's run in the pinned image, because the case runs ERC and DRC. One survived its first run: a port on both grounds with its mounting pads moved to the power ground. That is still a join, so the two-join plant could not tell. It is now planted directly, with J9's mounting pads on `GND`.
+- **Size:** about 290 lines of code and 340 of tests, by `git diff --numstat` from `53186885`, plus the regenerated fixture (+2,406 −2,414). That is under the ruled stop of about 600 lines of code.

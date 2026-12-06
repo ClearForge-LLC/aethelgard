@@ -271,18 +271,27 @@ fn a_port_with_ground_pins_on_both_nets_crosses_whichever_its_source() {
     }
 }
 
-/// Q-e1, ruled (b) at 2026-12-03T21:46Z: `emit` refuses a declared split
-/// until stage g, naming what it does not draw, the tie first, then each
-/// member (the input by its connector). A block whose only grounds are
-/// ports is no member, so still `GroundSplitNoMembers` (DESIGN §1.2's row).
+/// Stage g2: the members whose ground pins the schematic draws on the power
+/// ground, the input by its connector and each listed regulator, and no
+/// other part; the tie is not a member. A block whose only grounds are ports
+/// is no member, so still `GroundSplitNoMembers` (DESIGN §1.2's row).
 #[test]
-fn what_emit_cannot_draw_is_named_and_ports_alone_are_no_member() {
+fn the_members_are_named_and_ports_alone_are_no_member() {
     let s = spec(&split(true));
+    for (reference, on) in [("J4", true), ("U10", true), ("R70", false), ("U11", false)] {
+        assert_eq!(
+            aethelgard_ir::ground_split::member(&s, reference),
+            on.then_some(N1),
+            "{reference}"
+        );
+    }
+    let mut v = split(true);
+    block(&mut v)["members"]["input"] = json!(false);
+    assert_eq!(aethelgard_ir::ground_split::member(&spec(&v), "J4"), None);
     assert_eq!(
-        aethelgard_ir::ground_split::undrawn(&s),
-        ["R70", "J4", "U10"]
+        aethelgard_ir::ground_split::member(&spec(&sentinel_03()), "U10"),
+        None
     );
-    assert!(aethelgard_ir::ground_split::undrawn(&spec(&sentinel_03())).is_empty());
     let mut v = split(true);
     block(&mut v)["members"] = json!({"input": false, "regulators": []});
     assert_power(&refused(&v), Refusal::GroundSplitNoMembers, N1);

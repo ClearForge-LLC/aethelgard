@@ -99,6 +99,7 @@ fn board4(parts: Vec<Part>) -> Board {
         exits: vec![],
         junction: None,
         regions: Vec::new(),
+        power_ground: None,
     };
     Board {
         outline: Rect {

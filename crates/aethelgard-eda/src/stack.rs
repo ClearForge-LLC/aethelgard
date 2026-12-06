@@ -249,6 +249,11 @@ pub struct Stack {
     /// (`AET-WO-4415` g1, [`Stack::split_ground`]). Empty until a region is
     /// passed in.
     pub regions: Vec<crate::route::Zone>,
+    /// A declared power ground, by the board's name (`AET-WO-4415` g2). Its
+    /// region is the placer's, or a read board's zone's (`route::read`),
+    /// never the specification's: until one splits the stack, the board
+    /// must carry its zone beside `GND`'s ([`Stack::declared_planes`]).
+    pub power_ground: Option<String>,
 }
 
 /// How a through-hole pad meets a fill of its own net.
@@ -522,6 +527,7 @@ impl Stack {
             },
             junction: JunctionRule::of(spec),
             regions: Vec::new(),
+            power_ground: aethelgard_ir::ground_split::net(spec).map(|n| board_net(spec, n)),
         };
         if !st.thermal.is_empty() {
             let outer = [st.copper.first(), st.copper.last()];
@@ -604,6 +610,16 @@ impl Stack {
         !self.planes.is_empty()
     }
 
+    /// The planes a board's zones must be: [`Stack::planes`], with a
+    /// declared power ground not yet split beside `GND` on each of its
+    /// layers, as [`Stack::split_ground`] puts it.
+    pub fn declared_planes(&self) -> Vec<(String, String)> {
+        match &self.power_ground {
+            Some(net) if self.regions.is_empty() => beside_gnd(&self.planes, net),
+            _ => self.planes.clone(),
+        }
+    }
+
     /// The plane a net is, if any: its layer name.
     pub fn plane_of(&self, net: &str) -> Option<&str> {
         self.planes
@@ -652,15 +668,17 @@ impl Stack {
                     "the power ground's region {region:?} is narrower than a stitched fill inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
                 )
             })?;
-        let at: Vec<usize> = (0..self.planes.len())
-            .filter(|&i| self.planes[i].1 == gnd)
+        let layers: Vec<String> = self
+            .planes
+            .iter()
+            .filter(|(_, n)| n == gnd)
+            .map(|(l, _)| l.clone())
             .collect();
-        if at.is_empty() {
+        if layers.is_empty() {
             return Err(format!("`GND` is no plane, so `{net}` splits nothing"));
         }
-        for &i in at.iter().rev() {
-            let layer = self.planes[i].0.clone();
-            self.planes.insert(i + 1, (layer.clone(), net.to_owned()));
+        self.planes = beside_gnd(&self.planes, net);
+        for layer in layers {
             for (n, r) in [(gnd, &rest), (net, &own)] {
                 self.regions.push(crate::route::Zone {
                     net: n.to_owned(),
@@ -701,12 +719,32 @@ fn switch_nets(spec: &Specification, nets: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// The board's name for a specification net: a rail (a voltage domain or
-/// `GND`) by its own name, a signal by its root-sheet label (`pcb`).
-pub(crate) fn board_net(spec: &Specification, net: &str) -> String {
-    let rail = net == crate::schematic::GND
+/// `planes` with `net` after each `GND` plane, on its layer.
+fn beside_gnd(planes: &[(String, String)], net: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for (l, n) in planes {
+        out.push((l.clone(), n.clone()));
+        if n == aethelgard_ir::GND {
+            out.push((l.clone(), net.to_owned()));
+        }
+    }
+    out
+}
+
+/// Whether the schematic draws `net`, where a connector pin or test point
+/// names it, as a rail: `GND`, a voltage domain or a declared power ground
+/// (`AET-WO-4415` g2). Any other net is a label.
+pub(crate) fn drawn_rail(spec: &Specification, net: &str) -> bool {
+    net == crate::schematic::GND
         || spec.voltage_domains.iter().any(|d| d.id == net)
-        || (spec.power.is_some() && net == aethelgard_ir::power::BATTERY_NET);
+        || aethelgard_ir::ground_split::net(spec) == Some(net)
+}
+
+/// The board's name for a specification net: a rail ([`drawn_rail`], or the
+/// battery) by its own name, a signal by its root-sheet label (`pcb`).
+pub(crate) fn board_net(spec: &Specification, net: &str) -> String {
+    let rail =
+        drawn_rail(spec, net) || (spec.power.is_some() && net == aethelgard_ir::power::BATTERY_NET);
     if rail {
         crate::pcb::escape(net)
     } else {
@@ -757,6 +795,7 @@ pub(crate) fn reference() -> Stack {
         exits: vec![],
         junction: None,
         regions: Vec::new(),
+        power_ground: None,
     }
 }
 
