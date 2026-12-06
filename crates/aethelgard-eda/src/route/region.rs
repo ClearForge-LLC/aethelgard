@@ -96,23 +96,25 @@ pub fn boundary(region: &[Rect]) -> Option<Vec<(i64, i64)>> {
                 .iter()
                 .any(|r| r.x0 <= xs[i] && xs[i + 1] <= r.x1 && r.y0 <= ys[j] && ys[j + 1] <= r.y1)
     };
-    let at = |i: usize, j: usize| i.checked_sub(1).map_or(false, |i| inside(i, j));
-    let up = |i: usize, j: usize| j.checked_sub(1).map_or(false, |j| inside(i, j));
+    let at = |i: usize, j: usize| i.checked_sub(1).is_some_and(|i| inside(i, j));
+    let up = |i: usize, j: usize| j.checked_sub(1).is_some_and(|j| inside(i, j));
     // each in cell's edges facing an out cell, directed with the in side on
     // the right, as grid corners
     let mut next = std::collections::BTreeMap::new();
-    // a corner two edges leave is a pinch: not one polygon
-    let mut edge = |a: (usize, usize), b: (usize, usize)| next.insert(a, b).is_none().then_some(());
+    // a corner two edges leave (a pinch) keeps one of them, so the walk
+    // misses an edge and is refused as not one cycle
     for j in 0..=h {
         for i in 0..=w {
             let (here, left, above) = (inside(i, j), at(i, j), up(i, j));
+            let mut edge = |e: ((usize, usize), (usize, usize))| {
+                let (a, b) = if here { e } else { (e.1, e.0) };
+                next.insert(a, b);
+            };
             if here != above && i < w {
-                let (a, b) = ((i, j), (i + 1, j));
-                if here { edge(a, b)? } else { edge(b, a)? }
+                edge(((i, j), (i + 1, j)));
             }
             if here != left && j < h {
-                let (a, b) = ((i, j + 1), (i, j));
-                if here { edge(a, b)? } else { edge(b, a)? }
+                edge(((i, j + 1), (i, j)));
             }
         }
     }
@@ -152,10 +154,8 @@ pub fn split(region: Rect, outline: Rect, clearance: i64) -> Option<(Vec<Rect>, 
         x1: r.x1.min(outline.x1),
         y1: r.y1.min(outline.y1),
     };
+    // a region with no area in the outline has no cells: `boundary` refuses it
     let own = clip(region);
-    if own.x0 >= own.x1 || own.y0 >= own.y1 {
-        return None;
-    }
     let grown = clip(own.grow(clearance));
     // the outline cut by the grown region's edges, less its cells
     let (xs, ys) = (

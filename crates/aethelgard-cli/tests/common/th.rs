@@ -285,17 +285,28 @@ pub const SPLIT: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
 };
 
 /// A split ground (`AET-WO-4415` g1), the region passed in as h's placer
-/// will: the 4-layer board with `GND_PWR` a plane on In1.Cu over
-/// [`SPLIT`] and `GND` over the rest, two 0402s from `VDD_3V3` to each.
+/// will: the 4-layer board with `GND_PWR` a plane on In1.Cu over [`SPLIT`]
+/// and `GND` over the rest. U5 stands for U10: its exposed pad on
+/// `GND_PWR` with its thermal array into In1.Cu. One part of each net has
+/// its ground pad on the other side of the region's edge (R1's `GND_PWR`
+/// pad just outside it, R5's `GND` pad inside the clearance), so a via
+/// laid beside its pad would land in the other net's.
 pub fn split_board() -> (Stack, Vec<Sx>, aethelgard_eda::pcb::Rect) {
     let o = outline(100.0, 100.0, 126.0, 120.0);
     let mut stack = stack(true);
     stack.split_ground("GND_PWR", SPLIT, o).unwrap();
+    stack.thermal = vec![ThermalPad::of("U5", "9", &lmr33630_rule(&["In1.Cu"]))];
+    let mut nets = [None; 9];
+    nets[0] = Some("GND_PWR");
+    nets[1] = Some("VIN");
+    nets[8] = Some("GND_PWR");
     let fps = vec![
-        r0402("R1", (104.0, 104.0), "VDD_3V3", "GND_PWR"),
-        r0402("R2", (105.0, 107.0), "VDD_3V3", "GND_PWR"),
+        hsop8("U5", (104.5, 105.0), nets, false),
+        r0402("R1", (110.3, 108.2), "VIN", "GND_PWR"),
+        r0402("R2", (104.0, 109.0), "VDD_3V3", "GND_PWR"),
         r0402("R3", (118.0, 104.0), "VDD_3V3", "GND"),
         r0402("R4", (118.0, 114.0), "VDD_3V3", "GND"),
+        r0402("R5", (110.6, 104.0), "GND", "VDD_3V3"),
     ];
     (stack, fps, o)
 }

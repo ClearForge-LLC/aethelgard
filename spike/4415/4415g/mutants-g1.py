@@ -18,16 +18,14 @@ def lib(module):
 REGION, STACK, PCB, FAB = lib("region::tests"), lib("stack::split_tests"), lib("pcb::tests"), lib("fab::tests")
 SPLIT = ["cargo", "test", "-p", "aethelgard-cli", "--test", "through_hole_tier1"]
 M = [
-    ("boundary-pinch", G, REGION, "if here { edge(a, b)? } else { edge(b, a)? }\n            }\n            if here != left", "if here { edge(a, b); } else { edge(b, a); }\n            }\n            if here != left"),
+    ("boundary-walk-bound", G, REGION, "while c != start && walk.len() <= next.len() {", "while c != start {"),
     ("boundary-one-cycle", G, REGION, "if walk.len() != next.len() {", "if false {"),
     ("boundary-corners", G, REGION, "(a.0 == b.0) != (b.0 == c.0)", "true"),
-    ("split-area", G, REGION, "if own.x0 >= own.x1 || own.y0 >= own.y1 {", "if false {"),
     ("split-clip", G, REGION, "let own = clip(region);", "let own = region;"),
     ("split-grown-clip", G, REGION, "let grown = clip(own.grow(clearance));", "let grown = own.grow(clearance);"),
     ("split-gap", G, REGION, "let grown = clip(own.grow(clearance));", "let grown = clip(own.grow(0));"),
-    ("stack-gnd", S, STACK, "if net == gnd || self.plane_of(net).is_some() || !self.regions.is_empty() {", "if self.plane_of(net).is_some() || !self.regions.is_empty() {"),
-    ("stack-plane", S, STACK, "if net == gnd || self.plane_of(net).is_some() || !self.regions.is_empty() {", "if net == gnd || !self.regions.is_empty() {"),
-    ("stack-second", S, STACK, "if net == gnd || self.plane_of(net).is_some() || !self.regions.is_empty() {", "if net == gnd || self.plane_of(net).is_some() {"),
+    ("stack-plane", S, STACK, "if self.plane_of(net).is_some() || !self.regions.is_empty() {", "if !self.regions.is_empty() {"),
+    ("stack-second", S, STACK, "if self.plane_of(net).is_some() || !self.regions.is_empty() {", "if self.plane_of(net).is_some() {"),
     ("stack-no-gnd", S, STACK, "if at.is_empty() {", "if false {"),
     ("stack-beside", S, STACK, "self.planes.insert(i + 1, (layer.clone(), net.to_owned()));", "self.planes.push((layer.clone(), net.to_owned()));"),
     ("stack-region-layer", S, STACK, ".find(|z| z.net == net && z.layer == layer)", ".find(|z| z.net == net)"),

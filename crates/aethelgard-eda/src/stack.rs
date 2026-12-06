@@ -640,9 +640,10 @@ impl Stack {
     /// (a region in the board's interior) or two pieces (one spanning it).
     pub fn split_ground(&mut self, net: &str, region: Rect, outline: Rect) -> Result<(), String> {
         let gnd = aethelgard_ir::GND;
-        if net == gnd || self.plane_of(net).is_some() || !self.regions.is_empty() {
+        // `GND` is a plane, so it is refused as one
+        if self.plane_of(net).is_some() || !self.regions.is_empty() {
             return Err(format!(
-                "the power ground `{net}` is `GND`, already a plane, or a second split"
+                "the power ground `{net}` is already a plane, or a second split"
             ));
         }
         let (own, rest) = crate::route::region::split(region, outline, self.clearance_nm)
@@ -907,7 +908,7 @@ mod split_tests {
         let mut split = four_layer();
         split.split_ground("GND_PWR", R, O).unwrap();
         for (mut st, net, region, why) in [
-            (four_layer(), "GND", R, "is `GND`"),
+            (four_layer(), "GND", R, "already a plane"),
             (four_layer(), "VDD_3V3", R, "already a plane"),
             (split, "GND_P2", R, "a second split"),
             (reference(), "GND_PWR", R, "`GND` is no plane"),

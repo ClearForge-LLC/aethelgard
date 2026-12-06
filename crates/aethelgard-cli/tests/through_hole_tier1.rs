@@ -37,8 +37,9 @@ fn the_thermal_board_carries_the_declared_array_and_passes() {
 }
 
 /// `AET-WO-4415` g1: a split ground routes with each net's vias inside its
-/// own region (`GND_PWR`'s in [`th::SPLIT`], `GND`'s clear of it grown by
-/// the clearance), and passes the gate's judges read back. With the two
+/// own region (`GND_PWR`'s in [`th::SPLIT`], U5's thermal array among them,
+/// `GND`'s clear of it grown by the clearance), and passes the gate's
+/// judges read back. With the two
 /// zones' nets swapped, every via of each lands in the other's region, and
 /// `connectivity` refuses it.
 #[test]
@@ -70,6 +71,12 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
         }
     }
     assert!(count[0] > 0 && count[1] > 0, "{count:?}");
+    let array: Vec<_> = r.arrays.iter().flat_map(|a| &a.at).collect();
+    assert_eq!(array.len(), 12);
+    assert!(
+        array.iter().all(|&&p| covers(&[th::SPLIT], at(p))),
+        "{array:?}"
+    );
     let swapped = text
         .replace(
             "(net \"GND_PWR\")\n\t\t(layer \"In1.Cu\")",
@@ -82,10 +89,7 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
         .replace("(net \"SWAP\")", "(net \"GND\")");
     assert_ne!(swapped, text);
     let e = th::judge(&stack, &swapped).unwrap_err();
-    assert!(
-        e.contains("the In1.Cu plane of GND_PWR does not reach via"),
-        "{e}"
-    );
+    assert!(e.contains("of GND_PWR does not reach"), "{e}");
 }
 
 fn thermal(
