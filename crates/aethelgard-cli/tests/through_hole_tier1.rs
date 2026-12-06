@@ -79,21 +79,7 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
     );
     // `GND` drawn over the whole board, overlapping `GND_PWR`'s region:
     // refused by the reader against the split's regions
-    let (_, _, o) = th::split_board();
-    let corners = |region: &[aethelgard_eda::pcb::Rect]| -> String {
-        aethelgard_eda::route::region::boundary(region)
-            .unwrap()
-            .iter()
-            .map(|&(x, y)| {
-                let mm = aethelgard_eda::sexpr::mm;
-                format!("(xy {} {})", mm(x), mm(y))
-            })
-            .collect::<Vec<_>>()
-            .join("\n\t\t\t\t")
-    };
-    let gnd = corners(&stack.region("GND", "In1.Cu", o));
-    assert!(text.contains(&gnd), "{gnd}");
-    let over = text.replacen(&gnd, &corners(&[o]), 1);
+    let over = th::gnd_over_split(&stack, &text);
     let tree = aethelgard_eda::strict::board(&over).unwrap();
     let e = aethelgard_eda::route::read(&tree, &stack).unwrap_err();
     assert!(e.contains("its region is not the split's"), "{e}");
@@ -109,6 +95,59 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
         e.contains("the In1.Cu plane of GND does not reach via (105000000, 101500000)"),
         "{e}"
     );
+}
+
+/// `AET-WO-4415` g2: the stack every reader builds from a specification that
+/// declares a power ground, unsplit (DESIGN §3: a zone's region is read from
+/// the board, never from the specification). The reader splits it over the
+/// region the power ground's zone draws, which gives the stack the placer
+/// split; a board with no zone for it is refused by `declared` and by the
+/// reader, one whose zone is not one rectangle by the reader, and `GND`
+/// redrawn over the whole board as for the split stack.
+#[test]
+fn a_declared_power_ground_is_split_over_the_region_its_zone_draws() {
+    let (stack, text) = th::write(th::split_board()).unwrap();
+    let mut pending = stack.clone();
+    pending.planes.retain(|(_, n)| n != "GND_PWR");
+    pending.regions.clear();
+    pending.power_ground = Some("GND_PWR".into());
+    let read = |text: &str| {
+        let tree = aethelgard_eda::strict::board(text).unwrap();
+        aethelgard_eda::route::read(&tree, &pending).map(|(b, _)| b.stack)
+    };
+    th::judge(&pending, &text).unwrap();
+    let mut split = stack.clone();
+    split.power_ground = pending.power_ground.clone();
+    assert_eq!(read(&text).unwrap(), split);
+    // no zone for the power ground
+    let at = text.find("\t(zone\n\t\t(net \"GND_PWR\")").unwrap();
+    let start = at - 1;
+    let end = at + text[at..].find("\n\t)").unwrap() + 3;
+    let gone = format!("{}{}", &text[..start], &text[end..]);
+    let e = th::judge(&pending, &gone).unwrap_err();
+    assert!(
+        e.contains("the specification declares") && e.contains("GND_PWR"),
+        "{e}"
+    );
+    let e = read(&gone).unwrap_err();
+    assert!(e.contains("the power ground `GND_PWR` has no zone"), "{e}");
+    // its zone an L, not one rectangle
+    let l = [
+        (100, 100),
+        (105, 100),
+        (105, 105),
+        (110, 105),
+        (110, 110),
+        (100, 110),
+    ]
+    .map(|(x, y)| format!("(xy {x} {y})"))
+    .join("\n\t\t\t\t");
+    let own = th::corners(&[th::SPLIT]);
+    assert!(text.contains(&own), "{own}");
+    let e = read(&text.replacen(&own, &l, 1)).unwrap_err();
+    assert!(e.contains("`GND_PWR`'s zone is not one rectangle"), "{e}");
+    let e = read(&th::gnd_over_split(&stack, &text)).unwrap_err();
+    assert!(e.contains("its region is not the split's"), "{e}");
 }
 
 fn thermal(

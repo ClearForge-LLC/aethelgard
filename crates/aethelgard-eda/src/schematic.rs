@@ -1220,7 +1220,29 @@ pub fn placement(
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<String, EmitError> {
-    let p = place(spec, solved, table, &[], None)?;
+    placed_at(spec, solved, table, None)
+}
+
+/// [`placement`], with a declared power ground split over `region`, as
+/// [`emit_planted`] splits it (`AET-WO-4415` g2): h's input, which h
+/// replaces.
+#[doc(hidden)]
+pub fn placement_planted(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    region: crate::pcb::Rect,
+) -> Result<String, EmitError> {
+    placed_at(spec, solved, table, Some(region))
+}
+
+fn placed_at(
+    spec: &Specification,
+    solved: &SolvedTopology,
+    table: &PinTable,
+    region: Option<crate::pcb::Rect>,
+) -> Result<String, EmitError> {
+    let p = place(spec, solved, table, &[], region)?;
     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
 }
 

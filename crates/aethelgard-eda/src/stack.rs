@@ -743,8 +743,8 @@ pub(crate) fn drawn_rail(spec: &Specification, net: &str) -> bool {
 /// The board's name for a specification net: a rail ([`drawn_rail`], or the
 /// battery) by its own name, a signal by its root-sheet label (`pcb`).
 pub(crate) fn board_net(spec: &Specification, net: &str) -> String {
-    let rail = drawn_rail(spec, net)
-        || (spec.power.is_some() && net == aethelgard_ir::power::BATTERY_NET);
+    let rail =
+        drawn_rail(spec, net) || (spec.power.is_some() && net == aethelgard_ir::power::BATTERY_NET);
     if rail {
         crate::pcb::escape(net)
     } else {

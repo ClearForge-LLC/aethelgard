@@ -288,7 +288,10 @@ fn the_members_are_named_and_ports_alone_are_no_member() {
     let mut v = split(true);
     block(&mut v)["members"]["input"] = json!(false);
     assert_eq!(aethelgard_ir::ground_split::member(&spec(&v), "J4"), None);
-    assert_eq!(aethelgard_ir::ground_split::member(&spec(&sentinel_03()), "U10"), None);
+    assert_eq!(
+        aethelgard_ir::ground_split::member(&spec(&sentinel_03()), "U10"),
+        None
+    );
     let mut v = split(true);
     block(&mut v)["members"] = json!({"input": false, "regulators": []});
     assert_power(&refused(&v), Refusal::GroundSplitNoMembers, N1);

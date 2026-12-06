@@ -291,6 +291,26 @@ pub const SPLIT: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
 /// its ground pad on the other side of the region's edge (R1's `GND_PWR`
 /// pad just outside it, R5's `GND` pad inside the clearance), so a via
 /// laid beside its pad would land in the other net's.
+/// A region's zone corners as the emitter writes them.
+pub fn corners(region: &[aethelgard_eda::pcb::Rect]) -> String {
+    let mm = aethelgard_eda::sexpr::mm;
+    aethelgard_eda::route::region::boundary(region)
+        .unwrap()
+        .iter()
+        .map(|&(x, y)| format!("(xy {} {})", mm(x), mm(y)))
+        .collect::<Vec<_>>()
+        .join("\n\t\t\t\t")
+}
+
+/// [`split_board`]'s text with `GND`'s In1.Cu zone redrawn over the whole
+/// board, overlapping `GND_PWR`'s region.
+pub fn gnd_over_split(stack: &Stack, text: &str) -> String {
+    let (_, _, o) = split_board();
+    let gnd = corners(&stack.region("GND", "In1.Cu", o));
+    assert!(text.contains(&gnd), "{gnd}");
+    text.replacen(&gnd, &corners(&[o]), 1)
+}
+
 pub fn split_board() -> (Stack, Vec<Sx>, aethelgard_eda::pcb::Rect) {
     let o = outline(100.0, 100.0, 126.0, 120.0);
     let mut stack = stack(true);

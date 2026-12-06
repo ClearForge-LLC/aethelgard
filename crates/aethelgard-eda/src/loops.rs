@@ -139,8 +139,10 @@ pub fn source_pads(
         return Ok(());
     };
     for (domain, d) in &p.domains {
-        let ground = aethelgard_ir::ground_split::member(spec, &d.regulator)
-            .map_or_else(|| crate::schematic::GND.to_owned(), |n| crate::stack::board_net(spec, n));
+        let ground = aethelgard_ir::ground_split::member(spec, &d.regulator).map_or_else(
+            || crate::schematic::GND.to_owned(),
+            |n| crate::stack::board_net(spec, n),
+        );
         for (which, at, want) in [
             ("source", &d.source, crate::pcb::escape(domain)),
             ("return", &d.ret, ground),

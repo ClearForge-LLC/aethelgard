@@ -671,10 +671,10 @@ pub fn judge(spec: &Specification, netlist: &Netlist, board: &Board) -> Result<R
     // declares, the boot and debug nets at the MCU's pin, and the reset switch
     // between the MCU's NRST and `GND` when it is declared, and only then.
     for t in spec.declared_test_points() {
-        // As a connector pin's (step 5); any other rail bare, a signal as
+        // As a connector pin's (step 5); any other domain bare, a signal as
         // its label.
         let want = expected(&t.net).unwrap_or_else(|| {
-            Some(if crate::stack::drawn_rail(spec, &t.net) {
+            Some(if spec.voltage_domains.iter().any(|v| v.id == t.net) {
                 t.net.clone()
             } else {
                 crate::extract::board_net(&t.net)

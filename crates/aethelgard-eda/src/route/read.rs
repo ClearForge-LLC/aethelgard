@@ -513,7 +513,11 @@ fn split_read<'s>(
     stack: &'s crate::stack::Stack,
     outline: Rect,
 ) -> Result<std::borrow::Cow<'s, crate::stack::Stack>, String> {
-    let Some(n1) = stack.power_ground.as_deref().filter(|_| stack.regions.is_empty()) else {
+    let Some(n1) = stack
+        .power_ground
+        .as_deref()
+        .filter(|_| stack.regions.is_empty())
+    else {
         return Ok(std::borrow::Cow::Borrowed(stack));
     };
     let mut first = None;
@@ -528,7 +532,11 @@ fn split_read<'s>(
     })?;
     let region = match zone_region(&z, outline)?.as_deref() {
         Some([r]) => *r,
-        _ => return Err(format!("the power ground `{n1}`'s zone is not one rectangle inside the board")),
+        _ => {
+            return Err(format!(
+                "the power ground `{n1}`'s zone is not one rectangle inside the board"
+            ));
+        }
     };
     let mut split = stack.clone();
     split

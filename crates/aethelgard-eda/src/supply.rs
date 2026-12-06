@@ -2318,10 +2318,18 @@ fn split_ends<'b>(
             ),
         ));
     }
-    let exit = ground_pin(pp, &r.part)
-        .map(|(_, pin)| ends(board, n1, &[(&r.reference, Some(pin))]))
-        .unwrap_or_default();
-    Ok((names, entry, exit))
+    // where `k`'s current leaves: refused at the source, as a child's entry
+    // is, rather than read as no exit (#475's review)
+    let Some((_, pin)) = ground_pin(pp, &r.part) else {
+        return Err(refusal(
+            "GroundSplitExitUnread",
+            format!(
+                "{} sources `{k}`, and `{}`'s row holds no ground pin: where its current leaves the ground copper is unread",
+                r.reference, r.part
+            ),
+        ));
+    };
+    Ok((names, entry, ends(board, n1, &[(&r.reference, Some(pin))])))
 }
 
 /// A battery-fed regulator `q`'s input current enters at its ground pin
@@ -3196,7 +3204,8 @@ mod tests {
 
     /// F18 and F21: under a split, U10's load enters at its child U13's PGND
     /// as well (the judged U11 aside, its pin the return itself) and leaves
-    /// at U10's PGND; a child whose ground pin is unread is refused by name.
+    /// at U10's PGND; a child whose ground pin is unread is refused by name,
+    /// and so is a source whose row holds none (g2).
     #[test]
     fn a_childs_ground_pin_enters_its_parents_load_or_is_refused_by_name() {
         let regs = [
@@ -3238,6 +3247,16 @@ mod tests {
         assert!(
             e.message
                 .contains("`NO_SUCH_PART`'s row holds no ground pin"),
+            "{}",
+            e.message
+        );
+        let mut source = regs.clone();
+        source[0].part = "NO_SUCH_PART".into();
+        let e = split_ends(&source, pp, &child("GND"), PWR, "U11", &source[0]).unwrap_err();
+        assert_eq!(e.kind, "GroundSplitExitUnread");
+        assert!(
+            e.message
+                .contains("U10 sources `VDD_5V`, and `NO_SUCH_PART`'s row holds no ground pin"),
             "{}",
             e.message
         );
