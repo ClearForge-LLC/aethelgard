@@ -275,3 +275,54 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - **Planted:** the wound-twice walk, a square walked twice, the parallelogram, a C, and 257 points.
 - **Reduction (diff):** −12 net · the shoelace area test removed (the winding check subsumes it) · 1 dead guard removed (`n < 4`: every n ≤ 3 fails the axis test or encloses nothing) · 0 protected kept.
 - **Mutants:** 7 of 7 killed (`mutants-f.py`'s reader rows). Two survived the first run, and two more after the fix (`reader-twice`, `reader-sign`); each was planted. Stage f in all: 20 of 20.
+
+**F31. g1 as built: a split ground's regions are drawn, routed and judged once a region is passed in** (DESIGN §3; the 08:51Z and 09:52Z rulings, the order swapped; `spike/4415/4415g/PREDICTIONS-g1.md`).
+- **One canonical form** (`route/region.rs`):
+  - `strips` is f2's decomposition, moved unchanged from the reader;
+  - `boundary` walks a union of rectangles to its one polygon, or refuses a hole, two pieces or a pinch;
+  - `split` gives the power ground's region, clipped to the outline (F29), and `GND`'s, the outline less that region grown by the clearance.
+  - The emitter writes `boundary`, the reader reads `strips`, and both are the same strips, so a region written is the region read.
+- **`split` refuses what no via can stitch:**
+  - A grown edge within a stitched fill (1.5 mm: `EDGE_NM` plus half a fill's thickness, each side) of the outline snaps to it, so `GND` keeps no unstitchable neck there.
+  - A region narrower than that is refused.
+  - `GND` left a hole (a region in the interior) or two pieces (one spanning the board) is refused.
+- **`Stack::split_ground(net, region, outline)`** adds the power ground beside `GND` on each `GND` plane, with both regions. It refuses each cause by its own message:
+  - a net already a plane (`GND` among them);
+  - a second split;
+  - no `GND` plane;
+  - a region `split` refuses.
+  - **Nothing in `Stack::of` calls it, so no board moves** (`INV-08`).
+- **Drawn and routed:**
+  - The emitter writes each zone as its region's boundary: the outline's four corners, in today's order, for a whole-board zone.
+  - The router's zone list and its ground core take each net's region, so each net's stitching vias land only inside its own.
+  - `plane_of_layer` lists every net on a layer, read by fab's stackup text ("plane, nets GND, GND_PWR, each over its own region") and the thermal-array fill check.
+- **Judged:**
+  - `route::read` refuses a split's zone whose region is not the split's. Otherwise `GND`, drawn over the power ground's region, would be read as copper there.
+  - `connectivity` floods each read region (f1), so a `GND` via inside `GND_PWR`'s region is refused.
+- **KiCad 10.0.7, measured** (the 08:51Z ruling's point 3):
+  - DRC finds nothing on the routed split board, and the two fills read from the saved board are apart by at least the clearance.
+  - **There is no failing case to plant.** With `GND`'s polygon a quarter of the clearance from `GND_PWR`'s, touching it, or overlapping it by 1 mm, KiCad's refill gave the same `GND` fill each time, and DRC found nothing. KiCad keeps two zones of different nets apart whatever their polygons are.
+  - So the gap by construction is not what keeps the copper apart; it is what keeps the gate's reading of the copper honest. The reader's region check above is what holds it.
+- **`GroundSplitUnplaced`** (09:52Z ruling, 1) is g2's, with `GroundSplitUndrawn`'s deletion.
+
+**F32. For g2 and h** (g1's adversarial pass and build).
+- **A thermal array or fill anchor outside its net's region** is not refused by name.
+  - `route::arrays` checks the layer only, and the router's `Anchor::Via` seeds are never checked against the core.
+  - A `GND_PWR` exposed pad placed outside the region ends in rip-ups, or in `connectivity`'s "does not reach".
+  - That is a placement mistake, so it is h's to refuse at placement, by name.
+- **The split does not store its outline.** `split_ground` computes both regions against the outline it is given, and the router falls back to `board.outline`. g2's entry and h's placer must pass the board's own outline, or a check that they agree belongs where the split is made.
+- **Spelling.** The split's regions are keyed by the name `split_ground` is given, and `declared` requires the board's zones to be the stack's planes by that name. g2 draws the power ground as a rail, `GND_PWR` on the board as in the specification (F27), so the two agree. A label (`/GND_PWR`) would not.
+- **The outer layers.** The thermal pours stay `GND` over the whole board. The power ground's outer copper is U10's junction pour, DESIGN §3's "Junction" (h).
+- **`supply.rs:1526/1941`'s `gnd_plane`** asks whether `GND` is a plane on any layer. With a split it still is, and the gate's split arms (e2) read the joins from the copper.
+- **Cost (F29).** `covers`' general path allocates per call, and `zone_core` calls it per grid node. On a split board that is per node, per call, for `GND`'s at most four strips. Nothing measured it, as no committed board is split.
+
+**Stage g1, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects; it found no `INV-08` break, and traced the outline's corner order):
+  - **The judges did not compare a read zone's region with the split's.** Fixed: the reader's region check, planted with `GND` redrawn over the whole board.
+  - **`split` judged raw geometry:** a 0.2 mm `GND` neck by the edge, and a region with no core. Fixed: the snap and the narrow refusal, planted.
+  - **The refusals shared one message.** Each now has its own.
+  - **G6 and G7 were weaker than predicted.** G6 is now planted directly (a `GND` via in `GND_PWR`'s region, refused by `connectivity`). G7's negative cannot be built (above).
+  - Arrays outside their region, and the outline not stored: F32.
+- **Reduction (diff):** 1 duplicate removed (`strips` moved, not copied: 66 lines, one home for the reader and the emitter) · 4 guards removed as subsumed, each with a mutant that survived for every input (`boundary`'s pinch test: the bounded walk refuses a pinch; `split`'s area test: no cells; `split_ground`'s `GND` test: a plane; the grown region's clip: the snap clips it) · 2 helpers shared (`four_layer` for the stack's and fab's tests; `fill_points` under `fill_radii`) · 1 test dropped (the swapped zones: the reader refuses it first) · 0 protected kept.
+- **Mutants:** 19 of 19 killed (`spike/4415/4415g/mutants-g1.py`). Before the adversarial pass, five survived the first run: three subsumed guards, removed, and two planted (U5's array into In1.Cu; a pad of each net across the edge, so the core's region decides where each via goes). After it, the clip, planted (a region past the top-left).
+- **Size:** about 235 lines of code and 450 of tests (`git diff --numstat` +752 −121, of which 66 moved). That is over the ruled stop of about 600, from the plants; see the bus.

@@ -279,6 +279,8 @@ mod tests {
         // a region past the outline is clipped to it (F29)
         let (own, _) = split(mm(130, 120, 150, 140), O, C).unwrap();
         assert_eq!(own, vec![mm(130, 120, 140, 130)]);
+        let (own, _) = split(mm(90, 95, 110, 110), O, C).unwrap();
+        assert_eq!(own, vec![mm(100, 100, 110, 110)]);
     }
 
     /// Refused: a region in the interior (`GND` a hole), one spanning the
