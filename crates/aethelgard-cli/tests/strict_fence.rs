@@ -131,6 +131,7 @@ const MODULES: &[(&str, Role)] = &[
     ("aethelgard-eda/src/parity.rs", Role::Gate),
     ("aethelgard-eda/src/route.rs", Role::Gate),
     ("aethelgard-eda/src/route/read.rs", Role::Gate),
+    ("aethelgard-eda/src/route/region.rs", Role::Other),
     ("aethelgard-eda/src/extract.rs", Role::Gate),
     ("aethelgard-eda/src/support.rs", Role::Gate),
     ("aethelgard-eda/src/bom.rs", Role::Other),
