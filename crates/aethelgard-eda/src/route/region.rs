@@ -101,36 +101,26 @@ pub fn boundary(region: &[Rect]) -> Option<Vec<(i64, i64)>> {
     // each in cell's edges facing an out cell, directed with the in side on
     // the right, as grid corners
     let mut next = std::collections::BTreeMap::new();
-    let mut edge = |a: (usize, usize), b: (usize, usize)| next.insert(a, b).is_none();
+    // a corner two edges leave is a pinch: not one polygon
+    let mut edge = |a: (usize, usize), b: (usize, usize)| next.insert(a, b).is_none().then_some(());
     for j in 0..=h {
         for i in 0..=w {
             let (here, left, above) = (inside(i, j), at(i, j), up(i, j));
             if here != above && i < w {
-                let ok = if here {
-                    edge((i, j), (i + 1, j))
-                } else {
-                    edge((i + 1, j), (i, j))
-                };
-                if !ok {
-                    return None;
-                }
+                let (a, b) = ((i, j), (i + 1, j));
+                if here { edge(a, b)? } else { edge(b, a)? }
             }
             if here != left && j < h {
-                let ok = if here {
-                    edge((i, j + 1), (i, j))
-                } else {
-                    edge((i, j), (i, j + 1))
-                };
-                if !ok {
-                    return None;
-                }
+                let (a, b) = ((i, j + 1), (i, j));
+                if here { edge(a, b)? } else { edge(b, a)? }
             }
         }
     }
     let (&start, _) = next.iter().next()?;
     let mut walk = vec![start];
     let mut c = next[&start];
-    while c != start {
+    // bounded: a walk that has not come back by every edge is not one cycle
+    while c != start && walk.len() <= next.len() {
         walk.push(c);
         c = *next.get(&c)?;
     }
