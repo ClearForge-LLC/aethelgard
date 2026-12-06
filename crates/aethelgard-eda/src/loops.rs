@@ -126,16 +126,24 @@ pub fn judge(board: &Board, rules: &[LoopRule]) -> Result<Vec<LoopRecord>, Strin
 }
 
 /// `K5` on the board: each domain's source pad is on the domain's net and its
-/// return pad on `GND`, as `SolvedTopology` states them for `AET-WO-1303`.
-/// A board whose divider is turned, or on another net, is refused here.
-pub fn source_pads(board: &Board, solved: &SolvedTopology) -> Result<(), String> {
+/// return pad on `GND`, or on the power ground when its regulator is one of
+/// that split's members (`AET-WO-4415` g2), as `SolvedTopology` states them
+/// for `AET-WO-1303`. A board whose divider is turned, or on another net, is
+/// refused here.
+pub fn source_pads(
+    board: &Board,
+    solved: &SolvedTopology,
+    spec: &aethelgard_ir::Specification,
+) -> Result<(), String> {
     let Some(p) = &solved.power else {
         return Ok(());
     };
     for (domain, d) in &p.domains {
+        let ground = aethelgard_ir::ground_split::member(spec, &d.regulator)
+            .map_or_else(|| crate::schematic::GND.to_owned(), |n| crate::stack::board_net(spec, n));
         for (which, at, want) in [
             ("source", &d.source, crate::pcb::escape(domain)),
-            ("return", &d.ret, crate::schematic::GND.to_owned()),
+            ("return", &d.ret, ground),
         ] {
             let got = pad(board, &at.reference, &at.pad)?.net.clone();
             if got.as_deref() != Some(want.as_str()) {

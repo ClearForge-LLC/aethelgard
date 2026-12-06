@@ -270,13 +270,11 @@ fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
     );
 }
 
-/// `AET-WO-4415` e (Q-e1, ruled (b) at 2026-12-03T21:46Z): a declared power
-/// ground, its tie R70 and its member U12, which the emitter does not draw
-/// until stage g, passes `validate` and is refused by `emit` by name before
-/// anything is drawn, never emitted with nothing designed to join the power
-/// ground to `GND` (`INV-06`).
+/// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground, its
+/// tie R70 and its member U12, passes `validate` and is refused by `emit` by
+/// name before anything is placed: its region is the placer's, stage h's.
 #[test]
-fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
+fn a_declared_power_ground_validates_and_is_refused_by_emit_until_placed() {
     let mut v = s024l();
     v["power"]["ground_split"] = json!({
         "net": "GND_PWR",
@@ -296,12 +294,13 @@ fn a_declared_power_ground_validates_and_is_refused_by_emit_until_drawn() {
         dir.to_str().unwrap(),
     ]);
     assert_ne!(code, 0, "{out}");
-    assert_eq!(out["error"]["kind"], "GroundSplitUndrawn", "{out}");
+    assert_eq!(out["error"]["kind"], "GroundSplitUnplaced", "{out}");
+    assert_eq!(out["error"]["id"], "power.ground_split", "{out}");
     assert!(
         out["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("does not draw R70, U12 until AET-WO-4415 stage g"),
+            .contains("`GND_PWR` is declared, and its region is the placer's, AET-WO-4415 stage h"),
         "{out}"
     );
 }

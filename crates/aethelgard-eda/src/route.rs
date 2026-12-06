@@ -7065,6 +7065,7 @@ mod tests {
             exits: vec![],
             junction: None,
             regions: Vec::new(),
+            power_ground: None,
         }
     }
 
