@@ -98,6 +98,7 @@ fn board4(parts: Vec<Part>) -> Board {
         pours: vec![],
         exits: vec![],
         junction: None,
+        regions: Vec::new(),
     };
     Board {
         outline: Rect {

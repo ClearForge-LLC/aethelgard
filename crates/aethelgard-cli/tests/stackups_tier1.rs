@@ -466,6 +466,7 @@ fn the_reference_declares_todays_two_layer_board() {
             pours: vec![],
             exits: vec![],
             junction: None,
+            regions: Vec::new(),
         }
     );
 }

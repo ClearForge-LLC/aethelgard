@@ -1147,7 +1147,7 @@ pub fn arrays(board: &Board) -> Result<Vec<Array>, String> {
             .clone()
             .ok_or_else(|| format!("{what} has no net"))?;
         for l in &t.layers {
-            let fill = board.stack.plane_of_layer(l) == Some(net.as_str())
+            let fill = board.stack.plane_of_layer(l).contains(&net.as_str())
                 || (!board.stack.has_planes() && l == "B.Cu" && net == GROUND);
             if !fill {
                 return Err(format!(
@@ -3058,10 +3058,16 @@ impl<'a> Router<'a> {
     /// cut by foreign B.Cu tracks and vias; at 4 it is the net's plane, which
     /// carries no track, so only foreign through vias cut it.
     fn zone_core(&self, ground: usize) -> Vec<bool> {
-        let planes = self.board.stack.has_planes();
+        let (stack, net, o) = (&self.board.stack, &self.nets[ground], self.board.outline);
+        let planes = stack.has_planes();
+        // its fill's region on its plane (`AET-WO-4415` g1): a split ground's
+        // vias land only inside its own
+        let region = stack
+            .plane_of(net)
+            .map_or_else(|| vec![o], |l| stack.region(net, l, o));
         zone_core(
             &self.grid,
-            &[self.board.outline],
+            &region,
             self.board.s(),
             self.edges
                 .iter()
@@ -3706,13 +3712,18 @@ fn route_run(
             }
         }
         let Some((g, by)) = split else {
-            // every zone the router draws is the whole board until stage g
+            // each plane over its region: the whole board, or a split
+            // ground's (`AET-WO-4415` g1)
             break if board.stack.has_planes() {
                 board
                     .stack
                     .planes
                     .iter()
-                    .map(|(l, n)| Zone::outline(n, l, board.outline))
+                    .map(|(l, n)| Zone {
+                        net: n.clone(),
+                        layer: l.clone(),
+                        region: board.stack.region(n, l, board.outline),
+                    })
                     .collect()
             } else if stitched
                 .iter()
@@ -5892,6 +5903,7 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
 
 mod read;
 pub use read::*;
+pub mod region;
 
 #[cfg(test)]
 mod tests {
@@ -7052,6 +7064,7 @@ mod tests {
             pours: vec![],
             exits: vec![],
             junction: None,
+            regions: Vec::new(),
         }
     }
 
