@@ -383,11 +383,19 @@ impl Stack {
     /// layer, as [`Stack::split_ground`] puts it (`AET-WO-4415` h1), as
     /// [`Stack::declared_planes`] does for the planes.
     pub fn pour_zones(&self) -> Vec<(String, String)> {
-        let pours = match &self.power_ground {
-            Some(net) if self.regions.is_empty() => beside_gnd(&self.pours, net),
-            _ => self.pours.clone(),
-        };
-        pours.into_iter().map(|(l, n)| (n, l)).collect()
+        self.pending(&self.pours)
+            .into_iter()
+            .map(|(l, n)| (n, l))
+            .collect()
+    }
+
+    /// `list` (the planes or the pours), with a declared power ground not
+    /// yet split beside each `GND` entry, as [`Stack::split_ground`] puts it.
+    fn pending(&self, list: &[(String, String)]) -> Vec<(String, String)> {
+        match &self.power_ground {
+            Some(net) if self.regions.is_empty() => beside_gnd(list, net),
+            _ => list.to_vec(),
+        }
     }
 
     /// Whether `net` on `layer` is a thermal pour.
@@ -618,10 +626,7 @@ impl Stack {
     /// declared power ground not yet split beside `GND` on each of its
     /// layers, as [`Stack::split_ground`] puts it.
     pub fn declared_planes(&self) -> Vec<(String, String)> {
-        match &self.power_ground {
-            Some(net) if self.regions.is_empty() => beside_gnd(&self.planes, net),
-            _ => self.planes.clone(),
-        }
+        self.pending(&self.planes)
     }
 
     /// The plane a net is, if any: its layer name.
@@ -675,21 +680,17 @@ impl Stack {
                     "the power ground's region {region:?} is narrower than a stitched fill inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
                 )
             })?;
-        let layers: Vec<String> = self
-            .planes
-            .iter()
-            .filter(|(_, n)| n == gnd)
-            .map(|(l, _)| l.clone())
-            .collect();
+        let on_gnd = |list: &[(String, String)]| -> Vec<String> {
+            list.iter()
+                .filter(|(_, n)| n == gnd)
+                .map(|(l, _)| l.clone())
+                .collect()
+        };
+        let layers = on_gnd(&self.planes);
         if layers.is_empty() {
             return Err(format!("`GND` is no plane, so `{net}` splits nothing"));
         }
-        let poured: Vec<String> = self
-            .pours
-            .iter()
-            .filter(|(_, n)| n == gnd)
-            .map(|(l, _)| l.clone())
-            .collect();
+        let poured = on_gnd(&self.pours);
         self.planes = beside_gnd(&self.planes, net);
         self.pours = beside_gnd(&self.pours, net);
         for layer in layers.into_iter().chain(poured) {

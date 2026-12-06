@@ -539,8 +539,10 @@ fn a_planted_power_ground_is_read_from_the_copper_and_written() {
         sch.to_str().unwrap(),
     ]);
     assert_eq!(code, 0, "{out}");
-    // `check support` holds TP9 and J9's pin 4 to the power ground's rail
-    // (h1, F34): neither is off its net, whatever else this fixture lacks
+    // `check support` holds TP9 to the power ground's rail (h1, F34): it is
+    // not off its net, whatever else this fixture lacks (before h1 it was
+    // held to the label `/GND_PWR`). J9's pin 4 is judged now too, and is on
+    // its net; before h1 it was not judged, which no finding tells apart.
     let (_, out) = common::supply::run(&[
         "check",
         "support",

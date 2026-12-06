@@ -161,6 +161,14 @@ fn a_declared_power_ground_is_split_over_the_region_its_zone_draws() {
         e.contains("In2.Cu") && e.contains("its region is not the split's"),
         "{e}"
     );
+    // and `GND`'s alike (the adversarial pass)
+    let gnd = second.replacen("(net \"GND_PWR\")", "(net \"GND\")", 1);
+    assert_ne!(gnd, second);
+    let e = read(&text.replacen(zone, &format!("{zone}{gnd}"), 1)).unwrap_err();
+    assert!(
+        e.contains("In2.Cu") && e.contains("its region is not the split's"),
+        "{e}"
+    );
 }
 
 fn thermal(

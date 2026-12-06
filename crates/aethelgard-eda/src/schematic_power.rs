@@ -389,10 +389,9 @@ pub(crate) fn draw(
     // ground declared (`AET-WO-4415` h1, F34); one fed on the other ground
     // alone is refused rather than straddled
     let spec = b.spec;
-    let same = |r: &aethelgard_ir::power::Regulator| {
-        let member = |reference: &str| aethelgard_ir::ground_split::member(spec, reference);
-        member(&r.reference) == member(&p.input.reference)
-    };
+    let member = |reference: &str| aethelgard_ir::ground_split::member(spec, reference);
+    let same =
+        |r: &aethelgard_ir::power::Regulator| member(&r.reference) == member(&p.input.reference);
     let battery = |r: &&aethelgard_ir::power::Regulator| r.input == aethelgard_ir::power::BATTERY;
     let fed = p.regulators.iter().position(|r| battery(&r) && same(r));
     if fed.is_none()
@@ -401,7 +400,7 @@ pub(crate) fn draw(
     {
         return Err(EmitError::GroundSplitHotPlugAcross {
             input: p.input.reference.clone(),
-            ground: aethelgard_ir::ground_split::member(spec, &p.input.reference)
+            ground: member(&p.input.reference)
                 .unwrap_or(aethelgard_ir::GND)
                 .to_owned(),
             regulator: other.reference.clone(),

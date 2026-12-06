@@ -30,15 +30,16 @@ PLAIN = four("the_four_layer_board_bounds")
 TH = ["cargo", "test", "-p", "aethelgard-cli", "--test", "through_hole_tier1", "--", "a_declared_power_ground"]
 CASE = ["IMAGE", "cargo", "test", "--locked", "-p", "aethelgard-cli", "--test", "supply_four_layer_tier1", "--", "a_planted_power_ground"]
 M = [
-    ("pours-declared", S, PLANTS, "Some(net) if self.regions.is_empty() => beside_gnd(&self.pours, net),", "Some(_) if false => self.pours.clone(),"),
+    ("pours-declared", S, PLANTS, "        self.pending(&self.pours)\n", "        self.pours.clone()\n"),
     ("pours-split", S, PLANTS, "        self.pours = beside_gnd(&self.pours, net);\n", ""),
     ("pours-regions", S, PLANTS, "for layer in layers.into_iter().chain(poured) {", "for layer in layers.into_iter().chain(Vec::<String>::new()) {"),
     ("pour-region-written", PCB, CASE, "let region = stack.region(&n, &l, o);", "let region = vec![o];"),
     ("join-own-net", PCB, CASE, ".is_some_and(|net| stack.pours.iter().any(|(_, n)| n == net));", ".is_some_and(|net| net == aethelgard_ir::GND);"),
-    ("read-off-split", READ, TH, "|| (want.is_none() && stack.power_ground.as_deref() == Some(name.as_str()))", "|| false"),
+    ("read-off-split", READ, TH, "|| (want.is_none() && !stack.regions.is_empty() && ground)", "|| false"),
+    ("read-off-split-gnd", READ, TH, "let ground = name == GROUND || stack.power_ground", "let ground = stack.power_ground"),
     ("support-rail", SUPPORT, CASE, "d if aethelgard_ir::ground_split::net(spec) == Some(d) => Some(d.to_owned()),", "d if false => Some(d.to_owned()),"),
     ("strap-validate", IRP, REFUSED, ".chain(crate::ground_split::net(ctx.spec).map(str::to_lowercase))", ".chain(None::<String>)"),
-    ("hot-plug-same", PWR, REFUSED, "member(&r.reference) == member(&p.input.reference)", "true"),
+    ("hot-plug-same", PWR, REFUSED, "member(&r.reference) == member(&p.input.reference);", "true;"),
     ("hot-plug-refused", PWR, REFUSED, "    if fed.is_none()\n        && !p.input.hot_plug.is_empty()", "    if false\n        && !p.input.hot_plug.is_empty()"),
     ("region-kind", SCH, MEMBERS, ".map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;", ".map_err(EmitError::Internal)?;"),
     ("note-split", SUP, CASE, "        !read.board.stack.regions.is_empty(),\n", "        false,\n"),

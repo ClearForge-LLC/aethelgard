@@ -238,8 +238,10 @@ pub enum EmitError {
         regulator: String,
     },
     /// `AET-WO-4415` h1 (F34): a power ground's region the split refuses
-    /// ([`crate::stack::Stack::split_ground`]), why named.
-    #[error("power.ground_split `{net}`'s region: {why}")]
+    /// ([`crate::stack::Stack::split_ground`]), why named. Its other causes
+    /// (the net already a plane, a second split, no `GND` plane) are
+    /// `validate`'s first (`GroundSplitPlaneNet`, `GroundSplitTwoLayers`).
+    #[error("power.ground_split `{net}`: {why}")]
     GroundSplitRegionRefused { net: String, why: String },
     /// `AET-WO-1211d`: a pin device whose declaration leaves a pin the arm
     /// cannot draw without inventing a connection.
