@@ -613,6 +613,9 @@ pub fn judge(spec: &Specification, netlist: &Netlist, board: &Board) -> Result<R
             aethelgard_ir::NRST => debug("NRST"),
             aethelgard_ir::BOOT0 => debug("BOOT0"),
             d if d == gnd || d == supply => Some(d.to_owned()),
+            // a declared power ground is a rail, named as `GND` is
+            // (`AET-WO-4415` h1, F34)
+            d if aethelgard_ir::ground_split::net(spec) == Some(d) => Some(d.to_owned()),
             _ => return None,
         })
     };

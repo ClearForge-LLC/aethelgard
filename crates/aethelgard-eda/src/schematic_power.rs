@@ -384,10 +384,28 @@ pub(crate) fn draw(
     ended: &BTreeSet<String>,
 ) -> Result<(), EmitError> {
     let table = power_parts::table().map_err(|e| EmitError::Internal(e.to_string()))?;
-    let fed = p
-        .regulators
-        .iter()
-        .position(|r| r.input == aethelgard_ir::power::BATTERY);
+    // the hot-plug bulk's anchor: the first regulator fed from the battery
+    // that returns on the input's ground, the first so fed with no power
+    // ground declared (`AET-WO-4415` h1, F34); one fed on the other ground
+    // alone is refused rather than straddled
+    let spec = b.spec;
+    let member = |reference: &str| aethelgard_ir::ground_split::member(spec, reference);
+    let same =
+        |r: &aethelgard_ir::power::Regulator| member(&r.reference) == member(&p.input.reference);
+    let battery = |r: &&aethelgard_ir::power::Regulator| r.input == aethelgard_ir::power::BATTERY;
+    let fed = p.regulators.iter().position(|r| battery(&r) && same(r));
+    if fed.is_none()
+        && !p.input.hot_plug.is_empty()
+        && let Some(other) = p.regulators.iter().find(battery)
+    {
+        return Err(EmitError::GroundSplitHotPlugAcross {
+            input: p.input.reference.clone(),
+            ground: member(&p.input.reference)
+                .unwrap_or(aethelgard_ir::GND)
+                .to_owned(),
+            regulator: other.reference.clone(),
+        });
+    }
     for (i, r) in p.regulators.iter().enumerate() {
         regulator(b, r, ended)?;
         if fed == Some(i) {
@@ -695,6 +713,10 @@ fn controls(
         [aethelgard_ir::GND, BATTERY_NET]
             .into_iter()
             .chain(spec.voltage_domains.iter().map(|d| d.id.as_str()))
+            // belt-and-suspenders: `validate` refuses a wire to a declared
+            // power ground first, as to every rail (`ControlPinUnwired`,
+            // `AET-WO-4415` h1, F34); this keeps the emitter's own set whole
+            .chain(aethelgard_ir::ground_split::net(spec))
             .any(|x| x.eq_ignore_ascii_case(net))
     };
     let regulators = spec.power.as_ref().map_or(&[][..], |p| &p.regulators[..]);

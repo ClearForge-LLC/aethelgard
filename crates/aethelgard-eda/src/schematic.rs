@@ -225,6 +225,24 @@ pub enum EmitError {
         "power.ground_split `{net}` is declared, and its region is the placer's, AET-WO-4415 stage h: no board is emitted without it"
     )]
     GroundSplitUnplaced { net: String },
+    /// `AET-WO-4415` h1 (F34): the input's hot-plug bulk, whose minus is on
+    /// the input's ground, anchored to a battery-fed regulator's ground pin
+    /// on the other ground would straddle the tie; refused when no
+    /// battery-fed regulator returns on the input's ground.
+    #[error(
+        "power.input `{input}`'s hot-plug bulk returns on `{ground}`, and no regulator fed from the battery returns on it: anchored to {regulator}'s ground pin, on the other ground, its loop would cross the tie (AET-WO-4415 h1)"
+    )]
+    GroundSplitHotPlugAcross {
+        input: String,
+        ground: String,
+        regulator: String,
+    },
+    /// `AET-WO-4415` h1 (F34): a power ground's region the split refuses
+    /// ([`crate::stack::Stack::split_ground`]), why named. Its other causes
+    /// (the net already a plane, a second split, no `GND` plane) are
+    /// `validate`'s first (`GroundSplitPlaneNet`, `GroundSplitTwoLayers`).
+    #[error("power.ground_split `{net}`: {why}")]
+    GroundSplitRegionRefused { net: String, why: String },
     /// `AET-WO-1211d`: a pin device whose declaration leaves a pin the arm
     /// cannot draw without inventing a connection.
     #[error("`{reference}` ({part}) cannot be drawn: {why}")]
@@ -292,6 +310,8 @@ impl EmitError {
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
             Self::GroundSplitUnplaced { .. } => "GroundSplitUnplaced",
+            Self::GroundSplitHotPlugAcross { .. } => "GroundSplitHotPlugAcross",
+            Self::GroundSplitRegionRefused { .. } => "GroundSplitRegionRefused",
             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
             Self::PassiveValueUnstated { .. } => "PassiveValueUnstated",
             Self::BridgeOutputNotOnConnector { .. } => "BridgeOutputNotOnConnector",
@@ -326,7 +346,9 @@ impl EmitError {
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
-            Self::GroundSplitUnplaced { .. } => Some("power.ground_split"),
+            Self::GroundSplitUnplaced { .. }
+            | Self::GroundSplitHotPlugAcross { .. }
+            | Self::GroundSplitRegionRefused { .. } => Some("power.ground_split"),
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
             Self::Library(_)
             | Self::BoardUnroutable(_)
@@ -1013,7 +1035,7 @@ pub fn emit_moved(
 /// plane layers (`AET-WO-4415` g2, ruled 2026-12-06T09:52Z): the placer's
 /// input, which stage h builds and which replaces this. Every refusal of
 /// [`emit`] but `GroundSplitUnplaced` stands; a region the split refuses
-/// ([`crate::stack::Stack::split_ground`]) is an internal error, naming why.
+/// ([`crate::stack::Stack::split_ground`]) is `GroundSplitRegionRefused`.
 #[doc(hidden)]
 pub fn emit_planted(
     spec: &Specification,
@@ -1202,7 +1224,7 @@ fn place(
     if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
         stack
             .split_ground(&net, region, outline)
-            .map_err(EmitError::Internal)?;
+            .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
     }
     Ok(Placed {
         parts,

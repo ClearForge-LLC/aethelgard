@@ -194,7 +194,11 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
         .map_err(|e| Stop::tool_error("aethelgard", format!("the board's copper: {e}")))?;
     let drills = aethelgard_eda::fab::drills(&board, &routed)
         .map_err(|e| Stop::tool_error("aethelgard", format!("the board's holes: {e}")))?;
-    let layers = gerbers(&stack);
+    // the stack as read: a declared power ground split over its zone's
+    // region (`AET-WO-4415` h1, F34), so the notes name both nets on each
+    // split layer; any other board's is `stack` itself
+    let stack = &board.stack;
+    let layers = gerbers(stack);
 
     let tool = run::Tool::find(TOOL)?;
     let invocation = |args: Vec<OsString>, status: &str| run::Invocation {
@@ -306,7 +310,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
         env!("CARGO_PKG_VERSION"),
         b.specification_sha256,
         b.spec,
-        &stack,
+        stack,
         &drills,
         &Stated {
             built: b.built,
