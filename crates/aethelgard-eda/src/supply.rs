@@ -1740,7 +1740,13 @@ pub fn supplies(
         &fab.track_width_permille,
         "fab_tolerances.track_width_permille",
     )?;
-    let conditions = conditions(position, plus, minus, etch);
+    let conditions = conditions(
+        position,
+        plus,
+        minus,
+        etch,
+        !read.board.stack.regions.is_empty(),
+    );
     let checked = aethelgard_ir::power::check(spec)
         .map_err(|e| refusal(e.kind(), e.to_string()))?
         .ok_or_else(|| {
@@ -2726,13 +2732,22 @@ fn to_refused(r: Refusal) -> crate::extract::Refused {
     }
 }
 
-/// The conditions every supply bound rests on, stated in the verdict.
+/// The conditions every supply bound rests on, stated in the verdict. On a
+/// board whose ground is `split` (`AET-WO-4415` h1), a plane's fill is
+/// bounded by its zone's region, as read, not the outline; any other board's
+/// text is unchanged, byte for byte.
 fn conditions(
     position: &aethelgard_ir::board::Sourced,
     plus: &aethelgard_ir::board::Sourced,
     minus: &aethelgard_ir::board::Sourced,
     etch: &aethelgard_ir::board::Sourced,
+    split: bool,
 ) -> Vec<String> {
+    let fill = if split {
+        "each plane's zone's region as read (the outline, or a split ground's region)"
+    } else {
+        "the outline"
+    };
     vec![
         "supply: R is a certified upper bound (Thomson's principle) on a subset of the net's copper: every flux-carrying cell lies wholly inside copper the gate reads; copper left out only raises it".into(),
         format!("supply: every hole anywhere within +-{} mm per axis of its pad ({})", f64::from(position.value) / 1e3, position.source),
@@ -2744,7 +2759,7 @@ fn conditions(
         "supply: the return is the regulator's own ground pin; every other current in the ground copper (each other regulated domain's load at its consumers' ground pads, each other battery-fed regulator's input current at its own ground pin) is charged at most its current times the lesser of the load's largest return bound and the largest bound from its entry pads to that pin (the maximum principle, AET-WO-4310 (3)); where it leaves the copper only lowers the load's return".into(),
         "supply: the load's VDD and VSS pins are tied inside it, so the worst supply pin and the worst return pin bound its drop [inferred]".into(),
         "supply: copper resistivity IACS x (1 + 0.00393 x (T - 20)) x 1.181 (IPC-MF-150F 3.8.1.2's foil maximum, applied to plated copper as a stated condition), at the declared copper temperature maximum".into(),
-        format!("supply: plane fill at least the outline less {} mm and each knockout's measured {} mm clearance and {} mm min-thickness opening (KiCad 10.0.7, measured)", EDGE_NM as f64 / 1e6, FILL_CLEARANCE_NM as f64 / 1e6, OPENING_NM as f64 / 1e6),
+        format!("supply: plane fill at least {fill} less {} mm and each knockout's measured {} mm clearance and {} mm min-thickness opening (KiCad 10.0.7, measured)", EDGE_NM as f64 / 1e6, FILL_CLEARANCE_NM as f64 / 1e6, OPENING_NM as f64 / 1e6),
     ]
 }
 

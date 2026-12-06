@@ -1193,12 +1193,15 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             ));
         };
         // a split ground's zones are its regions exactly (`AET-WO-4415` g1):
-        // drawn otherwise, `GND` would be read over the power ground's
-        if let Some(want) = stack
+        // drawn otherwise, `GND` would be read over the power ground's; and
+        // the power ground has a zone only where the split put one (h1, F34:
+        // `check support` reads with no `declared` first)
+        let want = stack
             .regions
             .iter()
-            .find(|r| r.net == name && r.layer == layer)
-            && want.region != region
+            .find(|r| r.net == name && r.layer == layer);
+        if want.is_some_and(|w| w.region != region)
+            || (want.is_none() && stack.power_ground.as_deref() == Some(name.as_str()))
         {
             return Err(format!("{zone}: its region is not the split's"));
         }

@@ -4674,13 +4674,15 @@ fn bor_rising(ctx: &mut Ctx<'_>) -> Result<(), IrValidationError> {
 /// pins, each declared once, strapped as its row allows or wired to a named
 /// net with a stated role.
 fn controls(ctx: &mut Ctx<'_>) -> Result<(), IrValidationError> {
-    // Rails, ground and the battery, folded as KiCad folds labels.
+    // Rails, ground, a declared power ground (`AET-WO-4415` h1, F34) and the
+    // battery, folded as KiCad folds labels.
     let rails: BTreeSet<String> = ctx
         .spec
         .voltage_domains
         .iter()
         .map(|d| d.id.to_lowercase())
         .chain([crate::GND, BATTERY_NET, BATTERY].map(str::to_lowercase))
+        .chain(crate::ground_split::net(ctx.spec).map(str::to_lowercase))
         .collect();
     let mut wires = Vec::new();
     // `AET-WO-4411` (iii): each regulator whose `PG` another's `EN` follows,

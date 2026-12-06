@@ -2814,7 +2814,9 @@ pub(crate) fn placed_board(
 fn join(fp: &mut Sx, stack: &crate::stack::Stack) {
     // `AET-WO-4300k` (a), Q2 ruled 10:30Z step 1: on a board with thermal
     // pours, an SMD pad on `GND` joins them solid (a buck's thermal pad among
-    // them), so the copper `extract` measures is the copper the heat reaches.
+    // them), so the copper `extract` measures is the copper the heat reaches;
+    // with a split ground, a pad on the power ground joins its own pours
+    // (`AET-WO-4415` h1), and every pour is `GND`'s without one.
     // An 0402 or 0603 passive's is not joined to the pour at all (`0`): it
     // keeps its own via to the plane, as before the pours, so no relief can
     // starve (KiCad's DRC refused C2's and C38's one-spoke reliefs) and no
@@ -2828,7 +2830,10 @@ fn join(fp: &mut Sx, stack: &crate::stack::Stack) {
         for pad in fp.items_mut().into_iter().flatten() {
             let on_ground = pad.head() == Some("pad")
                 && pad.arg(2) == Some("smd")
-                && pad.child("net").and_then(|n| n.arg(1)) == Some(aethelgard_ir::GND);
+                && pad
+                    .child("net")
+                    .and_then(|n| n.arg(1))
+                    .is_some_and(|net| stack.pours.iter().any(|(_, n)| n == net));
             if on_ground && let Some(items) = pad.items_mut() {
                 items.push(Sx::node("zone_connect", &[join]));
             }
@@ -2924,7 +2929,10 @@ fn copper(
         .iter()
         .map(|z| (z.net.clone(), z.layer.clone(), z.region.clone()))
         .collect();
-    zones.extend(stack.pour_zones().into_iter().map(|(n, l)| (n, l, vec![o])));
+    zones.extend(stack.pour_zones().into_iter().map(|(n, l)| {
+        let region = stack.region(&n, &l, o);
+        (n, l, region)
+    }));
     for (n, l, region) in &zones {
         let corners = route::region::boundary(region).ok_or_else(|| {
             EmitError::Internal(format!(

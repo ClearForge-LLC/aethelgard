@@ -148,6 +148,19 @@ fn a_declared_power_ground_is_split_over_the_region_its_zone_draws() {
     assert!(e.contains("`GND_PWR`'s zone is not one rectangle"), "{e}");
     let e = read(&th::gnd_over_split(&stack, &text)).unwrap_err();
     assert!(e.contains("its region is not the split's"), "{e}");
+    // `AET-WO-4415` h1 (F34): a second power-ground zone on a layer the
+    // split puts none on is refused by the reader itself, which `check
+    // support` runs with no `declared` before it
+    let zone = &text[start..end];
+    let second = zone
+        .replacen("(layer \"In1.Cu\")", "(layer \"In2.Cu\")", 1)
+        .replacen("zone/GND_PWR/In1.Cu", "zone/GND_PWR/In2.Cu", 1);
+    assert_ne!(second, zone);
+    let e = read(&text.replacen(zone, &format!("{zone}{second}"), 1)).unwrap_err();
+    assert!(
+        e.contains("In2.Cu") && e.contains("its region is not the split's"),
+        "{e}"
+    );
 }
 
 fn thermal(

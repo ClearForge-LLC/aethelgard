@@ -378,12 +378,16 @@ fn nm(um: u32) -> i64 {
 }
 
 impl Stack {
-    /// The thermal pours as zones, `(net, layer)` (`AET-WO-4300k` (a)).
+    /// The thermal pours as zones, `(net, layer)` (`AET-WO-4300k` (a)), with
+    /// a declared power ground not yet split beside `GND` on each pour's
+    /// layer, as [`Stack::split_ground`] puts it (`AET-WO-4415` h1), as
+    /// [`Stack::declared_planes`] does for the planes.
     pub fn pour_zones(&self) -> Vec<(String, String)> {
-        self.pours
-            .iter()
-            .map(|(l, n)| (n.clone(), l.clone()))
-            .collect()
+        let pours = match &self.power_ground {
+            Some(net) if self.regions.is_empty() => beside_gnd(&self.pours, net),
+            _ => self.pours.clone(),
+        };
+        pours.into_iter().map(|(l, n)| (n, l)).collect()
     }
 
     /// Whether `net` on `layer` is a thermal pour.
@@ -650,7 +654,10 @@ impl Stack {
     /// Splits `GND`'s planes (`AET-WO-4415` g1, DESIGN §3): `net`, the power
     /// ground, is a plane beside `GND` on each of its layers over `region`
     /// clipped to the outline, and `GND` over the outline less that region
-    /// grown by the board's clearance, so the two never meet. Refused by
+    /// grown by the board's clearance, so the two never meet. Each thermal
+    /// pour of `GND` is split alike (h1, DESIGN §3 "Junction"): the power
+    /// ground's outer copper, where a member buck's thermal pad joins its
+    /// own net's pour ([`crate::pour::joined`]). Refused by
     /// name: a `net` already a plane (`GND` among them), a second split, no
     /// `GND` plane, and a region [`crate::route::region::split`] refuses.
     pub fn split_ground(&mut self, net: &str, region: Rect, outline: Rect) -> Result<(), String> {
@@ -677,8 +684,15 @@ impl Stack {
         if layers.is_empty() {
             return Err(format!("`GND` is no plane, so `{net}` splits nothing"));
         }
+        let poured: Vec<String> = self
+            .pours
+            .iter()
+            .filter(|(_, n)| n == gnd)
+            .map(|(l, _)| l.clone())
+            .collect();
         self.planes = beside_gnd(&self.planes, net);
-        for layer in layers {
+        self.pours = beside_gnd(&self.pours, net);
+        for layer in layers.into_iter().chain(poured) {
             for (n, r) in [(gnd, &rest), (net, &own)] {
                 self.regions.push(crate::route::Zone {
                     net: n.to_owned(),
@@ -719,7 +733,8 @@ fn switch_nets(spec: &Specification, nets: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// `planes` with `net` after each `GND` plane, on its layer.
+/// `planes` (or pours), each `(layer, net)`, with `net` after each `GND`
+/// one, on its layer.
 fn beside_gnd(planes: &[(String, String)], net: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (l, n) in planes {
