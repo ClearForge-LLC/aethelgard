@@ -1984,8 +1984,8 @@ pub fn supplies(
             }
         }
         let own = drop_bound(&pins, &returns, load, shared.as_ref());
-        // the power ground as the board spells it: a label until stage g
-        // draws it as a rail (`stack::board_net`)
+        // the power ground as the board spells it, a rail
+        // (`stack::board_net`)
         let n1 = aethelgard_ir::ground_split::net(spec).map(|n| crate::stack::board_net(spec, n));
         let split = split_of(
             n1.as_deref(),

@@ -1057,7 +1057,12 @@ fn emit_at(
         (board, None)
     };
     Ok(Emission {
-        schematic: write_sheet(&spec.project_name, &parts, &rails)?,
+        schematic: write_sheet(
+            &spec.project_name,
+            &parts,
+            &rails,
+            aethelgard_ir::ground_split::net(spec),
+        )?,
         // A test point is a bare pad: its symbol is out of the BOM, as its
         // footprint is (`AET-WO-1312`).
         bom: crate::bom::write(
@@ -2145,7 +2150,9 @@ fn bench(b: &mut Builder<'_>, mcu: &str) -> Result<(), EmitError> {
 
 /// Each declared connector, after every other part: a pin's net is drawn as
 /// the rail it names (`GND` or a domain), or a label, or a no-connect when it
-/// is `null`; the mounting pin goes to `GND` (`AET-WO-4300f` D3).
+/// is `null`; the mounting pin goes to `GND` (`AET-WO-4300f` D3), or to a
+/// declared power ground when the connector's pins name it and not `GND`
+/// (`AET-WO-4415` g2, F24: the port's ground is then the power ground alone).
 fn connectors(b: &mut Builder<'_>) -> Result<(), EmitError> {
     let spec = b.spec;
     for c in spec.declared_connectors() {
@@ -2154,7 +2161,12 @@ fn connectors(b: &mut Builder<'_>) -> Result<(), EmitError> {
         let (lib_id, footprint) = connector_library(&c.part).ok_or_else(|| {
             EmitError::Internal(format!("{}: no library entry for {}", c.reference, c.part))
         })?;
-        let mut conns = BTreeMap::from([("MP".to_owned(), b.ground())]);
+        let names = |net: &str| c.pins.iter().any(|p| p.net.as_deref() == Some(net));
+        let mount = match aethelgard_ir::ground_split::net(spec) {
+            Some(n1) if names(n1) && !names(GND) => b.rail(n1),
+            _ => b.ground(),
+        };
+        let mut conns = BTreeMap::from([("MP".to_owned(), mount)]);
         let mut offboard = BTreeMap::new();
         for p in &c.pins {
             let conn = match p.net.as_deref() {
@@ -2261,6 +2273,8 @@ fn outward(angle: i64) -> Result<(i64, i64), EmitError> {
 
 struct Sheet<'a> {
     project: &'a str,
+    /// A declared power ground, drawn with `GND`'s symbol (`AET-WO-4415` g2).
+    power_ground: Option<&'a str>,
     root: String,
     syms: BTreeMap<&'static str, Sx>,
     items: Vec<Sx>,
@@ -2364,7 +2378,11 @@ impl Sheet<'_> {
     fn power_symbol(&mut self, rail: &str, pos: (i64, i64)) -> Result<(), EmitError> {
         self.power += 1;
         let r = format!("#PWR{:03}", self.power);
-        let lib = if rail == GND { GND_SYMBOL } else { RAIL_SYMBOL };
+        let lib = if rail == GND || self.power_ground == Some(rail) {
+            GND_SYMBOL
+        } else {
+            RAIL_SYMBOL
+        };
         let key = format!("{}/power/{r}", self.project);
         self.instance(lib, &r, rail, None, pos, &key)
     }
@@ -2506,6 +2524,7 @@ fn write_sheet(
     project: &str,
     parts: &[Part],
     rails: &BTreeSet<String>,
+    power_ground: Option<&str>,
 ) -> Result<String, EmitError> {
     let root = uuid(&format!("{project}/root"));
     let mut ids: BTreeSet<&'static str> = parts.iter().map(|p| p.lib_id).collect();
@@ -2516,6 +2535,7 @@ fn write_sheet(
     }
     let mut sheet = Sheet {
         project,
+        power_ground,
         root: root.clone(),
         syms,
         items: Vec::new(),
@@ -2653,7 +2673,7 @@ mod tests {
             beside: None,
         };
         let parts = [r("R1", true), r("R2", false)];
-        let sheet = write_sheet("p", &parts, &BTreeSet::new()).unwrap();
+        let sheet = write_sheet("p", &parts, &BTreeSet::new(), None).unwrap();
         let tree = crate::strict::schematic(&sheet).unwrap();
         let dnp: BTreeMap<String, String> = tree
             .root()

@@ -493,18 +493,10 @@ fn through_hole(
 /// their cube (`AET-WO-4415` f2's adversarial pass). The engine draws four.
 pub const MAX_ZONE_POINTS: usize = 256;
 
-/// A zone's region (`AET-WO-4415` f2, DESIGN §3; it replaces `AET-WO-1307`
-/// K6's outline-only rule, 4100 F7): its one `polygon`, when that is a simple
-/// rectilinear polygon inside the board's outline, as the union of
-/// horizontal strips; `None` for any other. At most [`MAX_ZONE_POINTS`]
-/// points, every edge axis-aligned and of non-zero length, every point
-/// inside the outline, and its cells read by [`region::strips`], which
-/// refuses a walk that crosses itself. A `filled_polygon` (KiCad's saved
-/// fill) is not read.
 /// `stack` split over a declared power ground's region as the board draws it
 /// (`AET-WO-4415` g2; DESIGN §3: a reader takes a zone's region from the
 /// board, never from the specification). The first of its zones must be one
-/// rectangle; [`crate::stack::Stack::split_ground`] then gives both regions,
+/// rectangle, stage g's limit (f2's reader admits any rectilinear polygon); [`crate::stack::Stack::split_ground`] then gives both regions,
 /// and `read` holds every zone of the two nets to them, so `GND` drawn over
 /// the power ground's region, or the power ground's zones disagreeing, is
 /// refused. A stack with no power ground, or already split, is unchanged.
@@ -534,7 +526,7 @@ fn split_read<'s>(
         Some([r]) => *r,
         _ => {
             return Err(format!(
-                "the power ground `{n1}`'s zone is not one rectangle inside the board"
+                "the power ground `{n1}`'s zone is not one rectangle inside the board: a power ground's region is one rectangle until AET-WO-4415 stage h"
             ));
         }
     };
@@ -545,6 +537,14 @@ fn split_read<'s>(
     Ok(std::borrow::Cow::Owned(split))
 }
 
+/// A zone's region (`AET-WO-4415` f2, DESIGN §3; it replaces `AET-WO-1307`
+/// K6's outline-only rule, 4100 F7): its one `polygon`, when that is a simple
+/// rectilinear polygon inside the board's outline, as the union of
+/// horizontal strips; `None` for any other. At most [`MAX_ZONE_POINTS`]
+/// points, every edge axis-aligned and of non-zero length, every point
+/// inside the outline, and its cells read by [`region::strips`], which
+/// refuses a walk that crosses itself. A `filled_polygon` (KiCad's saved
+/// fill) is not read.
 fn zone_region(zone: &strict::Node<'_>, outline: Rect) -> Result<Option<Vec<Rect>>, String> {
     let polygons: Vec<_> = zone.all("polygon").collect();
     let [polygon] = polygons.as_slice() else {

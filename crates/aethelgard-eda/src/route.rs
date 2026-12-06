@@ -339,7 +339,8 @@ pub struct Via {
 
 /// One zone, as drawn or read (`AET-WO-4415` f, DESIGN §3): its net, its
 /// KiCad layer and its region, a union of axis-aligned rectangles. The
-/// board's outline is one rectangle, and the only region drawn until stage g.
+/// board's outline is one rectangle, and the only region drawn but a split
+/// ground's (g1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Zone {
     pub net: String,
@@ -364,7 +365,7 @@ impl Zone {
 /// zone made against the outline: a point's distance to the edge at least
 /// t is the box of half-side t around it covered.
 pub fn covers(region: &[Rect], b: Rect) -> bool {
-    // the outline, as every board has until stage g: no allocation
+    // one rectangle, as every zone but a split ground's: no allocation
     if let [r] = region {
         return r.x0 <= b.x0
             && b.x0 <= b.x1

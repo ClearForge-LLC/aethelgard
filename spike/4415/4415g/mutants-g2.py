@@ -29,6 +29,7 @@ TH = ["cargo", "test", "-p", "aethelgard-cli", "--test", "through_hole_tier1"]
 STACK = ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", "stack::"]
 ENDS = ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", "a_childs_ground_pin"]
 CASE = ["IMAGE", "cargo", "test", "--locked", "-p", "aethelgard-cli", "--test", "supply_four_layer_tier1", "--", "a_planted_power_ground"]
+TWO = ["IMAGE", "cargo", "test", "--locked", "-p", "aethelgard-cli", "--test", "supply_four_layer_tier1", "--", "a_port_on_both_grounds"]
 M = [
     ("ir-member-input", IRG, IR, "let on = (g.members.input && p.input.reference == reference)", "let on = (p.input.reference == reference)"),
     ("ir-member-reg", IRG, IR, "|| g.members.regulators.iter().any(|r| r == reference);", "|| false;"),
@@ -52,6 +53,9 @@ M = [
     ("read-owned", READ, TH, "Ok(std::borrow::Cow::Owned(split))", "Ok(std::borrow::Cow::Borrowed(stack))"),
     ("read-call", READ, TH, "let split = split_read(&board, stack, outline)?;", "let split = std::borrow::Cow::Borrowed(stack);"),
     ("k5-member", LOOPS, CASE, "let ground = aethelgard_ir::ground_split::member(spec, &d.regulator).map_or_else(", "let ground = None::<&str>.map_or_else("),
+    ("mount", SCH, CASE, "Some(n1) if names(n1) && !names(GND) => b.rail(n1),", "Some(n1) if false => b.rail(n1),"),
+    ("mount-gnd", SCH, TWO, "Some(n1) if names(n1) && !names(GND) => b.rail(n1),", "Some(n1) if names(n1) => b.rail(n1),"),
+    ("symbol", SCH, CASE, "let lib = if rail == GND || self.power_ground == Some(rail) {", "let lib = if rail == GND {"),
     ("ends-exit", SUP, ENDS, "let Some((_, pin)) = ground_pin(pp, &r.part) else {", "let Some((_, pin)) = ground_pin(pp, &r.part).or(Some((\"\", \"\"))) else {"),
 ]
 only = sys.argv[1:]
