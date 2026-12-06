@@ -36,6 +36,58 @@ fn the_thermal_board_carries_the_declared_array_and_passes() {
     assert_eq!(thermal, 12, "{text}");
 }
 
+/// `AET-WO-4415` g1: a split ground routes with each net's vias inside its
+/// own region (`GND_PWR`'s in [`th::SPLIT`], `GND`'s clear of it grown by
+/// the clearance), and passes the gate's judges read back. With the two
+/// zones' nets swapped, every via of each lands in the other's region, and
+/// `connectivity` refuses it.
+#[test]
+fn a_split_ground_routes_each_net_inside_its_own_region() {
+    use aethelgard_eda::route::covers;
+    let (stack, text) = th::write(th::split_board()).unwrap();
+    th::judge(&stack, &text).unwrap();
+    let tree = aethelgard_eda::strict::board(&text).unwrap();
+    let (_, r) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    let grown = th::SPLIT.grow(stack.clearance_nm);
+    let at = |(x, y): (i64, i64)| aethelgard_eda::pcb::Rect {
+        x0: x,
+        y0: y,
+        x1: x,
+        y1: y,
+    };
+    let mut count = [0, 0];
+    for v in &r.vias {
+        match v.net.as_str() {
+            "GND_PWR" => {
+                assert!(covers(&[th::SPLIT], at(v.at)), "{v:?}");
+                count[0] += 1;
+            }
+            "GND" => {
+                assert!(!covers(&[grown], at(v.at)), "{v:?}");
+                count[1] += 1;
+            }
+            _ => {}
+        }
+    }
+    assert!(count[0] > 0 && count[1] > 0, "{count:?}");
+    let swapped = text
+        .replace(
+            "(net \"GND_PWR\")\n\t\t(layer \"In1.Cu\")",
+            "(net \"SWAP\")\n\t\t(layer \"In1.Cu\")",
+        )
+        .replace(
+            "(net \"GND\")\n\t\t(layer \"In1.Cu\")",
+            "(net \"GND_PWR\")\n\t\t(layer \"In1.Cu\")",
+        )
+        .replace("(net \"SWAP\")", "(net \"GND\")");
+    assert_ne!(swapped, text);
+    let e = th::judge(&stack, &swapped).unwrap_err();
+    assert!(
+        e.contains("the In1.Cu plane of GND_PWR does not reach via"),
+        "{e}"
+    );
+}
+
 fn thermal(
     rule: aethelgard_ir::thermal::ThermalVias,
 ) -> Result<(aethelgard_eda::stack::Stack, String), String> {

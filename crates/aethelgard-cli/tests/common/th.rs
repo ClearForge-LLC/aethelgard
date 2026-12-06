@@ -275,6 +275,31 @@ pub fn thermal_board(
     (stack, fps, outline(100.0, 100.0, 126.0, 120.0))
 }
 
+/// The power ground's region on [`split_board`]: the outline's top-left
+/// corner, 10 x 10 mm (`AET-WO-4415` g1).
+pub const SPLIT: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
+    x0: 100_000_000,
+    y0: 100_000_000,
+    x1: 110_000_000,
+    y1: 110_000_000,
+};
+
+/// A split ground (`AET-WO-4415` g1), the region passed in as h's placer
+/// will: the 4-layer board with `GND_PWR` a plane on In1.Cu over
+/// [`SPLIT`] and `GND` over the rest, two 0402s from `VDD_3V3` to each.
+pub fn split_board() -> (Stack, Vec<Sx>, aethelgard_eda::pcb::Rect) {
+    let o = outline(100.0, 100.0, 126.0, 120.0);
+    let mut stack = stack(true);
+    stack.split_ground("GND_PWR", SPLIT, o).unwrap();
+    let fps = vec![
+        r0402("R1", (104.0, 104.0), "VDD_3V3", "GND_PWR"),
+        r0402("R2", (105.0, 107.0), "VDD_3V3", "GND_PWR"),
+        r0402("R3", (118.0, 104.0), "VDD_3V3", "GND"),
+        r0402("R4", (118.0, 114.0), "VDD_3V3", "GND"),
+    ];
+    (stack, fps, o)
+}
+
 /// The board `pcb::write_placed` writes for a fixture, routed.
 pub fn write(
     (stack, fps, outline): (Stack, Vec<Sx>, aethelgard_eda::pcb::Rect),

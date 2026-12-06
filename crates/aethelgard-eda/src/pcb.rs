@@ -2916,21 +2916,26 @@ fn copper(
             ]));
         }
     }
-    // `AET-WO-4415` f: every zone the router draws is the whole board until
-    // stage g draws a region; another is refused, never written as the outline
-    let mut zones = Vec::new();
-    for z in &routed.zones {
-        if z.region != [o] {
-            return Err(EmitError::Internal(format!(
-                "the {} zone of {} is a region; the emitter draws a zone over the whole board only until AET-WO-4415 stage g",
-                z.layer, z.net
-            )));
-        }
-        zones.push((z.net.clone(), z.layer.clone()));
-    }
-    zones.extend(stack.pour_zones());
-    for (n, l) in &zones {
-        let corner = |x, y| Sx::node("xy", &[&mm(x), &mm(y)]);
+    // each zone's polygon is its region's one boundary (`AET-WO-4415` g1):
+    // the outline's four corners for a whole-board zone, as before
+    let mut zones: Vec<(String, String, Vec<Rect>)> = routed
+        .zones
+        .iter()
+        .map(|z| (z.net.clone(), z.layer.clone(), z.region.clone()))
+        .collect();
+    zones.extend(stack.pour_zones().into_iter().map(|(n, l)| (n, l, vec![o])));
+    for (n, l, region) in &zones {
+        let corners = route::region::boundary(region).ok_or_else(|| {
+            EmitError::Internal(format!(
+                "the {l} zone of {n}: its region {region:?} is not one polygon"
+            ))
+        })?;
+        let mut pts = vec![Sx::atom("pts")];
+        pts.extend(
+            corners
+                .iter()
+                .map(|&(x, y)| Sx::node("xy", &[&mm(x), &mm(y)])),
+        );
         out.push(Sx::List(vec![
             Sx::atom("zone"),
             net(n),
@@ -2945,16 +2950,7 @@ fn copper(
                 Sx::node("thermal_bridge_width", &[&mm(route::THERMAL_BRIDGE_NM)]),
                 Sx::node("island_removal_mode", &["0"]),
             ]),
-            Sx::List(vec![
-                Sx::atom("polygon"),
-                Sx::List(vec![
-                    Sx::atom("pts"),
-                    corner(o.x0, o.y0),
-                    corner(o.x1, o.y0),
-                    corner(o.x1, o.y1),
-                    corner(o.x0, o.y1),
-                ]),
-            ]),
+            Sx::List(vec![Sx::atom("polygon"), Sx::List(pts)]),
         ]));
     }
     Ok(out)
@@ -2990,10 +2986,11 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
 
 #[cfg(test)]
 mod tests {
-    /// `AET-WO-4415` f: until stage g the emitter draws a zone over the
-    /// whole board only; a region is refused, never written as the outline.
+    /// `AET-WO-4415` g1: a zone is written as its region's one boundary,
+    /// the outline as its four corners as before; a region that is not one
+    /// polygon is refused, never written.
     #[test]
-    fn the_emitter_refuses_a_zone_that_is_not_the_whole_board() {
+    fn the_emitter_writes_a_zone_as_its_regions_one_polygon() {
         let o = Rect {
             x0: 0,
             y0: 0,
@@ -3005,13 +3002,21 @@ mod tests {
             zones: vec![route::Zone::outline("GND", "B.Cu", o)],
             ..route::Routed::default()
         };
-        assert!(copper("p", &routed, o, &stack).is_ok());
-        routed.zones[0].region = vec![Rect { x1: 5_000_000, ..o }];
+        let pts = |routed: &route::Routed| {
+            sexpr::write(&Sx::List(copper("p", routed, o, &stack).unwrap()))
+                .split("(xy ")
+                .skip(1)
+                .map(|p| p.split(')').next().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(pts(&routed), ["0 0", "10 0", "10 10", "0 10"]);
+        // an L: the outline less its top-right quarter
+        routed.zones[0].region = vec![Rect { x1: 5_000_000, ..o }, Rect { y0: 5_000_000, ..o }];
+        assert_eq!(pts(&routed), ["0 0", "5 0", "5 5", "10 5", "10 10", "0 10"]);
+        // two pieces
+        routed.zones[0].region = vec![Rect { x1: 4_000_000, ..o }, Rect { x0: 6_000_000, ..o }];
         let e = copper("p", &routed, o, &stack).unwrap_err();
-        assert!(
-            e.to_string().contains("the B.Cu zone of GND is a region"),
-            "{e}"
-        );
+        assert!(e.to_string().contains("is not one polygon"), "{e}");
     }
 
     /// `AET-WO-4400d`: the seat's turn on the ICM-42688-P's own footprint

@@ -1288,9 +1288,41 @@ fn gate_drc(dir: &Path, text: &str, rules: &aethelgard_eda::rules::Rules) -> (Op
     (out.status.code(), doc)
 }
 
-/// The radii, from `centre`, of every vertex of `net`'s fill on `layer` in
-/// a board KiCad saved after refilling it, within `within` nm.
-fn fill_radii(board: &str, layer: &str, net: &str, centre: (i64, i64), within: i64) -> Vec<i64> {
+/// `AET-WO-4415` g1 (the 08:51Z ruling's point 3): a split ground's two
+/// zones on In1.Cu, neither with a `priority`, pass DRC on the routed
+/// board, and KiCad's fills, read from the board it saved, are apart:
+/// every vertex of `GND_PWR`'s inside its region and every vertex of
+/// `GND`'s at least the clearance from it.
+#[test]
+fn a_split_grounds_two_zones_fill_apart_and_pass_drc() {
+    let t = Temp::new("4415g1-split");
+    let (stack, text) = common::th::write(common::th::split_board()).unwrap();
+    let rules = aethelgard_eda::rules::Rules::from_stack(&stack);
+    let (code, doc) = gate_drc(&t.0.join("split"), &text, &rules);
+    let items = drc_items(&doc);
+    assert_eq!(code, Some(0), "{items:?}");
+    assert!(items.is_empty(), "{items:?}");
+    let saved = fs::read_to_string(t.0.join("split").join("th.kicad_pcb")).unwrap();
+    let r = common::th::SPLIT;
+    let gap = |(x, y): (i64, i64)| {
+        let dx = (r.x0 - x).max(x - r.x1).max(0);
+        let dy = (r.y0 - y).max(y - r.y1).max(0);
+        ((dx as f64).hypot(dy as f64)).round() as i64
+    };
+    let own = fill_points(&saved, "In1.Cu", "GND_PWR");
+    let rest = fill_points(&saved, "In1.Cu", "GND");
+    assert!(
+        !own.is_empty() && !rest.is_empty(),
+        "both fills are present"
+    );
+    assert!(own.iter().all(|&p| gap(p) == 0), "{own:?}");
+    let nearest = rest.iter().map(|&p| gap(p)).min().unwrap();
+    assert!(nearest >= stack.clearance_nm, "{nearest} nm");
+}
+
+/// Every vertex of `net`'s fill on `layer` in a board KiCad saved after
+/// refilling it.
+fn fill_points(board: &str, layer: &str, net: &str) -> Vec<(i64, i64)> {
     let tree = aethelgard_eda::sexpr::parse(board).unwrap();
     let mut out = Vec::new();
     for zone in tree.children("zone") {
@@ -1301,18 +1333,24 @@ fn fill_radii(board: &str, layer: &str, net: &str, centre: (i64, i64), within: i
         }
         for poly in zone.children("filled_polygon") {
             for xy in poly.child("pts").unwrap().children("xy") {
-                let (x, y) = (
+                out.push((
                     aethelgard_eda::sexpr::nm(xy.arg(1).unwrap()).unwrap(),
                     aethelgard_eda::sexpr::nm(xy.arg(2).unwrap()).unwrap(),
-                );
-                let r = (((x - centre.0) as f64).hypot((y - centre.1) as f64)).round() as i64;
-                if r < within {
-                    out.push(r);
-                }
+                ));
             }
         }
     }
     out
+}
+
+/// The radii, from `centre`, of every vertex of `net`'s fill on `layer` in
+/// a board KiCad saved after refilling it, within `within` nm.
+fn fill_radii(board: &str, layer: &str, net: &str, centre: (i64, i64), within: i64) -> Vec<i64> {
+    fill_points(board, layer, net)
+        .into_iter()
+        .map(|(x, y)| (((x - centre.0) as f64).hypot((y - centre.1) as f64)).round() as i64)
+        .filter(|&r| r < within)
+        .collect()
 }
 
 /// Every DRC item of a report: violations, unconnected items and parity, as

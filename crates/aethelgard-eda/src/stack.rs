@@ -11,6 +11,8 @@
 use aethelgard_ir::Specification;
 use aethelgard_ir::board::LayerRole;
 
+use crate::pcb::Rect;
+
 /// KiCad 10.0.7's layer id for each copper layer this engine writes
 /// (measured, `AET-WO-4100` S1): `F.Cu` 0, `B.Cu` 2, `In1.Cu` 4, `In2.Cu` 6.
 pub fn kicad_id(name: &str) -> Option<&'static str> {
@@ -243,6 +245,10 @@ pub struct Stack {
     pub fanout: crate::route::Fanout,
     /// The supply gate's junction rule, where the gate runs.
     pub junction: Option<JunctionRule>,
+    /// Each zone whose region is not the whole board: a split ground's
+    /// (`AET-WO-4415` g1, [`Stack::split_ground`]). Empty until a region is
+    /// passed in.
+    pub regions: Vec<crate::route::Zone>,
 }
 
 /// How a through-hole pad meets a fill of its own net.
@@ -515,6 +521,7 @@ impl Stack {
                     .collect()
             },
             junction: JunctionRule::of(spec),
+            regions: Vec::new(),
         };
         if !st.thermal.is_empty() {
             let outer = [st.copper.first(), st.copper.last()];
@@ -605,12 +612,63 @@ impl Stack {
             .map(|(l, _)| l.as_str())
     }
 
-    /// The net a layer is a plane of, if it is one.
-    pub fn plane_of_layer(&self, layer: &str) -> Option<&str> {
+    /// The nets a layer is a plane of: one, two where a ground is split
+    /// (`AET-WO-4415` g1), or none.
+    pub fn plane_of_layer(&self, layer: &str) -> Vec<&str> {
         self.planes
             .iter()
-            .find(|(l, _)| l == layer)
+            .filter(|(l, _)| l == layer)
             .map(|(_, n)| n.as_str())
+            .collect()
+    }
+
+    /// The region of `net`'s zone on `layer` (`AET-WO-4415` g1): a split
+    /// ground's, else the whole board.
+    pub fn region(&self, net: &str, layer: &str, outline: Rect) -> Vec<Rect> {
+        self.regions
+            .iter()
+            .find(|z| z.net == net && z.layer == layer)
+            .map_or_else(|| vec![outline], |z| z.region.clone())
+    }
+
+    /// Splits `GND`'s planes (`AET-WO-4415` g1, DESIGN §3): `net`, the power
+    /// ground, is a plane beside `GND` on each of its layers over `region`
+    /// clipped to the outline, and `GND` over the outline less that region
+    /// grown by the board's clearance, so the two never meet. Refused by
+    /// name: a `net` that is `GND` or already a plane, a second split, a
+    /// region with no area in the outline, and one that leaves `GND` a hole
+    /// (a region in the board's interior) or two pieces (one spanning it).
+    pub fn split_ground(&mut self, net: &str, region: Rect, outline: Rect) -> Result<(), String> {
+        let gnd = aethelgard_ir::GND;
+        if net == gnd || self.plane_of(net).is_some() || !self.regions.is_empty() {
+            return Err(format!(
+                "the power ground `{net}` is `GND`, already a plane, or a second split"
+            ));
+        }
+        let (own, rest) = crate::route::region::split(region, outline, self.clearance_nm)
+            .ok_or_else(|| {
+                format!(
+                    "the power ground's region {region:?} has no area inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
+                )
+            })?;
+        let at: Vec<usize> = (0..self.planes.len())
+            .filter(|&i| self.planes[i].1 == gnd)
+            .collect();
+        if at.is_empty() {
+            return Err(format!("`GND` is no plane, so `{net}` splits nothing"));
+        }
+        for &i in at.iter().rev() {
+            let layer = self.planes[i].0.clone();
+            self.planes.insert(i + 1, (layer.clone(), net.to_owned()));
+            for (n, r) in [(gnd, &rest), (net, &own)] {
+                self.regions.push(crate::route::Zone {
+                    net: n.to_owned(),
+                    layer: layer.clone(),
+                    region: r.clone(),
+                });
+            }
+        }
+        Ok(())
     }
 
     /// The minimum dielectric under `F.Cu` and over `B.Cu`: how near the next
@@ -697,7 +755,22 @@ pub(crate) fn reference() -> Stack {
         pours: vec![],
         exits: vec![],
         junction: None,
+        regions: Vec::new(),
     }
+}
+
+/// [`reference`] at 4 layers: In1.Cu `GND`, In2.Cu `VDD_3V3`, for tests.
+#[cfg(test)]
+pub(crate) fn four_layer() -> Stack {
+    let mut st = reference();
+    st.copper = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
+        .map(String::from)
+        .to_vec();
+    st.planes = vec![
+        ("In1.Cu".into(), "GND".into()),
+        ("In2.Cu".into(), "VDD_3V3".into()),
+    ];
+    st
 }
 
 #[cfg(test)]
@@ -777,5 +850,71 @@ mod ring_tests {
             rule(50_000).unheld(&st),
             [("SMALL".to_string(), 700_000, 750_000)]
         );
+    }
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::*;
+
+    const O: Rect = Rect {
+        x0: 0,
+        y0: 0,
+        x1: 40_000_000,
+        y1: 30_000_000,
+    };
+    const R: Rect = Rect {
+        x0: 0,
+        y0: 0,
+        x1: 10_000_000,
+        y1: 10_000_000,
+    };
+
+    /// `AET-WO-4415` g1: the power ground is a plane beside `GND` on its
+    /// layer, each over its own region; every other zone is the whole board.
+    #[test]
+    fn a_split_ground_is_a_plane_beside_gnd_over_its_region() {
+        let mut st = four_layer();
+        st.split_ground("GND_PWR", R, O).unwrap();
+        assert_eq!(
+            st.planes,
+            [
+                ("In1.Cu", "GND"),
+                ("In1.Cu", "GND_PWR"),
+                ("In2.Cu", "VDD_3V3")
+            ]
+            .map(|(l, n)| (l.to_owned(), n.to_owned()))
+        );
+        assert_eq!(st.plane_of_layer("In1.Cu"), ["GND", "GND_PWR"]);
+        assert_eq!(st.region("GND_PWR", "In1.Cu", O), [R]);
+        let (own, rest) = crate::route::region::split(R, O, st.clearance_nm).unwrap();
+        assert_eq!(st.region("GND_PWR", "In1.Cu", O), own);
+        assert_eq!(st.region("GND", "In1.Cu", O), rest);
+        assert_eq!(st.region("VDD_3V3", "In2.Cu", O), [O]);
+        assert_eq!(st.region("GND", "B.Cu", O), [O]);
+    }
+
+    /// Refused by name: `GND` itself, a net already a plane, a second split,
+    /// no `GND` plane to split, and a region that leaves `GND` a hole.
+    #[test]
+    fn a_split_ground_is_refused_by_name() {
+        let interior = Rect {
+            x0: 15_000_000,
+            y0: 10_000_000,
+            x1: 25_000_000,
+            y1: 20_000_000,
+        };
+        let mut split = four_layer();
+        split.split_ground("GND_PWR", R, O).unwrap();
+        for (mut st, net, region, why) in [
+            (four_layer(), "GND", R, "is `GND`"),
+            (four_layer(), "VDD_3V3", R, "already a plane"),
+            (split, "GND_P2", R, "a second split"),
+            (reference(), "GND_PWR", R, "`GND` is no plane"),
+            (four_layer(), "GND_PWR", interior, "a hole or two pieces"),
+        ] {
+            let e = st.split_ground(net, region, O).unwrap_err();
+            assert!(e.contains(why), "{net}: {e}");
+        }
     }
 }

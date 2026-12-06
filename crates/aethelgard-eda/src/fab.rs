@@ -669,9 +669,14 @@ fn stackup(st: &Stack, drills: &[Drill]) -> String {
         st.layers()
     );
     for layer in &st.copper {
-        match st.plane_of_layer(layer) {
-            Some(net) => out.push_str(&format!("  - {layer}: plane, net {net}\n")),
-            None => out.push_str(&format!("  - {layer}: signal\n")),
+        match st.plane_of_layer(layer).as_slice() {
+            [] => out.push_str(&format!("  - {layer}: signal\n")),
+            [net] => out.push_str(&format!("  - {layer}: plane, net {net}\n")),
+            // a split ground (`AET-WO-4415` g1): both nets, each over its region
+            nets => out.push_str(&format!(
+                "  - {layer}: plane, nets {}, each over its own region\n",
+                nets.join(", ")
+            )),
         }
     }
     out.push_str("- Each dielectric at least:\n");
@@ -1060,6 +1065,34 @@ to them:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `AET-WO-4415` g1: a split ground's layer lists both nets.
+    #[test]
+    fn a_split_grounds_layer_is_written_with_both_nets() {
+        let mut st = crate::stack::four_layer();
+        let o = crate::pcb::Rect {
+            x0: 0,
+            y0: 0,
+            x1: 40_000_000,
+            y1: 30_000_000,
+        };
+        st.split_ground(
+            "GND_PWR",
+            crate::pcb::Rect {
+                x1: 10_000_000,
+                y1: 10_000_000,
+                ..o
+            },
+            o,
+        )
+        .unwrap();
+        let text = stackup(&st, &[]);
+        assert!(
+            text.contains("  - In1.Cu: plane, nets GND, GND_PWR, each over its own region\n"),
+            "{text}"
+        );
+        assert!(text.contains("  - In2.Cu: plane, net VDD_3V3\n"), "{text}");
+    }
 
     #[test]
     fn a_placement_row_with_a_quote_inside_a_field_is_refused() {
