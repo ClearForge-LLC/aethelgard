@@ -535,6 +535,7 @@ unittests src/lib.rs	supply::tests::a_declared_dielectric_maximum_bounds_the_bar
 unittests src/lib.rs	supply::tests::a_hole_inside_every_ports_hull_joins_no_face	16.893
 unittests src/lib.rs	supply::tests::a_knockout_beside_a_via_costs_the_plane_only_its_own_side	17.227
 unittests src/lib.rs	supply::tests::a_path_through_two_vias_is_bounded_above_its_floor	20.185
+unittests src/lib.rs	supply::tests::a_plane_is_read_inside_its_zones_region	25.794
 unittests src/lib.rs	supply::tests::a_plane_island_is_left_out	13.616
 unittests src/lib.rs	supply::tests::a_port_whose_rays_cross_a_hole_of_the_net_is_not_joined	16.148
 unittests src/lib.rs	supply::tests::a_port_whose_rays_leave_copper_is_not_joined	14.143
