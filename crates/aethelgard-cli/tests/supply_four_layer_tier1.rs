@@ -547,12 +547,24 @@ fn a_planted_power_ground_is_read_from_the_copper_and_written() {
 }
 
 /// The conservative path (the 15:41Z ruling): J9 left on both nets, its pin 2
-/// on `GND` and its mounting pads with it, is a second join (F20), so
+/// on `GND` and its mounting pads with it, as before g2, is a second join
+/// (F20), so
 /// `VDD_1V8`'s load is charged per crossing of the two, under the condition
 /// naming both.
 #[test]
 fn a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged() {
-    let (e, path, _, _) = planted(true);
+    let (e, path, spec, _) = planted(true);
+    // its mounting pads stay on `GND`, as a port's on both nets did before g2
+    let tree = aethelgard_eda::strict::board(&e.board).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&spec).unwrap();
+    let (b, _) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    let j9 = b.parts.iter().find(|p| p.reference == "J9").unwrap();
+    let mounts: Vec<_> = j9.pads.iter().filter(|p| p.number == "MP").collect();
+    assert!(!mounts.is_empty(), "{j9:?}");
+    assert!(
+        mounts.iter().all(|p| p.net.as_deref() == Some("GND")),
+        "{mounts:?}"
+    );
     let board = common::supply::scratch("s024l-split-two").join("s024l.kicad_pcb");
     std::fs::write(&board, &e.board).unwrap();
     let (split, charge, condition) = split_charged(&board, &path);

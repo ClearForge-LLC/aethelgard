@@ -387,6 +387,6 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
     - `split_read`'s and `split_board`'s docs, misplaced;
     - three stale "until stage g" comments.
   - **To F34:** `check support` (the latent test-point bug), a control strapped to the power ground, fab's unsplit stack, the hot-plug anchor across the tie, and `Internal` for a refused region.
-- **Reduction (diff):** REDUCTION
+- **Reduction (diff):** −8 net in the IR (`undrawn` replaced by `member`, one predicate for the schematic and K5) · 2 duplicates removed (the rail test in `declared()` and `board_net` is one, `drawn_rail`, and `declared()`'s `GND` branch goes; the split's plane order is one helper, `beside_gnd`, for `split_ground` and `declared_planes`) · 1 mechanism withdrawn (`check support`'s spelling, F34) · test helpers shared (`planted` and `split_charged` for the case and its two-join plant; `th::corners` and `gnd_over_split` for g1's and g2's reader tests) · 0 protected kept.
 - **Mutants:** MUTANTS (`spike/4415/4415g/mutants-g2.py`).
-- **Size:** SIZE
+- **Size:** about 290 lines of code and 340 of tests, by `git diff --numstat` from `53186885`, plus the regenerated fixture (+2,406 −2,414). That is under the ruled stop of about 600 lines of code.
