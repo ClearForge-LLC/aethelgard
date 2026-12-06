@@ -8,7 +8,9 @@ use crate::pcb::Rect;
 /// A rectilinear polygon's region as canonical horizontal strips, the points
 /// already held axis-aligned (`read.rs`'s `zone_region`): `None` unless every
 /// cell is wound once, all one way, or not at all (a walk that crosses
-/// itself), or when it encloses nothing. The strips are canonical: each
+/// itself, since KiCad's fill of it is not established), or when it
+/// encloses nothing. A walk that doubles back or touches itself at a point
+/// encloses what it reads. The strips are canonical: each
 /// band's runs, a run merged downward while the next band repeats it, so the
 /// outline, walked from any corner, either way and with a point on an edge,
 /// is exactly `[outline]`.
@@ -144,20 +146,37 @@ pub fn boundary(region: &[Rect]) -> Option<Vec<(i64, i64)>> {
 /// A split ground's two regions (`AET-WO-4415` g1, DESIGN §3): the power
 /// ground's `region` clipped to `outline` (F29), and `GND`'s, the outline
 /// less that region grown by `clearance`, each as [`strips`] reads its
-/// polygon back. `None` when the clipped region has no area or `GND`'s is
-/// not one polygon: a region in the board's interior leaves `GND` a hole,
-/// and one whose grown region spans the board leaves it two pieces.
+/// polygon back. A strip of `GND` narrower than a stitched fill (below)
+/// beside the edge goes to the grown region. `None` when the clipped region
+/// is narrower than that, or `GND`'s is not one polygon: a region in the
+/// board's interior leaves `GND` a hole, and one whose grown region spans
+/// the board leaves it two pieces.
 pub fn split(region: Rect, outline: Rect, clearance: i64) -> Option<(Vec<Rect>, Vec<Rect>)> {
-    let clip = |r: Rect| Rect {
-        x0: r.x0.max(outline.x0),
-        y0: r.y0.max(outline.y0),
-        x1: r.x1.min(outline.x1),
-        y1: r.y1.min(outline.y1),
+    // a fill the router can stitch: `zone_core` keeps a via `EDGE_NM` and half
+    // a fill's thickness inside its region on each side, so anything
+    // narrower would be copper with no via, and a neck that narrow would cut
+    // `GND` in two for the router while it reads as one polygon
+    let fill = 2 * (super::EDGE_NM + super::MIN_THICKNESS_NM);
+    let own = Rect {
+        x0: region.x0.max(outline.x0),
+        y0: region.y0.max(outline.y0),
+        x1: region.x1.min(outline.x1),
+        y1: region.y1.min(outline.y1),
     };
-    // a region with no area in the outline has no cells: `boundary` refuses it
-    let own = clip(region);
-    let grown = clip(own.grow(clearance));
-    // the outline cut by the grown region's edges, less its cells
+    if own.x1 - own.x0 < fill || own.y1 - own.y0 < fill {
+        return None;
+    }
+    // the grown region to the outline, and to the edge from within a fill of it
+    let g = own.grow(clearance);
+    let low = |at: i64, edge: i64| if at < edge + fill { edge } else { at };
+    let high = |at: i64, edge: i64| if at > edge - fill { edge } else { at };
+    let o = outline;
+    let grown = Rect {
+        x0: low(g.x0, o.x0),
+        y0: low(g.y0, o.y0),
+        x1: high(g.x1, o.x1),
+        y1: high(g.y1, o.y1),
+    };
     let (xs, ys) = (
         [outline.x0, grown.x0, grown.x1, outline.x1],
         [outline.y0, grown.y0, grown.y1, outline.y1],
@@ -234,14 +253,38 @@ mod tests {
             };
             assert_eq!(area(&rest) + area(&[clipped]), area(&[O]), "{region:?}");
         }
+        // a region 0.3 mm from the top edge: `GND`'s strip there goes to the
+        // grown region, so the region is read as on that edge
+        let (own, rest) = split(
+            Rect {
+                y0: 100_300_000,
+                ..mm(110, 100, 120, 110)
+            },
+            O,
+            C,
+        )
+        .unwrap();
+        assert_eq!(
+            own,
+            vec![Rect {
+                y0: 100_300_000,
+                ..mm(110, 100, 120, 110)
+            }]
+        );
+        assert_eq!(boundary(&rest).unwrap().len(), 8);
+        assert!(rest.iter().all(|r| r.y1 <= 100_000_000
+            || r.y0 >= 110_000_000 + C
+            || r.x1 <= 110_000_000 - C
+            || r.x0 >= 120_000_000 + C));
         // a region past the outline is clipped to it (F29)
         let (own, _) = split(mm(130, 120, 150, 140), O, C).unwrap();
         assert_eq!(own, vec![mm(130, 120, 140, 130)]);
     }
 
     /// Refused: a region in the interior (`GND` a hole), one spanning the
-    /// board (two pieces), one whose grown region spans it, and one with no
-    /// area inside the outline.
+    /// board (two pieces), one whose grown region spans it, one with no area
+    /// inside the outline, one narrower than a stitched fill, and one that
+    /// leaves `GND` only a neck beside the edge.
     #[test]
     fn a_split_that_leaves_gnd_not_one_polygon_is_refused() {
         for region in [
@@ -254,6 +297,16 @@ mod tests {
             },
             mm(150, 100, 160, 110),
             mm(110, 100, 110, 110),
+            // narrower than a stitched fill (1.5 mm)
+            Rect {
+                x1: 111_400_000,
+                ..mm(110, 100, 120, 110)
+            },
+            // a neck of `GND` 0.2 mm wide beside the bottom edge
+            Rect {
+                y1: 129_600_000,
+                ..mm(115, 100, 125, 130)
+            },
         ] {
             assert_eq!(split(region, O, C), None, "{region:?}");
         }

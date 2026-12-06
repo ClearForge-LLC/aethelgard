@@ -39,16 +39,16 @@ fn the_thermal_board_carries_the_declared_array_and_passes() {
 /// `AET-WO-4415` g1: a split ground routes with each net's vias inside its
 /// own region (`GND_PWR`'s in [`th::SPLIT`], U5's thermal array among them,
 /// `GND`'s clear of it grown by the clearance), and passes the gate's
-/// judges read back. With the two
-/// zones' nets swapped, every via of each lands in the other's region, and
-/// `connectivity` refuses it.
+/// judges read back. `GND` redrawn over the whole board is refused by the
+/// reader against the split's regions, and a `GND` via planted inside
+/// `GND_PWR`'s region is refused by `connectivity`.
 #[test]
 fn a_split_ground_routes_each_net_inside_its_own_region() {
     use aethelgard_eda::route::covers;
     let (stack, text) = th::write(th::split_board()).unwrap();
     th::judge(&stack, &text).unwrap();
-    let tree = aethelgard_eda::strict::board(&text).unwrap();
-    let (_, r) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    let tree0 = aethelgard_eda::strict::board(&text).unwrap();
+    let (_, r) = aethelgard_eda::route::read(&tree0, &stack).unwrap();
     let grown = th::SPLIT.grow(stack.clearance_nm);
     let at = |(x, y): (i64, i64)| aethelgard_eda::pcb::Rect {
         x0: x,
@@ -77,19 +77,38 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
         array.iter().all(|&&p| covers(&[th::SPLIT], at(p))),
         "{array:?}"
     );
-    let swapped = text
-        .replace(
-            "(net \"GND_PWR\")\n\t\t(layer \"In1.Cu\")",
-            "(net \"SWAP\")\n\t\t(layer \"In1.Cu\")",
-        )
-        .replace(
-            "(net \"GND\")\n\t\t(layer \"In1.Cu\")",
-            "(net \"GND_PWR\")\n\t\t(layer \"In1.Cu\")",
-        )
-        .replace("(net \"SWAP\")", "(net \"GND\")");
-    assert_ne!(swapped, text);
-    let e = th::judge(&stack, &swapped).unwrap_err();
-    assert!(e.contains("of GND_PWR does not reach"), "{e}");
+    // `GND` drawn over the whole board, overlapping `GND_PWR`'s region:
+    // refused by the reader against the split's regions
+    let (_, _, o) = th::split_board();
+    let corners = |region: &[aethelgard_eda::pcb::Rect]| -> String {
+        aethelgard_eda::route::region::boundary(region)
+            .unwrap()
+            .iter()
+            .map(|&(x, y)| {
+                let mm = aethelgard_eda::sexpr::mm;
+                format!("(xy {} {})", mm(x), mm(y))
+            })
+            .collect::<Vec<_>>()
+            .join("\n\t\t\t\t")
+    };
+    let gnd = corners(&stack.region("GND", "In1.Cu", o));
+    assert!(text.contains(&gnd), "{gnd}");
+    let over = text.replacen(&gnd, &corners(&[o]), 1);
+    let tree = aethelgard_eda::strict::board(&over).unwrap();
+    let e = aethelgard_eda::route::read(&tree, &stack).unwrap_err();
+    assert!(e.contains("its region is not the split's"), "{e}");
+    // a `GND` via inside `GND_PWR`'s region, on honest regions
+    let (b, mut r) = aethelgard_eda::route::read(&tree0, &stack).unwrap();
+    aethelgard_eda::route::connectivity(&b, &r).unwrap();
+    r.vias.push(aethelgard_eda::route::Via {
+        net: "GND".into(),
+        at: (105_000_000, 101_500_000),
+    });
+    let e = aethelgard_eda::route::connectivity(&b, &r).unwrap_err();
+    assert!(
+        e.contains("the In1.Cu plane of GND does not reach via (105000000, 101500000)"),
+        "{e}"
+    );
 }
 
 fn thermal(

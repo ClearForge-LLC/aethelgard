@@ -11,6 +11,7 @@ S = "crates/aethelgard-eda/src/stack.rs"
 R = "crates/aethelgard-eda/src/route.rs"
 E = "crates/aethelgard-eda/src/pcb.rs"
 F = "crates/aethelgard-eda/src/fab.rs"
+READ = "crates/aethelgard-eda/src/route/read.rs"
 def lib(module):
     return ["cargo", "test", "-p", "aethelgard-eda", "--lib", "--", module]
 
@@ -21,14 +22,17 @@ M = [
     ("boundary-walk-bound", G, REGION, "while c != start && walk.len() <= next.len() {", "while c != start {"),
     ("boundary-one-cycle", G, REGION, "if walk.len() != next.len() {", "if false {"),
     ("boundary-corners", G, REGION, "(a.0 == b.0) != (b.0 == c.0)", "true"),
-    ("split-clip", G, REGION, "let own = clip(region);", "let own = region;"),
-    ("split-grown-clip", G, REGION, "let grown = clip(own.grow(clearance));", "let grown = own.grow(clearance);"),
-    ("split-gap", G, REGION, "let grown = clip(own.grow(clearance));", "let grown = clip(own.grow(0));"),
-    ("stack-plane", S, STACK, "if self.plane_of(net).is_some() || !self.regions.is_empty() {", "if !self.regions.is_empty() {"),
-    ("stack-second", S, STACK, "if self.plane_of(net).is_some() || !self.regions.is_empty() {", "if self.plane_of(net).is_some() {"),
+    ("split-narrow", G, REGION, "if own.x1 - own.x0 < fill || own.y1 - own.y0 < fill {", "if false {"),
+    ("split-snap", G, REGION, "let low = |at: i64, edge: i64| if at < edge + fill { edge } else { at };", "let low = |at: i64, edge: i64| at.max(edge);"),
+    ("split-clip", G, REGION, "x0: region.x0.max(outline.x0),", "x0: region.x0,"),
+    ("split-high", G, REGION, "let high = |at: i64, edge: i64| if at > edge - fill { edge } else { at };", "let high = |at: i64, _: i64| at;"),
+    ("split-gap", G, REGION, "let g = own.grow(clearance);", "let g = own.grow(0);"),
+    ("stack-plane", S, STACK, "if self.plane_of(net).is_some() {", "if false {"),
+    ("stack-second", S, STACK, "if !self.regions.is_empty() {", "if false {"),
     ("stack-no-gnd", S, STACK, "if at.is_empty() {", "if false {"),
     ("stack-beside", S, STACK, "self.planes.insert(i + 1, (layer.clone(), net.to_owned()));", "self.planes.push((layer.clone(), net.to_owned()));"),
     ("stack-region-layer", S, STACK, ".find(|z| z.net == net && z.layer == layer)", ".find(|z| z.net == net)"),
+    ("reader-split", READ, SPLIT, "&& want.region != region", "&& false"),
     ("router-core", R, SPLIT, ".map_or_else(|| vec![o], |l| stack.region(net, l, o));", ".map_or_else(|| vec![o], |_| vec![o]);"),
     ("router-zones", R, SPLIT, "region: board.stack.region(n, l, board.outline),", "region: vec![board.outline],"),
     ("router-fill", R, SPLIT, "let fill = board.stack.plane_of_layer(l).contains(&net.as_str())", "let fill = board.stack.plane_of_layer(l).first() == Some(&net.as_str())"),
@@ -40,7 +44,7 @@ os.chdir(root)
 env = dict(os.environ, CARGO_BUILD_JOBS="6", RUST_TEST_THREADS="6", XDG_RUNTIME_DIR=f"/run/user/{os.getuid()}")
 mut = os.path.expanduser("~/.cache/aet-4415/g/mut")
 os.makedirs(mut, exist_ok=True)
-keep = {f: f"{mut}/{os.path.basename(f)}.keep" for f in (G, S, R, E, F)}
+keep = {f: f"{mut}/{os.path.basename(f)}.keep" for f in (G, S, R, E, F, READ)}
 for f, k in keep.items():
     shutil.copy2(f, k)
 try:

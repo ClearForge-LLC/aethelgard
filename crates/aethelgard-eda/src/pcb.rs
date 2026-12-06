@@ -2858,7 +2858,8 @@ pub(crate) fn small_passive(lib: &str) -> bool {
 }
 
 /// The router's tracks, vias and unfilled zones as board items, each
-/// keyed by its content. A zone's outline is the board's; it carries no
+/// keyed by its content. A zone's polygon is its region's boundary
+/// (`AET-WO-4415` g1); it carries no
 /// `connect_pads` clearance, which the gate refuses (`AET-WO-1300` B2), and
 /// no fill, which the gate's `--refill-zones` computes.
 fn copper(

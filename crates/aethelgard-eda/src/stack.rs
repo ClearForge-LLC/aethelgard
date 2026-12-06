@@ -635,21 +635,21 @@ impl Stack {
     /// ground, is a plane beside `GND` on each of its layers over `region`
     /// clipped to the outline, and `GND` over the outline less that region
     /// grown by the board's clearance, so the two never meet. Refused by
-    /// name: a `net` that is `GND` or already a plane, a second split, a
-    /// region with no area in the outline, and one that leaves `GND` a hole
-    /// (a region in the board's interior) or two pieces (one spanning it).
+    /// name: a `net` already a plane (`GND` among them), a second split, no
+    /// `GND` plane, and a region [`crate::route::region::split`] refuses.
     pub fn split_ground(&mut self, net: &str, region: Rect, outline: Rect) -> Result<(), String> {
         let gnd = aethelgard_ir::GND;
         // `GND` is a plane, so it is refused as one
-        if self.plane_of(net).is_some() || !self.regions.is_empty() {
-            return Err(format!(
-                "the power ground `{net}` is already a plane, or a second split"
-            ));
+        if self.plane_of(net).is_some() {
+            return Err(format!("the power ground `{net}` is already a plane"));
+        }
+        if !self.regions.is_empty() {
+            return Err(format!("the power ground `{net}` is a second split"));
         }
         let (own, rest) = crate::route::region::split(region, outline, self.clearance_nm)
             .ok_or_else(|| {
                 format!(
-                    "the power ground's region {region:?} has no area inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
+                    "the power ground's region {region:?} is narrower than a stitched fill inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
                 )
             })?;
         let at: Vec<usize> = (0..self.planes.len())

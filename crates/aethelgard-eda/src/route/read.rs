@@ -1146,6 +1146,16 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
                 "{zone}: its outline is not one rectilinear polygon inside the board's"
             ));
         };
+        // a split ground's zones are its regions exactly (`AET-WO-4415` g1):
+        // drawn otherwise, `GND` would be read over the power ground's
+        if let Some(want) = stack
+            .regions
+            .iter()
+            .find(|r| r.net == name && r.layer == layer)
+            && want.region != region
+        {
+            return Err(format!("{zone}: its region is not the split's"));
+        }
         routed.zones.push(crate::route::Zone {
             net: name,
             layer,
