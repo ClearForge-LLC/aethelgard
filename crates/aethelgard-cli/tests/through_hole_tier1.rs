@@ -226,6 +226,14 @@ use aethelgard_eda::route::{self, Array, Board, Layer, Pad, Part, Routed, Segmen
 
 const MM: i64 = 1_000_000;
 
+/// The planted board's outline, its one ground zone's region.
+const OUTLINE: Rect = Rect {
+    x0: 0,
+    y0: 0,
+    x1: 40 * MM,
+    y1: 10 * MM,
+};
+
 fn square(
     number: &str,
     net: Option<&str>,
@@ -303,16 +311,11 @@ fn walled(wall: bool) -> (Board, Routed) {
                 at: (28 * MM, 5 * MM),
             },
         ],
-        zones: vec![("GND".into(), "B.Cu".into())],
+        zones: vec![aethelgard_eda::route::Zone::outline("GND", "B.Cu", OUTLINE)],
         ..Routed::default()
     };
     let board = Board {
-        outline: Rect {
-            x0: 0,
-            y0: 0,
-            x1: 40 * MM,
-            y1: 10 * MM,
-        },
+        outline: OUTLINE,
         parts,
         stack: th::stack(false),
     };

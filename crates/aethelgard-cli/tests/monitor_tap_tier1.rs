@@ -304,7 +304,12 @@ fn a_load_track_crossing_the_sense_trace_mid_body_is_refused_by_name() {
 fn a_ground_tap_under_an_outer_ground_zone_is_refused_by_name() {
     // (n): the zone floods every item of the net on its layer.
     let mut r = tapped();
-    r.zones.push((G.into(), "F.Cu".into()));
+    // tap reads a fill over the whole board, its region aside
+    r.zones.push(aethelgard_eda::route::Zone {
+        net: G.into(),
+        layer: "F.Cu".into(),
+        region: Vec::new(),
+    });
     let t = judge(RF, &r);
     assert!(t.rail.at.is_some());
     assert!(why(&t.ground).contains("F.Cu"), "{t:?}");

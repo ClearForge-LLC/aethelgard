@@ -1137,7 +1137,9 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
         if !zone_is_outline(&z, outline)? {
             return Err(format!("{zone}: its outline is not the board's"));
         }
-        routed.zones.push((name, layer));
+        routed
+            .zones
+            .push(crate::route::Zone::outline(&name, &layer, outline));
     }
     routed.segments.sort();
     routed.vias.sort();
