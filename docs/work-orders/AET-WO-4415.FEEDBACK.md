@@ -390,3 +390,45 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **Reduction (diff):** −8 net in the IR (`undrawn` replaced by `member`, one predicate for the schematic and K5) · 2 duplicates removed (the rail test in `declared()` and `board_net` is one, `drawn_rail`, and `declared()`'s `GND` branch goes; the split's plane order is one helper, `beside_gnd`, for `split_ground` and `declared_planes`) · 1 mechanism withdrawn (`check support`'s spelling, F34) · test helpers shared (`planted` and `split_charged` for the case and its two-join plant; `th::corners` and `gnd_over_split` for g1's and g2's reader tests) · 0 protected kept.
 - **Mutants:** 26 of 26 killed (`spike/4415/4415g/mutants-g2.py`). The case's run in the pinned image, because the case runs ERC and DRC. One survived its first run: a port on both grounds with its mounting pads moved to the power ground. That is still a join, so the two-join plant could not tell. It is now planted directly, with J9's mounting pads on `GND`.
 - **Size:** about 290 lines of code and 340 of tests, by `git diff --numstat` from `53186885`, plus the regenerated fixture (+2,406 −2,414). That is under the ruled stop of about 600 lines of code.
+
+**F35. h1 as built: the outer pours split with the planes, F34 fixed or refused by name, and the planted cases** (DESIGN §3 "Junction"; the 18:53Z scope and the 19:51Z ruling).
+- **The outer pours:**
+  - `Stack::split_ground` splits each thermal pour of `GND` as it splits the planes: the power ground's pour over its region, `GND`'s over the rest, each with its region in `Stack.regions`.
+  - `pour_zones` declares the power ground's pour beside `GND`'s before a split, as `declared_planes` does for the planes, so `declared` holds a split board's zones to both.
+  - The emitter writes each pour over its region (`Stack::region`, the outline without a split).
+  - A pad joins solid the pours of its own net (`join`): every pour is `GND`'s without a split, so that is today's rule.
+  - The reader holds every zone of both nets to the split's regions (g1), the pours with them. On a split board it now refuses a zone of either ground on a layer the split puts none on. `check support` reads with no `declared` first (F34), so the reader holds it alone.
+- **F34, each fixed or refused by name:**
+  - **`check support`:** a connector pin or test point on the power ground is held to its rail. The fixture carries TP9 on `GND_PWR`, which `check support` finds on its net; before h1 it was held to the label `/GND_PWR`. J9's pin 4 is now judged too and passes, but before h1 it was not judged at all, which no finding tells apart, so the case holds TP9 alone.
+  - **A control strapped to the power ground:** `validate` counts the power ground a rail, so a control wired to it is `ControlPinUnwired` ("a tie to a rail is a strap"). The emitter's set has it too, labelled `belt-and-suspenders` (`validate` runs first).
+  - **fab:** its notes and Gerber list take the read board's stack, split over its zone's region. Not planted: `fab` needs a firmware ELF and KiCad's Gerbers, and no split board is fab-ready before the board follow-up; any other board's read stack is `Stack::of`'s own (`Cow::Borrowed`).
+  - **The hot-plug anchor:** the bulk anchors to the first battery-fed regulator on the input's ground; with one fed only on the other ground it is `GroundSplitHotPlugAcross` (new kind, README).
+  - **A refused region:** `split_ground`'s refusals are `GroundSplitRegionRefused`, why named (new kind, README); g2's interior plant asserts the kind. Its other causes (the net already a plane, a second split, no `GND` plane) are `validate`'s first, so the text names the reason without calling each one a region's.
+  - **The note:** a split board's plane-fill condition reads "each plane's zone's region as read (the outline, or a split ground's region)". Every other board's is byte for byte, asserted on s024l.
+- **The planted cases on the fixture:**
+  - **The tie removed, at both layers (19:51Z):** from the text, R70's tracks join nothing, and `connectivity` refuses first, `NetLabelsDisagree` (not `declared`); from the read board, `GroundSplitUnjoined`.
+  - **A member left on `GND`: joins 1, not 2.** My plan's table said a member left on `GND` becomes a join. It does only for a member with ground pads on both nets after the change. U12, the fixture's member, has one ground pin, so it is on `GND` alone: R70 stays the only join, and `VDD_1V8`'s load, entering on the power ground at J9, crosses and is charged (831 µV on the probe), named. No member of this fixture has two ground pads. The second-join case is the J9 plant (joins 2, J9 and R70).
+  - **A second join:** g2's J9-on-both plant, unchanged.
+- **The fixture's trim (named, as the 19:51Z condition asks of h2's):**
+  - **Measured:** with the outer pours split, U10, no member, keeps 1,441 mm² of F.Cu against the 1,500 mm² (15 cm²) its declared 1,170 mW needs, and the pour ladder refuses `BuckPourShort`. That is PREDICTIONS P6.3's effect (a non-member buck loses the region's area from its `GND` layers), on a board with 59 mm² of margin.
+  - **Trimmed:** U10's loss is planted at 1,100 mW, where its need is the 10 cm² point. Every region around U12 lies in U10's share of the F.Cu pour (nearest pad), so no other region avoids it.
+  - **For h2 and the board follow-up:** Sentinel-03's U11 and U13 (non-members) are judged against the same loss, untrimmed, in h2's predictions and probe.
+- **Moved:** the fixture (+213 −10: the two pours per outer layer, TP9). Nothing else.
+
+**F36. For h2** (h1's build and passes).
+- **The router's exit pricing** (`route.rs`, `exit_free`): a track of the pour's own net costs nothing near a buck's thermal pad, and that is `GND` alone. A member buck's pad joins the power ground's pour, so its own tracks are priced. Built in h1 and withdrawn: no h1 board has a member buck, so no plant reaches it. h2's fixture has one.
+- **The region's cost to the other bucks** (F35's trim): the placer's strip takes its area from every non-member buck's outer `GND` copper on that side, so h2's sizing must hold their needs too, or refuse by name.
+- **Refusal order** (the adversarial pass): `GroundSplitHotPlugAcross` is raised while drawing, before the split, so a specification with both an anchor across the tie and a region the split refuses is refused for the anchor first.
+- **The hot-plug rule on split boards:** a non-member input whose battery-fed regulators are all members is refused too. That is the rule as scoped (no anchor across the tie), and no split board was emitted before h1.
+
+**Stage h1, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects; it found no `INV-08` break, path by path):
+  - **Fixed:**
+    - a `GND` zone on a layer the split puts none on, read with no `declared` (planted, In2.Cu);
+    - `GroundSplitRegionRefused`'s text calling every cause a region's;
+    - the case's `check support` comment claiming J9's pin was held.
+  - **Recorded:** fab's change is unplanted (F35); the refusal order and the hot-plug rule above. The emitter's rail entry is `belt-and-suspenders`, as F34 asked for both sets.
+- **Reduction (diff):** 2 duplicates removed (the not-yet-split rule for planes and pours is one, `Stack::pending`; `split_ground` collects `GND`'s layers once) · 1 closure shared (membership in the hot-plug anchor) · 1 mechanism withdrawn (the router's exit pricing, F36) · 1 protected kept (the emitter's rail entry) · 0 findings beyond F36.
+- **Mutants:** 14 of 14 killed (`spike/4415/4415h/mutants-h1.py`), each by the plant it targets; the case's run in the pinned image. None survived its first run.
+- **Size:** about 135 lines of code (+133 −37) and 215 of tests (`git diff --numstat` from `ad03483f`), plus the fixture (+213 −10).
+- **The four-layer target's time:** 602 s in the image at `b5340780` (10 tests), against its 495 s block in `ci/colocate.tsv`. CI's own time decides a refit (the REFIT RULE); the shard plan passes.
