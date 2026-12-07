@@ -1,0 +1,322 @@
+diff --git a/crates/aethelgard-eda/src/pcb.rs b/crates/aethelgard-eda/src/pcb.rs
+index 2bcc77f2..e6eddc6f 100644
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -585,7 +585,9 @@ fn place(
+     // module's group is ranked apart, so the rest rank as on the board
+     // without it (`AET-WO-4411`, ruled 2 (a)).
+     let radio = radio_group(items)?;
+-    let rank = bounded.then(|| rank_apart(items, &radio, seed));
++    let (power, ties) = power_group(items);
++    let apart: Vec<usize> = radio.iter().chain(&power).copied().collect();
++    let rank = bounded.then(|| rank_apart(items, &apart, seed));
+     let rank = rank.as_deref();
+     let order = placing_order(items, rank);
+     // An anchored part goes straight after its IC, in drawing order, before
+@@ -631,6 +633,13 @@ fn place(
+     // the board's top-right corner afterwards.
+     let (mut order, mut last): (Vec<usize>, Vec<usize>) =
+         grouped.into_iter().partition(|i| !radio.contains(i));
++    // PROBE h2: the power group after the rest, its ICs first, apart
++    let (mut order_main, mut pg): (Vec<usize>, Vec<usize>) =
++        order.into_iter().partition(|i| !power.contains(i));
++    pg.sort_by_key(|&i| !is_ic(items[i].part));
++    let power_ic = pg.first().copied().filter(|&i| is_ic(items[i].part));
++    order_main.extend(pg);
++    order = order_main;
+     // in the group's own order (a regulator the module owns before its
+     // block), each IC's anchored parts in their draw sequence as grouped
+     let key = |i: &usize| {
+@@ -678,6 +687,9 @@ fn place(
+         let candidates =
+             (0..items.len()).filter(|&j| j != i && placed[j].is_some() && is_ic(items[j].part));
+         let anchor = match item.part.owner.as_ref().map(|o| &o.ic) {
++            None if power.contains(&i) && power_ic.is_some_and(|p| p != i && placed[p].is_some()) => {
++                power_ic.unwrap()
++            }
+             Some(ic) => (0..items.len())
+                 .find(|&j| placed[j].is_some() && &items[j].part.reference == ic)
+                 .ok_or_else(|| {
+@@ -746,7 +758,9 @@ fn place(
+         // A radio module is placed apart, a metre above the MCU, so its
+         // anchored parts find room by its pins before [`radio_corner`]
+         // moves the group (`AET-WO-4411` D2).
+-        let target = if radio.first() == Some(&i) {
++        let target = if power_ic == Some(i) {
++            Some(POWER_APART)
++        } else if radio.first() == Some(&i) {
+             Some(RADIO_APART)
+         } else if let Some(row) = (radio.first() == Some(&anchor) && is_ic(item.part))
+             .then(|| radio_row(&items[anchor].part.footprint))
+@@ -783,19 +797,28 @@ fn place(
+             keep: g.keep.shift(origin),
+         });
+     }
+-    let held: Vec<(usize, Option<Placed>)> = radio.iter().map(|&i| (i, placed[i].take())).collect();
++    let held: Vec<(usize, Option<Placed>)> = radio
++        .iter()
++        .chain(&power)
++        .chain(&ties)
++        .map(|&i| (i, placed[i].take()))
++        .collect();
+     if let Some(rank) = rank {
+         compact(items, &mut placed, &anchor_of, &rule, &approach, rank)?;
+     }
+     let plan = if bounded {
+-        BOUNDED_PLAN
++        if power.is_empty() { BOUNDED_PLAN } else { EdgePlan::East }
+     } else {
+         EdgePlan::Bottom { gap: IC_GAP_NM }
+     };
+-    let edges = place_connectors(items, &mut placed, plan, rank)?;
++    let skip: Vec<usize> = power.clone();
++    let edges = place_connectors_skip(items, &mut placed, plan, rank, &skip)?;
+     for (i, p) in held {
+         placed[i] = p;
+     }
++    if !power.is_empty() {
++        probe_strip(items, &mut placed, &power, &ties, rank)?;
++    }
+     let placed = placed
+         .into_iter()
+         .collect::<Option<Vec<_>>>()
+@@ -814,6 +837,10 @@ enum EdgePlan {
+     /// canonical rank's order ([`canonical_rank`]), to the side with less
+     /// length so far (ties left).
+     Sides,
++    /// PROBE h2: every connector on the right edge.
++    East,
++    /// PROBE h2: every connector on the left edge.
++    West,
+ }
+ 
+ /// The plan under a declared bound: (c), ruled. Every cable on the bottom
+@@ -838,6 +865,8 @@ fn connector_edges(
+     }
+     match plan {
+         EdgePlan::Bottom { gap } => (row.into_iter().map(|i| (i, 0)).collect(), gap),
++        EdgePlan::East => (row.into_iter().map(|i| (i, 90)).collect(), IC_GAP_NM),
++        EdgePlan::West => (row.into_iter().map(|i| (i, 270)).collect(), IC_GAP_NM),
+         EdgePlan::Sides => {
+             let (mut left, mut right) = (0i64, 0i64);
+             let sides = row
+@@ -1574,13 +1603,95 @@ fn place_anchored(
+ /// it, and every pad keeps [`route::EDGE_NM`] from it. The housing body
+ /// (`F.Fab`) sits about 0.8 mm inside, by the courtyard's own clearance.
+ /// Returns the edges set; none with no connector.
++/// PROBE h2: the group set beyond every other part's west edge, its own
++/// connectors on its west side, the ties in the gap.
++fn probe_strip(
++    items: &[Item<'_>],
++    placed: &mut [Option<Placed>],
++    power: &[usize],
++    ties: &[usize],
++    rank: Option<&[usize]>,
++) -> Result<(), EmitError> {
++    // the group's connectors on its own west side
++    let mut sub: Vec<Option<Placed>> = (0..items.len())
++        .map(|i| if power.contains(&i) && !schematic::is_connector(items[i].part) { placed[i].clone() } else { None })
++        .collect();
++    let others_skip: Vec<usize> = (0..items.len()).filter(|i| !power.contains(i)).collect();
++    let west = place_connectors_skip(items, &mut sub, EdgePlan::West, rank, &others_skip)?;
++    for &i in power {
++        if schematic::is_connector(items[i].part) {
++            placed[i] = sub[i].clone();
++        }
++    }
++    let union = |f: &dyn Fn(usize) -> bool| {
++        (0..items.len())
++            .filter(|&i| f(i))
++            .filter_map(|i| placed[i].as_ref().map(|p| p.keep))
++            .reduce(Rect::union)
++    };
++    let radio = radio_group(items)?;
++    let others = union(&|i| !power.contains(&i) && !ties.contains(&i) && !radio.contains(&i))
++        .ok_or_else(|| EmitError::Internal("PROBE: no other part".into()))?;
++    let group = union(&|i| power.contains(&i))
++        .ok_or_else(|| EmitError::Internal("PROBE: empty group".into()))?;
++    eprintln!("PROBE others {others:?} group {group:?} ({} x {} mm)", (group.x1 - group.x0) / 1_000_000, (group.y1 - group.y0) / 1_000_000);
++    let tie_w = ties
++        .iter()
++        .map(|&i| items[i].geometry.keep.x1 - items[i].geometry.keep.x0)
++        .max()
++        .unwrap_or(0);
++    let gap = 2 * IC_GAP_NM + tie_w;
++    let dx = (others.x0 - gap - group.x1).div_euclid(SNAP) * SNAP;
++    let dy = (others.centre().1 - group.centre().1).div_euclid(SNAP) * SNAP;
++    for &i in power {
++        if let Some(p) = placed[i].as_mut() {
++            shift(p, (dx, dy));
++        }
++    }
++    let east = others.x0 - gap / 2;
++    PROBE_EAST.with(|c| c.set(Some(east)));
++    PROBE_WEST.with(|c| c.set(west.left.map(|x| x + dx)));
++    // each tie in the gap, by the group's centre
++    let cy = group.centre().1 + dy;
++    for &i in ties {
++        let g = items[i].geometry;
++        let taken: Vec<(Rect, i64)> = placed
++            .iter()
++            .enumerate()
++            .filter(|(j, _)| *j != i)
++            .filter_map(|(_, p)| p.as_ref().map(|p| (p.keep, IC_GAP_NM / 4)))
++            .collect();
++        let origin = spot(g, (east, cy), &taken)
++            .ok_or_else(|| internal(&items[i].part.reference, "PROBE: no spot in the gap"))?;
++        placed[i] = Some(Placed {
++            reference: items[i].part.reference.clone(),
++            origin,
++            rotation: items[i].rotation,
++            courtyard: g.courtyard.shift(origin),
++            keep: g.keep.shift(origin),
++        });
++    }
++    Ok(())
++}
++
+ fn place_connectors(
+     items: &[Item<'_>],
+     placed: &mut [Option<Placed>],
+     plan: EdgePlan,
+     rank: Option<&[usize]>,
+ ) -> Result<Edges, EmitError> {
+-    let (sides, gap) = connector_edges(items, plan, rank);
++    place_connectors_skip(items, placed, plan, rank, &[])
++}
++
++fn place_connectors_skip(
++    items: &[Item<'_>],
++    placed: &mut [Option<Placed>],
++    plan: EdgePlan,
++    rank: Option<&[usize]>,
++    skip: &[usize],
++) -> Result<Edges, EmitError> {
++    let (mut sides, gap) = connector_edges(items, plan, rank);
++    sides.retain(|(i, _)| !skip.contains(i));
+     let mut edges = Edges::default();
+     if sides.is_empty() {
+         return Ok(edges);
+@@ -2233,6 +2344,48 @@ fn layout_of(
+     Err(best)
+ }
+ 
++// PROBE h2 (scratch): the power ground's net in, the strip's east boundary out.
++thread_local! {
++    pub(crate) static PROBE_POWER: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
++    pub(crate) static PROBE_REGION: std::cell::RefCell<Option<Rect>> = const { std::cell::RefCell::new(None) };
++    static PROBE_EAST: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) };
++    static PROBE_WEST: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) };
++}
++const POWER_APART: (i64, i64) = (-800_000_000, 0);
++
++/// PROBE h2: the power group: each part with a pad on the power ground and
++/// none on `GND`, then each part an IC of it owns. The ties (both nets) apart.
++fn power_group(items: &[Item<'_>]) -> (Vec<usize>, Vec<usize>) {
++    let Some(net) = PROBE_POWER.with(|p| p.borrow().clone()) else {
++        return (Vec::new(), Vec::new());
++    };
++    let on = |i: usize, n: &str| items[i].pads.values().any(|(_, m)| m == n);
++    let mut g: Vec<usize> = (0..items.len())
++        .filter(|&i| on(i, &net) && !on(i, aethelgard_ir::GND))
++        .collect();
++    let ics: Vec<String> = g
++        .iter()
++        .filter(|&&i| is_ic(items[i].part))
++        .map(|&i| items[i].part.reference.clone())
++        .collect();
++    for i in 0..items.len() {
++        if !g.contains(&i)
++            && items[i]
++                .part
++                .owner
++                .as_ref()
++                .is_some_and(|o| ics.contains(&o.ic))
++        {
++            g.push(i);
++        }
++    }
++    g.sort_unstable();
++    let ties = (0..items.len())
++        .filter(|&i| on(i, &net) && on(i, aethelgard_ir::GND))
++        .collect();
++    (g, ties)
++}
++
+ /// The radio parts row whose footprint `footprint` is (`AET-WO-4411`).
+ fn radio_row(footprint: &str) -> Option<&'static aethelgard_ir::radio::RadioPart> {
+     aethelgard_ir::radio::table()
+@@ -2544,7 +2697,28 @@ fn attempt(
+     if let Some(e) = edges.right {
+         outline.x1 = e;
+     }
++    if PROBE_EAST.with(|c| c.get()).is_some() {
++        for p in &placed {
++            if p.keep.x0.abs() > 200_000_000 || p.keep.y0.abs() > 200_000_000 || p.keep.x1.abs() > 200_000_000 || p.keep.y1.abs() > 200_000_000 {
++                eprintln!("PROBE far {} {:?}", p.reference, p.keep);
++            }
++        }
++        eprintln!("PROBE all {:?}", all);
++    }
++    // PROBE h2: the group's connectors set the west edge; the region
++    if let Some(w) = PROBE_WEST.with(|c| c.take()) {
++        outline.x0 = w;
++    }
+     let antenna = radio_corner(items, &mut placed, &group, &mut outline)?;
++    if let Some(e) = PROBE_EAST.with(|c| c.take()) {
++        let r = Rect {
++            x0: outline.x0,
++            y0: outline.y0,
++            x1: e.div_euclid(SNAP) * SNAP,
++            y1: outline.y1,
++        };
++        PROBE_REGION.with(|c| *c.borrow_mut() = Some(r));
++    }
+     if let Some(b) = bound {
+         // belt-and-suspenders: under either edge plan every keep-out box is
+         // inside the outline by construction (the core within its margin, each
+diff --git a/crates/aethelgard-eda/src/schematic.rs b/crates/aethelgard-eda/src/schematic.rs
+index 4a6f275c..db5140e9 100644
+--- a/crates/aethelgard-eda/src/schematic.rs
++++ b/crates/aethelgard-eda/src/schematic.rs
+@@ -1188,6 +1188,7 @@ fn place(
+     // board that carries it.
+     let split = aethelgard_ir::ground_split::net(spec);
+     match (split, region) {
++        (Some(_), None) if std::env::var_os("AET_PROBE_H2").is_some() => {}
+         (Some(net), None) => {
+             return Err(EmitError::GroundSplitUnplaced {
+                 net: net.to_owned(),
+@@ -1218,8 +1219,16 @@ fn place(
+     if let Some(b) = bound {
+         crate::pcb::bound_holds(&parts, b)?;
+     }
+-    let (footprints, outline) =
+-        crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
++    // PROBE h2: the placer's region, when no planted one is given
++    crate::pcb::PROBE_POWER.with(|p| *p.borrow_mut() = stack.power_ground.clone());
++    crate::pcb::PROBE_REGION.with(|c| *c.borrow_mut() = None);
++    let placed = crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound);
++    crate::pcb::PROBE_POWER.with(|p| *p.borrow_mut() = None);
++    let (footprints, outline) = placed?;
++    let region = region.or_else(|| crate::pcb::PROBE_REGION.with(|c| c.borrow_mut().take()));
++    if let Some(r) = region {
++        eprintln!("PROBE region {r:?} outline {outline:?}");
++    }
+     let mut stack = stack;
+     if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
+         stack
+diff --git a/crates/aethelgard-ir/src/ground_split.rs b/crates/aethelgard-ir/src/ground_split.rs
+index 40264a2e..a3aee9bf 100644
+--- a/crates/aethelgard-ir/src/ground_split.rs
++++ b/crates/aethelgard-ir/src/ground_split.rs
+@@ -239,6 +239,9 @@ pub(crate) fn check(
+             crossing += load + ignd;
+         }
+     }
++    if std::env::var_os("AET_PROBE_H2").is_some() {
++        eprintln!("PROBE crossing {crossing} mA, tie {} mA", tie.max_milliamps.value);
++    }
+     if i128::from(crossing) > i128::from(tie.max_milliamps.value) {
+         return no(
+             Refusal::GroundSplitTieOverRated,
