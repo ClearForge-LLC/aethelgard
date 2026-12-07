@@ -1223,7 +1223,7 @@ fn place(
     let mut stack = stack;
     if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
         stack
-            .split_ground(&net, region, outline)
+            .split_ground(&net, &[region], outline)
             .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
     }
     Ok(Placed {

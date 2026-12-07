@@ -657,15 +657,20 @@ impl Stack {
     }
 
     /// Splits `GND`'s planes (`AET-WO-4415` g1, DESIGN §3): `net`, the power
-    /// ground, is a plane beside `GND` on each of its layers over `region`
-    /// clipped to the outline, and `GND` over the outline less that region
+    /// ground, is a plane beside `GND` on each of its layers over `region`, a
+    /// union of rectangles (`AET-WO-4415` h2), clipped to the outline, and `GND` over the outline less that region
     /// grown by the board's clearance, so the two never meet. Each thermal
     /// pour of `GND` is split alike (h1, DESIGN §3 "Junction"): the power
     /// ground's outer copper, where a member buck's thermal pad joins its
     /// own net's pour ([`crate::pour::joined`]). Refused by
     /// name: a `net` already a plane (`GND` among them), a second split, no
     /// `GND` plane, and a region [`crate::route::region::split`] refuses.
-    pub fn split_ground(&mut self, net: &str, region: Rect, outline: Rect) -> Result<(), String> {
+    pub fn split_ground(
+        &mut self,
+        net: &str,
+        region: &[Rect],
+        outline: Rect,
+    ) -> Result<(), String> {
         let gnd = aethelgard_ir::GND;
         // `GND` is a plane, so it is refused as one
         if self.plane_of(net).is_some() {
@@ -677,7 +682,7 @@ impl Stack {
         let (own, rest) = crate::route::region::split(region, outline, self.clearance_nm)
             .ok_or_else(|| {
                 format!(
-                    "the power ground's region {region:?} is narrower than a stitched fill inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
+                    "the power ground's region {region:?} is not one polygon, or is narrower than a stitched fill inside the outline {outline:?}, or leaves `GND` a hole or two pieces"
                 )
             })?;
         let on_gnd = |list: &[(String, String)]| -> Vec<String> {
@@ -931,7 +936,7 @@ mod split_tests {
     #[test]
     fn a_split_ground_is_a_plane_beside_gnd_over_its_region() {
         let mut st = four_layer();
-        st.split_ground("GND_PWR", R, O).unwrap();
+        st.split_ground("GND_PWR", &[R], O).unwrap();
         assert_eq!(
             st.planes,
             [
@@ -943,7 +948,7 @@ mod split_tests {
         );
         assert_eq!(st.plane_of_layer("In1.Cu"), ["GND", "GND_PWR"]);
         assert_eq!(st.region("GND_PWR", "In1.Cu", O), [R]);
-        let (own, rest) = crate::route::region::split(R, O, st.clearance_nm).unwrap();
+        let (own, rest) = crate::route::region::split(&[R], O, st.clearance_nm).unwrap();
         assert_eq!(st.region("GND_PWR", "In1.Cu", O), own);
         assert_eq!(st.region("GND", "In1.Cu", O), rest);
         assert_eq!(st.region("VDD_3V3", "In2.Cu", O), [O]);
@@ -961,7 +966,7 @@ mod split_tests {
             y1: 20_000_000,
         };
         let mut split = four_layer();
-        split.split_ground("GND_PWR", R, O).unwrap();
+        split.split_ground("GND_PWR", &[R], O).unwrap();
         for (mut st, net, region, why) in [
             (four_layer(), "GND", R, "already a plane"),
             (four_layer(), "VDD_3V3", R, "already a plane"),
@@ -969,7 +974,7 @@ mod split_tests {
             (reference(), "GND_PWR", R, "`GND` is no plane"),
             (four_layer(), "GND_PWR", interior, "a hole or two pieces"),
         ] {
-            let e = st.split_ground(net, region, O).unwrap_err();
+            let e = st.split_ground(net, &[region], O).unwrap_err();
             assert!(e.contains(why), "{net}: {e}");
         }
     }

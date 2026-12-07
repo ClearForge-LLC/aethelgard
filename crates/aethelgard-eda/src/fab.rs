@@ -1078,11 +1078,11 @@ mod tests {
         };
         st.split_ground(
             "GND_PWR",
-            crate::pcb::Rect {
+            &[crate::pcb::Rect {
                 x1: 10_000_000,
                 y1: 10_000_000,
                 ..o
-            },
+            }],
             o,
         )
         .unwrap();
