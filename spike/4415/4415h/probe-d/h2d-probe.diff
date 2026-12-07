@@ -1,0 +1,1307 @@
+diff --git a/ci/colocate.tsv b/ci/colocate.tsv
+index 0e480d2d..bbc107c8 100644
+--- a/ci/colocate.tsv
++++ b/ci/colocate.tsv
+@@ -64,7 +64,9 @@ tests/four_layer_fab_tier2.rs	715
+ # green run 46350292627 (head 039b0d69), rounded up: supply_tier1 1192.27 (shard 1, alone), supply_four_layer_tier1 304.70 (shard 4).
+ # One sample each, and the first of either block; it ran at 1.09x and 1.00x Furnace, where the whole block's worst main run was 2.07x.
+ tests/supply_tier1.rs	1857
+-tests/supply_four_layer_tier1.rs	495
++# AET-WO-4415 h2 (REFIT RULE 3 and 5; the 2026-12-07T00:06Z ruling): supply_four_layer_tier1 at its libtest `finished in` on CI run
++# 47711777998 (#481, h1), tools-shard 9, 1132.78 s, rounded up; the worse sample kept, as c2's refit did. h1's split cases made it.
++tests/supply_four_layer_tier1.rs	1133
+ tests/via_ring_tier1.rs	1560
+ # AET-WO-1911 merge of main 52a2d62e: the three blocks AET-WO-3303b re-measured after the schedule split keep its rows (attribute_seeded 479,
+ # verify_47k_tier2 228, four_layer_fab_tier2 582): 1911's refit runs predate the split. The other five keep 1911's refit.
+diff --git a/crates/aethelgard-cli/README.md b/crates/aethelgard-cli/README.md
+index 2d7e81fc..68353320 100644
+--- a/crates/aethelgard-cli/README.md
++++ b/crates/aethelgard-cli/README.md
+@@ -10,7 +10,7 @@ The repository `README.md`'s `## Quickstart` runs `emit`, `check erc`, `check dr
+ |---|---|---|
+ | `0` | `validate`: the specification is valid. `solve`: it was solved, and stdout is the `SolvedTopology`. A tool subcommand: the tool ran and its verdict is pass. `campaign`: every scenario's verdict matched its expectation. `replay`: the run replayed to its committed hash. `attribute`: the run is attributed `electrical`, `software` or `none`. `propose`: a proposal was written. `generate`: the tree was written. `verify`: every gate passed, and with `--fab-out` the package was written, or with `--against-fab` it matched. `extract`: every I2C, SCK and MOSI line's bound is at most its declared bound. `check speeds`: every SCK and MOSI is served by `00` or `01`. `doctor`: nothing is missing | none: stdout is the success report, the `SolvedTopology`, or the verdict |
+ | `1` | A tool subcommand: the tool ran and its verdict is fail (violations found, the proof failed, a declared cover was never reached, the crate did not compile, the harness does not exist, the platform did not load). The input is at fault; the tool worked. `campaign`: every scenario ran and was archived, and at least one verdict did not match its expectation. `attribute`: the run is `indeterminate`. `propose`: nothing is proposed, and `proposal.json` says why. `build`: the crate did not build (`build_failed`). `verify`: a gate's verdict is fail (with `--fab-out`, nothing is written), or `--against` differs from the generated tree, or `--against-fab` from the derived package. `extract`: a line's bound exceeds its declared bound. `doctor`: something a subcommand needs is missing, named in `missing` | none: stdout is the verdict, the attribution, or `propose`'s line |
+-| `2` | Invalid specification: well-formed JSON of the wrong shape (unknown, missing or duplicate field, wrong type including deep nesting where a value was expected, negative or overflowing number, an enum's object left `{}`), or a value `validate()` refuses. `solve` also: a part with no pin table, or a specification the solver cannot realize. `emit` also: what `solve` refuses, and a part with no vendored model, an address the part cannot take, a reference used twice, a net, rail or reference the emitter needs for itself, a net the solver did not place, a pin the MCU's symbol lacks, or a board the router cannot complete. `check drc --spec`: the specification refused as `validate` refuses it. `simulate --firmware`: the specification refused as `solve` refuses it, or a solved topology the twin cannot lower to a platform. `extract`: the specification refused as `solve` or `emit` refuses it, or a design that puts a passive other than a pull-up on an I2C line (`UnmodelledPart`), or a device whose part cites no maximum pin capacitance on SCK or MOSI (`UnboundedPinCapacitance`). `check speeds`: what `solve` refuses, and a line no selectable speed serves (`RateAbovePinSpeed`, `LoadAboveSpeedTable`, `RiseTimeBelowPinSpeed`, `SupplyOutsideSpeedTable`), which `generate` refuses too | `SchemaViolation`; `VariantMissing`, an enum's object left `{}`, with `error.path` the enum's and its message naming the variants serde expects (`AET-WO-1610` (4); it was `InvalidJson`, exit `3`); or an `IrValidationError` variant name such as `InvalidIdentifier`, `NoVoltageDomain`, `UnknownDomain`, `DuplicateI2cAddress`, `ZeroNominalVoltage` or `IoOutsidePart` (a device whose bus's domain leaves its part's I/O range, `AET-WO-4210` D7), `LifecycleNotAccepted` or `LifecycleStatusMismatch` (`AET-WO-4210` D1); `InvalidIdentifier` also carries `error.path`, and its message ends with the fix: the field's key and the whole shape of its identifier family (a project name, a device reference, or any other name), so a value written to that shape passes every identifier rule (`AET-WO-1608`). Since `AET-WO-1206`, `validate` also refuses what `generate` refused for a name or a part, printing exactly what `generate` printed: `MissingBusConstraint` (with `error.claimants`, as `solve` printed it), `UnknownPart` (a device part with no row in the parts table), `DuplicateReference`, `ReservedName` and `InvalidDeviceName`. Since `AET-WO-1209`, `validate` refuses a `power.loads` reference that names no part the board has (`LoadNamesNoPart`, with `error.path`): none the specification declares, nor the MCU, the reset switch, or an `R<n>`/`C<n>` the emitter numbers. The CLI's `validate` also refuses one the emitter does not draw for that specification (`LoadNamesUndrawnPart`, with `error.path`), and, since `AET-WO-1209b`, one whose part the emitter draws with no pin on the load's rail (`LoadPartOffRail`, with `error.path`, the message naming the nets its pins are on). Since `AET-WO-1209c`, `validate` refuses a load naming a part whose current is already counted, the MCU or a regulator (`LoadNamesCountedPart`, with `error.path`). Since `AET-WO-1210`, on a drawn board (`board.drawn` absent or `true`), `validate` refuses an SPI device on a line `extract` bounds whose part cites no maximum pin capacitance and which declares none (`UnboundedPinCapacitance`, `extract`'s kind, with `error.path`), and the CLI's `validate` refuses a device whose part has a row and no emitter arm (`PartNotDrawable`, with `error.path`). A specification that declares `board.drawn: false`, a twin stand-in, is refused by `emit`, `extract`, `verify --fab-out` and `verify --against-fab`, each by `DrawsNoBoard` with `error.path` `board.drawn`; plain `verify` runs it, its board gates `not_applicable`, and its verdict is at best `not_verified` (exit `7`, `AET-WO-1607`); `generate` writes no `kicad/` for it and says so in its `kicad` field. `solve` also: `UnknownPart`, or a `SolveError` kind (below), which carries `error.claimants`. `emit` also: `UnknownPart`, `UnsupportedAddress`, `DuplicateReference` (also two references KiCad takes for one, differing only in case or in a leading zero: `u2` and `U2`, `U01` and `U1`), `ReservedName` (also a net or rail starting `unconnected-`), `UnsolvedNet`, `UnknownPin`, `Unroutable` (`id` the reference, net or name; for `Unroutable`, the net the router could not complete, empty when the board as a whole is refused), `RouterWorkExceeded` (since `AET-WO-1323`: one routing did more work than the router's bound allows, 350 000 000 search steps and fill-flood nodes, a count and never a clock; `id` the net it was routing), `GroundSplitUnplaced` (since `AET-WO-4415` g2: a declared `power.ground_split`, whose region on the `GND` plane layers is the placer's, which stage h builds; `id` `power.ground_split`), `GroundSplitHotPlugAcross` (since `AET-WO-4415` h1: the input's hot-plug bulk would be anchored to a battery-fed regulator on the other ground, across the tie, because none returns on the input's own; `id` `power.ground_split`), `GroundSplitRegionRefused` (since `AET-WO-4415` h1: a power ground's region the split cannot draw, the reason named; `id` `power.ground_split`). `simulate --firmware` also: `UnsupportedPeripheral`, `NotInRenode`, `InvalidPin`, `AddressMismatch`. `campaign` (below): a scenario's `SchemaViolation`, `UnsupportedSchemaVersion`, `ExpectContradiction`, `DuplicateOverride`, `UnknownBus`, `UnknownNet`, `DuplicateScenario`, `BatterySagRefused`, `SeriesResistanceUndeclared`, `EscUndeclared`, `BatterySagSolvedBelowFloor`, `RailOutOfBandRefused`, and what `solve` refuses of the overridden specification |
++| `2` | Invalid specification: well-formed JSON of the wrong shape (unknown, missing or duplicate field, wrong type including deep nesting where a value was expected, negative or overflowing number, an enum's object left `{}`), or a value `validate()` refuses. `solve` also: a part with no pin table, or a specification the solver cannot realize. `emit` also: what `solve` refuses, and a part with no vendored model, an address the part cannot take, a reference used twice, a net, rail or reference the emitter needs for itself, a net the solver did not place, a pin the MCU's symbol lacks, or a board the router cannot complete. `check drc --spec`: the specification refused as `validate` refuses it. `simulate --firmware`: the specification refused as `solve` refuses it, or a solved topology the twin cannot lower to a platform. `extract`: the specification refused as `solve` or `emit` refuses it, or a design that puts a passive other than a pull-up on an I2C line (`UnmodelledPart`), or a device whose part cites no maximum pin capacitance on SCK or MOSI (`UnboundedPinCapacitance`). `check speeds`: what `solve` refuses, and a line no selectable speed serves (`RateAbovePinSpeed`, `LoadAboveSpeedTable`, `RiseTimeBelowPinSpeed`, `SupplyOutsideSpeedTable`), which `generate` refuses too | `SchemaViolation`; `VariantMissing`, an enum's object left `{}`, with `error.path` the enum's and its message naming the variants serde expects (`AET-WO-1610` (4); it was `InvalidJson`, exit `3`); or an `IrValidationError` variant name such as `InvalidIdentifier`, `NoVoltageDomain`, `UnknownDomain`, `DuplicateI2cAddress`, `ZeroNominalVoltage` or `IoOutsidePart` (a device whose bus's domain leaves its part's I/O range, `AET-WO-4210` D7), `LifecycleNotAccepted` or `LifecycleStatusMismatch` (`AET-WO-4210` D1); `InvalidIdentifier` also carries `error.path`, and its message ends with the fix: the field's key and the whole shape of its identifier family (a project name, a device reference, or any other name), so a value written to that shape passes every identifier rule (`AET-WO-1608`). Since `AET-WO-1206`, `validate` also refuses what `generate` refused for a name or a part, printing exactly what `generate` printed: `MissingBusConstraint` (with `error.claimants`, as `solve` printed it), `UnknownPart` (a device part with no row in the parts table), `DuplicateReference`, `ReservedName` and `InvalidDeviceName`. Since `AET-WO-1209`, `validate` refuses a `power.loads` reference that names no part the board has (`LoadNamesNoPart`, with `error.path`): none the specification declares, nor the MCU, the reset switch, or an `R<n>`/`C<n>` the emitter numbers. The CLI's `validate` also refuses one the emitter does not draw for that specification (`LoadNamesUndrawnPart`, with `error.path`), and, since `AET-WO-1209b`, one whose part the emitter draws with no pin on the load's rail (`LoadPartOffRail`, with `error.path`, the message naming the nets its pins are on). Since `AET-WO-1209c`, `validate` refuses a load naming a part whose current is already counted, the MCU or a regulator (`LoadNamesCountedPart`, with `error.path`). Since `AET-WO-1210`, on a drawn board (`board.drawn` absent or `true`), `validate` refuses an SPI device on a line `extract` bounds whose part cites no maximum pin capacitance and which declares none (`UnboundedPinCapacitance`, `extract`'s kind, with `error.path`), and the CLI's `validate` refuses a device whose part has a row and no emitter arm (`PartNotDrawable`, with `error.path`). A specification that declares `board.drawn: false`, a twin stand-in, is refused by `emit`, `extract`, `verify --fab-out` and `verify --against-fab`, each by `DrawsNoBoard` with `error.path` `board.drawn`; plain `verify` runs it, its board gates `not_applicable`, and its verdict is at best `not_verified` (exit `7`, `AET-WO-1607`); `generate` writes no `kicad/` for it and says so in its `kicad` field. `solve` also: `UnknownPart`, or a `SolveError` kind (below), which carries `error.claimants`. `emit` also: `UnknownPart`, `UnsupportedAddress`, `DuplicateReference` (also two references KiCad takes for one, differing only in case or in a leading zero: `u2` and `U2`, `U01` and `U1`), `ReservedName` (also a net or rail starting `unconnected-`), `UnsolvedNet`, `UnknownPin`, `Unroutable` (`id` the reference, net or name; for `Unroutable`, the net the router could not complete, empty when the board as a whole is refused), `RouterWorkExceeded` (since `AET-WO-1323`: one routing did more work than the router's bound allows, 350 000 000 search steps and fill-flood nodes, a count and never a clock; `id` the net it was routing), `GroundSplitHotPlugAcross` (since `AET-WO-4415` h1: the input's hot-plug bulk would be anchored to a battery-fed regulator on the other ground, across the tie, because none returns on the input's own; `id` `power.ground_split`), `GroundSplitRegionRefused` (since `AET-WO-4415` h1: a power ground's region the split cannot draw, the reason named; since h2 the region is the placer's, its strip and port row; `id` `power.ground_split`). `simulate --firmware` also: `UnsupportedPeripheral`, `NotInRenode`, `InvalidPin`, `AddressMismatch`. `campaign` (below): a scenario's `SchemaViolation`, `UnsupportedSchemaVersion`, `ExpectContradiction`, `DuplicateOverride`, `UnknownBus`, `UnknownNet`, `DuplicateScenario`, `BatterySagRefused`, `SeriesResistanceUndeclared`, `EscUndeclared`, `BatterySagSolvedBelowFloor`, `RailOutOfBandRefused`, and what `solve` refuses of the overridden specification |
+ | `3` | Unreadable input. `validate`: the file or stdin cannot be read, is empty, is more than 16 MiB, or is not one JSON document (syntax error, trailing data, a byte-order mark). A tool subcommand: an input path that does not exist, cannot be read, or is not a regular file (not a directory, for `--crate`); a crate holding a symlink, a special file or a non-UTF-8 name; a Renode built-in path outside Renode's own tree; `InputTooLarge`: a copied file, or a crate's files together, of more than 16 MiB (16,777,216 bytes), or a crate of more than 4,096 files (counted after `target/` is skipped). The byte cap is enforced while copying, never by truncating. `check drc`: a board that is not one KiCad S-expression, or one that carries a rule of its own, refused before any tool runs: a local `(clearance …)` on a pad, a footprint or a zone, or a net class defined in the board (`AET-WO-1300` D4). `check drc --spec` with `board.max_outline_um`: a board whose outline is not one `Edge.Cuts` `gr_rect` (`BoardUnreadable`), or whose outline is wider or taller than the bound, compared as the placer compares (`OutlineExceedsBound`, `AET-WO-1610` (3)). `check drc --spec` with `radio_modules` (`AET-WO-4411`), judged from the module's radio parts row, never its footprint's zones: the footprint at the module's reference is not the row's or is turned (`RadioFootprintWrong`), its U0TXD or U0RXD pad is not on the port's RX or TX net (`RadioUartMiswired`), or its antenna area with the row's clearance meets the outline (`RadioAntennaOnBoard`: the antenna overhangs the board's edge, ruled D2), or it is not at the top-right corner: its antenna edge off the board's top edge, or its feed side farther from the right edge than the row allows (`RadioNotAtCorner`). `check drc --schematic`: a schematic that is not one flat KiCad schematic, or a schematic or board carrying what would pass parity unmatched (below). `emit`: an `--out` that cannot be created, or a file there that is a symlink or not a regular file. `init`: an `--out` where anything already is (a file, empty or not, a directory, a FIFO, or a symlink, dangling or not), or whose directory does not exist (`UnwritableOutput`); it never overwrites. `simulate --firmware`, before Renode is looked for: a `--platform` that is not byte for byte the platform `aethelgard-twin` emits for `--spec`, or an `@` path; a firmware that is not ELF32 little-endian `EM_ARM` `ET_EXEC` with a sound program header table; a `PT_LOAD` whose physical or virtual range is outside the part's flash or RAM, two `PT_LOAD`s whose memory overlaps, or file bytes over the boot word at either address (below) | `UnreadableInput`, `InputTooLarge`, `InvalidJson`; `campaign`: `BaseOutsideRoot`, `RunExists`, `UnwritableOutput`, `ArchiveWriteFailed`; `campaign` also `FirmwareChanged`; `replay`, `attribute` and `propose`: every `aethelgard-chaos` archive refusal by its own name (`HashMismatch`, `ReplayDiverged`, `UnexpectedEntry`, …), `RunIdMismatch` and `NotACampaignRun`; `attribute` also `Undefined` or `MalformedSource`, a register fact the run names that the ST header lacks; `propose` also what `campaign` refuses of the scenario's file or base, `ScenarioMismatch`, `BaseChanged`, `TopologyChanged` and `UnwritableOutput`; `MalformedBoard`, `LocalClearance`, `BoardNetClass` and `BoardWaiver` (`id` naming the carrier, such as `pad 1 of footprint R7`); `MalformedSchematic`, `HierarchicalSchematic`, `SchematicSymbolNotLibrary`, `ReservedNetName`, `BoardOnlyFootprint`, `NoConnectPadOnNet`, `SharedUnconnectedNet`; `UnwritableOutput`; `PlatformNotEmitted`, `MalformedFirmware` (overlapping memory included), `FirmwareOutsideMemory`, `FirmwareLoadsBootWord`; `simulate --foreign`: `ForeignPanicSymbolMissing` (the firmware's symbol table names no `AP_HAL::panic`, `AET-WO-1609`); `simulate`, a platform that declares a model of our own (`AET-WO-4220` D6): `ModelUnpinned` (a header line naming a model or sha256 `aethelgard-twin` does not pin, or a device declared as one the header does not name), `ModelPinMismatch` (the CLI's own copy does not hash to its pin) and `ModelLoadFailed` (Renode printed `Errors during compilation or loading:`, which it does with exit 0); `build`: `CrateHasDependency`, `NotABoardCrate`, `UnwritableOutput`; `build` and `prove`: `MalformedManifest`, `CargoFeaturesRefused`, `CrateHasProcMacro`, `CrateHasBuildScript`, `CargoConfigRefused`, `ToolchainFileRefused`, `WorkspaceAboveCrate` (the pre-flight, below); `verify`: `ScenarioBaseMismatch`, and `UnwritableOutput` for a `--fab-out` that is not an empty directory or absent, or that is not the caller's alone; `verify --fab-out` and `--against-fab`: `BottomSidePart`, a part placed on the bottom side, which JLCPCB's formats as ruled cannot express; `extract`, and `check drc --spec` before any tool runs: `LayersDisagree`, `PlanesDisagree`, `ThicknessDisagrees`, `ViaNotThrough`, and `ClassNetAbsent` (a declared class's or pair's net on no pad of the board, `AET-WO-1308`); `extract` also: `BoardUnreadable`, `MalformedBoard`, `UnmodelledCopper`, `BoardTooLarge`, `NetLabelsDisagree`, `ClearanceViolated`, `LineNotOnBoard`, `DeviceNotOnLine`, `UnmodelledPart`, `PartMismatch`, `Overflow` |
+ | `4` | The tool cannot be used: it is not on `PATH`, is not executable, will not report its version, or lacks an environment variable it needs; for `simulate`, a Renode other than the 1.17.0 the twin's platform is pinned to (`ToolUnusable`), or another build of it than the tools image's, or one that names none (`RenodeBuildNotPinned`, `AET-WO-4400g`); the sandbox is unavailable; or there is no private place for scratch (below). Never a verdict (`INV-06`) | `ToolMissing` (`id`: the tool), `ToolUnusable` (`id`: the tool, or the missing variable), `RenodeBuildNotPinned` (`id`: `renode`), `ScratchUnsafe` (`id`: the directory that breaks the rule, or `HOME`), `SandboxUnavailable` (`id`: `landlock`, `seccomp`, or `descriptors`); `simulate --firmware`: `BridgeUnavailable` (`id`: `aethelgard-bridge`) when the bridge is not beside the `aethelgard` binary |
+ | `5` | The tool ran but its output cannot be trusted as a verdict: killed by a signal, an exit code outside the ones measured for it, a missing, unparseable or oversized report or output, or two witnesses that disagree. When `prove` or `simulate` cannot recognise its tool's outcome, the message ends `; the tool said: <line>`, every `error:` line (Kani, cargo) or the first `[ERROR]` line (Renode), as printable ASCII, cut to 400 bytes for cargo or 240 for Renode; for cargo it is every `error:` line joined by `|`. Never read as pass or fail | `ToolError` (`id`: the tool); `verify`: `BindingMismatch` (`id`: the gate, or `fab`), a gate that judged bytes other than the generated ones, or a board or ELF the package would carry that is not the one the gates were bound to; `verify --fab-out`: `ToolError` for a Gerber whose clock lines are not as measured or that carries another date, a placement row a quote would shift, a declared zone not poured, or a hole that is not a via |
+diff --git a/crates/aethelgard-cli/tests/supply_four_layer_tier1.rs b/crates/aethelgard-cli/tests/supply_four_layer_tier1.rs
+index 4d978117..dc7c6595 100644
+--- a/crates/aethelgard-cli/tests/supply_four_layer_tier1.rs
++++ b/crates/aethelgard-cli/tests/supply_four_layer_tier1.rs
+@@ -275,51 +275,24 @@ fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
+ /// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground, its
+ /// tie R70 and its member U12, passes `validate` and is refused by `emit` by
+ /// name before anything is placed: its region is the placer's, stage h's.
+-#[test]
+-fn a_declared_power_ground_validates_and_is_refused_by_emit_until_placed() {
+-    let mut v = s024l();
+-    v["power"]["ground_split"] = json!({
+-        "net": "GND_PWR",
+-        "members": {"input": false, "regulators": ["U12"]},
+-        "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
+-        "source": "AET-WO-4415 e: a planted member"
+-    });
+-    let spec = write("s024l-undrawn", &v);
+-    let (code, out) = common::supply::run(&["validate", "--file", spec.to_str().unwrap()]);
+-    assert_eq!(code, 0, "{out}");
+-    let dir = common::supply::scratch("s024l-undrawn-board");
+-    let (code, out) = common::supply::run(&[
+-        "emit",
+-        "--file",
+-        spec.to_str().unwrap(),
+-        "--out",
+-        dir.to_str().unwrap(),
+-    ]);
+-    assert_ne!(code, 0, "{out}");
+-    assert_eq!(out["error"]["kind"], "GroundSplitUnplaced", "{out}");
+-    assert_eq!(out["error"]["id"], "power.ground_split", "{out}");
+-    assert!(
+-        out["error"]["message"]
+-            .as_str()
+-            .unwrap()
+-            .contains("`GND_PWR` is declared, and its region is the placer's, AET-WO-4415 stage h"),
+-        "{out}"
+-    );
+-}
+-
+-/// The planted power ground's specification: s024l gated at 165 mV, the block
+-/// with U12 its member and R70 its tie, and J9 a 1.8 V port grounded on the
+-/// power ground alone, its mounting pads with it (F24), so R70 is the one
+-/// join; with `j9_on_gnd`, J9's pin 2 on `GND` as well, so J9 is a second
+-/// join (F20).
++/// The power ground's specification: s024l gated at 165 mV, the block with
++/// the input, U10 (a buck) and U12 its members and R70 its tie, and J9 a
++/// 1.8 V port grounded on the power ground alone, its mounting pads with it
++/// (F24), so R70 is the one join; with `j9_on_gnd`, J9's pin 2 on `GND` as
++/// well, so J9 is a second join (F20). `AET-WO-4415` h2 (PREDICTIONS-h2
++/// §1): `VDD_5V`'s 2,000 mA port budget is J10's, a member 5 V port
++/// grounded on the power ground, so it never crosses the tie (356 mA does),
++/// and U10's loss is its own, 1,170 mW, untrimmed.
+ fn s024l_split(j9_on_gnd: bool) -> Value {
+     let mut v = gated(s024l(), 165);
+     v["power"]["ground_split"] = json!({
+         "net": "GND_PWR",
+-        "members": {"input": false, "regulators": ["U12"]},
++        "members": {"input": true, "regulators": ["U10", "U12"]},
+         "tie": {"reference": "R70", "part": "CRCW0402_Z_0"},
+-        "source": "AET-WO-4415 e: a planted power ground"
++        "source": "AET-WO-4415 h2: the input and two members, U10 a buck"
+     });
++    assert_eq!(v["power"]["loads"][0]["domain"], "VDD_5V");
++    v["power"]["loads"][0]["reference"] = json!("J10");
+     let nets = [
+         Some("VDD_1V8"),
+         j9_on_gnd.then_some("GND"),
+@@ -329,38 +302,34 @@ fn s024l_split(j9_on_gnd: bool) -> Value {
+     let pins: Vec<Value> = (0..4)
+         .map(|i| json!({"pin": (i + 1).to_string(), "net": nets[i], "offboard": null}))
+         .collect();
+-    v["connectors"]
+-        .as_array_mut()
+-        .unwrap()
++    let five = ["VDD_5V", "", "", "GND_PWR"].map(|n| (!n.is_empty()).then_some(n));
++    let five: Vec<Value> = (0..4)
++        .map(|i| json!({"pin": (i + 1).to_string(), "net": five[i], "offboard": null}))
++        .collect();
++    let connectors = v["connectors"].as_array_mut().unwrap();
++    connectors
+         .push(json!({"reference": "J9", "part": "SM04B-GHS-TB", "standard": null, "pins": pins}));
++    connectors
++        .push(json!({"reference": "J10", "part": "SM04B-GHS-TB", "standard": null, "pins": five}));
+     // `AET-WO-4415` h1: a test point on the power ground, which `check
+     // support` holds to its rail (F34)
+     v["test_points"] = json!([{"net": "GND_PWR", "reference": "TP9"}]);
+-    // h1's trim (named in FEEDBACK F35): the split's outer pour takes the
+-    // region from `GND`'s, so U10, no member, keeps 1,441 mm² of F.Cu
+-    // against the 15 cm² point its 1,170 mW needs (PREDICTIONS P6.3, as
+-    // predicted); at 1,100 mW its need is the 10 cm² point
+-    v["power"]["regulators"][0]["junction"]["loss_milliwatts"] = json!({
+-        "value": 1100,
+-        "source": "AET-WO-4415 h1: a planted loss, 1,170 mW trimmed so U10's need is the 10 cm2 point beside the split's region"
+-    });
+     v
+ }
+ 
+-/// `AET-WO-4415` g2: the members as DESIGN §1.1 declares them on
+-/// Sentinel-03, the input and U10, drawn on the power ground's rail and
+-/// placed over a region at the board's top-left corner
+-/// ([`aethelgard_eda::schematic::placement_planted`], no routing): J4's
+-/// minus pin, its hot-plug bulk C1, its protection's gate resistor R60 and
+-/// U10's every ground pin, with R70 the tie, and U11 and U13, no members, on
+-/// `GND`. The 5 V ports name the power ground on their ground pins (or
+-/// 2,000 mA more crosses R70), so a connector pin draws it as the rail. A
+-/// region with no power ground declared, and one the split refuses, are
+-/// refused before anything is drawn.
++/// `AET-WO-4415` g2, placed by h2's strip: the members as DESIGN §1.1
++/// declares them on Sentinel-03, the input and U10, drawn on the power
++/// ground's rail and placed inside its 100 x 100 mm bound with R91 an 0402
++/// (pending Scotty's approval of R91: at its 0603 the best outline is 100.3
++/// mm tall, PROBE-h2c3.md), no routing ([`aethelgard_eda::schematic::placement`]):
++/// J4's minus pin, its hot-plug bulk C1, its protection's gate resistor R60
++/// and U10's every ground pin, with R70 the tie, and U11 and U13, no
++/// members, on `GND`. The 5 V ports name the power ground on their ground
++/// pins (or 2,000 mA more crosses R70), so a connector pin draws it as the
++/// rail.
+ #[test]
+ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
+-    use aethelgard_eda::pcb::Rect;
+-    use aethelgard_eda::schematic::{placement, placement_planted};
++    use aethelgard_eda::schematic::placement;
+     let solve = |v: Value| {
+         let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+         let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+@@ -372,16 +341,6 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
+         let stack = aethelgard_eda::stack::Stack::of(spec).unwrap();
+         aethelgard_eda::route::read(&tree, &stack).unwrap().0
+     };
+-    let (plain, solved, table) = solve(s03());
+-    let o = read(&plain, &placement(&plain, &solved, &table).unwrap()).outline;
+-    let corner = Rect {
+-        x0: 0,
+-        y0: 0,
+-        x1: o.x0 + 10_000_000,
+-        y1: o.y0 + 8_000_000,
+-    };
+-    let e = placement_planted(&plain, &solved, &table, corner).unwrap_err();
+-    assert!(e.to_string().contains("no power ground declared"), "{e}");
+     let mut v = s03();
+     v["power"]["ground_split"] = json!({
+         "net": "GND_PWR",
+@@ -398,23 +357,16 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
+             }
+         }
+     }
++    let r91 = &mut v["radio_modules"][0]["straps"]["IO2"]["resistor"];
++    assert_eq!(r91["reference"], "R91");
++    r91["part"] = json!("CRCW0402_F_K");
+     let (spec, solved, table) = solve(v);
+-    let interior = Rect {
+-        x0: o.x0 + 5_000_000,
+-        y0: o.y0 + 5_000_000,
+-        ..corner
++    let plain = {
++        let mut p = spec.clone();
++        p.power.as_mut().unwrap().ground_split = None;
++        p
+     };
+-    let e = placement_planted(&spec, &solved, &table, interior).unwrap_err();
+-    assert_eq!(
+-        (e.kind(), e.id()),
+-        ("GroundSplitRegionRefused", Some("power.ground_split"))
+-    );
+-    assert!(
+-        e.to_string().contains("leaves `GND` a hole or two pieces"),
+-        "{e}"
+-    );
+-    let text = placement_planted(&spec, &solved, &table, corner)
+-        .unwrap_or_else(|e| panic!("{}: {e}", e.kind()));
++    let text = placement(&spec, &solved, &table).unwrap_or_else(|e| panic!("{}: {e}", e.kind()));
+     // a placed board carries no zone, so its pads are read without the split
+     let b = read(&plain, &text);
+     let nets = |reference: &str| -> Vec<&str> {
+@@ -439,21 +391,11 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
+     assert!(nets("J6").contains(&"GND_PWR"), "{:?}", nets("J6"));
+ }
+ 
+-/// The planted power ground's region on s024l, h's input until its placer
+-/// builds one: from the left edge around U12, C30 and C31, clear of C24 and
+-/// C26, with R70 2 mm below it.
+-const S024L_SPLIT_REGION: aethelgard_eda::pcb::Rect = aethelgard_eda::pcb::Rect {
+-    x0: 65_350_000,
+-    y0: 88_000_000,
+-    x1: 87_000_000,
+-    y1: 93_500_000,
+-};
+-
+-/// [`s024l_split`] emitted through the planted entry
+-/// ([`aethelgard_eda::schematic::emit_planted`]) over
+-/// [`S024L_SPLIT_REGION`], no refusal bypassed, with its specification's
+-/// path and its solved topology.
+-fn planted(
++/// [`s024l_split`] emitted through the public entry
++/// ([`aethelgard_eda::schematic::emit`]), the power ground's region the
++/// placer's (`AET-WO-4415` h2), no refusal bypassed, with its
++/// specification's path and its solved topology.
++fn split_emitted(
+     j9_on_gnd: bool,
+ ) -> (
+     aethelgard_eda::schematic::Emission,
+@@ -466,7 +408,7 @@ fn planted(
+     let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+     let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+     let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+-    let e = aethelgard_eda::schematic::emit_planted(&spec, &solved, &table, S024L_SPLIT_REGION)
++    let e = aethelgard_eda::schematic::emit(&spec, &solved, &table)
+         .unwrap_or_else(|e| panic!("{}: {e}", e.kind()));
+     (e, path, spec, solved)
+ }
+@@ -493,25 +435,28 @@ fn split_charged(board: &Path, spec: &Path) -> (Value, Value, String) {
+ }
+ 
+ /// `AET-WO-4415` g2 (F26; the 08:51Z ruling's point 1 and the 15:41Z
+-/// ruling): the split path in `supplies()`, end to end, on the board the
+-/// emitter draws through its planted entry ([`planted`]), a single tie:
++/// ruling), placed by h2: the split path in `supplies()`, end to end, on the
++/// board public `emit` draws ([`split_emitted`]), a single tie:
+ /// `tests/fixtures/s024l-split.kicad_pcb`, held to the emitter's bytes.
+-/// U12, the member, grounds on the rail `GND_PWR`, R70 ties it to `GND`, and
+-/// J9 grounds `VDD_1V8` on it alone, its mounting pads with it. The rail is
++/// The members, the input, U10 and U12, ground on the rail `GND_PWR`, R70
++/// ties it to `GND`, and J9 grounds `VDD_1V8` on it alone, its mounting
++/// pads with it. The region is the placer's strip and port row, two
++/// rectangles, read back from each zone; U10's junction screen passes on
++/// the strip's copper, untrimmed. The rail is
+ /// drawn with `GND`'s symbol. ERC, DRC and parity pass, and `K5` reads U12's return on the power ground. The gate
+ /// counts one join on the read copper, R70, writes the split, and charges
+ /// `VDD_1V8`'s load, which never crosses the tie, 0 under the named
+ /// condition.
+ #[test]
+-fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+-    let (e, path, spec, solved) = planted(false);
++fn a_placed_power_ground_is_read_from_the_copper_and_written() {
++    let (e, path, spec, solved) = split_emitted(false);
+     let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/s024l-split.kicad_pcb");
+     if std::env::var_os("AETHELGARD_BLESS").is_some() {
+         std::fs::write(&board, &e.board).unwrap();
+     }
+     assert!(
+         e.board == std::fs::read_to_string(&board).unwrap(),
+-        "the emitter no longer draws {}: `AETHELGARD_BLESS=1 cargo test -p aethelgard-cli --test supply_four_layer_tier1 a_planted_power_ground` rewrites it",
++        "the emitter no longer draws {}: `AETHELGARD_BLESS=1 cargo test -p aethelgard-cli --test supply_four_layer_tier1 a_placed_power_ground` rewrites it",
+         board.display()
+     );
+     // the power ground's rail is drawn with `GND`'s symbol
+@@ -584,6 +529,16 @@ fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+         }
+     }
+     assert!(b.stack.is_pour("GND_PWR", "F.Cu") && b.stack.is_pour("GND_PWR", "B.Cu"));
++    // h2: the placer's region, the strip on the west edge and the port row
++    // along the bottom one, read back as the union's two strips
++    let own = b.stack.region("GND_PWR", "In1.Cu", b.outline);
++    assert_eq!(own.len(), 2, "{own:?}");
++    assert!(own.iter().all(|r| r.x0 == b.outline.x0), "{own:?}");
++    assert_eq!(
++        own.iter().map(|r| r.y1).max(),
++        Some(b.outline.y1),
++        "{own:?}"
++    );
+     aethelgard_eda::loops::source_pads(&b, &solved, &spec).unwrap();
+     let mut plain = spec.clone();
+     plain.power.as_mut().unwrap().ground_split = None;
+@@ -600,6 +555,21 @@ fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+     assert_eq!(charge, 0);
+     // the note's split text (h1): a plane's fill is its zone's region
+     let (_, v) = extract(&board, &path);
++    // U10's junction screen, a member buck on the strip's copper, untrimmed
++    // (1,170 mW: 1,500 mm² a layer)
++    let u10 = v["thermal"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|t| t["reference"] == "U10")
++        .unwrap_or_else(|| panic!("{v}"));
++    assert_eq!(u10["verdict"], "pass", "{u10}");
++    for layer in ["F.Cu", "In1.Cu", "B.Cu"] {
++        assert!(
++            u10["joined_square_millimetres"][layer].as_u64().unwrap() >= 1500,
++            "{u10}"
++        );
++    }
+     let conditions = v["supplies"][0]["conditions"].to_string();
+     assert!(
+         conditions.contains("plane fill at least each plane's zone's region as read (the outline, or a split ground's region) less"),
+@@ -618,7 +588,7 @@ fn a_planted_power_ground_is_read_from_the_copper_and_written() {
+ /// naming both.
+ #[test]
+ fn a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged() {
+-    let (e, path, spec, _) = planted(true);
++    let (e, path, spec, _) = split_emitted(true);
+     // its mounting pads stay on `GND`, as a port's on both nets did before g2
+     let tree = aethelgard_eda::strict::board(&e.board).unwrap();
+     let stack = aethelgard_eda::stack::Stack::of(&spec).unwrap();
+@@ -661,9 +631,7 @@ fn a_hot_plug_bulk_across_the_tie_and_a_control_on_the_power_ground_are_refused(
+     let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+     let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+     let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+-    let e =
+-        aethelgard_eda::schematic::placement_planted(&spec, &solved, &table, S024L_SPLIT_REGION)
+-            .unwrap_err();
++    let e = aethelgard_eda::schematic::placement(&spec, &solved, &table).unwrap_err();
+     assert_eq!(
+         (e.kind(), e.id()),
+         ("GroundSplitHotPlugAcross", Some("power.ground_split"))
+@@ -694,11 +662,15 @@ fn a_hot_plug_bulk_across_the_tie_and_a_control_on_the_power_ground_are_refused(
+ ///   `connectivity` refuses first (`NetLabelsDisagree`); from the read
+ ///   board, the gate counts no join and refuses `GroundSplitUnjoined`;
+ /// - **a member left on `GND`**: U12's one ground pin on `GND` puts U12 on
+-///   `GND` alone, so it is no join and R70 stays the only one (U12 has one
+-///   ground pad: no member of this fixture has two, so the case cannot make
+-///   a second join), and `VDD_1V8`'s load, entering on the power ground at
+-///   J9, leaves at U12 on `GND`: it crosses at R70 and is charged, where
+-///   the fixture as drawn charges it 0.
++///   `GND` alone, so it is no join and R70 stays the only one, and
++///   `VDD_1V8`'s load, entering on the power ground at J9, leaves at U12 on
++///   `GND`: it crosses at R70 and is charged, where the fixture as drawn
++///   charges it 0;
++/// - **a member buck split across the nets** (h2, the 21:46Z ruling): U10's
++///   exposed pad on `GND` and its PGND on the power ground make U10 a
++///   second join, so `VDD_5V`'s load, entering at J10 and leaving at U10's
++///   PGND, both on the power ground, loses its single-join credit (0 as
++///   drawn) and is charged under the condition naming both joins.
+ #[test]
+ fn a_member_left_on_gnd_and_the_tie_removed_are_charged_or_refused_by_name() {
+     let v = s024l_split(false);
+@@ -735,7 +707,7 @@ fn a_member_left_on_gnd_and_the_tie_removed_are_charged_or_refused_by_name() {
+     let e = aethelgard_eda::supply::supplies(&spec, &solved, &table, &no_tie).unwrap_err();
+     assert_eq!(e.kind, "GroundSplitUnjoined", "{}", e.message);
+     // a member's ground pad left on `GND`
+-    let mut left = read;
++    let mut left = read.clone();
+     let u12 = left
+         .board
+         .parts
+@@ -768,4 +740,34 @@ fn a_member_left_on_gnd_and_the_tie_removed_are_charged_or_refused_by_name() {
+             .is_some_and(|c| c.contains("joins GND at R70 alone")),
+         "{low:?}"
+     );
++    // a member buck's exposed pad on `GND`, its PGND on the power ground
++    let mut across = read;
++    let u10 = across
++        .board
++        .parts
++        .iter_mut()
++        .find(|p| p.reference == "U10")
++        .unwrap();
++    let ep = u10.pads.iter_mut().find(|p| p.number == "9").unwrap();
++    assert_eq!(ep.net.as_deref(), Some("GND_PWR"));
++    ep.net = Some("GND".into());
++    let gates = aethelgard_eda::supply::supplies(&spec, &solved, &table, &across).unwrap();
++    let g = gates.iter().find(|g| g.domain == "VDD_3V3").unwrap();
++    let split = g.split.as_ref().unwrap();
++    assert_eq!(
++        (split.joins, split.parts.as_slice()),
++        (2, &["R70".to_owned(), "U10".to_owned()][..])
++    );
++    let five = g
++        .others
++        .iter()
++        .find(|o| o.what.starts_with("`VDD_5V`'s load"))
++        .unwrap();
++    assert!(five.charge_microvolts.is_some_and(|c| c > 0), "{five:?}");
++    assert!(
++        five.condition
++            .as_deref()
++            .is_some_and(|c| c.contains("joins GND at R70, U10 alone")),
++        "{five:?}"
++    );
+ }
+diff --git a/crates/aethelgard-eda/src/pcb.rs b/crates/aethelgard-eda/src/pcb.rs
+index 2bcc77f2..95f3a57a 100644
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -579,13 +579,19 @@ fn place(
+     pairs: &[[String; 2]],
+     bounded: bool,
+     seed: u64,
++    power: Option<&str>,
+ ) -> Result<(Vec<Placed>, Edges), EmitError> {
+     // Under a declared bound only, every choice that reference order makes
+     // below is the canonical rank's instead (`AET-WO-1313c`, (k)); a radio
+     // module's group is ranked apart, so the rest rank as on the board
+     // without it (`AET-WO-4411`, ruled 2 (a)).
+     let radio = radio_group(items)?;
+-    let rank = bounded.then(|| rank_apart(items, &radio, seed));
++    // `AET-WO-4415` h2: a declared power ground's group is ranked apart as
++    // the radio's is, and placed apart; with none, the group is empty and
++    // nothing below changes (INV-08)
++    let (power, ties) = power_group(items, power);
++    let apart: Vec<usize> = radio.iter().chain(&power).copied().collect();
++    let rank = bounded.then(|| rank_apart(items, &apart, seed));
+     let rank = rank.as_deref();
+     let order = placing_order(items, rank);
+     // An anchored part goes straight after its IC, in drawing order, before
+@@ -629,8 +635,21 @@ fn place(
+     // no other part is placed around them, and they are held out of
+     // compaction and the connectors' edges: [`radio_corner`] sets them at
+     // the board's top-right corner afterwards.
+-    let (mut order, mut last): (Vec<usize>, Vec<usize>) =
++    let (order, mut last): (Vec<usize>, Vec<usize>) =
+         grouped.into_iter().partition(|i| !radio.contains(i));
++    // the power group after the rest, in the order grouped above (each IC
++    // straight before the parts anchored to it: a second IC placed between
++    // them took their room, measured on s024l by `check drc`'s loop rules),
++    // but its first IC first: that one is placed apart, and the group's
++    // parts no IC owns go beside it
++    let (mut order, group): (Vec<usize>, Vec<usize>) =
++        order.into_iter().partition(|i| !power.contains(i));
++    let (head, loose): (Vec<usize>, Vec<usize>) = group
++        .into_iter()
++        .partition(|&i| is_ic(items[i].part) || anchored(i).is_some());
++    let power_ic = head.first().copied().filter(|&i| is_ic(items[i].part));
++    order.extend(head);
++    order.extend(loose);
+     // in the group's own order (a regulator the module owns before its
+     // block), each IC's anchored parts in their draw sequence as grouped
+     let key = |i: &usize| {
+@@ -677,8 +696,10 @@ fn place(
+         // The anchor: an IC already placed.
+         let candidates =
+             (0..items.len()).filter(|&j| j != i && placed[j].is_some() && is_ic(items[j].part));
+-        let anchor = match item.part.owner.as_ref().map(|o| &o.ic) {
+-            Some(ic) => (0..items.len())
++        let to_group = power_ic.filter(|&p| p != i && power.contains(&i) && placed[p].is_some());
++        let anchor = match (item.part.owner.as_ref().map(|o| &o.ic), to_group) {
++            (None, Some(p)) => p,
++            (Some(ic), _) => (0..items.len())
+                 .find(|&j| placed[j].is_some() && &items[j].part.reference == ic)
+                 .ok_or_else(|| {
+                     internal(
+@@ -686,7 +707,7 @@ fn place(
+                         format!("decouples {ic}, which is not placed"),
+                     )
+                 })?,
+-            None => candidates
++            (None, None) => candidates
+                 .max_by(|&a, &b| {
+                     let count = |j: usize| item.shared(&items[j]).len();
+                     count(a).cmp(&count(b)).then_with(|| match rank {
+@@ -746,7 +767,9 @@ fn place(
+         // A radio module is placed apart, a metre above the MCU, so its
+         // anchored parts find room by its pins before [`radio_corner`]
+         // moves the group (`AET-WO-4411` D2).
+-        let target = if radio.first() == Some(&i) {
++        let target = if power_ic == Some(i) {
++            Some(POWER_APART)
++        } else if radio.first() == Some(&i) {
+             Some(RADIO_APART)
+         } else if let Some(row) = (radio.first() == Some(&anchor) && is_ic(item.part))
+             .then(|| radio_row(&items[anchor].part.footprint))
+@@ -783,19 +806,41 @@ fn place(
+             keep: g.keep.shift(origin),
+         });
+     }
+-    let held: Vec<(usize, Option<Placed>)> = radio.iter().map(|&i| (i, placed[i].take())).collect();
++    if std::env::var_os("AET_DIAG").is_some() {
++        if let Some(m) = radio.first().and_then(|&m| placed[m].as_ref()) {
++            let o = m.origin;
++            for (k, &i) in order.iter().enumerate().filter(|(_, i)| radio.contains(i)) {
++                if let Some(p) = &placed[i] {
++                    eprintln!("DIAG seed {seed} step {k} {} at {:?} rot {}", p.reference, (p.origin.0 - o.0, p.origin.1 - o.1), p.rotation);
++                }
++            }
++        }
++    }
++    let held: Vec<(usize, Option<Placed>)> = radio
++        .iter()
++        .chain(&power)
++        .chain(&ties)
++        .map(|&i| (i, placed[i].take()))
++        .collect();
+     if let Some(rank) = rank {
+         compact(items, &mut placed, &anchor_of, &rule, &approach, rank)?;
+     }
+-    let plan = if bounded {
++    // with a power ground, its strip takes the west edge and its port row
++    // the bottom one, so every other connector goes east, bound or not
++    let plan = if !power.is_empty() {
++        EdgePlan::East
++    } else if bounded {
+         BOUNDED_PLAN
+     } else {
+         EdgePlan::Bottom { gap: IC_GAP_NM }
+     };
+-    let edges = place_connectors(items, &mut placed, plan, rank)?;
++    let mut edges = place_connectors(items, &mut placed, plan, rank, &power)?;
+     for (i, p) in held {
+         placed[i] = p;
+     }
++    if !power.is_empty() {
++        edges.strip = Some(power_strip(items, &mut placed, &power, &ties, rank)?);
++    }
+     let placed = placed
+         .into_iter()
+         .collect::<Option<Vec<_>>>()
+@@ -814,6 +859,12 @@ enum EdgePlan {
+     /// canonical rank's order ([`canonical_rank`]), to the side with less
+     /// length so far (ties left).
+     Sides,
++    /// Every connector on the right edge, cable out (`AET-WO-4415` h2: a
++    /// power ground's strip holds the left edge).
++    East,
++    /// Every connector on the left edge, cable out: a power ground's input,
++    /// on its strip's edge.
++    West,
+ }
+ 
+ /// The plan under a declared bound: (c), ruled. Every cable on the bottom
+@@ -838,6 +889,8 @@ fn connector_edges(
+     }
+     match plan {
+         EdgePlan::Bottom { gap } => (row.into_iter().map(|i| (i, 0)).collect(), gap),
++        EdgePlan::East => (row.into_iter().map(|i| (i, 90)).collect(), IC_GAP_NM),
++        EdgePlan::West => (row.into_iter().map(|i| (i, 270)).collect(), IC_GAP_NM),
+         EdgePlan::Sides => {
+             let (mut left, mut right) = (0i64, 0i64);
+             let sides = row
+@@ -865,6 +918,18 @@ struct Edges {
+     bottom: Option<i64>,
+     left: Option<i64>,
+     right: Option<i64>,
++    /// A declared power ground's strip ([`power_strip`]).
++    strip: Option<Strip>,
++}
++
++/// Where a power ground's group went (`AET-WO-4415` h2): its strip's west
++/// edge, the middle of the gap east of it, and the rectangle of its port
++/// row along the bottom edge, whose bottom is the board's.
++#[derive(Clone, Copy, Debug, Default)]
++struct Strip {
++    west: i64,
++    east: i64,
++    south: Option<Rect>,
+ }
+ 
+ /// A bound's width and height in nanometres.
+@@ -1579,8 +1644,10 @@ fn place_connectors(
+     placed: &mut [Option<Placed>],
+     plan: EdgePlan,
+     rank: Option<&[usize]>,
++    skip: &[usize],
+ ) -> Result<Edges, EmitError> {
+-    let (sides, gap) = connector_edges(items, plan, rank);
++    let (mut sides, gap) = connector_edges(items, plan, rank);
++    sides.retain(|(i, _)| !skip.contains(i));
+     let mut edges = Edges::default();
+     if sides.is_empty() {
+         return Ok(edges);
+@@ -2176,6 +2243,9 @@ pub struct Layout {
+     pub outline: Rect,
+     /// `(reference, pad number) → net` for every pad that carries one.
+     pub pad_nets: BTreeMap<(String, String), String>,
++    /// A declared power ground's region, a union of rectangles
++    /// (`AET-WO-4415` h2, [`power_strip`]); empty with none.
++    pub region: Vec<Rect>,
+ }
+ 
+ /// A part the caller places itself (`AET-WO-1308` §1.5): its reference, its
+@@ -2207,6 +2277,7 @@ fn layout_of(
+     moves: &[Move],
+     pairs: &[[String; 2]],
+     bound: Option<OutlineBound>,
++    power: Option<&str>,
+ ) -> Result<Layout, EmitError> {
+     let over = |e: &EmitError| match *e {
+         EmitError::OutlineUnreachable {
+@@ -2216,12 +2287,15 @@ fn layout_of(
+         } => Some((over_um_w.max(over_um_h), over_um_w + over_um_h)),
+         _ => None,
+     };
+-    let mut best = match attempt(items, moves, pairs, bound, 0) {
++    if let Some(k) = std::env::var("AET_SEED").ok().and_then(|v| v.parse::<u64>().ok()) {
++        return attempt(items, moves, pairs, bound, k, power);
++    }
++    let mut best = match attempt(items, moves, pairs, bound, 0, power) {
+         Err(e) if over(&e).is_some() => e,
+         done => return done,
+     };
+     for seed in 1..=RESEEDS {
+-        match attempt(items, moves, pairs, bound, seed) {
++        match attempt(items, moves, pairs, bound, seed, power) {
+             Err(e) if over(&e).is_some() => {
+                 if over(&e) < over(&best) {
+                     best = e;
+@@ -2233,6 +2307,260 @@ fn layout_of(
+     Err(best)
+ }
+ 
++/// Where a power ground's group is placed first, a metre left of the MCU,
++/// so its parts find room about its first IC before [`power_strip`] moves
++/// the group (`AET-WO-4415` h2), as [`RADIO_APART`] does for a radio's.
++const POWER_APART: (i64, i64) = (-800_000_000, 0);
++
++/// A declared power ground `net`'s group (`AET-WO-4415` h2, DESIGN §3): each
++/// part with a pad on it and none on `GND`, and each part an IC of those
++/// owns; and its ties apart, each part but a connector on both nets. Both
++/// empty with no power ground, so nothing the placer does changes.
++fn power_group(items: &[Item<'_>], net: Option<&str>) -> (Vec<usize>, Vec<usize>) {
++    let Some(net) = net else {
++        return (Vec::new(), Vec::new());
++    };
++    let on = |i: usize, n: &str| items[i].pads.values().any(|(_, m)| m == n);
++    let mut group: Vec<usize> = (0..items.len())
++        .filter(|&i| on(i, net) && !on(i, aethelgard_ir::GND))
++        .collect();
++    let ics: Vec<&str> = group
++        .iter()
++        .filter(|&&i| is_ic(items[i].part))
++        .map(|&i| items[i].part.reference.as_str())
++        .collect();
++    let owned: Vec<usize> = (0..items.len())
++        .filter(|i| !group.contains(i))
++        .filter(|&i| {
++            let o = items[i].part.owner.as_ref();
++            o.is_some_and(|o| ics.contains(&o.ic.as_str()))
++        })
++        .collect();
++    group.extend(owned);
++    group.sort_unstable();
++    let ties = (0..items.len())
++        .filter(|&i| on(i, net) && on(i, aethelgard_ir::GND))
++        .filter(|&i| !schematic::is_connector(items[i].part))
++        .collect();
++    (group, ties)
++}
++
++/// A power ground's strip (`AET-WO-4415` h2, ruled 2026-12-07T09:07Z: probe
++/// c's layout), the group placed apart ([`POWER_APART`]) and every other
++/// part and connector already placed:
++/// - the group's parts but its connectors (the block) turned a right angle
++///   when that makes them narrower, with the input's connector above them
++///   on the west edge;
++/// - the group moved beyond every other part's west side, a gap apart wide
++///   enough for the ties at [`GAP_NM`] each side ([`IC_GAP_NM`] each side
++///   of the widest), level with the rest's centre, and each tie placed in
++///   that gap;
++/// - its other connectors (ports) in one row on the bottom edge from the
++///   west edge, at the bottom the rest sets, and lowered only as far as
++///   clearing every part above by [`IC_GAP_NM`] needs.
++/// The region is the strip, from the west edge to the middle of the gap,
++/// and the row's rectangle, half a gap outside it. A group always holds a
++/// part but a connector: a member regulator, or the input's bulk capacitor
++/// or clamp, which `validate` requires (`BatteryInputUndamped`).
++fn power_strip(
++    items: &[Item<'_>],
++    placed: &mut [Option<Placed>],
++    power: &[usize],
++    ties: &[usize],
++    rank: Option<&[usize]>,
++) -> Result<Strip, EmitError> {
++    let conn = |i: usize| schematic::is_connector(items[i].part);
++    let battery = |i: usize| aethelgard_ir::connectors::power_in(&items[i].part.value).is_some();
++    let block: Vec<usize> = power.iter().copied().filter(|&i| !conn(i)).collect();
++    let input: Vec<usize> = power
++        .iter()
++        .copied()
++        .filter(|&i| conn(i) && battery(i))
++        .collect();
++    let ports: Vec<usize> = power
++        .iter()
++        .copied()
++        .filter(|&i| conn(i) && !battery(i))
++        .collect();
++    let union = |placed: &[Option<Placed>], f: &dyn Fn(usize) -> bool| {
++        (0..items.len())
++            .filter(|&i| f(i))
++            .filter_map(|i| placed[i].as_ref().map(|p| p.keep))
++            .reduce(Rect::union)
++    };
++    let unplaced = || EmitError::Internal("a power ground's group part not placed".into());
++    let in_set = |set: &[usize]| {
++        let set = set.to_vec();
++        move |i: usize| set.contains(&i)
++    };
++    let b = union(placed, &in_set(&block)).ok_or_else(unplaced)?;
++    // the block turned a right angle about its centre, when that narrows it
++    if b.x1 - b.x0 > b.y1 - b.y0 {
++        let c = b.centre();
++        for &i in &block {
++            let p = placed[i].as_mut().ok_or_else(unplaced)?;
++            let (rx, ry) = route::rotate(90, (p.origin.0 - c.0, p.origin.1 - c.1));
++            let origin = (c.0 + rx, c.1 + ry);
++            let rotation = (p.rotation + 90) % 360;
++            let g = geometry_at(&items[i].fp, &items[i].part.reference, rotation)?;
++            *p = Placed {
++                reference: p.reference.clone(),
++                origin,
++                rotation,
++                courtyard: g.courtyard.shift(origin),
++                keep: g.keep.shift(origin),
++            };
++        }
++    }
++    let b = union(placed, &in_set(&block)).ok_or_else(unplaced)?;
++    let mut west = (b.x0 - MARGIN_NM).div_euclid(SNAP) * SNAP;
++    let all_but =
++        |set: &[usize]| -> Vec<usize> { (0..items.len()).filter(|i| !set.contains(i)).collect() };
++    // the input's connector above the block, its opening on the west edge
++    for &i in &input {
++        let mut sub: Vec<Option<Placed>> = vec![None; items.len()];
++        let core = Rect {
++            x0: b.x0,
++            y0: b.y0 - IC_GAP_NM - 1_000,
++            x1: b.x0 + 1_000,
++            y1: b.y0 - IC_GAP_NM,
++        };
++        let anchor = (0..items.len()).find(|&j| j != i).ok_or_else(unplaced)?;
++        sub[anchor] = Some(Placed {
++            reference: String::new(),
++            origin: (0, 0),
++            rotation: 0,
++            courtyard: core,
++            keep: core,
++        });
++        let e = place_connectors(items, &mut sub, EdgePlan::West, rank, &all_but(&[i]))?;
++        let mut p = sub[i].take().ok_or_else(unplaced)?;
++        let edge = e.left.ok_or_else(unplaced)?;
++        let dy = b.y0 - IC_GAP_NM - p.keep.y1;
++        shift(&mut p, (west - edge, dy));
++        placed[i] = Some(p);
++    }
++    // the group beyond the rest's west side, the ties' gap between
++    let radio = radio_group(items)?;
++    let others = union(placed, &|i| {
++        !power.contains(&i) && !ties.contains(&i) && !radio.contains(&i)
++    })
++    .ok_or_else(unplaced)?;
++    let group = union(placed, &in_set(power)).ok_or_else(unplaced)?;
++    let tie_w = ties
++        .iter()
++        .map(|&i| items[i].geometry.keep.x1 - items[i].geometry.keep.x0)
++        .max()
++        .unwrap_or(0);
++    let gap = 2 * IC_GAP_NM + tie_w;
++    let dx = (others.x0 - gap - group.x1).div_euclid(SNAP) * SNAP;
++    let dy = (others.centre().1 - group.centre().1).div_euclid(SNAP) * SNAP;
++    // the ports are placed after, on their row
++    for &i in power {
++        if let Some(p) = placed[i].as_mut() {
++            shift(p, (dx, dy));
++        }
++    }
++    west += dx;
++    let east = (others.x0 - gap / 2).div_euclid(SNAP) * SNAP;
++    // the ports in one row along the bottom edge from the west edge, at the
++    // bottom the rest sets, lowered until each clears every part above it
++    let mut south = None;
++    if !ports.is_empty() {
++        let all = union(placed, &|i| !radio.contains(&i)).ok_or_else(unplaced)?;
++        let core = Rect {
++            x0: west,
++            y0: all.y1 - 1_000,
++            x1: west + 1_000,
++            y1: all.y1,
++        };
++        let mut sub: Vec<Option<Placed>> = vec![None; items.len()];
++        let anchor = (0..items.len())
++            .find(|i| !ports.contains(i))
++            .ok_or_else(unplaced)?;
++        sub[anchor] = Some(Placed {
++            reference: String::new(),
++            origin: (0, 0),
++            rotation: 0,
++            courtyard: core,
++            keep: core,
++        });
++        let e = place_connectors(
++            items,
++            &mut sub,
++            EdgePlan::Bottom { gap: IC_GAP_NM },
++            rank,
++            &all_but(&ports),
++        )?;
++        let row = union(&sub, &in_set(&ports)).ok_or_else(unplaced)?;
++        let rest =
++            union(placed, &|i| !radio.contains(&i) && !ports.contains(&i)).ok_or_else(unplaced)?;
++        let mut bottom = -((-(rest.y1 + MARGIN_NM)).div_euclid(SNAP) * SNAP);
++        if std::env::var("AET_SHAPE").as_deref() == Ok("l") {
++            bottom = e.bottom.ok_or_else(unplaced)?;
++        }
++        let d = (
++            (west + MARGIN_NM - row.x0).div_euclid(SNAP) * SNAP,
++            bottom - e.bottom.ok_or_else(unplaced)?,
++        );
++        for &i in &ports {
++            let mut p = sub[i].take().ok_or_else(unplaced)?;
++            shift(&mut p, d);
++            placed[i] = Some(p);
++        }
++        let above = |placed: &[Option<Placed>]| {
++            ports
++                .iter()
++                .filter_map(|&i| placed[i].as_ref().map(|p| p.keep))
++                .flat_map(|k| {
++                    placed
++                        .iter()
++                        .enumerate()
++                        .filter(|(j, _)| !ports.contains(j) && !radio.contains(j))
++                        .filter_map(|(_, q)| q.as_ref())
++                        .filter(move |q| q.keep.grow(IC_GAP_NM).overlaps(k))
++                        .map(move |q| q.keep.y1 + IC_GAP_NM - k.y0)
++                })
++                .max()
++        };
++        while let Some(d) = above(placed).filter(|&d| d > 0) {
++            let d = -((-d).div_euclid(SNAP) * SNAP);
++            for &i in &ports {
++                shift(placed[i].as_mut().ok_or_else(unplaced)?, (0, d));
++            }
++            bottom += d;
++        }
++        let row = union(placed, &in_set(&ports)).ok_or_else(unplaced)?;
++        south = Some(Rect {
++            x0: west,
++            y0: (row.y0 - IC_GAP_NM / 2).div_euclid(SNAP) * SNAP,
++            x1: (row.x1 + IC_GAP_NM / 2).div_euclid(SNAP) * SNAP,
++            y1: bottom,
++        });
++    }
++    // each tie in the gap, level with the group's centre
++    let at = (others.x0 - gap / 2, group.centre().1 + dy);
++    for &i in ties {
++        let g = items[i].geometry;
++        let taken: Vec<(Rect, i64)> = placed
++            .iter()
++            .enumerate()
++            .filter(|(j, _)| *j != i)
++            .filter_map(|(_, p)| p.as_ref().map(|p| (p.keep, GAP_NM)))
++            .collect();
++        let origin = spot(g, at, &taken)
++            .ok_or_else(|| internal(&items[i].part.reference, "no free spot within a metre"))?;
++        placed[i] = Some(Placed {
++            reference: items[i].part.reference.clone(),
++            origin,
++            rotation: items[i].rotation,
++            courtyard: g.courtyard.shift(origin),
++            keep: g.keep.shift(origin),
++        });
++    }
++    Ok(Strip { west, east, south })
++}
++
+ /// The radio parts row whose footprint `footprint` is (`AET-WO-4411`).
+ fn radio_row(footprint: &str) -> Option<&'static aethelgard_ir::radio::RadioPart> {
+     aethelgard_ir::radio::table()
+@@ -2480,8 +2808,9 @@ fn attempt(
+     pairs: &[[String; 2]],
+     bound: Option<OutlineBound>,
+     seed: u64,
++    power: Option<&str>,
+ ) -> Result<Layout, EmitError> {
+-    let (mut placed, edges) = place(items, pairs, bound.is_some(), seed)?;
++    let (mut placed, edges) = place(items, pairs, bound.is_some(), seed, power)?;
+     let edge = edges.bottom;
+     for (reference, origin, rotation) in moves {
+         if !matches!(rotation, 0 | 90 | 180 | 270) {
+@@ -2544,7 +2873,31 @@ fn attempt(
+     if let Some(e) = edges.right {
+         outline.x1 = e;
+     }
++    // `AET-WO-4415` h2: a power ground's strip sets the west edge, and its
++    // port row the bottom one
++    if let Some(s) = edges.strip {
++        outline.x0 = s.west;
++    }
+     let antenna = radio_corner(items, &mut placed, &group, &mut outline)?;
++    let mut region = Vec::new();
++    if let Some(s) = edges.strip {
++        if let Some(row) = s.south {
++            outline.y1 = row.y1;
++        }
++        region.push(Rect {
++            x1: s.east,
++            ..outline
++        });
++        region.extend(s.south);
++    }
++    eprintln!(
++        "TMPSEED {seed} {} x {}",
++        outline.x1 - outline.x0,
++        outline.y1 - outline.y0
++    );
++    if std::env::var_os("AET_DIAG").is_some() {
++        eprintln!("OUTLINE seed {seed} {} {}", outline.x1 - outline.x0, outline.y1 - outline.y0);
++    }
+     if let Some(b) = bound {
+         // belt-and-suspenders: under either edge plan every keep-out box is
+         // inside the outline by construction (the core within its margin, each
+@@ -2581,13 +2934,14 @@ fn attempt(
+         placed,
+         outline,
+         pad_nets,
++        region,
+     })
+ }
+ 
+ /// The placement and pad nets `write` uses.
+ #[cfg(test)]
+ fn layout(parts: &[Part]) -> Result<Layout, EmitError> {
+-    layout_of(&items(parts)?, &[], &[], None)
++    layout_of(&items(parts)?, &[], &[], None, None)
+ }
+ 
+ /// A pad's or a text's `(at x y [a])` with the footprint's rotation added to
+@@ -2635,7 +2989,7 @@ pub(crate) fn write_moved(
+     moves: &[Move],
+     bound: Option<OutlineBound>,
+ ) -> Result<String, EmitError> {
+-    let (footprints, outline) = placed(project, parts, stack, moves, bound)?;
++    let (footprints, outline, _) = placed(project, parts, stack, moves, bound)?;
+     write_placed_at(
+         project,
+         footprints,
+@@ -2645,18 +2999,19 @@ pub(crate) fn write_moved(
+     )
+ }
+ 
+-/// The placed, netted footprints of [`write_moved`] and the outline, before
+-/// routing: shared by every rung of the capacitance ladder (`AET-WO-1314`).
++/// The placed, netted footprints of [`write_moved`], the outline and a
++/// declared power ground's region, before routing: shared by every rung of the capacitance ladder (`AET-WO-1314`).
+ pub(crate) fn placed(
+     project: &str,
+     parts: &[Part],
+     stack: &crate::stack::Stack,
+     moves: &[Move],
+     bound: Option<OutlineBound>,
+-) -> Result<(Vec<Sx>, Rect), EmitError> {
++) -> Result<(Vec<Sx>, Rect, Vec<Rect>), EmitError> {
+     let items = items(parts)?;
+     let pairs: Vec<[String; 2]> = stack.pairs.iter().map(|p| p.nets.clone()).collect();
+-    let layout = layout_of(&items, moves, &pairs, bound)?;
++    let power = stack.power_ground.as_deref();
++    let layout = layout_of(&items, moves, &pairs, bound, power)?;
+     let mut order: Vec<usize> = (0..items.len()).collect();
+     order.sort_by(|&a, &b| items[a].part.reference.cmp(&items[b].part.reference));
+     // `place` returns each item's placement at the item's index.
+@@ -2665,7 +3020,7 @@ pub(crate) fn placed(
+         let p = &layout.placed[i];
+         footprints.push(footprint(project, &items[i], p.origin, p.rotation)?);
+     }
+-    Ok((footprints, layout.outline))
++    Ok((footprints, layout.outline, layout.region))
+ }
+ 
+ /// The board of `footprints`, each already placed and netted, inside
+@@ -3154,7 +3509,7 @@ mod tests {
+             ),
+         ];
+         let items = items(&parts).unwrap();
+-        let ok = layout_of(&items, &[], &[], Some(bound(100, 100)));
++        let ok = layout_of(&items, &[], &[], Some(bound(100, 100)), None);
+         assert!(ok.is_ok(), "the design compacts with shift");
+         let keep_left_behind: Mover = |p, d| {
+             p.origin = (p.origin.0 + d.0, p.origin.1 + d.1);
+@@ -3167,7 +3522,7 @@ mod tests {
+         ] {
+             MOVE.with(|m| m.set(mover));
+             let t = std::time::Instant::now();
+-            let Err(e) = layout_of(&items, &[], &[], Some(bound(100, 100))) else {
++            let Err(e) = layout_of(&items, &[], &[], Some(bound(100, 100)), None) else {
+                 panic!("{why}: compaction was not refused");
+             };
+             let took = t.elapsed();
+@@ -3729,6 +4084,41 @@ mod tests {
+         }
+     }
+ 
++    /// `AET-WO-4415` h2: with no power ground declared the group and its ties
++    /// are empty, so nothing the placer does changes (INV-08); with one, a
++    /// part on it alone is the group's and a part on both nets a tie.
++    #[test]
++    fn a_power_grounds_group_is_empty_without_one() {
++        let mut parts = passives();
++        parts.push(part(
++            "Device:R",
++            R0402,
++            "R70",
++            &[
++                ("1", Conn::Rail("GND_PWR".into())),
++                ("2", Conn::Rail("GND".into())),
++            ],
++        ));
++        parts.push(part(
++            "Device:R",
++            R0402,
++            "R9",
++            &[("1", Conn::Rail("GND_PWR".into())), ("2", net("B"))],
++        ));
++        let items = items(&parts).unwrap();
++        assert_eq!(power_group(&items, None), (Vec::new(), Vec::new()));
++        let refs = |v: Vec<usize>| -> Vec<String> {
++            v.into_iter()
++                .map(|i| items[i].part.reference.clone())
++                .collect()
++        };
++        let (group, ties) = power_group(&items, Some("GND_PWR"));
++        assert_eq!(
++            (refs(group), refs(ties)),
++            (vec!["R9".to_owned()], vec!["R70".to_owned()])
++        );
++    }
++
+     /// `AET-WO-1313` §2.1: a bound that cannot hold one part, or the parts'
+     /// keep-out boxes together, is refused by name before any placement.
+     #[test]
+@@ -3772,7 +4162,7 @@ mod tests {
+             parts.push(connector(name, r, None));
+         }
+         let items = items(&parts).unwrap();
+-        let l = layout_of(&items, &[], &[], Some(bound(100, 100))).unwrap();
++        let l = layout_of(&items, &[], &[], Some(bound(100, 100)), None).unwrap();
+         let o = l.outline;
+         let at = |r: &str| l.placed.iter().find(|p| p.reference == r).unwrap();
+         // The canonical rank, by courtyard (none carries a net): J10, J3,
+@@ -3811,7 +4201,7 @@ mod tests {
+             u32::try_from(h / 1_000_000 + 1).unwrap(),
+         );
+         bound_holds(&parts, tight).unwrap();
+-        match layout_of(&items, &[], &[], Some(tight)) {
++        match layout_of(&items, &[], &[], Some(tight), None) {
+             Err(EmitError::OutlineUnreachable {
+                 reached_um_w,
+                 over_um_w,
+@@ -4161,7 +4551,7 @@ mod tests {
+         let parts = bounded_design();
+         let b = Some(bound(100, 100));
+         same_in_every_order(&parts, |p| {
+-            let l = layout_of(&items(p).unwrap(), &[], &[], b).unwrap();
++            let l = layout_of(&items(p).unwrap(), &[], &[], b, None).unwrap();
+             let mut placed: Vec<_> = l
+                 .placed
+                 .iter()
+@@ -4193,8 +4583,12 @@ mod tests {
+             parts.iter().map(|p| &p.reference).collect::<Vec<_>>(),
+             renamed.iter().map(|p| &p.reference).collect::<Vec<_>>()
+         );
+-        let place =
+-            |p: &[Part], b| name_free(p, &layout_of(&items(p).unwrap(), &[], &[], b).unwrap());
++        let place = |p: &[Part], b| {
++            name_free(
++                p,
++                &layout_of(&items(p).unwrap(), &[], &[], b, None).unwrap(),
++            )
++        };
+         let b = Some(bound(100, 100));
+         assert_eq!(place(&parts, b), place(&renamed, b));
+         assert_ne!(place(&parts, None), place(&renamed, None));
+@@ -4236,7 +4630,7 @@ mod tests {
+         ];
+         let pairs = [["DP".to_owned(), "DN".to_owned()]];
+         let items = items(&parts).unwrap();
+-        let l = layout_of(&items, &[], &pairs, Some(bound(100, 100))).unwrap();
++        let l = layout_of(&items, &[], &pairs, Some(bound(100, 100)), None).unwrap();
+         let mcu = l.placed.iter().position(|p| p.reference == "U1").unwrap();
+         let strips = approaches(&items[0], l.placed[mcu].courtyard, &pairs);
+         assert!(!strips.is_empty());
+diff --git a/crates/aethelgard-eda/src/schematic.rs b/crates/aethelgard-eda/src/schematic.rs
+index 8c0a9059..3807bb0b 100644
+--- a/crates/aethelgard-eda/src/schematic.rs
++++ b/crates/aethelgard-eda/src/schematic.rs
+@@ -218,13 +218,6 @@ pub enum EmitError {
+         "`{reference}` ({part}) is a pin device; the emitter draws nothing for it (AET-WO-1211a)"
+     )]
+     PinDeviceNotDrawn { reference: String, part: String },
+-    /// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground,
+-    /// whose rail, members and tie are drawn, and whose region on the `GND`
+-    /// plane layers is the placer's, which stage h builds.
+-    #[error(
+-        "power.ground_split `{net}` is declared, and its region is the placer's, AET-WO-4415 stage h: no board is emitted without it"
+-    )]
+-    GroundSplitUnplaced { net: String },
+     /// `AET-WO-4415` h1 (F34): the input's hot-plug bulk, whose minus is on
+     /// the input's ground, anchored to a battery-fed regulator's ground pin
+     /// on the other ground would straddle the tie; refused when no
+@@ -309,7 +302,6 @@ impl EmitError {
+             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
+             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
+             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
+-            Self::GroundSplitUnplaced { .. } => "GroundSplitUnplaced",
+             Self::GroundSplitHotPlugAcross { .. } => "GroundSplitHotPlugAcross",
+             Self::GroundSplitRegionRefused { .. } => "GroundSplitRegionRefused",
+             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
+@@ -346,9 +338,9 @@ impl EmitError {
+             Self::Neck { id, .. } => Some(id),
+             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
+             Self::HseSourceNotDrawn => Some("mcu.hse"),
+-            Self::GroundSplitUnplaced { .. }
+-            | Self::GroundSplitHotPlugAcross { .. }
+-            | Self::GroundSplitRegionRefused { .. } => Some("power.ground_split"),
++            Self::GroundSplitHotPlugAcross { .. } | Self::GroundSplitRegionRefused { .. } => {
++                Some("power.ground_split")
++            }
+             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
+             Self::Library(_)
+             | Self::BoardUnroutable(_)
+@@ -1027,31 +1019,6 @@ pub fn emit_moved(
+     solved: &SolvedTopology,
+     table: &PinTable,
+     moves: &[crate::pcb::Move],
+-) -> Result<Emission, EmitError> {
+-    emit_at(spec, solved, table, moves, None)
+-}
+-
+-/// [`emit`], with a declared power ground split over `region` on its `GND`
+-/// plane layers (`AET-WO-4415` g2, ruled 2026-12-06T09:52Z): the placer's
+-/// input, which stage h builds and which replaces this. Every refusal of
+-/// [`emit`] but `GroundSplitUnplaced` stands; a region the split refuses
+-/// ([`crate::stack::Stack::split_ground`]) is `GroundSplitRegionRefused`.
+-#[doc(hidden)]
+-pub fn emit_planted(
+-    spec: &Specification,
+-    solved: &SolvedTopology,
+-    table: &PinTable,
+-    region: crate::pcb::Rect,
+-) -> Result<Emission, EmitError> {
+-    emit_at(spec, solved, table, &[], Some(region))
+-}
+-
+-fn emit_at(
+-    spec: &Specification,
+-    solved: &SolvedTopology,
+-    table: &PinTable,
+-    moves: &[crate::pcb::Move],
+-    region: Option<crate::pcb::Rect>,
+ ) -> Result<Emission, EmitError> {
+     let Placed {
+         parts,
+@@ -1060,7 +1027,7 @@ fn emit_at(
+         ruled,
+         footprints,
+         outline,
+-    } = place(spec, solved, table, moves, region)?;
++    } = place(spec, solved, table, moves)?;
+     necked(&stack, &footprints, outline)?;
+     let stack = fanned(spec, &parts, stack, &footprints, outline)?;
+     let (board, ladder) = if ruled {
+@@ -1174,32 +1141,15 @@ pub fn ladder_runs(spec: &Specification) -> Result<bool, &'static str> {
+ /// specification, the via ring rule's inputs and classes
+ /// (`FabToleranceUndeclared`, `ViaRingUnheld`), the declared outline
+ /// (`OutlineTooSmall`, `OutlineUnreachable`, `CompactionUnbounded`), and a
+-/// declared power ground with no `region` (`GroundSplitUnplaced`).
++/// declared power ground's region the placer lays out and the split refuses
++/// (`GroundSplitRegionRefused`).
+ fn place(
+     spec: &Specification,
+     solved: &SolvedTopology,
+     table: &PinTable,
+     moves: &[crate::pcb::Move],
+-    region: Option<crate::pcb::Rect>,
+ ) -> Result<Placed, EmitError> {
+     spec.validate().map_err(EmitError::InvalidSpecification)?;
+-    // `AET-WO-4415` g2: a declared power ground's region is the placer's
+-    // (stage h). `design` alone still reads the block, so `extract` reads a
+-    // board that carries it.
+-    let split = aethelgard_ir::ground_split::net(spec);
+-    match (split, region) {
+-        (Some(net), None) => {
+-            return Err(EmitError::GroundSplitUnplaced {
+-                net: net.to_owned(),
+-            });
+-        }
+-        (None, Some(_)) => {
+-            return Err(EmitError::Internal(
+-                "a power ground's region, and no power ground declared".into(),
+-            ));
+-        }
+-        _ => {}
+-    }
+     let (parts, rails) = design(spec, solved, table)?;
+     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
+     // no class declaring a via it cannot hold
+@@ -1218,12 +1168,17 @@ fn place(
+     if let Some(b) = bound {
+         crate::pcb::bound_holds(&parts, b)?;
+     }
+-    let (footprints, outline) =
++    // `AET-WO-4415` h2: a declared power ground's region is the placer's
++    let (footprints, outline, region) =
+         crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
+     let mut stack = stack;
+-    if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
++    if let Some(net) = stack.power_ground.clone() {
++        // belt-and-suspenders: the placer lays out only a region the split
++        // admits (a strip on the west edge and a row on the bottom one, each
++        // wider than a fill), so no specification reaches this refusal since
++        // h2 and its mutant survives; a later layout might not
+         stack
+-            .split_ground(&net, &[region], outline)
++            .split_ground(&net, &region, outline)
+             .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
+     }
+     Ok(Placed {
+@@ -1247,29 +1202,7 @@ pub fn placement(
+     solved: &SolvedTopology,
+     table: &PinTable,
+ ) -> Result<String, EmitError> {
+-    placed_at(spec, solved, table, None)
+-}
+-
+-/// [`placement`], with a declared power ground split over `region`, as
+-/// [`emit_planted`] splits it (`AET-WO-4415` g2): h's input, which h
+-/// replaces.
+-#[doc(hidden)]
+-pub fn placement_planted(
+-    spec: &Specification,
+-    solved: &SolvedTopology,
+-    table: &PinTable,
+-    region: crate::pcb::Rect,
+-) -> Result<String, EmitError> {
+-    placed_at(spec, solved, table, Some(region))
+-}
+-
+-fn placed_at(
+-    spec: &Specification,
+-    solved: &SolvedTopology,
+-    table: &PinTable,
+-    region: Option<crate::pcb::Rect>,
+-) -> Result<String, EmitError> {
+-    let p = place(spec, solved, table, &[], region)?;
++    let p = place(spec, solved, table, &[])?;
+     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
+ }
+ 
+diff --git a/crates/aethelgard-ir/data/power-parts.json b/crates/aethelgard-ir/data/power-parts.json
+index 4bb1322a..4f04e2cd 100644
+--- a/crates/aethelgard-ir/data/power-parts.json
++++ b/crates/aethelgard-ir/data/power-parts.json
+@@ -2748,6 +2748,48 @@
+         }
+       }
+     },
++    {
++      "part": "CRCW0402_F_K",
++      "lifecycle": "unread",
++      "symbol": "Device:R",
++      "footprint": "Resistor_SMD:R_0402_1005Metric",
++      "pins": {},
++      "temperature_celsius": {
++        "min": -55,
++        "max": 155,
++        "at": {
++          "document": "VISHAY_20035",
++          "section": "p. 1, operating temperature -55 to 155 C"
++        }
++      },
++      "kind": {
++        "resistor": {
++          "tolerance_ppm": {
++            "value": 10000,
++            "at": {
++              "document": "VISHAY_20035",
++              "section": "p. 2, D10/CRCW0402 e3: +/- 1 % (ordering letter F), 1 Ohm to 10 MOhm at +/- 100 ppm/K"
++            }
++          },
++          "tcr_ppm_per_kelvin": {
++            "value": 100,
++            "at": {
++              "document": "VISHAY_20035",
++              "section": "p. 2, D10/CRCW0402 e3: TCR +/- 100 ppm/K at +/- 1 % (ordering letter K), 1 Ohm to 10 MOhm"
++            }
++          },
++          "tcr_reference_celsius": 20,
++          "drift_ppm": {
++            "value": 20000,
++            "at": {
++              "document": "VISHAY_20035",
++              "section": "p. 2, stability class 1, <= 2 % at 8000 h"
++            }
++          },
++          "drift_condition": "2 % after 8000 h at P70 (stability class 1), the reference temperature 20 C (test table, (20 / -55 / 20) C and (20 / 155 / 20) C)"
++        }
++      }
++    },
+     {
+       "part": "CRCW0603_F_K",
+       "lifecycle": "unread",
