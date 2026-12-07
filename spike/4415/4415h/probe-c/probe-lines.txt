@@ -1,0 +1,13 @@
+PROBE lc bottom 132500000 from 128200000; still overlapping []
+PROBE lc bottom 132500000 from 128950000; still overlapping []
+PROBE ls J7 blocked by ["TP11", "TP16"]
+PROBE ls J7 blocked by ["TP15", "TP16"]
+PROBE ls J7 blocked by ["TP16"]
+PROBE ls J7 blocked by ["TP16", "TP23"]
+PROBE ls J7 blocked by ["U4", "TP11", "TP16"]
+PROBE ls J8 blocked by ["R6", "R7", "C51", "TP16"]
+PROBE ls J8 blocked by ["R6", "R7", "C51", "TP16", "R53"]
+PROBE ls J8 blocked by ["R6", "R7", "TP16"]
+PROBE ls J8 blocked by ["R6", "R7", "U4", "C51", "TP16", "R58"]
+PROBE ls south ["J5", "J6"] west ["J7", "J8"]
+PROBE region [Rect { x0: 42600000, y0: 32200000, x1: 69550000, y1: 132500000 }, Rect { x0: 42600000, y0: 124200000, x1: 96400000, y1: 132500000 }] outline Rect { x0: 42600000, y0: 32200000, x1: 140950000, y1: 132500000 }
