@@ -31,6 +31,7 @@ M = [
     ("region-rest-covered", REG, REGION, ".filter(|c| !grown.iter().any(|g| g.contains(*c)))", ".filter(|_| true)"),
     ("read-union", READ, TH, "    let region = zone_region(&z, outline)?.ok_or_else(|| {", "    let region = zone_region(&z, outline)?.map(|r| r[..1].to_vec()).ok_or_else(|| {"),
     ("group-off-gnd", PCB, GROUP, ".filter(|&i| on(i, net) && !on(i, aethelgard_ir::GND))", ".filter(|&i| on(i, net))"),
+    ("owned-not-tie", PCB, GROUP, ".filter(|i| !group.contains(i) && !ties.contains(i))", ".filter(|i| !group.contains(i))"),
     ("tie-not-port", PCB, BOTH, "        .filter(|&i| on(i, net) && on(i, aethelgard_ir::GND))\n        .filter(|&i| !schematic::is_connector(items[i].part))", "        .filter(|&i| on(i, net) && on(i, aethelgard_ir::GND))"),
     ("order-ic-first", PCB, CASE, ".partition(|&i| is_ic(items[i].part) || anchored(i).is_some());", ".partition(|&i| is_ic(items[i].part));"),
     ("anchor-to-group", PCB, CASE, "let to_group = power_ic.filter(", "let to_group = None::<usize>.filter("),

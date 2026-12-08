@@ -930,7 +930,7 @@ struct Edges {
 
 /// Where a power ground's group went (`AET-WO-4415` h2): its strip's west
 /// edge, and the middle of the gap east of it.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 struct Strip {
     west: i64,
     east: i64,
@@ -2308,7 +2308,7 @@ fn layout_of(
     Err(best)
 }
 
-/// Where a power ground's group is placed first, a metre left of the MCU,
+/// Where a power ground's group is placed first, 800 mm left of the MCU,
 /// so its parts find room about its first IC before [`power_strip`] moves
 /// the group (`AET-WO-4415` h2), as [`RADIO_APART`] does for a radio's.
 const POWER_APART: (i64, i64) = (-800_000_000, 0);
@@ -2322,6 +2322,10 @@ fn power_group(items: &[Item<'_>], net: Option<&str>) -> (Vec<usize>, Vec<usize>
         return (Vec::new(), Vec::new());
     };
     let on = |i: usize, n: &str| items[i].pads.values().any(|(_, m)| m == n);
+    let ties: Vec<usize> = (0..items.len())
+        .filter(|&i| on(i, net) && on(i, aethelgard_ir::GND))
+        .filter(|&i| !schematic::is_connector(items[i].part))
+        .collect();
     let mut group: Vec<usize> = (0..items.len())
         .filter(|&i| on(i, net) && !on(i, aethelgard_ir::GND))
         .collect();
@@ -2330,8 +2334,9 @@ fn power_group(items: &[Item<'_>], net: Option<&str>) -> (Vec<usize>, Vec<usize>
         .filter(|&&i| is_ic(items[i].part))
         .map(|&i| items[i].part.reference.as_str())
         .collect();
+    // a tie is placed in its gap, even when a member IC owns it
     let owned: Vec<usize> = (0..items.len())
-        .filter(|i| !group.contains(i))
+        .filter(|i| !group.contains(i) && !ties.contains(i))
         .filter(|&i| {
             let o = items[i].part.owner.as_ref();
             o.is_some_and(|o| ics.contains(&o.ic.as_str()))
@@ -2339,10 +2344,6 @@ fn power_group(items: &[Item<'_>], net: Option<&str>) -> (Vec<usize>, Vec<usize>
         .collect();
     group.extend(owned);
     group.sort_unstable();
-    let ties = (0..items.len())
-        .filter(|&i| on(i, net) && on(i, aethelgard_ir::GND))
-        .filter(|&i| !schematic::is_connector(items[i].part))
-        .collect();
     (group, ties)
 }
 
@@ -4079,11 +4080,12 @@ mod tests {
 
     /// `AET-WO-4415` h2: with no power ground declared the group and its ties
     /// are empty, so nothing the placer does changes (INV-08); with one, a
-    /// part on it alone is the group's and a part on both nets a tie.
+    /// part on it alone is the group's, with the parts its ICs own, and a
+    /// part on both nets a tie, even one a member IC owns.
     #[test]
     fn a_power_grounds_group_is_empty_without_one() {
         let mut parts = passives();
-        parts.push(part(
+        let mut tie = part(
             "Device:R",
             R0402,
             "R70",
@@ -4091,7 +4093,18 @@ mod tests {
                 ("1", Conn::Rail("GND_PWR".into())),
                 ("2", Conn::Rail("GND".into())),
             ],
-        ));
+        );
+        tie.owner = Some(schematic::Owner {
+            ic: "U9".into(),
+            anchor: None,
+            decouples: false,
+        });
+        parts.push(tie);
+        let mut member = bme("U9");
+        member
+            .conns
+            .insert("1".into(), Conn::Rail("GND_PWR".into()));
+        parts.push(member);
         parts.push(part(
             "Device:R",
             R0402,
@@ -4108,7 +4121,10 @@ mod tests {
         let (group, ties) = power_group(&items, Some("GND_PWR"));
         assert_eq!(
             (refs(group), refs(ties)),
-            (vec!["R9".to_owned()], vec!["R70".to_owned()])
+            (
+                vec!["U9".to_owned(), "R9".to_owned()],
+                vec!["R70".to_owned()]
+            )
         );
     }
 

@@ -408,7 +408,10 @@ fn turned_to_the_input(b: &aethelgard_eda::route::Board, input: &str, text: &str
         p.pads.iter().map(|q| q.rect.y0 + q.rect.y1).sum::<i64>() / (2 * n)
     };
     let order = [y(input), y("C1"), y("U10")];
-    assert!(order.is_sorted(), "{input}, C1, U10 at {order:?}");
+    assert!(
+        order.windows(2).all(|w| w[0] < w[1]),
+        "{input}, C1, U10 at {order:?}"
+    );
     let member = |reference: &str| {
         b.parts.iter().any(|p| {
             p.reference == reference && p.pads.iter().any(|q| q.net.as_deref() == Some("GND_PWR"))

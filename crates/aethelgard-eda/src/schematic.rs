@@ -1175,8 +1175,9 @@ fn place(
     if let Some(net) = stack.power_ground.clone() {
         // belt-and-suspenders: the placer lays out only a region the split
         // admits (a strip on the west edge, the board's height and wider
-        // than a fill), so no specification reaches this refusal since
-        // h2 and its mutant survives; a later layout might not
+        // than a fill, around a block `validate` requires), so no case
+        // reaches this refusal since h2 and its mutant survives; a later
+        // layout might not
         stack
             .split_ground(&net, &region, outline)
             .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
