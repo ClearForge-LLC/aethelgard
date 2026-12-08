@@ -526,6 +526,7 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
   - h2a's four survivors are gone: `POWER_APART` removed; the region's width checks and read-union killed (above).
   - The lift's call-site list (`fixed`) survived on both boards and was replaced by the geometric area, which the unit case plants.
 - **INV-08:** the 225-row hash list is identical to a fresh `main` `d32b7c8b` at `60d5aa11` (each built from git objects; the binaries differ).
+- **Gates:** `bash ci/prepush.sh` at `48d13c17` (base `d32b7c8b`): every step passed, 3,534 tests passed and 0 failed (4,768 s); the route guard, the `ci/test-*.sh` fixtures, fmt, clippy, the shard plans, the 15 tools-only targets the change reaches, and `ci/gates.sh run`. `check drc` runs inside the four-layer cases (ERC, DRC with every loop rule, `check support`).
 - **Size:** about 205 lines of code added and 59 removed (`git diff --numstat` from `d32b7c8b`, unit tests apart), and about 207 of tests; the fixture +1,558 −1,116. The forecast was about 150: the lift's geometric area and the shared connector helper took the rest.
 - **Furnace ledger:** h2b's build output is under `/scratch/forge/aet-4415-cache` (`h2b/` the seed boards and the hash-list trees, `h2-m/a/` the scratch emits) and the worktree's `target/`. The scratch seed worktree (`/scratch/forge/aet-4415-probe2`, 1.6 GB) is removed; its script and results are in `spike/4415/4415h/bounds/`. Pruned at merge, keeping the text evidence.
 
