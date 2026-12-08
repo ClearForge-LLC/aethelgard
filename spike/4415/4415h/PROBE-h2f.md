@@ -1,6 +1,7 @@
 # AET-WO-4415 h2, probe f: the height-binding parts moved (the 2026-12-08 02:48Z ruling)
 
 2026-12-08, scratch only, DRC-gated. The prototype is `probe-f/h2f-probe.diff`: probe e's tree plus one probe switch and a diagnostic print, in the separate probe worktree. h2's own tree is untouched.
+- **The diff, trimmed in h2b** (the 2026-12-08T11:44Z ruling): it keeps its `src` hunks alone. The full diff (13,201 lines, mostly the s024l fixture's bytes, tests, README and `colocate.tsv`) had sha256 `e991a2cc7471392486be8d7a6d42eb21b39a13763fdc18ba36fd49f3c9cd059b`.
 - **Fences held:** no rule changed (loop rules, `IC_GAP_NM`, `MARGIN_NM`, courtyards); `examples/sentinel-03.json` untouched.
 - **The specifications:** probe d's `s-0603.json` and `s-0402.json` (untrimmed, with the split, L-V1 1.5 mm and L-RF2); they differ only in R91's part.
 - **The layout:** probe e's (U10's block as the 22 mm column, turned 270°; the row under the core).

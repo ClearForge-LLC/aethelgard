@@ -1,6 +1,7 @@
 # AET-WO-4415 h2, probe e: U10's block laid out narrower (the 11:51Z ruling)
 
 2026-12-07, scratch only, DRC-gated. The prototype is `probe-e/h2e-probe.diff`: probe d's tree plus two probe switches and one grid fix, in the separate probe worktree. h2's own tree is untouched.
+- **The diff, trimmed in h2b** (the 2026-12-08T11:44Z ruling): it keeps its `src` hunks alone. The full diff (13,157 lines, mostly the s024l fixture's bytes, tests, README and `colocate.tsv`) had sha256 `a85b286706b379bd971f04ad3c5890537d787bb703fa537178d5fd06f7acff63`.
 - **Fences held:** no rule changed (loop rules, `IC_GAP_NM`, `MARGIN_NM`, courtyards); `examples/sentinel-03.json` untouched.
 - **The specification:** probe d's `s-0603.json` (untrimmed, with the split, L-V1 1.5 mm and L-RF2; R91 as the 0603).
 - **The layout:** the strip plus the row under the core, each IC straight before its anchored parts (probe d's order).
