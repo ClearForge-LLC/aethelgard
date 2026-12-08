@@ -218,13 +218,6 @@ pub enum EmitError {
         "`{reference}` ({part}) is a pin device; the emitter draws nothing for it (AET-WO-1211a)"
     )]
     PinDeviceNotDrawn { reference: String, part: String },
-    /// `AET-WO-4415` g2 (ruled 2026-12-06T09:52Z): a declared power ground,
-    /// whose rail, members and tie are drawn, and whose region on the `GND`
-    /// plane layers is the placer's, which stage h builds.
-    #[error(
-        "power.ground_split `{net}` is declared, and its region is the placer's, AET-WO-4415 stage h: no board is emitted without it"
-    )]
-    GroundSplitUnplaced { net: String },
     /// `AET-WO-4415` h1 (F34): the input's hot-plug bulk, whose minus is on
     /// the input's ground, anchored to a battery-fed regulator's ground pin
     /// on the other ground would straddle the tie; refused when no
@@ -309,7 +302,6 @@ impl EmitError {
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
             Self::PinDeviceNotDrawn { .. } => "PinDeviceNotDrawn",
-            Self::GroundSplitUnplaced { .. } => "GroundSplitUnplaced",
             Self::GroundSplitHotPlugAcross { .. } => "GroundSplitHotPlugAcross",
             Self::GroundSplitRegionRefused { .. } => "GroundSplitRegionRefused",
             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
@@ -346,9 +338,9 @@ impl EmitError {
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
-            Self::GroundSplitUnplaced { .. }
-            | Self::GroundSplitHotPlugAcross { .. }
-            | Self::GroundSplitRegionRefused { .. } => Some("power.ground_split"),
+            Self::GroundSplitHotPlugAcross { .. } | Self::GroundSplitRegionRefused { .. } => {
+                Some("power.ground_split")
+            }
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
             Self::Library(_)
             | Self::BoardUnroutable(_)
@@ -1028,31 +1020,6 @@ pub fn emit_moved(
     table: &PinTable,
     moves: &[crate::pcb::Move],
 ) -> Result<Emission, EmitError> {
-    emit_at(spec, solved, table, moves, None)
-}
-
-/// [`emit`], with a declared power ground split over `region` on its `GND`
-/// plane layers (`AET-WO-4415` g2, ruled 2026-12-06T09:52Z): the placer's
-/// input, which stage h builds and which replaces this. Every refusal of
-/// [`emit`] but `GroundSplitUnplaced` stands; a region the split refuses
-/// ([`crate::stack::Stack::split_ground`]) is `GroundSplitRegionRefused`.
-#[doc(hidden)]
-pub fn emit_planted(
-    spec: &Specification,
-    solved: &SolvedTopology,
-    table: &PinTable,
-    region: crate::pcb::Rect,
-) -> Result<Emission, EmitError> {
-    emit_at(spec, solved, table, &[], Some(region))
-}
-
-fn emit_at(
-    spec: &Specification,
-    solved: &SolvedTopology,
-    table: &PinTable,
-    moves: &[crate::pcb::Move],
-    region: Option<crate::pcb::Rect>,
-) -> Result<Emission, EmitError> {
     let Placed {
         parts,
         rails,
@@ -1060,7 +1027,7 @@ fn emit_at(
         ruled,
         footprints,
         outline,
-    } = place(spec, solved, table, moves, region)?;
+    } = place(spec, solved, table, moves)?;
     necked(&stack, &footprints, outline)?;
     let stack = fanned(spec, &parts, stack, &footprints, outline)?;
     let (board, ladder) = if ruled {
@@ -1174,32 +1141,15 @@ pub fn ladder_runs(spec: &Specification) -> Result<bool, &'static str> {
 /// specification, the via ring rule's inputs and classes
 /// (`FabToleranceUndeclared`, `ViaRingUnheld`), the declared outline
 /// (`OutlineTooSmall`, `OutlineUnreachable`, `CompactionUnbounded`), and a
-/// declared power ground with no `region` (`GroundSplitUnplaced`).
+/// declared power ground's region the placer lays out and the split refuses
+/// (`GroundSplitRegionRefused`).
 fn place(
     spec: &Specification,
     solved: &SolvedTopology,
     table: &PinTable,
     moves: &[crate::pcb::Move],
-    region: Option<crate::pcb::Rect>,
 ) -> Result<Placed, EmitError> {
     spec.validate().map_err(EmitError::InvalidSpecification)?;
-    // `AET-WO-4415` g2: a declared power ground's region is the placer's
-    // (stage h). `design` alone still reads the block, so `extract` reads a
-    // board that carries it.
-    let split = aethelgard_ir::ground_split::net(spec);
-    match (split, region) {
-        (Some(net), None) => {
-            return Err(EmitError::GroundSplitUnplaced {
-                net: net.to_owned(),
-            });
-        }
-        (None, Some(_)) => {
-            return Err(EmitError::Internal(
-                "a power ground's region, and no power ground declared".into(),
-            ));
-        }
-        _ => {}
-    }
     let (parts, rails) = design(spec, solved, table)?;
     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
     // no class declaring a via it cannot hold
@@ -1218,12 +1168,17 @@ fn place(
     if let Some(b) = bound {
         crate::pcb::bound_holds(&parts, b)?;
     }
-    let (footprints, outline) =
+    // `AET-WO-4415` h2: a declared power ground's region is the placer's
+    let (footprints, outline, region) =
         crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
     let mut stack = stack;
-    if let (Some(net), Some(region)) = (stack.power_ground.clone(), region) {
+    if let Some(net) = stack.power_ground.clone() {
+        // belt-and-suspenders: the placer lays out only a region the split
+        // admits (a strip on the west edge, the board's height and wider
+        // than a fill), so no specification reaches this refusal since
+        // h2 and its mutant survives; a later layout might not
         stack
-            .split_ground(&net, &[region], outline)
+            .split_ground(&net, &region, outline)
             .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
     }
     Ok(Placed {
@@ -1247,29 +1202,7 @@ pub fn placement(
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<String, EmitError> {
-    placed_at(spec, solved, table, None)
-}
-
-/// [`placement`], with a declared power ground split over `region`, as
-/// [`emit_planted`] splits it (`AET-WO-4415` g2): h's input, which h
-/// replaces.
-#[doc(hidden)]
-pub fn placement_planted(
-    spec: &Specification,
-    solved: &SolvedTopology,
-    table: &PinTable,
-    region: crate::pcb::Rect,
-) -> Result<String, EmitError> {
-    placed_at(spec, solved, table, Some(region))
-}
-
-fn placed_at(
-    spec: &Specification,
-    solved: &SolvedTopology,
-    table: &PinTable,
-    region: Option<crate::pcb::Rect>,
-) -> Result<String, EmitError> {
-    let p = place(spec, solved, table, &[], region)?;
+    let p = place(spec, solved, table, &[])?;
     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
 }
 
