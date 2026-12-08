@@ -776,6 +776,10 @@ fn place(
         // A radio module is placed apart, a metre above the MCU, so its
         // anchored parts find room by its pins before [`radio_corner`]
         // moves the group (`AET-WO-4411` D2).
+        // belt-and-suspenders: on s024l and Sentinel-03 the power ground's
+        // first IC finds the same room beside the rest (measured, its mutant
+        // survives); apart, no other part takes its block's room on a board
+        // where it would not
         let target = if power_ic == Some(i) {
             Some(POWER_APART)
         } else if radio.first() == Some(&i) {

@@ -169,12 +169,17 @@ pub fn split(region: &[Rect], outline: Rect, clearance: i64) -> Option<(Vec<Rect
             y1: r.y1.min(o.y1),
         })
         .collect();
+    // belt-and-suspenders: every narrow region the cases plant is refused by
+    // the strips' check below too (its mutant survives, h2a); this one also
+    // refuses a rectangle clipped to nothing before `boundary` reads it
     if clipped.is_empty() || clipped.iter().any(narrow) {
         return None;
     }
     // the union as read back: the reader takes it in this form from the zone,
     // so a strip narrower than a fill is refused the same way on both sides
     let own = strips(&boundary(&clipped)?)?;
+    // belt-and-suspenders: on the planted neck, `GND`'s remainder below is
+    // refused too (its mutant survives, h2a); this check names the cause
     if own.iter().any(narrow) {
         return None;
     }

@@ -44,7 +44,7 @@ M = [
     ("half-turn-not-first", PCB, CASE, "is_ic(items[k].part) && Some(k) != first)", "is_ic(items[k].part))"),
     ("input-above", PCB, MEMBERS, "        let dy = if above {\n", "        let dy = if !above {\n"),
     ("connectors-skip", PCB, CASE, "    sides.retain(|(i, _)| !skip.contains(i));\n", ""),
-    ("others-east", PCB, CASE, "    let plan = if !power.is_empty() {\n        EdgePlan::East\n", "    let plan = if !power.is_empty() {\n        BOUNDED_PLAN\n"),
+    ("others-east", PCB, MEMBERS, "    let plan = if !power.is_empty() {\n        EdgePlan::East\n", "    let plan = if !power.is_empty() {\n        BOUNDED_PLAN\n"),
     ("strip-west", PCB, CASE, "        outline.x0 = s.west;\n", ""),
     ("region-east", PCB, CASE, "            x1: s.east,\n", "            x1: outline.x1,\n"),
     ("tie-gap", PCB, CASE, "    let gap = 2 * IC_GAP_NM + tie_w;\n", "    let gap = tie_w;\n"),

@@ -401,6 +401,7 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
 /// the strip ([`aethelgard_eda::pcb`]'s `power_strip`), and the origin of
 /// every footprint with a pad on the power ground on the placer's 50 um grid
 /// in `text`.
+/// Every connector is on the board's edge, too ([`on_an_edge`]).
 fn turned_to_the_input(b: &aethelgard_eda::route::Board, input: &str, text: &str) {
     let y = |reference: &str| {
         let p = b.parts.iter().find(|p| p.reference == reference).unwrap();
@@ -430,6 +431,21 @@ fn turned_to_the_input(b: &aethelgard_eda::route::Board, input: &str, text: &str
         }
     }
     assert!(members > 3, "{members}");
+    for p in b.parts.iter().filter(|p| p.reference.starts_with('J')) {
+        assert!(on_an_edge(b, &p.reference), "{} off the edge", p.reference);
+    }
+}
+
+/// Whether `reference`'s courtyard meets the board's edge, as the placer
+/// sets a connector there: its cable side within 0.5 mm inside it (a column
+/// takes its edge from its deepest connector; a part inside the board is
+/// at least `IC_GAP_NM`, 1 mm, from it).
+fn on_an_edge(b: &aethelgard_eda::route::Board, reference: &str) -> bool {
+    let p = b.parts.iter().find(|p| p.reference == reference).unwrap();
+    let pts: Vec<(i64, i64)> = p.courtyard.iter().flat_map(|&(a, z)| [a, z]).collect();
+    let (o, near) = (b.outline, |a: i64, e: i64| (a - e).abs() <= 500_000);
+    pts.iter().any(|&(x, _)| near(x, o.x0) || near(x, o.x1))
+        || pts.iter().any(|&(_, y)| near(y, o.y0) || near(y, o.y1))
 }
 
 /// [`s024l_split`] emitted through the public entry
@@ -659,6 +675,8 @@ fn a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged() {
     );
     assert!(charge.as_u64().unwrap() > 0, "{charge}");
     assert_eq!(condition, None);
+    // no member and no tie: a connector, on the board's edge
+    assert!(on_an_edge(&b, "J9"));
 }
 
 /// `AET-WO-4415` h1 (F34): what a declared power ground makes undrawable is
