@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"OutlineExceedsBound","id":null,"message":"the board's `Edge.Cuts` outline is 95.750 x 100.700 mm, and board.max_outline_um is 100.000 x 100.000 mm: over by 0.000 x 0.700 mm"}}

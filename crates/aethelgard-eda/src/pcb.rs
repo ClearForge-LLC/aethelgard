@@ -2525,7 +2525,7 @@ fn power_strip(
         let taken: Vec<(Rect, i64)> = placed
             .iter()
             .enumerate()
-            .filter(|(j, _)| *j != i && !ports.contains(j))
+            .filter(|(j, _)| *j != i)
             .filter_map(|(_, p)| p.as_ref().map(|p| (p.keep, GAP_NM)))
             .collect();
         let origin = spot(g, at, &taken)

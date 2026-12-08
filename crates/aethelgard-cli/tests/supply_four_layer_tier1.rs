@@ -323,11 +323,11 @@ fn s024l_split(j9_on_gnd: bool) -> Value {
     v
 }
 
-/// `AET-WO-4415` g2, placed by h2a's strip: the members as DESIGN §1.1
-/// declares them on Sentinel-03, the input and U10, drawn on the power
-/// ground's rail and placed with its ports on the strip, no routing
-/// ([`aethelgard_eda::schematic::placement`]); its 100 x 100 mm bound waits
-/// for h2b's port row under the core (PROBE-h2f.md):
+/// `AET-WO-4415` g2, placed by h2's strip and port row: the members as
+/// DESIGN §1.1 declares them on Sentinel-03, the input and U10, drawn on the
+/// power ground's rail and placed inside its 100 x 100 mm bound, its 5 V
+/// ports in a row on the bottom edge under the core (h2b), no routing
+/// ([`aethelgard_eda::schematic::placement`]):
 /// J4's minus pin, its hot-plug bulk C1, its protection's gate resistor R60
 /// and U10's every ground pin, with R70 the tie, and U11 and U13, no
 /// members, on `GND`. The 5 V ports name the power ground on their ground
@@ -363,7 +363,6 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
             }
         }
     }
-    v["board"].as_object_mut().unwrap().remove("max_outline_um");
     let (spec, solved, table) = solve(v);
     let plain = {
         let mut p = spec.clone();
@@ -394,6 +393,27 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
     assert_eq!(nets("R70"), ["GND", "GND_PWR"]);
     assert!(nets("J6").contains(&"GND_PWR"), "{:?}", nets("J6"));
     turned_to_the_input(&b, "J4", &text);
+    // every port on the power ground (J4, the input, aside) in the row
+    let ports: Vec<_> = b
+        .parts
+        .iter()
+        .filter(|p| p.reference.starts_with('J') && p.reference != "J4")
+        .filter(|p| p.pads.iter().any(|q| q.net.as_deref() == Some("GND_PWR")))
+        .collect();
+    assert!(ports.len() >= 3, "{}", ports.len());
+    for p in ports {
+        let bottom = p
+            .courtyard
+            .iter()
+            .map(|&(a, z)| a.1.max(z.1))
+            .max()
+            .unwrap();
+        assert!(
+            b.outline.y1 - bottom <= 500_000,
+            "{} off the bottom edge",
+            p.reference
+        );
+    }
 }
 
 /// `AET-WO-4415` h2a: a power ground's block turned on the grid, its input's

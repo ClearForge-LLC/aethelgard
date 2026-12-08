@@ -1,0 +1,11 @@
+seed 0 emit 0 drc 0 (start 42.55 32.2)(end 140.95 131.75)
+seed 1 emit 0 drc 0 (start 45.05 32.2)(end 140.95 131.1)
+seed 2 emit 0 drc 0 (start 42.55 32.2)(end 140.95 131.75)
+seed 3 emit 0 drc 0 (start 45.05 32.2)(end 140.95 131.75)
+seed 4 emit 0 drc 0 (start 45.05 32.2)(end 140.95 131.1)
+seed 5 emit 0 drc 0 (start 45.05 32.2)(end 140.95 131.75)
+seed 6 emit 0 drc 3 (start 45.2 32.2)(end 140.95 132.9)
+seed 7 emit 0 drc 0 (start 42.55 32.2)(end 140.95 131.75)
+seed 8 emit 0 drc 0 (start 42.55 32.2)(end 140.95 131.15)
+extract s0 0
+EXIT 0
