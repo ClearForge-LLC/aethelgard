@@ -2633,7 +2633,10 @@ fn alone(
 /// How far above the deepest part over the port row's span the lift reaches
 /// ([`lift`]; ruled 2026-12-08T05:15Z): one [`IC_GAP_NM`], the parts the
 /// row's depth rests on. Deeper, a lifted part needs room the layer above
-/// it holds, and lifting that layer too cascades through the core.
+/// it holds, and lifting that layer too cascades through the core. Only a
+/// part no IC anchors is lifted (ruled 14:46Z), stricter than "no loop
+/// rule": it keeps the MCU's support parts, which `check support` judges
+/// from the MCU's row, in place too.
 const LIFT_DEPTH_NM: i64 = IC_GAP_NM;
 
 /// The lift (`AET-WO-4415` h2b, ruled 2026-12-08T03:36Z and 05:15Z: probe
