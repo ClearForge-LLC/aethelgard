@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"OutlineUnreachable","id":null,"message":"board.max_outline_um is 100.000 x 100.000 mm; the placer's best outline is 98.350 x 100.300 mm, over by 0.000 x 0.300 mm"}}

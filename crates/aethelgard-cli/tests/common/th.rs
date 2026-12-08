@@ -314,7 +314,7 @@ pub fn gnd_over_split(stack: &Stack, text: &str) -> String {
 pub fn split_board() -> (Stack, Vec<Sx>, aethelgard_eda::pcb::Rect) {
     let o = outline(100.0, 100.0, 126.0, 120.0);
     let mut stack = stack(true);
-    stack.split_ground("GND_PWR", SPLIT, o).unwrap();
+    stack.split_ground("GND_PWR", &[SPLIT], o).unwrap();
     stack.thermal = vec![ThermalPad::of("U5", "9", &lmr33630_rule(&["In1.Cu"]))];
     let mut nets = [None; 9];
     nets[0] = Some("GND_PWR");

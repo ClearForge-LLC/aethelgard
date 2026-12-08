@@ -1,0 +1,17 @@
+DIAG seed 0 step 116 U30 at (0, 0) rot 0
+DIAG seed 0 step 117 C91 at (-14000000, -3250000) rot 180
+DIAG seed 0 step 118 C92 at (-12500000, 500000) rot 270
+DIAG seed 0 step 119 R91 at (8750000, 8750000) rot 270
+DIAG seed 0 step 120 U13 at (-35500000, 5450000) rot 180
+DIAG seed 0 step 121 C31 at (-30300000, 6700000) rot 270
+DIAG seed 0 step 122 C32 at (-40700000, 6700000) rot 270
+DIAG seed 0 step 123 L3 at (-49150000, 2850000) rot 180
+DIAG seed 0 step 124 C33 at (-40700000, 3000000) rot 90
+DIAG seed 0 step 125 R30 at (-38200000, 450000) rot 270
+DIAG seed 0 step 126 R31 at (-35400000, 1250000) rot 0
+DIAG seed 0 step 127 C30 at (-29550000, 2200000) rot 270
+DIAG seed 0 step 128 C63 at (-26550000, 6700000) rot 0
+DIAG seed 0 step 129 C34 at (-34500000, -1650000) rot 0
+DIAG seed 0 step 130 C35 at (-25000000, 2850000) rot 0
+DIAG seed 0 step 131 C36 at (-19750000, 6100000) rot 0
+DIAG seed 0 step 132 C37 at (-19750000, 850000) rot 0

@@ -496,7 +496,8 @@ pub const MAX_ZONE_POINTS: usize = 256;
 /// `stack` split over a declared power ground's region as the board draws it
 /// (`AET-WO-4415` g2; DESIGN §3: a reader takes a zone's region from the
 /// board, never from the specification). The first of its zones must be one
-/// rectangle, stage g's limit (f2's reader admits any rectilinear polygon); [`crate::stack::Stack::split_ground`] then gives both regions,
+/// rectilinear polygon, read as its strips (h2: the placer's region is a
+/// union of rectangles); [`crate::stack::Stack::split_ground`] then gives both regions,
 /// and `read` holds every zone of the two nets to them, so `GND` drawn over
 /// the power ground's region, or the power ground's zones disagreeing, is
 /// refused. A stack with no power ground, or already split, is unchanged.
@@ -522,17 +523,12 @@ fn split_read<'s>(
     let z = first.ok_or_else(|| {
         format!("the power ground `{n1}` has no zone, and its region is read from its zone")
     })?;
-    let region = match zone_region(&z, outline)?.as_deref() {
-        Some([r]) => *r,
-        _ => {
-            return Err(format!(
-                "the power ground `{n1}`'s zone is not one rectangle inside the board: a power ground's region is one rectangle until AET-WO-4415 stage h"
-            ));
-        }
-    };
+    let region = zone_region(&z, outline)?.ok_or_else(|| {
+        format!("the power ground `{n1}`'s zone is not one rectilinear polygon inside the board")
+    })?;
     let mut split = stack.clone();
     split
-        .split_ground(n1, region, outline)
+        .split_ground(n1, &region, outline)
         .map_err(|e| format!("the power ground `{n1}`'s zone: {e}"))?;
     Ok(std::borrow::Cow::Owned(split))
 }

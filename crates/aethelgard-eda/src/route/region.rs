@@ -144,56 +144,89 @@ pub fn boundary(region: &[Rect]) -> Option<Vec<(i64, i64)>> {
 }
 
 /// A split ground's two regions (`AET-WO-4415` g1, DESIGN §3): the power
-/// ground's `region` clipped to `outline` (F29), and `GND`'s, the outline
-/// less that region grown by `clearance`, each as [`strips`] reads its
-/// polygon back. A strip of `GND` narrower than a stitched fill (below)
-/// beside the edge goes to the grown region. `None` when the clipped region
-/// is narrower than that, or `GND`'s is not one polygon: a region in the
-/// board's interior leaves `GND` a hole, and one whose grown region spans
-/// the board leaves it two pieces.
-pub fn split(region: Rect, outline: Rect, clearance: i64) -> Option<(Vec<Rect>, Vec<Rect>)> {
+/// ground's `region`, a union of rectangles (h2: the placer's strip and its
+/// port row), clipped to `outline` (F29), and `GND`'s, the outline less that
+/// region grown by `clearance`, each as [`strips`] reads its polygon back. A
+/// strip of `GND` narrower than a stitched fill (below) beside the edge goes
+/// to the grown region. `None` when a clipped rectangle, or a strip of the
+/// union as read back, is narrower than that (a neck), the union is not one
+/// polygon, or `GND`'s is not: a region in the board's interior leaves `GND`
+/// a hole, and one whose grown region spans the board leaves it two pieces.
+pub fn split(region: &[Rect], outline: Rect, clearance: i64) -> Option<(Vec<Rect>, Vec<Rect>)> {
     // a fill the router can stitch: `zone_core` keeps a via `EDGE_NM` and half
     // a fill's thickness inside its region on each side, so anything
     // narrower would be copper with no via, and a neck that narrow would cut
-    // `GND` in two for the router while it reads as one polygon
+    // either net in two for the router while it reads as one polygon
     let fill = 2 * (super::EDGE_NM + super::MIN_THICKNESS_NM);
-    let own = Rect {
-        x0: region.x0.max(outline.x0),
-        y0: region.y0.max(outline.y0),
-        x1: region.x1.min(outline.x1),
-        y1: region.y1.min(outline.y1),
-    };
-    if own.x1 - own.x0 < fill || own.y1 - own.y0 < fill {
+    let o = outline;
+    let narrow = |r: &Rect| r.x1 - r.x0 < fill || r.y1 - r.y0 < fill;
+    let clipped: Vec<Rect> = region
+        .iter()
+        .map(|r| Rect {
+            x0: r.x0.max(o.x0),
+            y0: r.y0.max(o.y0),
+            x1: r.x1.min(o.x1),
+            y1: r.y1.min(o.y1),
+        })
+        .collect();
+    // belt-and-suspenders: every narrow region the cases plant is refused by
+    // the strips' check below too (its mutant survives, h2a); this one also
+    // refuses a rectangle clipped to nothing before `boundary` reads it
+    if clipped.is_empty() || clipped.iter().any(narrow) {
         return None;
     }
-    // the grown region to the outline, and to the edge from within a fill of it
-    let g = own.grow(clearance);
+    // the union as read back: the reader takes it in this form from the zone,
+    // so a strip narrower than a fill is refused the same way on both sides
+    let own = strips(&boundary(&clipped)?)?;
+    // belt-and-suspenders: on the planted neck, `GND`'s remainder below is
+    // refused too (its mutant survives, h2a); this check names the cause
+    if own.iter().any(narrow) {
+        return None;
+    }
+    // each strip grown, to the edge from within a fill of it: their union is
+    // the union grown
     let low = |at: i64, edge: i64| if at < edge + fill { edge } else { at };
     let high = |at: i64, edge: i64| if at > edge - fill { edge } else { at };
-    let o = outline;
-    let grown = Rect {
-        x0: low(g.x0, o.x0),
-        y0: low(g.y0, o.y0),
-        x1: high(g.x1, o.x1),
-        y1: high(g.y1, o.y1),
-    };
-    let (xs, ys) = (
-        [outline.x0, grown.x0, grown.x1, outline.x1],
-        [outline.y0, grown.y0, grown.y1, outline.y1],
-    );
-    let rest: Vec<Rect> = (0..3)
-        .flat_map(|i| (0..3).map(move |j| (i, j)))
-        .filter(|&(i, j)| (i, j) != (1, 1))
-        .map(|(i, j)| Rect {
-            x0: xs[i],
-            y0: ys[j],
-            x1: xs[i + 1],
-            y1: ys[j + 1],
+    let grown: Vec<Rect> = own
+        .iter()
+        .map(|r| {
+            let g = r.grow(clearance);
+            Rect {
+                x0: low(g.x0, o.x0).clamp(o.x0, o.x1),
+                y0: low(g.y0, o.y0).clamp(o.y0, o.y1),
+                x1: high(g.x1, o.x1).clamp(o.x0, o.x1),
+                y1: high(g.y1, o.y1).clamp(o.y0, o.y1),
+            }
         })
-        .filter(|r| r.x0 < r.x1 && r.y0 < r.y1)
         .collect();
-    let read = |r: &[Rect]| strips(&boundary(r)?);
-    Some((read(&[own])?, read(&rest)?))
+    // `GND`: the cells of the grid every edge draws that no grown strip covers
+    let mut xs: Vec<i64> = grown
+        .iter()
+        .flat_map(|g| [g.x0, g.x1])
+        .chain([o.x0, o.x1])
+        .collect();
+    let mut ys: Vec<i64> = grown
+        .iter()
+        .flat_map(|g| [g.y0, g.y1])
+        .chain([o.y0, o.y1])
+        .collect();
+    for v in [&mut xs, &mut ys] {
+        v.sort_unstable();
+        v.dedup();
+    }
+    let rest: Vec<Rect> = xs
+        .windows(2)
+        .flat_map(|x| {
+            ys.windows(2).map(move |y| Rect {
+                x0: x[0],
+                y0: y[0],
+                x1: x[1],
+                y1: y[1],
+            })
+        })
+        .filter(|c| !grown.iter().any(|g| g.contains(*c)))
+        .collect();
+    Some((own, strips(&boundary(&rest)?)?))
 }
 
 #[cfg(test)]
@@ -228,7 +261,7 @@ mod tests {
             (mm(130, 115, 140, 130), 6),
             (mm(100, 110, 108, 120), 8),
         ] {
-            let (own, rest) = split(region, O, C).unwrap();
+            let (own, rest) = split(&[region], O, C).unwrap();
             assert_eq!(own, vec![region]);
             for r in [&own, &rest] {
                 let b = boundary(r).unwrap();
@@ -256,10 +289,10 @@ mod tests {
         // a region 0.3 mm from the top edge: `GND`'s strip there goes to the
         // grown region, so the region is read as on that edge
         let (own, rest) = split(
-            Rect {
+            &[Rect {
                 y0: 100_300_000,
                 ..mm(110, 100, 120, 110)
-            },
+            }],
             O,
             C,
         )
@@ -277,9 +310,9 @@ mod tests {
             || r.x1 <= 110_000_000 - C
             || r.x0 >= 120_000_000 + C));
         // a region past the outline is clipped to it (F29)
-        let (own, _) = split(mm(130, 120, 150, 140), O, C).unwrap();
+        let (own, _) = split(&[mm(130, 120, 150, 140)], O, C).unwrap();
         assert_eq!(own, vec![mm(130, 120, 140, 130)]);
-        let (own, _) = split(mm(90, 95, 110, 110), O, C).unwrap();
+        let (own, _) = split(&[mm(90, 95, 110, 110)], O, C).unwrap();
         assert_eq!(own, vec![mm(100, 100, 110, 110)]);
     }
 
@@ -310,7 +343,39 @@ mod tests {
                 ..mm(115, 100, 125, 130)
             },
         ] {
-            assert_eq!(split(region, O, C), None, "{region:?}");
+            assert_eq!(split(&[region], O, C), None, "{region:?}");
+        }
+    }
+
+    /// `AET-WO-4415` h2: a union, the placer's strip on the west edge and its
+    /// row along the bottom, an L at the corner: read back as its strips
+    /// whichever rectangles draw it, `GND` one polygon apart by the
+    /// clearance. Refused: two rectangles apart (not one polygon), and two
+    /// whose union meets in a neck narrower than a stitched fill.
+    #[test]
+    fn a_union_splits_as_one_region_and_a_neck_or_two_pieces_is_refused() {
+        let (west, row) = (mm(100, 100, 110, 130), mm(100, 124, 125, 130));
+        let (own, rest) = split(&[west, row], O, C).unwrap();
+        assert_eq!(own, vec![mm(100, 100, 110, 124), mm(100, 124, 125, 130)]);
+        assert_eq!(split(&own, O, C), Some((own.clone(), rest.clone())));
+        assert_eq!(boundary(&rest).unwrap().len(), 6);
+        for r in &rest {
+            assert!(own.iter().all(|g| {
+                let g = g.grow(C);
+                r.x1 <= g.x0 || g.x1 <= r.x0 || r.y1 <= g.y0 || g.y1 <= r.y0
+            }));
+        }
+        // they overlap in 1 x 0.5 mm: one polygon, its band there 0.5 mm tall
+        let neck = Rect {
+            x0: 109_000_000,
+            y0: 124_500_000,
+            ..mm(0, 0, 125, 130)
+        };
+        for region in [
+            vec![west, mm(115, 124, 125, 130)],
+            vec![mm(100, 100, 110, 125), neck],
+        ] {
+            assert_eq!(split(&region, O, C), None, "{region:?}");
         }
     }
 

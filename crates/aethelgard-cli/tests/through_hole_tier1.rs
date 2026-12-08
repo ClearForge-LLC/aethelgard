@@ -102,7 +102,7 @@ fn a_split_ground_routes_each_net_inside_its_own_region() {
 /// the board, never from the specification). The reader splits it over the
 /// region the power ground's zone draws, which gives the stack the placer
 /// split; a board with no zone for it is refused by `declared` and by the
-/// reader, one whose zone is not one rectangle by the reader, and `GND`
+/// reader, one whose zone is no rectilinear polygon by the reader, and `GND`
 /// redrawn over the whole board as for the split stack.
 #[test]
 fn a_declared_power_ground_is_split_over_the_region_its_zone_draws() {
@@ -131,21 +131,36 @@ fn a_declared_power_ground_is_split_over_the_region_its_zone_draws() {
     );
     let e = read(&gone).unwrap_err();
     assert!(e.contains("the power ground `GND_PWR` has no zone"), "{e}");
-    // its zone an L, not one rectangle
-    let l = [
+    // its zone an L (h2): read as its strips and split over them, so only
+    // `GND`'s zones, drawn for the rectangle, disagree; one with a
+    // diagonal edge is refused as no region
+    let zone = |pts: &[(i32, i32)]| {
+        pts.iter()
+            .map(|(x, y)| format!("(xy {x} {y})"))
+            .collect::<Vec<_>>()
+            .join("\n\t\t\t\t")
+    };
+    let l = zone(&[
         (100, 100),
         (105, 100),
         (105, 105),
         (110, 105),
         (110, 110),
         (100, 110),
-    ]
-    .map(|(x, y)| format!("(xy {x} {y})"))
-    .join("\n\t\t\t\t");
+    ]);
     let own = th::corners(&[th::SPLIT]);
     assert!(text.contains(&own), "{own}");
     let e = read(&text.replacen(&own, &l, 1)).unwrap_err();
-    assert!(e.contains("`GND_PWR`'s zone is not one rectangle"), "{e}");
+    assert!(
+        e.contains("`GND`") && e.contains("its region is not the split's"),
+        "{e}"
+    );
+    let slant = zone(&[(100, 100), (110, 100), (105, 110)]);
+    let e = read(&text.replacen(&own, &slant, 1)).unwrap_err();
+    assert!(
+        e.contains("`GND_PWR`'s zone is not one rectilinear polygon"),
+        "{e}"
+    );
     let e = read(&th::gnd_over_split(&stack, &text)).unwrap_err();
     assert!(e.contains("its region is not the split's"), "{e}");
     // `AET-WO-4415` h1 (F34): a second power-ground zone on a layer the

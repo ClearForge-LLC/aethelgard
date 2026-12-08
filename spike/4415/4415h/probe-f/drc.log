@@ -1,0 +1,22 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1542391-i341235622.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+e-0402-1 1
+e-0603-1 0
+lift-0402-0 1
+lift-0402-1 1
+lift-0402-2 1
+lift-0402-3 1
+lift-0402-4 1
+lift-0402-5 1
+lift-0402-6 1
+lift-0402-7 1
+lift-0402-8 1
+lift-0603-0 0
+lift-0603-1 0
+lift-0603-2 0
+lift-0603-3 0
+lift-0603-4 0
+lift-0603-5 0
+lift-0603-6 0
+lift-0603-7 0
+lift-0603-8 0
+EXIT 0
