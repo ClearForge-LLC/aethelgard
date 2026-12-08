@@ -371,14 +371,14 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
         }
     }
     // the row refuses by name when it cannot clear (the 14:46Z ruling): at
-    // 100 x 97 mm, under the best height the row reaches (97.25 mm), the
+    // 100 x 97 mm, under the best height the row reaches (97.15 mm), the
     // width fits and `OutlineUnreachable` names the height over
     let mut tight = v.clone();
     tight["board"]["max_outline_um"]["height"] = json!(97_000);
     let (t, t_solved, t_table) = solve(tight);
     let e = placement(&t, &t_solved, &t_table).unwrap_err();
     assert_eq!(e.kind(), "OutlineUnreachable", "{e}");
-    assert!(e.to_string().contains("over by 0.000 x 0.250 mm"), "{e}");
+    assert!(e.to_string().contains("over by 0.000 x 0.150 mm"), "{e}");
     let (spec, solved, table) = solve(v);
     let plain = {
         let mut p = spec.clone();

@@ -27,14 +27,15 @@ CASE = four("a_placed_power_ground", True)
 BOTH = four("a_port_on_both", True)
 LIFT = ["cargo", "test", "-p", "aethelgard-eda", "--lib", "the_lift_moves"]
 M = [
-    ("lift-fixed", PCB, LIFT, "        !fixed.contains(&i)\n            && !is_ic(part)", "        true\n            && !is_ic(part)"),
-    ("lift-ic", PCB, LIFT, "            && !is_ic(part)\n            && !schematic::is_connector(part)", "            && !schematic::is_connector(part)"),
+    ("lift-ic", PCB, LIFT, "        !is_ic(part)\n            && !schematic::is_connector(part)", "        !schematic::is_connector(part)"),
+    ("lift-east", PCB, LIFT, "            && p.keep.x0 >= over.x0\n", ""),
+    ("lift-span", PCB, LIFT, "            && p.keep.x0 < over.x1\n", ""),
+    ("lift-top", PCB, LIFT, "            && p.keep.y0 >= over.y0\n", ""),
+    ("lift-lands-east", PCB, LIFT, ".chain([(below, 0), (west, 0)])", ".chain([(below, 0)])"),
     ("lift-anchor", PCB, LIFT, "            && part.owner.as_ref().is_none_or(|o| o.anchor.is_none())\n", ""),
-    ("lift-span", PCB, LIFT, "            && p.keep.x1 > x0\n            && p.keep.x0 < x1\n", "            && x0 < x1\n"),
     ("lift-depth", PCB, LIFT, "const LIFT_DEPTH_NM: i64 = IC_GAP_NM;", "const LIFT_DEPTH_NM: i64 = 3 * IC_GAP_NM;"),
-    ("lift-above", PCB, LIFT, "            .chain(std::iter::once((above, 0)))\n", ""),
-    ("lift-called", PCB, MEMBERS, "        lift(items, placed, span, &fixed)?;\n", ""),
-    ("lift-fixed-group", PCB, CASE, "let fixed: Vec<usize> = power.iter().chain(ties).chain(&radio).copied().collect();", "let fixed: Vec<usize> = Vec::new();"),
+    ("lift-above", PCB, LIFT, ".chain([(below, 0), (west, 0)])", ".chain([(west, 0)])"),
+    ("lift-called", PCB, MEMBERS, "        lift(items, placed, over)?;\n", ""),
     ("region-clipped-narrow", REG, REGION, "if clipped.is_empty() || clipped.iter().any(narrow) {", "if clipped.is_empty() {"),
     ("region-neck", REG, REGION, "    if own.iter().any(narrow) {\n", "    if false {\n"),
     ("read-union", READ, CASE, "    let region = zone_region(&z, outline)?.ok_or_else(|| {", "    let region = zone_region(&z, outline)?.map(|r| r[..1].to_vec()).ok_or_else(|| {"),
