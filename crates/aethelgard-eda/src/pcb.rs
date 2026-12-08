@@ -2402,6 +2402,7 @@ fn power_band(y: i64) -> [(Rect, i64); 2] {
 ///   enough for the ties at [`GAP_NM`] each side ([`IC_GAP_NM`] each side
 ///   of the widest), level with the rest's centre, and each tie placed in
 ///   that gap.
+///
 /// The region is the strip, from the west edge to the middle of the gap. A
 /// group always holds a part but a connector: a member regulator, or the
 /// input's bulk capacitor or clamp, which `validate` requires
