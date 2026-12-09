@@ -169,17 +169,14 @@ pub fn split(region: &[Rect], outline: Rect, clearance: i64) -> Option<(Vec<Rect
             y1: r.y1.min(o.y1),
         })
         .collect();
-    // belt-and-suspenders: every narrow region the cases plant is refused by
-    // the strips' check below too (its mutant survives, h2a); this one also
-    // refuses a rectangle clipped to nothing before `boundary` reads it
+    // a rectangle clipped narrow, or to nothing, is refused, never dropped
+    // from the union
     if clipped.is_empty() || clipped.iter().any(narrow) {
         return None;
     }
     // the union as read back: the reader takes it in this form from the zone,
     // so a strip narrower than a fill is refused the same way on both sides
     let own = strips(&boundary(&clipped)?)?;
-    // belt-and-suspenders: on the planted neck, `GND`'s remainder below is
-    // refused too (its mutant survives, h2a); this check names the cause
     if own.iter().any(narrow) {
         return None;
     }
@@ -377,6 +374,25 @@ mod tests {
         ] {
             assert_eq!(split(&region, O, C), None, "{region:?}");
         }
+    }
+
+    /// `AET-WO-4415` h2b: each width check refuses what the other passes. A
+    /// rectangle the outline clips to nothing is refused, not dropped from
+    /// the union; two wide rectangles whose union reads back with a strip
+    /// 0.5 mm tall (a step clear of the outline's edges, `GND` one polygon
+    /// around it) are refused as the reader would read them.
+    #[test]
+    fn a_rectangle_clipped_away_or_a_strip_narrower_than_a_fill_is_refused() {
+        let west = mm(100, 100, 110, 130);
+        assert!(split(&[west], O, C).is_some());
+        assert_eq!(split(&[west, mm(150, 100, 160, 110)], O, C), None);
+        let step = Rect {
+            y0: 119_500_000,
+            ..mm(105, 0, 125, 124)
+        };
+        let own = strips(&boundary(&[mm(100, 100, 110, 120), step]).unwrap()).unwrap();
+        assert!(own.iter().any(|r| r.y1 - r.y0 == 500_000), "{own:?}");
+        assert_eq!(split(&[mm(100, 100, 110, 120), step], O, C), None);
     }
 
     /// The boundary is refused for two pieces, a hole and two corners that

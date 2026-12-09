@@ -478,3 +478,68 @@ Builder: the 4415 builder, 2026-11-29. Branch `wo/aet-4415-ground-split` from `m
 - **Gates:** `bash ci/prepush.sh` at `20e2c7f6` (base `920c3b35`): every step passed, 3,532 tests passed and 0 failed (4,849 s); the route guard, the `ci/test-*.sh` fixtures, fmt, clippy (its first run refused `power_strip`'s doc paragraph, fixed), the shard plans, the 15 tools-only targets the change reaches, and `ci/gates.sh run`. `check drc` runs inside the four-layer cases (ERC, DRC with every loop rule, `check support`).
 - **The four-layer target's time:** 736 s in the image (9 of 9), inside its 1,133 s block (the refit kept from h1's CI run 47711777998).
 - **Furnace ledger:** h2a's build output is under `/scratch/forge/aet-4415-cache` (`h2-m/a` boards and logs, `h2a/` the hash-list trees, about the size of two release targets) and the worktree's `target/`. Pruned at merge, keeping the text evidence (logs, rows, DRC JSON).
+
+**F39. h2b as built: the port row under the core, the lift, and Sentinel-03's bounds** (the 2026-12-08T11:44Z and 14:46Z rulings; `spike/4415/4415h/BOUNDS-S03.md`).
+- **The row:**
+  - The ports leave the strip and sit in one row on the bottom edge, from the west edge under the core. Each part over the row is cleared by `IC_GAP_NM`, the row lowered until it clears (as in h2 and probe f).
+  - The region is the strip plus the row's rectangle, a union that `emit` draws and every reader takes back as its strips.
+  - The ties are placed before the lift and the row, so both see the ties' final places.
+  - The input's column and the row share one helper (`alone`).
+- **The lift (`lift`, `LIFT_DEPTH_NM` = one `IC_GAP_NM`):**
+  - Each part over the row that no IC anchors (stricter than "no loop rule", ruled 14:46Z: it keeps the MCU's support parts too), no IC and no connector, whose keep's bottom is within 1 mm of the deepest such, is placed again at the nearest free spot wholly above its old top and east of the strip's edge. One pass.
+  - "Over the row" is geometric, held inside `lift`: wholly east of the strip's edge (`east`), so no group part or tie (a tie straddles it); below the board's top so far, so none of a radio module's group, still apart above; and starting before the row's east end. It replaced a list of fixed parts (the group, ties and radio), whose mutant survived on both boards (no listed part is ever a candidate there).
+  - A part with no free spot within a metre is refused (`Internal`, naming it).
+- **The row refuses by name** (14:46Z): the row always clears by lowering, so the name is the bound's. The Sentinel-03 case plants 100 × 97 mm, under the 97.15 mm the row reaches there: refused `OutlineUnreachable`, "over by 0.000 x 0.150 mm".
+  - The ruling's 100 × 99 would pass on seeds 1 and 4 of the bounds specification (98.90 mm).
+- **Sentinel-03's bounds:** accepted as recorded (`BOUNDS-S03.md`).
+  - 8 of 9 seeds DRC-clean inside 100 × 100; seed 6 refused `OutlineExceedsBound`.
+  - `emit` returns 98.40 × 99.55, with `VDD_3V3` 70.400 mV of 110, `VDD_3V3_RF` 88.089 of 145 and U10 1,589 / 1,913 / 1,758 mm², untrimmed.
+  - The best is 95.90 × 98.90 (seeds 1 and 4). The 98.9 prediction holds on those two alone.
+- **s024l re-blessed for the row ((A), ruled 14:46Z):**
+  - **The trim, named:** U10's loss is planted at 1,100 mW. Untrimmed, with the ports out of the strip the board shortens (89.35 → 77.15 mm without J11), U10 keeps 1,124 mm² of F.Cu against 1,500, and `emit` refuses `BuckPourShort`.
+  - **J11 added:** a second member 5 V port with no load of its own. J9 and J10 alone sit under the strip, so the region was one rectangle; with J11 the row runs past the strip, and `emit` draws the union. read-union now dies on real output.
+  - **The fixture:** 79.60 × 79.30 mm; `check drc` passes every loop rule (U10's as in h2a, U12 C30 1,175, C31 1,325); U10 1,127 / 1,423 / 1,410 mm² against 1,000. The hot-plug plant grounds J11 on `GND` with J10.
+- **h2a's four survivors:**
+  - `POWER_APART` is removed (the branch deleted): s024l and Sentinel-03 are byte-identical with and without it.
+  - The region's two width checks are planted, each failing alone: a rectangle clipped off the outline was silently dropped; a 0.5 mm strip in a union clear of the outline's edges.
+  - read-union is killed by the fixture's union.
+- **Removed:** a dead filter (the ports in the ties' taken list: their places are empty there); the radio group's second computation (`power_strip` takes it from `place`); one home for the ten-metre half-plane (`FAR_NM`).
+- **Spike:** probe e's and f's diffs are trimmed to their `src` hunks (13,157 and 13,201 lines → 895 and 939), each full diff's sha256 in its PROBE note.
+
+**Findings for the board follow-up (the work order's close):**
+- **The strip is sized by its parts, not by its member buck's pour.** On s024l with the row, U10 keeps 1,124 / 1,298 / 1,185 mm² against the 1,500 its 1,170 mW needs. Only `BuckPourShort` refuses it, by name but after routing.
+  - Sentinel-03 holds untrimmed: 1,589 / 1,913 / 1,758, its thinnest margin 89 mm² on F.Cu.
+  - Sizing the strip needs a pour estimate before routing (option B, declined for h2b).
+- **The s024l trim:** U10 at 1,100 mW (the 10 cm² point), named in the test's specification, as h1's was.
+- **The GH ports' current (F37):** JST GH is rated 1.0 A per contact (eGH p. 1), against a 2,000 mA `VDD_5V` budget shared over Sentinel-03's J6, J7 and J8 with no share per port.
+
+**h2b, the passes:**
+- **Adversarial** (a fresh reviewer, from git objects; no `INV-08` break, path by path: `POWER_APART`'s branch was dead without a power ground, and `power_strip`, `alone`, `lift` and `Strip.south` are reached only with one):
+  - **Fixed and planted:** a lifted part could land west of the strip's edge, inside the power ground's region (D3).
+    - The lift now lands east of it, and its candidates are held geometrically (above).
+    - **It happened:** under Sentinel-03's 100 × 97 plant, with the keep-out removed, the best outline is 98.40 × 97.25; with it, 95.90 × 97.15. The boards `emit` returns (s024l, Sentinel-03 at 100 × 100) are byte-identical either way.
+  - **Recorded:**
+    - **D1:** the lift's spot is held to the placed keeps at `GAP_NM`, not to the loop reserves or the MCU's pair approaches. Every loop-ruled part is placed before the lift, and both boards pass `check drc` and route; the board follow-up's `check drc` gates it.
+    - **D2:** a test-path move (`moves`) below the row is not held by the outline, as h2's row was not.
+- **Reduction (diff):** −3 duplicates (the radio group computed once, one ten-metre half-plane, the input column and the row through one helper) · 1 dead path removed (the ports filter) · 1 mechanism removed (`POWER_APART`) · 1 list replaced by geometry (the lift's fixed parts) · 0 protected kept.
+- **Mutants:** 18, one per guard h2b adds or changes (`spike/4415/4415h/mutants-h2b.py`; the s024l case's in the pinned image). **18 of 18 killed**, each by the case it targets, at `60d5aa11`. No survivor is labelled.
+  - h2a's four survivors are gone: `POWER_APART` removed; the region's width checks and read-union killed (above).
+  - The lift's call-site list (`fixed`) survived on both boards and was replaced by the geometric area, which the unit case plants.
+- **INV-08:** the 225-row hash list is identical to a fresh `main` `d32b7c8b` at `60d5aa11` (each built from git objects; the binaries differ).
+- **Gates:** `bash ci/prepush.sh` at `48d13c17` (base `d32b7c8b`): every step passed, 3,534 tests passed and 0 failed (4,768 s); the route guard, the `ci/test-*.sh` fixtures, fmt, clippy, the shard plans, the 15 tools-only targets the change reaches, and `ci/gates.sh run`. `check drc` runs inside the four-layer cases (ERC, DRC with every loop rule, `check support`).
+- **Size:** about 205 lines of code added and 59 removed (`git diff --numstat` from `d32b7c8b`, unit tests apart), and about 207 of tests; the fixture +1,558 −1,116. The forecast was about 150: the lift's geometric area and the shared connector helper took the rest.
+- **Furnace ledger:** h2b's build output is under `/scratch/forge/aet-4415-cache` (`h2b/` the seed boards and the hash-list trees, `h2-m/a/` the scratch emits) and the worktree's `target/`. The scratch seed worktree (`/scratch/forge/aet-4415-probe2`, 1.6 GB) is removed; its script and results are in `spike/4415/4415h/bounds/`. Pruned at merge, keeping the text evidence.
+
+## The work order's close-out: §2's acceptance, as met
+
+| §2 item | Met by | Where |
+|---|---|---|
+| A fixture board, a declared power ground, single tie: beyond-the-tie currents charged 0 under the named condition | s024l-split, through public `emit` since h2a: `VDD_1V8`'s load (J9 in, U12 out, both on `GND_PWR`) charged 0 under "it enters on `GND_PWR`, which joins GND at R70 alone…" | `supply_four_layer_tier1` `a_placed_power_ground_is_read_from_the_copper_and_written`; F33, F37, F39 |
+| The read board's bridge count is 1 | `ground_split` read from the copper: joins 1, R70 | the same case |
+| Each planted case refused or charged by name | **a second join** (J9 on both nets): joins 2 (J9, R70), charged (case 11 since h2a, F37); **a member left on `GND`** (U12): joins 1, crosses, charged and named (F35); **the tie removed**: `NetLabelsDisagree` from the text, `GroundSplitUnjoined` from the read board; **a member buck split across the nets** (U10's EP on `GND`): joins 2 (R70, U10), the pad named unread (F37) | `a_port_on_both_grounds…`, `a_member_left_on_gnd_and_the_tie_removed…` |
+| Every existing board byte-identical by a hash list; `ORDERED.sha256` 10 of 10 | the 225-row hash list identical to `main` at every stage (h2a at `837a6cf2` and `c6307740`; h2b at `60d5aa11` against `d32b7c8b`); `ORDERED.sha256` in prepush and CI | each stage's FEEDBACK passes; the PRs |
+| U10's junction screen passes on the fixture with the split, or the stop names why | passes at 1,100 mW, the trim named (F35 for h1, F39 for the row); untrimmed, the stop's reason is `BuckPourShort`, U10 1,124 of 1,500 mm² on F.Cu. Sentinel-03 passes untrimmed | `a_placed_power_ground…` (≥ 1,000 a layer); `BOUNDS-S03.md` |
+| Sentinel-03's predicted bounds, with the split and the chosen lever, in `spike/4415/` | `BOUNDS-S03.md`: the split with L-V1 (1.5 mm fan-out) and L-RF2 (`VDD_3V3_RF`'s own class); `emit`'s 98.40 × 99.55, `VDD_3V3` 70.400 / 110 mV, `VDD_3V3_RF` 88.089 / 145 mV; 8 of 9 seeds DRC-clean in 100 × 100 | `spike/4415/4415h/BOUNDS-S03.md`, `bounds/` |
+| CI green on each stage; `ci/shard.sh plan` before every push | each stage's PR merged green: #426, #427, #431, #433, #437, #444, #447, #474–#476, #478–#482; h2b's below | the PRs |
+
+- **Not built here, as fenced:** Sentinel-03's board change (`examples/sentinel-03.json` untouched), for the board follow-up with the findings above.

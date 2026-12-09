@@ -587,7 +587,7 @@ fn place(
     // without it (`AET-WO-4411`, ruled 2 (a)).
     let radio = radio_group(items)?;
     // `AET-WO-4415` h2: a declared power ground's group is ranked apart as
-    // the radio's is, and placed apart; with none, the group is empty and
+    // the radio's is, and placed after the rest; with none, it is empty and
     // nothing below changes (INV-08)
     let (power, ties) = power_group(items, power);
     let apart: Vec<usize> = radio.iter().chain(&power).copied().collect();
@@ -640,8 +640,7 @@ fn place(
     // the power group after the rest, in the order grouped above (each IC
     // straight before the parts anchored to it: a second IC placed between
     // them took their room: C63 past its 5 mm on Sentinel-03, PROBE-h2d.md),
-    // then the parts no IC owns. The first IC is placed apart, and the rest
-    // go beside it.
+    // then the parts no IC owns, which go beside the first IC.
     let (mut order, group): (Vec<usize>, Vec<usize>) =
         order.into_iter().partition(|i| !power.contains(i));
     let (head, loose): (Vec<usize>, Vec<usize>) = group
@@ -776,13 +775,7 @@ fn place(
         // A radio module is placed apart, a metre above the MCU, so its
         // anchored parts find room by its pins before [`radio_corner`]
         // moves the group (`AET-WO-4411` D2).
-        // belt-and-suspenders: on s024l and Sentinel-03 the power ground's
-        // first IC finds the same room beside the rest (measured, its mutant
-        // survives); apart, no other part takes its block's room on a board
-        // where it would not
-        let target = if power_ic == Some(i) {
-            Some(POWER_APART)
-        } else if radio.first() == Some(&i) {
+        let target = if radio.first() == Some(&i) {
             Some(RADIO_APART)
         } else if let Some(row) = (radio.first() == Some(&anchor) && is_ic(item.part))
             .then(|| radio_row(&items[anchor].part.footprint))
@@ -849,6 +842,7 @@ fn place(
             &ties,
             power_ic,
             rank,
+            &radio,
         )?);
     }
     let placed = placed
@@ -933,11 +927,13 @@ struct Edges {
 }
 
 /// Where a power ground's group went (`AET-WO-4415` h2): its strip's west
-/// edge, and the middle of the gap east of it.
+/// edge, the middle of the gap east of it, and the rectangle of its port
+/// row along the bottom edge, whose bottom is the board's.
 #[derive(Clone, Copy, Debug)]
 struct Strip {
     west: i64,
     east: i64,
+    south: Option<Rect>,
 }
 
 /// A bound's width and height in nanometres.
@@ -2312,11 +2308,6 @@ fn layout_of(
     Err(best)
 }
 
-/// Where a power ground's group is placed first, 800 mm left of the MCU,
-/// so its parts find room about its first IC before [`power_strip`] moves
-/// the group (`AET-WO-4415` h2), as [`RADIO_APART`] does for a radio's.
-const POWER_APART: (i64, i64) = (-800_000_000, 0);
-
 /// A declared power ground `net`'s group (`AET-WO-4415` h2, DESIGN §3): each
 /// part with a pad on it and none on `GND`, and each part an IC of those
 /// owns; and its ties apart, each part but a connector on both nets. Both
@@ -2364,7 +2355,7 @@ const POWER_BAND_NM: i64 = 22_000_000;
 /// The keep-outs above and below a power ground's band ([`POWER_BAND_NM`])
 /// about `y`.
 fn power_band(y: i64) -> [(Rect, i64); 2] {
-    let far = 10 * 1_000_000_000;
+    let far = FAR_NM;
     let half = POWER_BAND_NM / 2;
     [
         (
@@ -2389,7 +2380,7 @@ fn power_band(y: i64) -> [(Rect, i64); 2] {
 }
 
 /// A power ground's strip (`AET-WO-4415` h2, ruled 2026-12-08T05:15Z:
-/// probe e's layout), the group placed apart ([`POWER_APART`]) in its band
+/// probe e's layout), the group placed after the rest in its band
 /// and every other part and connector already placed:
 /// - the group's parts but its connectors (the block) turned upright about
 ///   its centre on the grid, the end its parts on the battery's net lie at
@@ -2414,6 +2405,7 @@ fn power_strip(
     ties: &[usize],
     first: Option<usize>,
     rank: Option<&[usize]>,
+    radio: &[usize],
 ) -> Result<Strip, EmitError> {
     let conn = |i: usize| schematic::is_connector(items[i].part);
     let battery = |i: usize| aethelgard_ir::connectors::power_in(&items[i].part.value).is_some();
@@ -2492,45 +2484,23 @@ fn power_strip(
     }
     let b = union(placed, &in_set(&block)).ok_or_else(unplaced)?;
     let mut west = (b.x0 - MARGIN_NM).div_euclid(SNAP) * SNAP;
-    // the input's connector above the block and the ports below it, each
-    // set in a column on the west edge
-    for (set, above) in [(&input, true), (&ports, false)] {
-        if set.is_empty() {
-            continue;
-        }
-        let mut sub: Vec<Option<Placed>> = vec![None; items.len()];
+    // the input's connector above the block, its opening on the west edge
+    if !input.is_empty() {
         let core = Rect {
             x1: b.x0 + 1_000,
             y1: b.y0 + 1_000,
             ..b
         };
-        let anchor = (0..items.len())
-            .find(|j| !set.contains(j))
-            .ok_or_else(unplaced)?;
-        sub[anchor] = Some(Placed {
-            reference: String::new(),
-            origin: (0, 0),
-            rotation: 0,
-            courtyard: core,
-            keep: core,
-        });
-        let skip: Vec<usize> = (0..items.len()).filter(|i| !set.contains(i)).collect();
-        let e = place_connectors(items, &mut sub, EdgePlan::West, rank, &skip)?;
+        let (mut sub, e, col) = alone(items, &input, EdgePlan::West, rank, core)?;
         let edge = e.left.ok_or_else(unplaced)?;
-        let col = union(&sub, &in_set(set)).ok_or_else(unplaced)?;
-        let dy = if above {
-            (b.y0 - IC_GAP_NM - col.y1).div_euclid(SNAP) * SNAP
-        } else {
-            -((col.y0 - b.y1 - IC_GAP_NM).div_euclid(SNAP) * SNAP)
-        };
-        for &i in set.iter() {
+        let dy = (b.y0 - IC_GAP_NM - col.y1).div_euclid(SNAP) * SNAP;
+        for &i in &input {
             let mut p = sub[i].take().ok_or_else(unplaced)?;
             shift(&mut p, (west - edge, dy));
             placed[i] = Some(p);
         }
     }
     // the group beyond the rest's west side, the ties' gap between
-    let radio = radio_group(items)?;
     let others = union(placed, &|i| {
         !power.contains(&i) && !ties.contains(&i) && !radio.contains(&i)
     })
@@ -2544,7 +2514,7 @@ fn power_strip(
     let gap = 2 * IC_GAP_NM + tie_w;
     let dx = (others.x0 - gap - group.x1).div_euclid(SNAP) * SNAP;
     let dy = (others.centre().1 - group.centre().1).div_euclid(SNAP) * SNAP;
-    for &i in power {
+    for &i in power.iter().filter(|i| !ports.contains(i)) {
         shift(placed[i].as_mut().ok_or_else(unplaced)?, (dx, dy));
     }
     west += dx;
@@ -2569,7 +2539,182 @@ fn power_strip(
             keep: g.keep.shift(origin),
         });
     }
-    Ok(Strip { west, east })
+    // the ports in one row on the bottom edge from the west edge, under the
+    // core: the parts the lift may move first go above it, then the row sits
+    // at the bottom the rest sets, lowered until it clears every part above
+    // it by [`IC_GAP_NM`]
+    let mut south = None;
+    if !ports.is_empty() {
+        let plan = EdgePlan::Bottom { gap: IC_GAP_NM };
+        let core = Rect {
+            x0: 0,
+            y0: 0,
+            x1: 1_000,
+            y1: 1_000,
+        };
+        let (mut sub, e, row) = alone(items, &ports, plan, rank, core)?;
+        let x = (west + MARGIN_NM - row.x0).div_euclid(SNAP) * SNAP;
+        // over the row: east of the strip, on the board so far (the radio's
+        // group is still apart above it), and up to the row's east end
+        let over = Rect {
+            x0: east,
+            y0: others.y0,
+            x1: row.x1 + x + IC_GAP_NM,
+            y1: FAR_NM,
+        };
+        lift(items, placed, over)?;
+        let rest =
+            union(placed, &|i| !radio.contains(&i) && !ports.contains(&i)).ok_or_else(unplaced)?;
+        let mut bottom = -((-(rest.y1 + MARGIN_NM)).div_euclid(SNAP) * SNAP);
+        let d = (x, bottom - e.bottom.ok_or_else(unplaced)?);
+        for &i in &ports {
+            let mut p = sub[i].take().ok_or_else(unplaced)?;
+            shift(&mut p, d);
+            placed[i] = Some(p);
+        }
+        let above = |placed: &[Option<Placed>]| {
+            ports
+                .iter()
+                .filter_map(|&i| placed[i].as_ref().map(|p| p.keep))
+                .flat_map(|k| {
+                    placed
+                        .iter()
+                        .enumerate()
+                        .filter(|(j, _)| !ports.contains(j) && !radio.contains(j))
+                        .filter_map(|(_, q)| q.as_ref())
+                        .filter(move |q| q.keep.grow(IC_GAP_NM).overlaps(k))
+                        .map(move |q| q.keep.y1 + IC_GAP_NM - k.y0)
+                })
+                .max()
+        };
+        while let Some(d) = above(placed).filter(|&d| d > 0) {
+            let d = -((-d).div_euclid(SNAP) * SNAP);
+            for &i in &ports {
+                shift(placed[i].as_mut().ok_or_else(unplaced)?, (0, d));
+            }
+            bottom += d;
+        }
+        let row = union(placed, &in_set(&ports)).ok_or_else(unplaced)?;
+        south = Some(Rect {
+            x0: west,
+            y0: (row.y0 - IC_GAP_NM / 2).div_euclid(SNAP) * SNAP,
+            x1: (row.x1 + IC_GAP_NM / 2).div_euclid(SNAP) * SNAP,
+            y1: bottom,
+        });
+    }
+    Ok(Strip { west, east, south })
+}
+
+/// `set`'s connectors placed by `plan` alone beside a stand-in `core`
+/// (`AET-WO-4415` h2): the placements, the edges set and the set's union,
+/// for [`power_strip`] to move into place.
+fn alone(
+    items: &[Item<'_>],
+    set: &[usize],
+    plan: EdgePlan,
+    rank: Option<&[usize]>,
+    core: Rect,
+) -> Result<(Vec<Option<Placed>>, Edges, Rect), EmitError> {
+    let unplaced = || EmitError::Internal("a power ground's connector not placed".into());
+    let mut sub: Vec<Option<Placed>> = vec![None; items.len()];
+    let anchor = (0..items.len())
+        .find(|j| !set.contains(j))
+        .ok_or_else(unplaced)?;
+    sub[anchor] = Some(Placed {
+        reference: String::new(),
+        origin: (0, 0),
+        rotation: 0,
+        courtyard: core,
+        keep: core,
+    });
+    let skip: Vec<usize> = (0..items.len()).filter(|i| !set.contains(i)).collect();
+    let e = place_connectors(items, &mut sub, plan, rank, &skip)?;
+    let union = set
+        .iter()
+        .filter_map(|&i| sub[i].as_ref().map(|p| p.keep))
+        .reduce(Rect::union)
+        .ok_or_else(unplaced)?;
+    Ok((sub, e, union))
+}
+
+/// How far above the deepest part over the port row's span the lift reaches
+/// ([`lift`]; ruled 2026-12-08T05:15Z): one [`IC_GAP_NM`], the parts the
+/// row's depth rests on. Deeper, a lifted part needs room the layer above
+/// it holds, and lifting that layer too cascades through the core. Only a
+/// part no IC anchors is lifted (ruled 14:46Z), stricter than "no loop
+/// rule": it keeps the MCU's support parts, which `check support` judges
+/// from the MCU's row, in place too.
+const LIFT_DEPTH_NM: i64 = IC_GAP_NM;
+
+/// Ten metres: past any board, for a half-plane keep-out.
+const FAR_NM: i64 = 10 * 1_000_000_000;
+
+/// The lift (`AET-WO-4415` h2b, ruled 2026-12-08T03:36Z and 05:15Z: probe
+/// f's method as a rule): each part over the port row, its keep wholly
+/// inside `over` but for reaching past its east end (`over.x0` the strip's
+/// edge, so no part of the group or tie; `over.y0` the board's top so far,
+/// so none of a radio module's group, still apart above), that no IC
+/// anchors (so no loop rule, nor the MCU's support rows, places it), no IC
+/// and no connector, whose keep's bottom is within [`LIFT_DEPTH_NM`] of the
+/// deepest such keep's, placed again at the free spot nearest its old place
+/// wholly above its old top and east of the strip's edge, its rotation
+/// kept. One pass: the parts a lifted part lands among are not moved. A
+/// part with no free spot within a metre is refused by name.
+fn lift(items: &[Item<'_>], placed: &mut [Option<Placed>], over: Rect) -> Result<(), EmitError> {
+    let movable = |i: usize, p: &Placed| {
+        let part = items[i].part;
+        !is_ic(part)
+            && !schematic::is_connector(part)
+            && part.owner.as_ref().is_none_or(|o| o.anchor.is_none())
+            && p.keep.x0 >= over.x0
+            && p.keep.x0 < over.x1
+            && p.keep.y0 >= over.y0
+    };
+    let candidates: Vec<(usize, i64)> = placed
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| p.as_ref().filter(|p| movable(i, p)).map(|p| (i, p.keep.y1)))
+        .collect();
+    let Some(deepest) = candidates.iter().map(|&(_, y)| y).max() else {
+        return Ok(());
+    };
+    let west = Rect {
+        x0: -FAR_NM,
+        y0: -FAR_NM,
+        x1: over.x0,
+        y1: FAR_NM,
+    };
+    for (i, _) in candidates
+        .into_iter()
+        .filter(|&(_, y)| y >= deepest - LIFT_DEPTH_NM)
+    {
+        let old = placed[i]
+            .take()
+            .ok_or_else(|| EmitError::Internal("a lifted part not placed".into()))?;
+        let below = Rect {
+            x0: -FAR_NM,
+            y0: old.keep.y0,
+            x1: FAR_NM,
+            y1: FAR_NM,
+        };
+        let taken: Vec<(Rect, i64)> = placed
+            .iter()
+            .flatten()
+            .map(|p| (p.keep, GAP_NM))
+            .chain([(below, 0), (west, 0)])
+            .collect();
+        let g = geometry_at(&items[i].fp, &old.reference, old.rotation)?;
+        let origin = spot(g, old.keep.centre(), &taken)
+            .ok_or_else(|| internal(&old.reference, "lifted, but no free spot within a metre"))?;
+        placed[i] = Some(Placed {
+            reference: old.reference,
+            origin,
+            rotation: old.rotation,
+            courtyard: g.courtyard.shift(origin),
+            keep: g.keep.shift(origin),
+        });
+    }
+    Ok(())
 }
 
 /// The radio parts row whose footprint `footprint` is (`AET-WO-4411`).
@@ -2884,19 +3029,23 @@ fn attempt(
     if let Some(e) = edges.right {
         outline.x1 = e;
     }
-    // `AET-WO-4415` h2: a power ground's strip sets the west edge
+    // `AET-WO-4415` h2: a power ground's strip sets the west edge, and its
+    // port row the bottom one
     if let Some(s) = edges.strip {
         outline.x0 = s.west;
     }
     let antenna = radio_corner(items, &mut placed, &group, &mut outline)?;
-    let region = edges
-        .strip
-        .map(|s| Rect {
+    let mut region = Vec::new();
+    if let Some(s) = edges.strip {
+        if let Some(row) = s.south {
+            outline.y1 = row.y1;
+        }
+        region.push(Rect {
             x1: s.east,
             ..outline
-        })
-        .into_iter()
-        .collect();
+        });
+        region.extend(s.south);
+    }
     if let Some(b) = bound {
         // belt-and-suspenders: under either edge plan every keep-out box is
         // inside the outline by construction (the core within its margin, each
@@ -4131,6 +4280,117 @@ mod tests {
                 vec!["R70".to_owned()]
             )
         );
+    }
+
+    /// `AET-WO-4415` h2b, the lift ([`lift`]): over the row, the deepest
+    /// free part and one within [`LIFT_DEPTH_NM`] of it go wholly above
+    /// their old tops; a loop-ruled part as deep, an IC, a part west of the
+    /// strip's edge, one beyond the window and one off the row stay put. R2,
+    /// its straight-up spot under the MCU, lands east of the strip's edge,
+    /// where the nearest spot is west of it. A free part above the board's
+    /// top, alone over the row, stays put too.
+    #[test]
+    fn the_lift_moves_the_deepest_free_parts_above_and_leaves_the_rest() {
+        let r = |name: &str| part("Device:R", R0402, name, &[("1", net("A")), ("2", net("B"))]);
+        let mut ruled = r("R5");
+        ruled.owner = Some(schematic::Owner {
+            ic: "U9".into(),
+            anchor: Some(schematic::Anchor {
+                pads: vec![("1".into(), "3".into())],
+                loop_rule: Some((2_000_000, "a planted rule")),
+                seq: 0,
+            }),
+            decouples: false,
+        });
+        let parts = vec![
+            r("R1"),
+            r("R2"),
+            r("R3"),
+            r("R4"),
+            ruled,
+            bme("U9"),
+            r("R6"),
+            mcu(&[]),
+            r("R7"),
+        ];
+        let items = items(&parts).unwrap();
+        let mm = 1_000_000;
+        let over = Rect {
+            x0: 5 * mm,
+            y0: 10 * mm,
+            x1: 70 * mm,
+            y1: FAR_NM,
+        };
+        let r2 = items[1].geometry.keep;
+        let r2_at = (over.x0 + (r2.x1 - r2.x0) / 2, 19_500_000);
+        let u1 = items[7].geometry.keep;
+        // each keep's centre: R1 the deepest free part, R2 0.5 mm above it
+        // against the strip's edge, R3 2 mm above, R4 deeper but past the
+        // row's end, R5 loop-ruled, U9 an IC and R6 west of the edge, each
+        // as deep as R1 or deeper; the MCU just above R2; R7 above the top
+        let at = |reference: &str| match reference {
+            "R1" => (40 * mm, 20 * mm),
+            "R2" => r2_at,
+            "R3" => (48 * mm, 18 * mm),
+            "R4" => (80 * mm, 20_200_000),
+            "R5" => (56 * mm, 20 * mm),
+            "U9" => (64 * mm, 20_500_000),
+            "R6" => (2 * mm, 21 * mm),
+            "R7" => (66 * mm, 5 * mm),
+            _ => (
+                r2_at.0,
+                r2_at.1 - (r2.y1 - r2.y0) / 2 - 600_000 - (u1.y1 - u1.y0) / 2,
+            ),
+        };
+        let put = |keep: &[&str]| -> Vec<Option<Placed>> {
+            items
+                .iter()
+                .map(|it| {
+                    let g = it.geometry;
+                    let (x, y) = at(&it.part.reference);
+                    let c = g.keep.centre();
+                    let origin = (x - c.0, y - c.1);
+                    keep.contains(&it.part.reference.as_str()).then(|| Placed {
+                        reference: it.part.reference.clone(),
+                        origin,
+                        rotation: it.rotation,
+                        courtyard: g.courtyard.shift(origin),
+                        keep: g.keep.shift(origin),
+                    })
+                })
+                .collect()
+        };
+        let all = ["R1", "R2", "R3", "R4", "R5", "U9", "R6", "U1", "R7"];
+        let mut placed = put(&all);
+        let before = placed.clone();
+        lift(&items, &mut placed, over).unwrap();
+        for (old, new) in before.iter().flatten().zip(placed.iter().flatten()) {
+            if ["R1", "R2"].contains(&old.reference.as_str()) {
+                assert!(
+                    new.keep.y1 <= old.keep.y0,
+                    "{} not above: {new:?}",
+                    old.reference
+                );
+                assert!(
+                    new.keep.x0 >= over.x0,
+                    "{} west of the edge: {new:?}",
+                    old.reference
+                );
+                assert_eq!(new.rotation, old.rotation);
+            } else {
+                assert_eq!(
+                    (new.origin, new.rotation),
+                    (old.origin, old.rotation),
+                    "{} moved",
+                    old.reference
+                );
+            }
+        }
+        let mut above = put(&["R7"]);
+        let before = above.clone();
+        lift(&items, &mut above, over).unwrap();
+        let (old, new) = (before[8].as_ref().unwrap(), above[8].as_ref().unwrap());
+        assert_eq!(new.origin, old.origin, "R7 moved");
     }
 
     /// `AET-WO-1313` §2.1: a bound that cannot hold one part, or the parts'

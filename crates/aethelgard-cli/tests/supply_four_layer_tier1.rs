@@ -279,10 +279,11 @@ fn a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper() {
 /// well, so J9 is a second join (F20). `AET-WO-4415` h2 (PREDICTIONS-h2
 /// §1): `VDD_5V`'s 2,000 mA port budget is J10's, a member 5 V port
 /// grounded on the power ground, so it never crosses the tie (356 mA does),
-/// and U10's loss is its own, 1,170 mW, untrimmed; with `j9_on_gnd` it is
-/// trimmed to 1,100 mW (FEEDBACK F37): J9, on both grounds, leaves the
-/// group, the strip shortens, and U10 keeps 1,234 mm² of F.Cu against the
-/// 1,500 its 1,170 mW needs (`BuckPourShort`), where 1,100 mW needs 1,000.
+/// and U10's loss is trimmed to 1,100 mW (FEEDBACK F39, ruled (A) at
+/// 14:46Z): with J9, J10 and J11 in the row under the core the strip is short,
+/// and U10 keeps 1,124 mm² of F.Cu against the 1,500 its 1,170 mW needs
+/// (`BuckPourShort`), where 1,100 mW needs 1,000. Sentinel-03 holds
+/// untrimmed.
 fn s024l_split(j9_on_gnd: bool) -> Value {
     let mut v = gated(s024l(), 165);
     v["power"]["ground_split"] = json!({
@@ -309,25 +310,31 @@ fn s024l_split(j9_on_gnd: bool) -> Value {
     let connectors = v["connectors"].as_array_mut().unwrap();
     connectors
         .push(json!({"reference": "J9", "part": "SM04B-GHS-TB", "standard": null, "pins": pins}));
-    connectors
-        .push(json!({"reference": "J10", "part": "SM04B-GHS-TB", "standard": null, "pins": five}));
+    // J11, a second member 5 V port, carries no load of its own: with J9 and
+    // J10 it runs the port row past the strip, so the region `emit` draws is
+    // a union of two rectangles (h2b)
+    for reference in ["J10", "J11"] {
+        connectors.push(
+            json!({"reference": reference, "part": "SM04B-GHS-TB", "standard": null, "pins": five}),
+        );
+    }
     // `AET-WO-4415` h1: a test point on the power ground, which `check
     // support` holds to its rail (F34)
     v["test_points"] = json!([{"net": "GND_PWR", "reference": "TP9"}]);
-    if j9_on_gnd {
-        v["power"]["regulators"][0]["junction"]["loss_milliwatts"] = json!({
-            "value": 1100,
-            "source": "AET-WO-4415 h2a: a planted loss, so U10's need is the 10 cm2 point on the strip J9 leaves"
-        });
-    }
+    // (A), ruled 2026-12-08T14:46Z: the ports in the row leave the strip
+    // short; Sentinel-03 holds untrimmed (spike/4415/4415h/BOUNDS-S03.md)
+    v["power"]["regulators"][0]["junction"]["loss_milliwatts"] = json!({
+        "value": 1100,
+        "source": "AET-WO-4415 h2b: a planted loss, so U10's need is the 10 cm2 point on the strip the port row leaves short"
+    });
     v
 }
 
-/// `AET-WO-4415` g2, placed by h2a's strip: the members as DESIGN §1.1
-/// declares them on Sentinel-03, the input and U10, drawn on the power
-/// ground's rail and placed with its ports on the strip, no routing
-/// ([`aethelgard_eda::schematic::placement`]); its 100 x 100 mm bound waits
-/// for h2b's port row under the core (PROBE-h2f.md):
+/// `AET-WO-4415` g2, placed by h2's strip and port row: the members as
+/// DESIGN §1.1 declares them on Sentinel-03, the input and U10, drawn on the
+/// power ground's rail and placed inside its 100 x 100 mm bound, its 5 V
+/// ports in a row on the bottom edge under the core (h2b), no routing
+/// ([`aethelgard_eda::schematic::placement`]):
 /// J4's minus pin, its hot-plug bulk C1, its protection's gate resistor R60
 /// and U10's every ground pin, with R70 the tie, and U11 and U13, no
 /// members, on `GND`. The 5 V ports name the power ground on their ground
@@ -363,7 +370,15 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
             }
         }
     }
-    v["board"].as_object_mut().unwrap().remove("max_outline_um");
+    // the row refuses by name when it cannot clear (the 14:46Z ruling): at
+    // 100 x 97 mm, under the best height the row reaches (97.15 mm), the
+    // width fits and `OutlineUnreachable` names the height over
+    let mut tight = v.clone();
+    tight["board"]["max_outline_um"]["height"] = json!(97_000);
+    let (t, t_solved, t_table) = solve(tight);
+    let e = placement(&t, &t_solved, &t_table).unwrap_err();
+    assert_eq!(e.kind(), "OutlineUnreachable", "{e}");
+    assert!(e.to_string().contains("over by 0.000 x 0.150 mm"), "{e}");
     let (spec, solved, table) = solve(v);
     let plain = {
         let mut p = spec.clone();
@@ -394,6 +409,27 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
     assert_eq!(nets("R70"), ["GND", "GND_PWR"]);
     assert!(nets("J6").contains(&"GND_PWR"), "{:?}", nets("J6"));
     turned_to_the_input(&b, "J4", &text);
+    // every port on the power ground (J4, the input, aside) in the row
+    let ports: Vec<_> = b
+        .parts
+        .iter()
+        .filter(|p| p.reference.starts_with('J') && p.reference != "J4")
+        .filter(|p| p.pads.iter().any(|q| q.net.as_deref() == Some("GND_PWR")))
+        .collect();
+    assert!(ports.len() >= 3, "{}", ports.len());
+    for p in ports {
+        let bottom = p
+            .courtyard
+            .iter()
+            .map(|&(a, z)| a.1.max(z.1))
+            .max()
+            .unwrap();
+        assert!(
+            b.outline.y1 - bottom <= 500_000,
+            "{} off the bottom edge",
+            p.reference
+        );
+    }
 }
 
 /// `AET-WO-4415` h2a: a power ground's block turned on the grid, its input's
@@ -497,9 +533,10 @@ fn split_charged(board: &Path, spec: &Path) -> (Value, Value, Option<String>) {
 /// `tests/fixtures/s024l-split.kicad_pcb`, held to the emitter's bytes.
 /// The members, the input, U10 and U12, ground on the rail `GND_PWR`, R70
 /// ties it to `GND`, and J9 grounds `VDD_1V8` on it alone, its mounting
-/// pads with it. The region is the placer's strip on the west edge, one
-/// rectangle the board's height, read back from each zone; U10's junction
-/// screen passes on the strip's copper, untrimmed. The rail is
+/// pads with it. The region is the placer's strip on the west edge and its
+/// port row under the core (h2b), a union of two rectangles, read back
+/// from each zone as its strips; U10's junction screen passes on the
+/// strip's copper at the trimmed 1,100 mW ([`s024l_split`]). The rail is
 /// drawn with `GND`'s symbol. ERC, DRC and parity pass, and `K5` reads U12's return on the power ground. The gate
 /// counts one join on the read copper, R70, writes the split, and charges
 /// `VDD_1V8`'s load, which never crosses the tie, 0 under the named
@@ -587,19 +624,21 @@ fn a_placed_power_ground_is_read_from_the_copper_and_written() {
     }
     assert!(b.stack.is_pour("GND_PWR", "F.Cu") && b.stack.is_pour("GND_PWR", "B.Cu"));
     turned_to_the_input(&b, "J1", &e.board);
-    // h2: the placer's region, the strip on the west edge, the board's
-    // height, its ports in it
+    // h2: the placer's region, the strip on the west edge and the port row
+    // along the bottom one, read back as the union's two strips: the strip
+    // from the top down to the row, then the row's band, wider
     let own = b.stack.region("GND_PWR", "In1.Cu", b.outline);
-    let [strip] = own.as_slice() else {
+    let [strip, row] = own.as_slice() else {
         panic!("{own:?}")
     };
     assert_eq!(
-        (strip.x0, strip.y0, strip.y1),
-        (b.outline.x0, b.outline.y0, b.outline.y1)
+        (strip.x0, strip.y0, row.x0, row.y1),
+        (b.outline.x0, b.outline.y0, b.outline.x0, b.outline.y1)
     );
-    for port in ["J9", "J10"] {
+    assert!(row.x1 > strip.x1 && strip.y1 == row.y0, "{own:?}");
+    for port in ["J9", "J10", "J11"] {
         let p = b.parts.iter().find(|p| p.reference == port).unwrap();
-        assert!(p.pads.iter().all(|q| q.rect.x1 < strip.x1), "{p:?}");
+        assert!(p.pads.iter().all(|q| row.contains(q.rect)), "{p:?}");
     }
     aethelgard_eda::loops::source_pads(&b, &solved, &spec).unwrap();
     let mut plain = spec.clone();
@@ -617,8 +656,8 @@ fn a_placed_power_ground_is_read_from_the_copper_and_written() {
     assert_eq!(charge, 0);
     // the note's split text (h1): a plane's fill is its zone's region
     let (_, v) = extract(&board, &path);
-    // U10's junction screen, a member buck on the strip's copper, untrimmed
-    // (1,170 mW: 1,500 mm² a layer)
+    // U10's junction screen, a member buck on the strip's copper, trimmed
+    // (1,100 mW: 1,000 mm² a layer)
     let u10 = v["thermal"]
         .as_array()
         .unwrap()
@@ -628,7 +667,7 @@ fn a_placed_power_ground_is_read_from_the_copper_and_written() {
     assert_eq!(u10["verdict"], "pass", "{u10}");
     for layer in ["F.Cu", "In1.Cu", "B.Cu"] {
         assert!(
-            u10["joined_square_millimetres"][layer].as_u64().unwrap() >= 1500,
+            u10["joined_square_millimetres"][layer].as_u64().unwrap() >= 1000,
             "{u10}"
         );
     }
@@ -683,8 +722,8 @@ fn a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged() {
 /// refused by name before anything is placed. The input's hot-plug bulk,
 /// whose minus is on the power ground when the input is a member, would be
 /// anchored to the first battery-fed regulator, U10, on `GND`, across the
-/// tie: `GroundSplitHotPlugAcross`. (U10 no member, the plant grounds J10,
-/// its 5 V port, on `GND` and trims `VDD_5V`'s 2,000 mA port budget to
+/// tie: `GroundSplitHotPlugAcross`. (U10 no member, the plant grounds J10
+/// and J11, its 5 V ports, on `GND` and trims `VDD_5V`'s 2,000 mA port budget to
 /// 1,000 mA, so the tie's rating, 1,661 mA crossing it untrimmed, lets
 /// `validate` pass and the anchor is reached.) A regulator's
 /// control wired to the power ground is a strap to a rail, refused by
@@ -694,9 +733,11 @@ fn a_hot_plug_bulk_across_the_tie_and_a_control_on_the_power_ground_are_refused(
     let mut v = s024l_split(false);
     v["power"]["ground_split"]["members"] = json!({"input": true, "regulators": ["U12"]});
     v["power"]["loads"][0]["milliamps"] = json!(1000);
-    let j10 = v["connectors"].as_array_mut().unwrap().last_mut().unwrap();
-    assert_eq!(j10["reference"], "J10");
-    j10["pins"][3]["net"] = json!("GND");
+    for port in v["connectors"].as_array_mut().unwrap() {
+        if port["reference"] == "J10" || port["reference"] == "J11" {
+            port["pins"][3]["net"] = json!("GND");
+        }
+    }
     let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
     let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
     let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
