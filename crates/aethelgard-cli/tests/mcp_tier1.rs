@@ -686,3 +686,22 @@ fn the_readme_names_the_real_tool_count() {
         .collect();
     assert_eq!(claimed, [count], "README `lists the N tools` vs tools/list");
 }
+
+#[test]
+fn verify_usage_names_missing_dependencies_in_the_verdict() {
+    let mut c = Client::spawn(|_| {});
+    c.initialize();
+    for flag in ["against-fab", "rebind"] {
+        let reply = c.call(
+            "verify",
+            json!({"spec": example("sentinel-01.json"), (flag): "package"}),
+        );
+        let result = &reply["result"]["structuredContent"];
+        assert_eq!(result["exit_code"], 64, "{reply}");
+        let error = &result["verdict"]["error"];
+        assert_eq!(error["kind"], "UsageError");
+        let message = error["message"].as_str().unwrap();
+        assert!(message.contains("--scenarios"), "{message}");
+        assert_eq!(message.contains("--fab-out"), flag == "rebind");
+    }
+}

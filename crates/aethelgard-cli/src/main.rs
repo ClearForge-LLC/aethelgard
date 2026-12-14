@@ -146,7 +146,7 @@ enum Command {
         /// Requires --scenarios. Derive the fabrication package again and compare it with this directory, file by file; any file that differs, is missing or is extra fails.
         #[arg(long, requires = "scenarios")]
         against_fab: Option<PathBuf>,
-        /// With --fab-out: re-bind this committed package to the specification (AET-WO-4300k, ruled 11:25Z). Readiness is not judged; the package is written only if every file equals the committed one byte for byte but MANIFEST.json's binding hashes and FAB-NOTES.md's specification line.
+        /// With --fab-out: re-bind this committed package to the specification (AET-WO-4300k, ruled 11:25Z). Records fabrication readiness even when unmet. Writes only if the derived package matches the committed package except for permitted binding metadata.
         #[arg(long, requires = "fab_out")]
         rebind: Option<PathBuf>,
     },
@@ -503,7 +503,15 @@ fn main() -> ExitCode {
             let rendered = err.render().to_string();
             diagnose(rendered.trim_end());
             let first = rendered.lines().next().unwrap_or_default();
-            let message = first.strip_prefix("error: ").unwrap_or(first).to_owned();
+            let mut message = first.strip_prefix("error: ").unwrap_or(first).to_owned();
+            // MCP clients receive the JSON verdict without the diagnostic on stderr.
+            if err.kind() == clap::error::ErrorKind::MissingRequiredArgument
+                && let Some(clap::error::ContextValue::Strings(missing)) =
+                    err.get(clap::error::ContextKind::InvalidArg)
+            {
+                message.push(' ');
+                message.push_str(&missing.join(", "));
+            }
             return emit(&Refusal::new("UsageError", None, message), EXIT_USAGE);
         }
     };

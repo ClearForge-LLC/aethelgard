@@ -158,7 +158,7 @@
           "type": "string"
         },
         "rebind": {
-          "description": "With --fab-out: re-bind this committed package to the specification (AET-WO-4300k, ruled 11:25Z). Readiness is not judged; the package is written only if every file equals the committed one byte for byte but MANIFEST.json's binding hashes and FAB-NOTES.md's specification line",
+          "description": "With --fab-out: re-bind this committed package to the specification (AET-WO-4300k, ruled 11:25Z). Records fabrication readiness even when unmet. Writes only if the derived package matches the committed package except for permitted binding metadata",
           "type": "string"
         },
         "scenarios": {

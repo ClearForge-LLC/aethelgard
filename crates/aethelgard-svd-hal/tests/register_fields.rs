@@ -352,3 +352,69 @@ fn the_reference_rows_carry_the_solved_values() {
                 || r.field.starts_with("RES["))
     );
 }
+
+#[test]
+fn timing_rows_follow_the_controller_even_when_bus_order_changes() {
+    for (example, fast, slow) in [
+        ("sentinel-01", 0x10c7123c, 0x50d32a40),
+        ("sentinel-01-ext-bmp581", 0x10c7123c, 0x50d32a40),
+        ("sentinel-03", 0x10c7123b, 0x50d32a3f),
+    ] {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{example}.json"));
+        let mut input: serde_json::Value =
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        for (case, expected) in [[fast, slow], [slow, fast], [slow, slow]]
+            .into_iter()
+            .enumerate()
+        {
+            let buses = input["i2c_buses"].as_array_mut().unwrap();
+            // Use the base board for the order and equal-speed controls.
+            if case != 0 && example != "sentinel-01" {
+                break;
+            }
+            if case == 1 {
+                buses.reverse();
+            }
+            if case == 2 {
+                for bus in buses {
+                    bus["speed_hz"] = 100_000.into();
+                }
+            }
+            let bytes = serde_json::to_vec(&input).unwrap();
+            let spec: Specification = serde_json::from_slice(&bytes).unwrap();
+            let table = pin_table(&spec.mcu.part).unwrap();
+            let sha: String = Sha256::digest(&bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            let solved = aethelgard_ir::solve(&spec, &table, &sha).unwrap();
+            let rows = register_fields(&solved, &table).unwrap();
+            let files = generate("b", &solved, &table).unwrap();
+            for (n, word) in [1, 2].into_iter().zip(expected) {
+                let mode = if word == fast {
+                    "Fast400k"
+                } else {
+                    "Standard100k"
+                };
+                assert!(
+                    files["firmware/src/main.rs"]
+                        .contains(&format!("init::<i2c{n}_speed::{mode},")),
+                    "{example} case {case} I2C{n}"
+                );
+                let reg = format!("I2C{n}.TIMINGR");
+                let mut actual = 0;
+                let mut covered = 0;
+                for row in rows
+                    .iter()
+                    .filter(|r| r.register == reg && r.access == FieldAccess::Written)
+                {
+                    actual |= row.value.unwrap() << row.pos;
+                    covered |= mask(row);
+                }
+                assert_eq!(covered, 0xf0ffffff);
+                assert_eq!(actual, word, "{example} case {case} {reg}");
+            }
+        }
+    }
+}
