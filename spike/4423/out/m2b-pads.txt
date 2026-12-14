@@ -1,0 +1,5 @@
+J5 Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal [('6', 'GND_PWR'), ('MP', 'GND_PWR'), ('MP', 'GND_PWR')]
+J6 Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal [('6', 'GND_PWR'), ('MP', 'GND_PWR'), ('MP', 'GND_PWR')]
+J7 Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal [('6', 'GND_PWR'), ('MP', 'GND_PWR'), ('MP', 'GND_PWR')]
+J8 Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal [('4', 'GND_PWR'), ('MP', 'GND_PWR'), ('MP', 'GND_PWR')]
+R70 Resistor_SMD:R_0402_1005Metric [('1', 'GND_PWR'), ('2', 'GND')]

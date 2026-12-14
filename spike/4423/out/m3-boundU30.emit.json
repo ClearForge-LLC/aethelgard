@@ -1,0 +1,98 @@
+{
+ "ok": true,
+ "project_name": "sentinel-03",
+ "specification_sha256": "019636cef498165ca799a0d414f09771a26783de69da113d075915f2c7517f8e",
+ "schematic": {
+  "path": "/scratch/forge/aet-4423-cache/m/m3-boundU30/sentinel-03.kicad_sch",
+  "sha256": "c663cc7315cd7f535fc3fd93e0133c1abfceee828f748cf53489c158592a32fe"
+ },
+ "bill_of_materials": {
+  "path": "/scratch/forge/aet-4423-cache/m/m3-boundU30/sentinel-03.bom.csv",
+  "sha256": "3f3bcd9af7e11d4082e2f948a43ad6b836ccfcfa1bdfe1b1e6f3b0f3716c745d"
+ },
+ "board": {
+  "path": "/scratch/forge/aet-4423-cache/m/m3-boundU30/sentinel-03.kicad_pcb",
+  "sha256": "b650df4ddb36df6d09da96c6b4c767d73d5476134afd8a8c8c9255eb5116205a"
+ },
+ "capacitance_ladder": {
+  "bounded_first": true,
+  "bounded_via_cost": 320,
+  "buck_copper": [
+   {
+    "buck": "U10",
+    "layer": "F.Cu",
+    "need": 1500,
+    "square_millimetres": 1589
+   },
+   {
+    "buck": "U10",
+    "layer": "B.Cu",
+    "need": 1500,
+    "square_millimetres": 1758
+   },
+   {
+    "buck": "U10",
+    "layer": "In1.Cu",
+    "need": 1500,
+    "square_millimetres": 1913
+   },
+   {
+    "buck": "U11",
+    "layer": "F.Cu",
+    "need": 700,
+    "square_millimetres": 1671
+   },
+   {
+    "buck": "U11",
+    "layer": "B.Cu",
+    "need": 700,
+    "square_millimetres": 3301
+   },
+   {
+    "buck": "U11",
+    "layer": "In1.Cu",
+    "need": 700,
+    "square_millimetres": 3488
+   },
+   {
+    "buck": "U13",
+    "layer": "F.Cu",
+    "need": 700,
+    "square_millimetres": 1312
+   },
+   {
+    "buck": "U13",
+    "layer": "B.Cu",
+    "need": 700,
+    "square_millimetres": 1695
+   },
+   {
+    "buck": "U13",
+    "layer": "In1.Cu",
+    "need": 700,
+    "square_millimetres": 1798
+   }
+  ],
+  "judged_by": "extract, run separately on the emitted board (RUL-20)",
+  "pour_square_permille": 1000,
+  "pour_step": 1,
+  "rung": 7,
+  "smallest_margin": {
+   "c_bound_femtofarads": 70368,
+   "declared_femtofarads": 100000,
+   "net": "EXT_SCL"
+  },
+  "unrouted_rungs": [
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ "notes": [
+  "via ring: U10 pad 9's thermal vias raised from 0.554 to 0.67 mm, the pad that keeps the declared ring round their 0.254 mm drill",
+  "via ring: U11 pad 9's thermal vias raised from 0.554 to 0.67 mm, the pad that keeps the declared ring round their 0.254 mm drill",
+  "via ring: U13 pad 9's thermal vias raised from 0.554 to 0.67 mm, the pad that keeps the declared ring round their 0.254 mm drill",
+  "via ring: U30 pad 19's thermal vias raised from 0.6 to 0.72 mm, the pad that keeps the declared ring round their 0.3 mm drill"
+ ]
+}
