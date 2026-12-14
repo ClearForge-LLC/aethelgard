@@ -1,0 +1,10 @@
+== m2-adopt
+F.Cu: region 2660 mm2, less other nets' pads 2507 mm2
+In1.Cu: region 2660 mm2, less other nets' pads 2643 mm2
+In2.Cu: no GND_PWR zone
+B.Cu: region 2660 mm2, less other nets' pads 2643 mm2
+== e2-s024l
+F.Cu: region 2060 mm2, less other nets' pads 1915 mm2
+In1.Cu: region 2060 mm2, less other nets' pads 2043 mm2
+In2.Cu: no GND_PWR zone
+B.Cu: region 2060 mm2, less other nets' pads 2043 mm2

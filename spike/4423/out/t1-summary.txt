@@ -1,0 +1,224 @@
+     Running unittests src/lib.rs (target/img/debug/deps/aethelgard_cli-b194f80cf73ed0e9)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+     Running unittests src/main.rs (target/img/debug/deps/aethelgard-898e4bc2e2384a29)
+test result: ok. 302 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+     Running tests/ardupilot_clock_tier1.rs (target/img/debug/deps/ardupilot_clock_tier1-4672e1e3e3b1f209)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+     Running tests/ardupilot_pinout_set.rs (target/img/debug/deps/ardupilot_pinout_set-472b84e24eeb3e5b)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/battery_sag_tier1.rs (target/img/debug/deps/battery_sag_tier1-1b350509a5d8bc63)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.56s
+     Running tests/bench_board_tier1.rs (target/img/debug/deps/bench_board_tier1-90895e1d637859cc)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+     Running tests/board_tier2.rs (target/img/debug/deps/board_tier2-610c2bcebcbfd286)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/campaign_tier1.rs (target/img/debug/deps/campaign_tier1-c743355accd667fa)
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 125.00s
+     Running tests/campaign_tier2.rs (target/img/debug/deps/campaign_tier2-a09840dcc93db3a5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/emit_tier1.rs (target/img/debug/deps/emit_tier1-545eba4f6f96e28f)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.91s
+     Running tests/extract_tier1.rs (target/img/debug/deps/extract_tier1-dae0d0cb2eb26976)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+     Running tests/fab_tier1.rs (target/img/debug/deps/fab_tier1-8426424343593373)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.05s
+     Running tests/fanout_tier1.rs (target/img/debug/deps/fanout_tier1-f7030b99dd099729)
+thread 'a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads' (11704) panicked at crates/aethelgard-cli/tests/fanout_tier1.rs:111:5:
+assertion `left == right` failed: the capped board's copper moved
+  left: "27e07879fa9e46414fa126e5cac827c5dd74c31360ba02ddfcb636612778660b"
+ right: "bb0745e6816a4e8ad74c6b30807b97cbe9363b929c8c177c8ee73cfb5d557e4c"
+thread 'a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it' (11703) panicked at crates/aethelgard-cli/tests/fanout_tier1.rs:126:5:
+assertion `left == right` failed: {"error":{"id":"/FLASH_CS","kind":"Unroutable","message":"the router cannot complete net `/FLASH_CS`: cannot reach U4 pad 1: only held fan-outs of VDD_3V3 stand in the way (a declared fanout_max_um)"},"ok":false}
+  left: String("Unroutable")
+ right: "FanoutUnmet"
+    a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it
+    a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.65s
+error: test failed, to rerun pass `-p aethelgard-cli --test fanout_tier1`
+     Running tests/hot_plug_tier1.rs (target/img/debug/deps/hot_plug_tier1-90a368b66c1f151a)
+thread 'the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards' (11772) panicked at crates/aethelgard-cli/tests/hot_plug_tier1.rs:370:9:
+assertion `left == right` failed: sentinel-03
+  left: [("1", Some("VBAT")), ("2", Some("GND_PWR"))]
+ right: [("1", Some("VBAT")), ("2", Some("GND"))]
+    the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.39s
+error: test failed, to rerun pass `-p aethelgard-cli --test hot_plug_tier1`
+     Running tests/hse_eda_tier1.rs (target/img/debug/deps/hse_eda_tier1-648137b6e338a9d1)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+     Running tests/hwdef_tier1.rs (target/img/debug/deps/hwdef_tier1-1fb51efa2165c160)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+     Running tests/ledger_tier1.rs (target/img/debug/deps/ledger_tier1-a3ce369941630298)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.36s
+     Running tests/load_references_tier1.rs (target/img/debug/deps/load_references_tier1-696218795b77191a)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests/monitor_tap_tier1.rs (target/img/debug/deps/monitor_tap_tier1-8ae41a4d70d31574)
+thread 'a_ground_tap_at_an_input_tied_to_ground_is_refused_by_name' (11913) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:391:5:
+assertion failed: t.rail.at.is_some()
+thread 'a_ground_tap_under_an_outer_ground_zone_is_refused_by_name' (11914) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:314:5:
+assertion failed: t.rail.at.is_some()
+thread 'a_ground_piece_reaching_another_of_the_part_s_pads_is_refused_by_name' (11912) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:227:5:
+assertion failed: t.rail.at.is_some()
+thread 'a_load_track_passing_under_the_sense_trace_on_b_cu_is_not_joined' (11917) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:373:5:
+thread 'a_monitor_tapped_at_its_part_s_pads_is_credited_on_both_sides' (11920) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:164:5:
+thread 'a_sense_branch_that_also_feeds_a_load_is_refused_by_name' (11923) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:215:5:
+thread 'a_tap_through_two_vias_to_b_cu_is_credited' (11928) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:246:5:
+assertion failed: judge(RF, &r).tapped()
+thread 'an_83_mm_kelvin_tap_is_credited' (11929) panicked at crates/aethelgard-cli/tests/monitor_tap_tier1.rs:287:5:
+assertion failed: judge(RF, &r).tapped()
+    a_ground_piece_reaching_another_of_the_part_s_pads_is_refused_by_name
+    a_ground_tap_at_an_input_tied_to_ground_is_refused_by_name
+    a_ground_tap_under_an_outer_ground_zone_is_refused_by_name
+    a_load_track_passing_under_the_sense_trace_on_b_cu_is_not_joined
+    a_monitor_tapped_at_its_part_s_pads_is_credited_on_both_sides
+    a_sense_branch_that_also_feeds_a_load_is_refused_by_name
+    a_tap_through_two_vias_to_b_cu_is_credited
+    an_83_mm_kelvin_tap_is_credited
+test result: FAILED. 10 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+error: test failed, to rerun pass `-p aethelgard-cli --test monitor_tap_tier1`
+     Running tests/neck_tier1.rs (target/img/debug/deps/neck_tier1-542c943f698080c2)
+thread 'a_neck_at_a_part_off_its_class_is_refused_by_name_before_routing' (11931) panicked at crates/aethelgard-cli/tests/neck_tier1.rs:134:5:
+assertion `left == right` failed: {"error":{"id":"SUPPLY_RF","kind":"ClassNoNets","message":"net class `SUPPLY_RF` names no nets"},"ok":false}
+  left: String("ClassNoNets")
+ right: "NeckPartOffClass"
+thread 'sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it' (11933) panicked at crates/aethelgard-cli/tests/neck_tier1.rs:69:5:
+assertion `left == right` failed: {"error":{"id":"SUPPLY_RF","kind":"ClassNoNets","message":"net class `SUPPLY_RF` names no nets"},"ok":false}
+  left: 2
+ right: 0
+thread 'a_neck_the_board_needs_at_an_unlisted_part_is_refused_by_name' (11932) panicked at crates/aethelgard-cli/tests/neck_tier1.rs:115:5:
+assertion `left == right` failed: {"error":{"id":"SUPPLY_RF","kind":"ClassNoNets","message":"net class `SUPPLY_RF` names no nets"},"ok":false}
+  left: String("ClassNoNets")
+ right: "NeckUndeclared"
+    a_neck_at_a_part_off_its_class_is_refused_by_name_before_routing
+    a_neck_the_board_needs_at_an_unlisted_part_is_refused_by_name
+    sentinel_03_draws_its_rf_neck_at_u31_and_reads_back_as_kicad_judges_it
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+error: test failed, to rerun pass `-p aethelgard-cli --test neck_tier1`
+     Running tests/outline_tier1.rs (target/img/debug/deps/outline_tier1-1f401ca87ead093f)
+thread 'a_bound_the_placer_cannot_reach_is_refused_by_name_never_a_partial_board' (11938) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:141:10:
+thread 'placement_writes_no_copper_and_refuses_as_emit_does' (11946) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:465:5:
+assertion `left == right` failed
+  left: "OutlineTooSmall"
+ right: "OutlineUnreachable"
+thread 'a_reseeded_placement_is_deterministic_and_name_free' (11939) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:743:9:
+assertion `left == right` failed: seed 1
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 115.8 114.35 90", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 115.8 114.35 90", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread 'a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound' (11940) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:567:57:
+thread 'each_size_sample_places_with_its_gaps_or_is_refused_by_name' (11943) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:525:23:
+thread 'removing_one_declared_part_never_stops_a_bounded_board_fitting' (11947) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:674:9:
+assertion `left == right` failed: size 1 places whole
+  left: Some(false)
+ right: Some(true)
+thread 'the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound' (11950) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:769:5:
+assertion `left == right` failed
+  left: 6
+ right: 2
+thread 'the_fixture_places_at_the_spikes_outline_with_every_gap_kept' (11949) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:397:5:
+assertion `left == right` failed
+  left: (98400000, 99550000)
+ right: (85900000, 99750000)
+thread 'the_fixture_fits_its_bound_with_connectors_on_the_side_edges' (11948) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:111:9:
+thread '<unnamed>' (11987) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 1
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread '<unnamed>' (11988) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 4
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread '<unnamed>' (11992) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 16
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread '<unnamed>' (11991) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 13
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread '<unnamed>' (11993) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 20
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread '<unnamed>' (11990) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:439:21:
+assertion `left == right` failed: seed 11
+  left: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+ right: ["(start 42.55 32.2)", "(end 140.95 131.75)", "Aethelgard_RF:ESP32-C3-WROOM-02 129.04 39.3 0", "Aethelgard_Sensor:Bosch_LGA-10_2x2mm_P0.5mm 100.25 86 0", "Aethelgard_Sensor:TDK_LGA-14_3x2.5mm_P0.5mm 111.65 115.75 0", "Button_Switch_SMD:SW_SPST_PTS810 78.3 105.65 0", "Capacitor_SMD:CP_Elec_8x
+thread 'order_only_renamings_place_the_fixture_the_same_way' (11945) panicked at crates/aethelgard-cli/tests/outline_tier1.rs:432:5:
+    a_bound_the_placer_cannot_reach_is_refused_by_name_never_a_partial_board
+    a_reseeded_placement_is_deterministic_and_name_free
+    a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound
+    each_size_sample_places_with_its_gaps_or_is_refused_by_name
+    order_only_renamings_place_the_fixture_the_same_way
+    placement_writes_no_copper_and_refuses_as_emit_does
+    removing_one_declared_part_never_stops_a_bounded_board_fitting
+    the_fixture_fits_its_bound_with_connectors_on_the_side_edges
+    the_fixture_places_at_the_spikes_outline_with_every_gap_kept
+    the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound
+test result: FAILED. 3 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.00s
+error: test failed, to rerun pass `-p aethelgard-cli --test outline_tier1`
+     Running tests/pin_device_refusals.rs (target/img/debug/deps/pin_device_refusals-181ab5443c191264)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.82s
+     Running tests/pour_ladder_tier1.rs (target/img/debug/deps/pour_ladder_tier1-663236536af95c2f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 163.12s
+     Running tests/radio_tier1.rs (target/img/debug/deps/radio_tier1-8ab818321170b89e)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.51s
+     Running tests/readiness_tier1.rs (target/img/debug/deps/readiness_tier1-926d549ca7cd7077)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.29s
+     Running tests/supply_four_layer_tier1.rs (target/img/debug/deps/supply_four_layer_tier1-dee0e07150b6e5a7)
+thread 'the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd' (12383) panicked at crates/aethelgard-cli/tests/supply_four_layer_tier1.rs:381:5:
+    the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 711.93s
+error: test failed, to rerun pass `-p aethelgard-cli --test supply_four_layer_tier1`
+     Running tests/supply_tier1.rs (target/img/debug/deps/supply_tier1-d100b873e6c37b84)
+thread 'a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy' (12401) panicked at crates/aethelgard-cli/tests/common/supply.rs:100:5:
+assertion `left == right` failed: {"error":{"id":"SUPPLY_RF","kind":"NeckPartOffClass","message":"net class `SUPPLY_RF` necks at `U31`, which has no pad on the class's nets"},"ok":false}
+  left: 2
+ right: 0
+thread 'a_limit_on_a_domain_the_load_does_not_use_is_refused' (12399) panicked at crates/aethelgard-cli/tests/supply_tier1.rs:213:5:
+assertion `left == right` failed: {"error":{"id":"U10","kind":"GroundSplitGateReturn","message":"GroundSplitGateReturn: `U10`: sources `VDD_5V`, which a drop limit judges at its return pin: that pin cannot leave `GND` (spike/4415/DESIGN.md §1)"},"ok":false}
+  left: String("GroundSplitGateReturn")
+ right: "SupplyTerminalMissing"
+thread 'sentinel_03_on_rule_sized_vias_bounds_every_return' (12410) panicked at crates/aethelgard-cli/tests/supply_tier1.rs:227:5:
+assertion `left == right` failed: {"conditions":["supply: R is a certified upper bound (Thomson's principle) on a subset of the net's copper: every flux-carrying cell lies wholly inside copper the gate reads; copper left out only raises it","supply: every hole anywhere within +-0.051 mm per axis of 
+  left: String("pass")
+ right: "fail"
+    a_limit_on_a_domain_the_load_does_not_use_is_refused
+    a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy
+    sentinel_03_on_rule_sized_vias_bounds_every_return
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 643.38s
+error: test failed, to rerun pass `-p aethelgard-cli --test supply_tier1`
+     Running tests/tviburi_class_map_tier1.rs (target/img/debug/deps/tviburi_class_map_tier1-7265a78aa8b3d5cb)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/twin_tier2.rs (target/img/debug/deps/twin_tier2-d95b68d1b62d14ef)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/validate_cli.rs (target/img/debug/deps/validate_cli-761f779cf7b8eb45)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+     Running tests/via_ring_tier1.rs (target/img/debug/deps/via_ring_tier1-8daf5f5ce75e233c)
+thread 'sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone' (12624) panicked at crates/aethelgard-cli/tests/via_ring_tier1.rs:149:5:
+assertion `left == right` failed: {"bounded_first":true,"bounded_via_cost":320,"buck_copper":[{"buck":"U10","layer":"F.Cu","need":1500,"square_millimetres":1589},{"buck":"U10","layer":"B.Cu","need":1500,"square_millimetres":1758},{"buck":"U10","layer":"In1.Cu","need":1500,"square_millimetres":1913},
+  left: String("EXT_SCL")
+ right: "EXT_SDA"
+    sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.81s
+error: test failed, to rerun pass `-p aethelgard-cli --test via_ring_tier1`
+     Running tests/off_domain.rs (target/img/debug/deps/off_domain-081886fb0564eba6)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/radio.rs (target/img/debug/deps/radio-08cb50d9601f2227)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/readiness_4300k.rs (target/img/debug/deps/readiness_4300k-a80fd3f6097a48ca)
+thread 'drop_limits_must_name_the_mcus_supply' (13812) panicked at crates/aethelgard-ir/tests/readiness_4300k.rs:62:5:
+assertion `left == right` failed
+  left: Err(Power { kind: GroundSplitGateReturn, id: "U10", detail: "sources `VDD_5V`, which a drop limit judges at its return pin: that pin cannot leave `GND`", citation: "spike/4415/DESIGN.md §1" })
+ right: Ok(())
+    drop_limits_must_name_the_mcus_supply
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+error: test failed, to rerun pass `-p aethelgard-ir --test readiness_4300k`
+     Running tests/validate.rs (target/img/debug/deps/validate-8258072a9a54c2a4)
+test result: ok. 132 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/battery.rs (target/img/debug/deps/battery-120c9dcbf144e79d)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/generate.rs (target/img/debug/deps/generate-1644a1106fc92981)
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/kernel_scar.rs (target/img/debug/deps/kernel_scar-351ef9660a8e073a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+     Running tests/register_fields.rs (target/img/debug/deps/register_fields-e3483733556e3987)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
