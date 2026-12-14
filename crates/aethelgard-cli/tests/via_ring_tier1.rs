@@ -114,6 +114,10 @@ fn sentinel_03_s_extract_is_what_its_expectation_states() {
     let (_, v) = s03_extracted();
     let e = expect();
     assert_eq!(v["verdict"], e["extract"]["verdict"], "{v}");
+    assert_eq!(
+        v["outline_mm"], e["extract"]["outline_mm"],
+        "{EXPECT}: the outline moved"
+    );
     let mut got: Vec<Value> = v["supplies"]
         .as_array()
         .unwrap()
@@ -143,7 +147,8 @@ fn sentinel_03_s_extract_is_what_its_expectation_states() {
 /// board does. One row per declared drop limit and no other; each row's
 /// verdict is `extract`'s rule (pass at or under the limit, in microvolts);
 /// each failing row has its `supply_drop_over_limit` finding and no passing
-/// one does; the verdict fails exactly when a finding stands; with a ground
+/// one does; the outline lies inside the declared `max_outline_um`; the
+/// verdict fails exactly when a finding stands; with a ground
 /// split declared, each row's ground joins once, at the declared tie, and
 /// without one no row states a split.
 #[test]
@@ -194,6 +199,16 @@ fn sentinel_03_s_expectation_agrees_with_its_specification() {
         };
         assert_eq!(r["ground_split"], joins, "{r}");
     }
+    // the outline inside the board's declared bound, in whole micrometres
+    let um = |mm: &str| {
+        let (whole, frac) = mm.trim().split_once('.').unwrap_or((mm.trim(), ""));
+        whole.parse::<u64>().unwrap() * 1000 + format!("{frac:0<3}")[..3].parse::<u64>().unwrap()
+    };
+    let outline = e["extract"]["outline_mm"].as_str().unwrap();
+    let (w, h) = outline.split_once(" x ").unwrap();
+    let max = &spec["board"]["max_outline_um"];
+    assert!(um(w) <= max["width"].as_u64().unwrap(), "{outline}");
+    assert!(um(h) <= max["height"].as_u64().unwrap(), "{outline}");
     let drops = findings
         .iter()
         .filter(|f| f["kind"] == "supply_drop_over_limit")
