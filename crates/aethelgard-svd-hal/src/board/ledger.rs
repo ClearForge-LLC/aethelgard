@@ -134,17 +134,8 @@ pub fn register_fields(
     let plan = Plan::new("register-fields", solved, table)?;
     let f = cmsis::register_facts()?;
     let facts = Facts::new(&plan, &f)?;
-    // The mode the firmware starts every I2C peripheral at: the one the
-    // independent rule gives the lowest declared speed
-    // (`silicon::i2c_start_mode`, the adversarial pass's F3 and F5), which
-    // the proofs hold `generate`'s `firmware::highest` to.
-    let mode = solved
-        .i2c_speeds
-        .values()
-        .min()
-        .and_then(|&hz| silicon::i2c_start_mode(u64::from(hz)));
     let mut out = Vec::new();
-    for r in registers(&plan, &facts, mode)? {
+    for r in registers(&plan, &facts, solved)? {
         out.extend(rows(&f, &r)?);
     }
     out.extend(reset_rows(&plan, &f, solved.bor_level)?);
@@ -152,7 +143,11 @@ pub fn register_fields(
 }
 
 /// The written registers, in the order the bring-up first writes each.
-fn registers(plan: &Plan, facts: &Facts, mode: Option<&str>) -> Result<Vec<Register>, BoardError> {
+fn registers(
+    plan: &Plan,
+    facts: &Facts,
+    solved: &SolvedTopology,
+) -> Result<Vec<Register>, BoardError> {
     let mut regs: Vec<Register> = Vec::new();
     let mut add = |family: &'static str,
                    instance: &str,
@@ -393,7 +388,10 @@ fn registers(plan: &Plan, facts: &Facts, mode: Option<&str>) -> Result<Vec<Regis
                 let t = &plan.i2c[name];
                 let pe = 1u32 << pf.enable;
                 add("I2C", name, "CR1", "I2C_CR1", pf.cr1, whole(t.cr1));
-                // `init` writes the mode the firmware starts it at.
+                // Each controller starts at its own bus speed. Keep the rule
+                // independent of the firmware's choice of admitted mode.
+                let hz = super::bus_speed(solved, name)?;
+                let mode = silicon::i2c_start_mode(u64::from(hz));
                 let timingr = mode.and_then(|m| t.timingr.get(m)).copied();
                 add(
                     "I2C",
