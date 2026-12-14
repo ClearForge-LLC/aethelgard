@@ -20,8 +20,11 @@ fn root() -> PathBuf {
 /// The CI boards, and `serial-dshot-9600` with every motor pull `open`
 /// (`AET-WO-4300j` D8, a source under `spike/` that no sweep reads): (fixture
 /// name in `aethelgard-hwdef/tests/fixtures`, specification). `four-port`
-/// (`AET-WO-4408`) is the one with SERIAL1–3.
-const BOARDS: [(&str, &str); 6] = [
+/// (`AET-WO-4408`) is the one with SERIAL1–3. `sentinel-03` (`AET-WO-4423`
+/// A0, `RUL-22`): its fixtures carry the specification's sha256, and nothing
+/// held them to `examples/sentinel-03.json` before, so a change to the board's
+/// specification left them stale with no test failing.
+const BOARDS: [(&str, &str); 7] = [
     ("sentinel-01", "examples/sentinel-01-minimal.json"),
     (
         "sentinel-02",
@@ -41,6 +44,7 @@ const BOARDS: [(&str, &str); 6] = [
     ),
     // AET-WO-1917: Sentinel-01's full specification (`4408` Q5).
     ("sentinel-01-full", "examples/sentinel-01.json"),
+    ("sentinel-03", "examples/sentinel-03.json"),
 ];
 
 fn scratch(name: &str) -> PathBuf {
