@@ -9,3 +9,6 @@
 /bridge/target/
 # A host run with a relative CARGO_TARGET_DIR writes under a crate (AET-WO-3301 F16).
 /crates/*/target/
+# Compiled Python is never tracked (RUL-12, amended 2026-12-15).
+__pycache__/
+*.pyc

@@ -79,7 +79,7 @@ aethelgard validate < examples/sentinel-01-minimal.json   # {"ok":true,...}, exi
 
 Everything that runs KiCad, Renode, ngspice or Kani (`check erc`, `check drc`, the twin, `prove`, `verify`) needs those tools, which the image above carries, and runs them only inside the CLI's own sandbox; without them the CLI refuses with a named kind and a nonzero exit (the codes are in [`crates/aethelgard-cli/README.md`](crates/aethelgard-cli/README.md)). For a checked board, use the image.
 
-From a clone:
+From a clone (no step here needs Python: the few Python files in `ci/` and `container/` are helpers for CI and the image build, and nothing you build, run or test invokes them, `docs/architecture.md` `RUL-12`):
 
 Check a specification. It prints one line of JSON and exits 0 when the specification is valid, nonzero otherwise; the codes are in [`crates/aethelgard-cli/README.md`](crates/aethelgard-cli/README.md).
 
