@@ -936,6 +936,38 @@ struct Strip {
     south: Option<Rect>,
 }
 
+/// A bounded attempt judged (`AET-WO-4423` A0c) on its true extent: the
+/// outline joined with every keep-out box as it lands on the board
+/// (`boxes`). Over the bound is [`EmitError::OutlineUnreachable`] at that
+/// extent, so a refusal never understates what the board would need, and the
+/// reseed loop goes on. On an attempt with every box inside its outline the
+/// extent is the outline, as before.
+fn judge_bound(outline: Rect, boxes: &[(&str, Rect)], b: OutlineBound) -> Result<(), EmitError> {
+    let extent = boxes.iter().fold(outline, |r, (_, k)| r.union(*k));
+    let (w, h) = (extent.x1 - extent.x0, extent.y1 - extent.y0);
+    let (bw, bh) = bound_nm(b);
+    if w > bw || h > bh {
+        return Err(EmitError::OutlineUnreachable {
+            width_um: b.width,
+            height_um: b.height,
+            reached_um_w: w / 1000,
+            reached_um_h: h / 1000,
+            over_um_w: (w - bw).max(0) / 1000,
+            over_um_h: (h - bh).max(0) / 1000,
+        });
+    }
+    // belt-and-suspenders: an attempt that fits the bound has every keep-out
+    // box inside its outline by construction (the core within its margin,
+    // each connector row inside its own edge), so no board trips this and
+    // its mutant survives (FEEDBACK §5.7, M5). One over the bound can: on
+    // Sentinel-03's power strip, size sample 6's long references put TP22's
+    // box past the side row's edge (A0c), and that is judged above.
+    if let Some((reference, _)) = boxes.iter().find(|(_, k)| !outline.contains(*k)) {
+        return Err(internal(reference, "a keep-out box outside the outline"));
+    }
+    Ok(())
+}
+
 /// A bound's width and height in nanometres.
 fn bound_nm(b: OutlineBound) -> (i64, i64) {
     (i64::from(b.width) * 1000, i64::from(b.height) * 1000)
@@ -3085,28 +3117,11 @@ fn attempt(
         region.extend(s.south);
     }
     if let Some(b) = bound {
-        // belt-and-suspenders: under either edge plan every keep-out box is
-        // inside the outline by construction (the core within its margin, each
-        // connector row inside its own edge), so no board trips this and its
-        // mutant survives (FEEDBACK §5.7, M5); a later plan might not.
-        if let Some(p) = placed
+        let boxes: Vec<(&str, Rect)> = placed
             .iter()
-            .find(|p| !outline.contains(antenna.on_board(p)))
-        {
-            return Err(internal(&p.reference, "a keep-out box outside the outline"));
-        }
-        let (w, h) = (outline.x1 - outline.x0, outline.y1 - outline.y0);
-        let (bw, bh) = bound_nm(b);
-        if w > bw || h > bh {
-            return Err(EmitError::OutlineUnreachable {
-                width_um: b.width,
-                height_um: b.height,
-                reached_um_w: w / 1000,
-                reached_um_h: h / 1000,
-                over_um_w: (w - bw).max(0) / 1000,
-                over_um_h: (h - bh).max(0) / 1000,
-            });
-        }
+            .map(|p| (p.reference.as_str(), antenna.on_board(p)))
+            .collect();
+        judge_bound(outline, &boxes, b)?;
     }
     let pad_nets = items
         .iter()
@@ -5105,5 +5120,62 @@ mod tests {
         });
         assert_eq!((e.kind(), e.id()), ("RouterWorkExceeded", Some("N")));
         assert_eq!(e.to_string(), "the router gave up on net `N`: w");
+    }
+
+    /// `AET-WO-4423` A0c: a bounded attempt is judged on its true extent
+    /// before the keep-out guard. Over the bound with a box outside its
+    /// outline is refused by name at the extent that box needs; within the
+    /// bound, a box outside stays an internal error; with every box inside,
+    /// the figure is the outline's, as before.
+    #[test]
+    fn a_bounded_attempt_is_judged_on_its_true_extent_before_the_guard() {
+        let mm = |a: i64, b: i64, c: i64, d: i64| Rect {
+            x0: a * 1_000_000,
+            y0: b * 1_000_000,
+            x1: c * 1_000_000,
+            y1: d * 1_000_000,
+        };
+        let bound = OutlineBound {
+            width: 100_000,
+            height: 100_000,
+        };
+        let outline = mm(0, 0, 98, 99);
+        let inside = ("U1", mm(10, 10, 20, 20));
+        let reached = |r: Result<(), EmitError>| match r {
+            Err(EmitError::OutlineUnreachable {
+                reached_um_w,
+                reached_um_h,
+                over_um_w,
+                over_um_h,
+                ..
+            }) => (reached_um_w, reached_um_h, over_um_w, over_um_h),
+            other => panic!("{other:?}"),
+        };
+        // over the bound only by the box past the outline's east edge
+        assert_eq!(
+            reached(judge_bound(
+                outline,
+                &[inside, ("TP22", mm(90, 50, 105, 53))],
+                bound
+            )),
+            (105_000, 99_000, 5_000, 0)
+        );
+        // within the bound, a box outside is a construction defect
+        let e = judge_bound(outline, &[inside, ("TP22", mm(90, 50, 99, 53))], bound).unwrap_err();
+        assert_eq!(
+            (
+                e.kind(),
+                e.to_string()
+                    .contains("TP22: a keep-out box outside the outline")
+            ),
+            ("EmitterError", true),
+            "{e}"
+        );
+        // every box inside: the outline's own figure, refused or not
+        assert!(judge_bound(outline, &[inside], bound).is_ok());
+        assert_eq!(
+            reached(judge_bound(mm(0, 0, 101, 99), &[inside], bound)),
+            (101_000, 99_000, 1_000, 0)
+        );
     }
 }
