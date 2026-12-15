@@ -97,3 +97,39 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 - Held:
   - `/scratch/forge/aethelgard-4423` (the worktree and its target);
   - `/scratch/forge/aet-4423-cache` (the image kit, the cargo home, (1)'s boards and logs).
+
+## A0b: the port row by footprint (ruled 2026-12-15T04:55Z)
+
+**F9. T1 was wrong about two of `outline_tier1`'s ten failures, and R1 was ruled on that description.**
+- (1)'s T1 (`spike/4423/RESULTS.md` L18) gave all ten as "the fixture's outline and placements moved".
+- At A1, `order_only_renamings_place_the_fixture_the_same_way` and `a_reseeded_placement_is_deterministic_and_name_free` failed for another reason: the adopted board's port row (J5–J8 on `GND_PWR`) was ordered by reference. A power ground's group is ranked apart by reference (`rank_apart`), so an order-only renaming swapped the 4-pin J8 with a 6-pin port. The unsplit board has no port row, so these tests never reached it before.
+- So two of the ten were this defect, not a moved figure. A1 stopped; the ruling put this stage before it. `RESULTS.md` is (1)'s dated record and is left as written.
+
+**What landed:** `port_rank` in `pcb.rs`, used by the port row's one call in `power_strip` (the `EdgePlan::Bottom` call to `alone`).
+- The order is widest courtyard first, then the taller courtyard, then more pads (the footprint's own, counted), each larger first. Only then does the rank decide, or the reference with no rank, as before.
+- Courtyard, not the keep box the probe used, because the keep box holds the reference text as the part writes it: a name, inside a fix for name dependence. On the adopted board both give `b650df4d`.
+- Nothing else in the engine changed: the input's column (`EdgePlan::West`), `connector_edges`, `place_connectors` and `rank_apart` are as they were.
+- The unit test `the_port_row_is_by_footprint_so_a_renaming_places_it_the_same`: three ports of 4, 10 and 6 circuits on a power ground go in the row widest first, west to east. Each footprint lands at the same coordinates under an order-only renaming:
+  - with a bound, every reference class reversed;
+  - with none, only J5 and J7 swapped, since without a bound reference order still places the other parts (`AET-WO-1313c`), and reversing them all moved C40 and the resistors (measured), which is outside this fence.
+
+**F10. The residual limit.** Two geometrically identical footprints (the same courtyard and pad count) still fall back to the rank or reference, so a renaming can swap them, as on the side edges today. The board is then the same but for which name each carries. On the adopted board this is J5, J6 and J7 (each SM06B-GHS-TB): the renaming tests compare placements by footprint, so they pass. It is named in `port_rank`'s doc comment. It is not a defect for this WO (ruling).
+
+**F11. Nothing on main moves.**
+- No example on main declares a ground split, so the port row never runs there.
+- Every example was emitted, and `check drc` run on each, by `main`'s `04f207e9` and by A0b, in the pinned image. All 15 output files (board, schematic, BOM of the five boards that emit) are byte-identical, and the emit and drc reports are identical once their output paths are set aside. The two refusals (`invalid-zero-domain`, `sentinel-02-bench-hse8`'s `DrawsNoBoard`) are unchanged.
+- The plants with a split, `supply_four_layer_tier1`:
+  - `s024l_split`'s ports J9–J11 are all SM04B, alike in all three keys, so they keep their order;
+  - the members test's J6, J7 and J8 (6, 6 and 4 circuits) were already widest first in reference order.
+- Measured: the whole target passes with A0b, 9 of 9 in 732 s, so no pinned figure moves and none is edited.
+
+**F12. The adopted board on A1's WIP with this stage under it** (`c6c68028` plus this `pcb.rs`, not a commit): it emits in 47 s as `b650df4d…`, `check drc` passes, and both renaming tests pass. `outline_tier1`'s other eight failures are A1's to classify, as ruled.
+
+**Adversarial pass (A0b):**
+- **Does a name still reach the row?** The keys are courtyard extents and the footprint's pad count. The rank under a bound is the group's reference order, and it decides only ties, which F10 names. Without a bound, reference order decides ties too.
+- **Does `alone` read the new rank anywhere but the row?** `place_connectors` uses the rank only through `connector_edges`, which sorts the connectors by it, and `alone` skips every part outside the ports. Non-ports get `usize::MAX`.
+- **Is the unit test empty?** No: see the mutant below.
+
+**Mutant (one, the guard this stage adds):** the row's call given `rank` back, as on main. The unit test fails on the row order, with the bound (`SM04B, SM10B, SM06B` against `SM10B, SM06B, SM04B`) and, run first, with none. The file was restored and touched, and the test passes.
+
+**Reduction pass (A0b):** the probe's 18 lines became a named function, so the order and its limit are stated once, beside it. Nothing else was found to remove.
