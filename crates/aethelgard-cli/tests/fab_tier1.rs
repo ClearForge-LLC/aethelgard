@@ -1014,6 +1014,28 @@ fn ci_job(ci: &str, job: &str) -> String {
     rest[..end].to_owned()
 }
 
+/// `AET-WO-4423` A0 (`RUL-22`): an s03 job's assertions live in
+/// `ci/s03-expect.py` and its figures in `ci/expect/sentinel-03.json`. The
+/// checker holds each of `asserted`, and no line of the job but a comment
+/// names a finding, a refusal or a bound part.
+fn s03_expect_holds_the_assertions_and_the_job_no_figure(job: &str, asserted: &[&str]) {
+    let checker = fs::read_to_string(root().join("ci/s03-expect.py")).unwrap();
+    for needle in asserted {
+        assert!(checker.contains(needle), "ci/s03-expect.py lost {needle}");
+    }
+    for line in job.lines().filter(|l| !l.trim_start().starts_with('#')) {
+        for figure in [
+            "supply_drop_over_limit",
+            "monitor_untapped",
+            "FabricationNotReady",
+            "drop bound",
+            "binds U3",
+        ] {
+            assert!(!line.contains(figure), "the job holds {figure}: {line}");
+        }
+    }
+}
+
 /// `AET-WO-4300k` (8), ruled 16:50Z (a): Sentinel-03's job runs its verify
 /// on one specification in a job of its own. Since `AET-WO-4413` D6 its
 /// package is withdrawn: one `--fab-out`, the refusal asserted by name and
@@ -1039,17 +1061,24 @@ fn ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path() {
     let line = "$VERIFY_S03 --fab-out target/sentinel-03-package";
     assert_eq!(uses(line), 1, "{line}");
     assert!(job.contains(line), "{line} is in bench-package-s03");
+    // `AET-WO-4423` A0 (`RUL-22`): the job judges both runs with
+    // `ci/s03-expect.py` against `ci/expect/sentinel-03.json`, the one
+    // source of their figures, and holds none of its own.
     for needle in [
-        "\"error\" not in v",
-        "\"`VDD_3V3`: VDD + VSS drop bound ",
-        "\"`VDD_3V3_RF`: VDD + VSS drop bound ",
-        "supply_drop_over_limit",
-        "FabricationNotReady",
-        "does not sense at {part}'s pin",
-        "a package was written",
+        "python3 -I ci/s03-expect.py ci/expect/sentinel-03.json verify \"$code\"",
+        "python3 -I ci/s03-expect.py ci/expect/sentinel-03.json fab \"$code\"",
     ] {
-        assert!(job.contains(needle), "{needle} is not asserted: {job}");
+        assert!(job.contains(needle), "{needle} is not run: {job}");
     }
+    s03_expect_holds_the_assertions_and_the_job_no_figure(
+        &job,
+        &[
+            "\"error\" not in v",
+            "assert failing == sorted(want[\"failing_gates\"])",
+            "does not sense at {part}'s pin",
+            "a package was written",
+        ],
+    );
     assert_eq!(uses("fab/sentinel-03/package"), 0);
     assert!(!job.contains("--against-fab"), "{job}");
     assert!(!job.contains("upload-artifact"), "{job}");
@@ -1131,16 +1160,21 @@ fn ci_asserts_a_bound_monitor_the_copper_does_not_tap_refuses_its_package() {
     for needle in [
         "python3 -I ci/plant-s03-bound.py s03-bound",
         "verify --spec s03-bound.json --scenarios $scenarios --fab-out package",
-        "\"error\" not in v",
-        "[\"monitor_untapped\"] * 2 + [\"supply_drop_over_limit\"] * 2",
-        "(`monitor_bound`), and the copper does not tap it",
-        "\"U30 binds U32\", \"U31.B binds U33\"",
-        "assert not others",
-        "not_written",
-        "a package was written",
+        "python3 -I ci/s03-expect.py ci/expect/sentinel-03.json bound \"$code\"",
     ] {
-        assert!(job.contains(needle), "{needle} is not asserted: {job}");
+        assert!(job.contains(needle), "{needle} is not run: {job}");
     }
+    s03_expect_holds_the_assertions_and_the_job_no_figure(
+        &job,
+        &[
+            "\"error\" not in v",
+            "assert kinds == sorted(want[\"extract_kinds\"])",
+            "(`monitor_bound`), and the copper does not tap it",
+            "assert not others",
+            "not_written",
+            "a package was written",
+        ],
+    );
     let plant = fs::read_to_string(root().join("ci/plant-s03-bound.py")).unwrap();
     assert!(plant.contains("json.load(open(\"examples/sentinel-03.json\"))"));
 }

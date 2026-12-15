@@ -1,0 +1,56 @@
+{
+  "about": [
+    "AET-WO-4423 A0, RUL-22: the one source for what Sentinel-03 (examples/sentinel-03.json) is expected to do.",
+    "Written and changed by hand only, in a reviewed diff: no script, flag or environment variable writes it.",
+    "Read by ci/s03-expect.py (CI's bench-package-s03 and bench-package-s03-bound) and by via_ring_tier1, which compares extract on the emitted board with `extract`.",
+    "Checked independently by via_ring_tier1: every supply's verdict against the specification's own drop_limits, its ground_split against the specification's tie, and the outline against board.max_outline_um.",
+    "Common mode, named: CI and the tier-1 test run the same engine and the same KiCad, so a fault that moves both alike passes the equality; the specification check does not share it."
+  ],
+  "specification": "examples/sentinel-03.json",
+  "extract": {
+    "verdict": "fail",
+    "outline_mm": "85.90 x 99.75",
+    "supplies": [
+      {
+        "domain": "VDD_3V3",
+        "load": "U1",
+        "load_milliamps": 750,
+        "drop_bound_microvolts": 286657,
+        "verdict": "fail",
+        "ground_split": null
+      },
+      {
+        "domain": "VDD_3V3_RF",
+        "load": "U30",
+        "load_milliamps": 505,
+        "drop_bound_microvolts": 220845,
+        "verdict": "fail",
+        "ground_split": null
+      }
+    ],
+    "findings": [
+      {
+        "kind": "supply_drop_over_limit",
+        "message": "`VDD_3V3`: VDD + VSS drop bound 286657 uV at 750 mA exceeds the declared 110 mV"
+      },
+      {
+        "kind": "supply_drop_over_limit",
+        "message": "`VDD_3V3_RF`: VDD + VSS drop bound 220845 uV at 505 mA exceeds the declared 145 mV"
+      }
+    ]
+  },
+  "verify": {
+    "verdict": "fail",
+    "failing_gates": ["extract"]
+  },
+  "fab_out": {
+    "status": "refused",
+    "kind": "FabricationNotReady",
+    "id": "U30",
+    "unsensed": ["U30", "U31"]
+  },
+  "planted_binding": {
+    "extract_kinds": ["monitor_untapped", "monitor_untapped", "supply_drop_over_limit", "supply_drop_over_limit"],
+    "untapped": ["U30 binds U32", "U31.B binds U33"]
+  }
+}

@@ -563,6 +563,12 @@ jobs:
         if: env.CLASS == 'code'
         run: bash ci/test-ceiling.sh
 
+      # AET-WO-4423 A0 (RUL-22): the s03 jobs' checker passes what ci/expect/sentinel-03.json states and fails
+      # each planted drift, on fixtures built from that file.
+      - name: the s03 expectation checker's own test
+        if: env.CLASS == 'code'
+        run: bash ci/test-s03-expect.sh
+
       # AET-WO-1920: ci/prepush.sh (CLAUDE.md's gate) picks a touched crate's tools-only targets and no others, takes the
       # lock with flock -o, and runs each step where it belongs, with TMPDIR unset. Stubs only; no cargo.
       - name: the pre-push gate's own test
@@ -663,6 +669,9 @@ jobs:
   # `extract` refuses both taps by name, beside its two drop limits, every other gate passing.
   # Its own job: one more full verify (37.7 min on CI for the plain one) would crowd
   # bench-package-s03's 90 minutes.
+  # AET-WO-4423 A0 (RUL-22): every result both jobs expect is in ci/expect/sentinel-03.json, written by hand only,
+  # and ci/s03-expect.py judges each run against it; via_ring_tier1 compares the same file with extract on the
+  # emitted board and with the specification's own drop limits.
   bench-package-s03-bound:
     needs: route
     if: needs.route.outputs.class == 'code'
@@ -691,26 +700,7 @@ jobs:
             verify --spec s03-bound.json --scenarios $scenarios --fab-out package > "$RUNNER_TEMP/s03-bound.json"
           code=$?
           set -e
-          python3 - "$code" "$RUNNER_TEMP/s03-bound.json" s03-bound/package <<'EOF'
-          import json, os, sys
-          code, path, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-          v = json.loads(open(path).read().strip().splitlines()[-1])
-          assert "error" not in v, f"refused before its gates: {v['error']}"
-          assert code == 1 and v["verdict"] == "fail", (code, v["verdict"])
-          gates = v["gates"]
-          extract = [g for g in gates if g["gate"] == "extract"]
-          assert len(extract) == 1 and extract[0]["verdict"] == "fail", extract
-          kinds = sorted(f["kind"] for f in extract[0]["findings"])
-          assert kinds == ["monitor_untapped"] * 2 + ["supply_drop_over_limit"] * 2, kinds
-          untapped = sorted(f["message"] for f in extract[0]["findings"] if f["kind"] == "monitor_untapped")
-          for m, part in zip(untapped, ["U30 binds U32", "U31.B binds U33"]):
-              assert m.startswith(part + " (`monitor_bound`), and the copper does not tap it"), m
-          others = [(g["gate"], g["verdict"]) for g in gates if g["gate"] != "extract" and g["verdict"] != "pass"]
-          assert not others, others
-          assert v["fab"]["status"] == "not_written", v["fab"]
-          assert not os.path.exists(out), "a package was written"
-          print("the planted binding is refused by its copper:", *untapped, sep="\n  ")
-          EOF
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json bound "$code" "$RUNNER_TEMP/s03-bound.json" s03-bound/package
 
   bench-package-s03:
     needs: route
@@ -745,53 +735,21 @@ jobs:
       - name: the runner's CPU, disk and memory, and the Kani peak and boot probe
         run: bash ci/probe-step.sh start
 
-      - name: Sentinel-03's verify fails by extract's two drop limits alone (AET-WO-4413 D6)
+      - name: Sentinel-03's verify is as ci/expect/sentinel-03.json states (AET-WO-4413 D6; AET-WO-4423 A0, RUL-22)
         run: |
           set +e
           $RUN --network none "$(cat container/IMAGE)" $VERIFY_S03 > "$RUNNER_TEMP/s03-verdict.json"
           code=$?
           set -e
-          python3 - "$code" "$RUNNER_TEMP/s03-verdict.json" <<'EOF'
-          import json, sys
-          code, path = int(sys.argv[1]), sys.argv[2]
-          v = json.loads(open(path).read().strip().splitlines()[-1])
-          assert "error" not in v, f"refused before its gates: {v['error']}"
-          assert code == 1 and v["verdict"] == "fail", (code, v["verdict"])
-          gates = v["gates"]
-          extract = [g for g in gates if g["gate"] == "extract"]
-          assert len(extract) == 1 and extract[0]["verdict"] == "fail", extract
-          got = sorted(f["message"] for f in extract[0]["findings"])
-          want = sorted([
-              "`VDD_3V3`: VDD + VSS drop bound 286657 uV at 750 mA exceeds the declared 110 mV",
-              "`VDD_3V3_RF`: VDD + VSS drop bound 220845 uV at 505 mA exceeds the declared 145 mV",
-          ])
-          assert got == want, got
-          assert all(f["kind"] == "supply_drop_over_limit" for f in extract[0]["findings"])
-          others = [(g["gate"], g["verdict"]) for g in gates if g["gate"] != "extract" and g["verdict"] != "pass"]
-          assert not others, others
-          print("Sentinel-03's extract refuses it as ruled:", *got, sep="\n  ")
-          EOF
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json verify "$code" "$RUNNER_TEMP/s03-verdict.json"
 
-      - name: Sentinel-03's verify --fab-out is refused by readiness, U30 and U31.B named (AET-WO-4413 A1)
+      - name: Sentinel-03's verify --fab-out is as ci/expect/sentinel-03.json states (AET-WO-4413 A1; AET-WO-4423 A0)
         run: |
           set +e
           $RUN --network none "$(cat container/IMAGE)" $VERIFY_S03 --fab-out target/sentinel-03-package > "$RUNNER_TEMP/s03-fab.json"
           code=$?
           set -e
-          python3 - "$code" "$RUNNER_TEMP/s03-fab.json" target/sentinel-03-package <<'EOF'
-          import json, os, sys
-          code, path, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-          v = json.loads(open(path).read().strip().splitlines()[-1])
-          e = v["error"]
-          assert code == 2 and e["kind"] == "FabricationNotReady" and e["id"] == "U30", (code, e)
-          m = e["message"]
-          for part in ["U30", "U31"]:
-              want = f"monitored by U32, but U32 does not sense at {part}'s pin; the drop between is not bounded"
-              assert want in m, (want, m)
-          assert m.count("powered part(s)") == 1 and "2 powered part(s)" in m, m
-          assert not os.path.exists(out), "a package was written"
-          print("Sentinel-03's readiness refuses it as ruled:", m)
-          EOF
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json fab "$code" "$RUNNER_TEMP/s03-fab.json" target/sentinel-03-package
 
       - name: each Kani harness's peak against the ceiling (ci/kani-ceiling), and the boots
         if: always()

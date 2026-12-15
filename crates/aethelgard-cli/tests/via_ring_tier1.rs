@@ -66,6 +66,167 @@ fn s03_emitted() -> &'static (i32, Value, Option<PathBuf>) {
     ONCE.get_or_init(|| emit("s03", &root().join(S03)))
 }
 
+/// `extract` of Sentinel-03's emitted board against its own specification,
+/// run once: the acceptance test below and the expectation's test read it.
+fn s03_extracted() -> &'static (i32, Value) {
+    static ONCE: OnceLock<(i32, Value)> = OnceLock::new();
+    ONCE.get_or_init(|| {
+        let (code, report, board) = s03_emitted();
+        assert_eq!(*code, 0, "{report}");
+        let board = board.as_ref().unwrap();
+        run(&["extract", "--board", board.to_str().unwrap(), "--spec", S03])
+    })
+}
+
+/// `AET-WO-4423` A0 (`RUL-22`): the one source for what Sentinel-03 is
+/// expected to do, written by hand only. CI's two s03 jobs judge their runs
+/// against it (`ci/s03-expect.py`); the two tests below hold it to the board
+/// and to the specification.
+const EXPECT: &str = "ci/expect/sentinel-03.json";
+
+fn expect() -> Value {
+    serde_json::from_str(&fs::read_to_string(root().join(EXPECT)).unwrap()).unwrap()
+}
+
+/// A supply row as the expectation states it, projected from `extract`'s.
+fn supply_row(s: &Value) -> Value {
+    json!({
+        "domain": s["domain"],
+        "load": s["load"],
+        "load_milliamps": s["load_milliamps"],
+        "drop_bound_microvolts": s["drop_bound_microvolts"],
+        "verdict": s["verdict"],
+        "ground_split": s["ground_split"],
+    })
+}
+
+/// `RUL-22`'s boundary test: `extract` on the emitted board is exactly what
+/// `ci/expect/sentinel-03.json` states (its verdict, each supply's drop bound
+/// in microvolts with its load, verdict and ground joins, and each finding
+/// by kind and message), so the file and the board cannot drift apart
+/// unnoticed. Common mode, named: this test and CI's s03 jobs run the same
+/// engine and the same KiCad, so a fault that moves both alike passes this
+/// equality; the check against the specification's limits below does not
+/// share that mode. A mismatch is fixed by a hand edit of the file in a
+/// reviewed diff: nothing writes it.
+#[test]
+fn sentinel_03_s_extract_is_what_its_expectation_states() {
+    let (_, v) = s03_extracted();
+    let e = expect();
+    assert_eq!(v["verdict"], e["extract"]["verdict"], "{v}");
+    assert_eq!(
+        v["outline_mm"], e["extract"]["outline_mm"],
+        "{EXPECT}: the outline moved"
+    );
+    let mut got: Vec<Value> = v["supplies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(supply_row)
+        .collect();
+    got.sort_by_key(|s| s["domain"].to_string());
+    let mut want = e["extract"]["supplies"].as_array().unwrap().clone();
+    want.sort_by_key(|s| s["domain"].to_string());
+    assert_eq!(got, want, "{EXPECT}: the supplies moved");
+    let pair = |f: &Value| (f["kind"].to_string(), f["message"].to_string());
+    let mut got: Vec<_> = v["findings"].as_array().unwrap().iter().map(pair).collect();
+    got.sort();
+    let mut want: Vec<_> = e["extract"]["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(pair)
+        .collect();
+    want.sort();
+    assert_eq!(got, want, "{EXPECT}: the findings moved");
+}
+
+/// `RUL-22`'s independent check, which reads no board: every figure the
+/// expectation pins agrees with the specification's own declarations, so a
+/// hand edit that states a verdict the limits do not give fails whatever the
+/// board does. One row per declared drop limit and no other; each row's
+/// verdict is `extract`'s rule (pass at or under the limit, in microvolts);
+/// each failing row has its `supply_drop_over_limit` finding and no passing
+/// one does; the outline lies inside the declared `max_outline_um`; the
+/// verdict fails exactly when a finding stands; with a ground
+/// split declared, each row's ground joins once, at the declared tie, and
+/// without one no row states a split.
+#[test]
+fn sentinel_03_s_expectation_agrees_with_its_specification() {
+    let (e, spec) = (expect(), s03());
+    assert_eq!(e["specification"], S03);
+    let limits: BTreeMap<String, u64> = spec["power"]["drop_limits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| {
+            (
+                l["domain"].as_str().unwrap().to_owned(),
+                l["max_millivolts"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    let rows = e["extract"]["supplies"].as_array().unwrap();
+    let domains: Vec<&str> = rows.iter().map(|r| r["domain"].as_str().unwrap()).collect();
+    assert_eq!(
+        domains
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>(),
+        limits.keys().map(String::as_str).collect(),
+        "one row per declared drop limit"
+    );
+    assert_eq!(domains.len(), limits.len(), "a domain stated twice");
+    let findings = e["extract"]["findings"].as_array().unwrap();
+    let split = &spec["power"]["ground_split"];
+    for r in rows {
+        let d = r["domain"].as_str().unwrap();
+        let uv = r["drop_bound_microvolts"].as_u64().unwrap();
+        let over = uv > limits[d] * 1000;
+        assert_eq!(r["verdict"], if over { "fail" } else { "pass" }, "{r}");
+        let named = findings.iter().any(|f| {
+            f["kind"] == "supply_drop_over_limit"
+                && f["message"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with(&format!("`{d}`: "))
+        });
+        assert_eq!(named, over, "{d}: its finding");
+        let joins = if split.is_null() {
+            Value::Null
+        } else {
+            json!({"joins": 1, "net": split["net"], "parts": [split["tie"]["reference"]]})
+        };
+        assert_eq!(r["ground_split"], joins, "{r}");
+    }
+    // the outline inside the board's declared bound, in whole micrometres
+    let um = |mm: &str| {
+        let (whole, frac) = mm.trim().split_once('.').unwrap_or((mm.trim(), ""));
+        whole.parse::<u64>().unwrap() * 1000 + format!("{frac:0<3}")[..3].parse::<u64>().unwrap()
+    };
+    let outline = e["extract"]["outline_mm"].as_str().unwrap();
+    let (w, h) = outline.split_once(" x ").unwrap();
+    let max = &spec["board"]["max_outline_um"];
+    assert!(um(w) <= max["width"].as_u64().unwrap(), "{outline}");
+    assert!(um(h) <= max["height"].as_u64().unwrap(), "{outline}");
+    let drops = findings
+        .iter()
+        .filter(|f| f["kind"] == "supply_drop_over_limit")
+        .count();
+    assert_eq!(
+        drops,
+        rows.iter().filter(|r| r["verdict"] == "fail").count()
+    );
+    let verdict = if findings.is_empty() { "pass" } else { "fail" };
+    assert_eq!(e["extract"]["verdict"], verdict);
+    let failing = e["verify"]["failing_gates"].as_array().unwrap();
+    assert_eq!(failing.contains(&json!("extract")), verdict == "fail");
+    assert_eq!(
+        e["verify"]["verdict"],
+        if failing.is_empty() { "pass" } else { "fail" }
+    );
+}
+
 /// Each via on a board, by (pad, drill) in mm as KiCad writes them.
 fn vias(board: &Path) -> BTreeMap<(String, String), usize> {
     let text = fs::read_to_string(board).unwrap();
@@ -149,20 +310,11 @@ fn sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone() {
     assert_eq!(margin["net"], "EXT_SDA", "{ladder}");
     assert_eq!(margin["c_bound_femtofarads"], 76_862, "{ladder}");
     assert_eq!(ladder["pour_step"], 1, "{ladder}");
-    // `extract`, on its own. Since `AET-WO-4310` (3), ruled D5 and 08:55Z,
-    // it fails both supply drop limits, the other domains' currents in the
-    // ground copper charged (a board question for Scotty), and by nothing
-    // else: every line still passes.
-    let (code, v) = run(&["extract", "--board", board.to_str().unwrap(), "--spec", S03]);
-    assert_ne!(code, 0, "{v}");
-    assert_eq!(v["verdict"], "fail", "{v}");
-    let kinds: Vec<&str> = v["findings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| f["kind"].as_str().unwrap())
-        .collect();
-    assert_eq!(kinds, ["supply_drop_over_limit"; 2], "{v}");
+    // `extract`, on its own: its verdict and findings are what
+    // `ci/expect/sentinel-03.json` states (`AET-WO-4423` A0, judged by
+    // `sentinel_03_s_extract_is_what_its_expectation_states`); every line
+    // passes whatever the supplies do.
+    let (_, v) = s03_extracted();
     let lines = v["lines"].as_array().unwrap();
     assert_eq!(lines.len(), 8, "{v}");
     for l in lines {

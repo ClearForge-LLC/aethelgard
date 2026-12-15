@@ -1,0 +1,99 @@
+# AET-WO-4423 FEEDBACK: the Sentinel-03 board follow-up
+
+Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged as `cf68de7f`) and was ruled 2026-12-14T23:00Z (R1–R6). This file is opened at A0, and each stage adds its section.
+
+## From (1), handed here by the ruling (R4)
+
+**F1. F9 does not occur on the adopted board, so no lever is built.**
+- Measured on the probe tree (`spike/4423/RESULTS.md` M4): no rung refuses at `/EXT_SDA`.
+- At each pour step, rungs 0–3 (not bounded-first) refuse at `/FLASH_CS`: "only held fan-outs of VDD_3V3 stand in the way".
+- Rungs 4–7 route, and rung 7 is chosen at step 1.
+- The four dead rungs per step cost threads, not wall time, since rungs route in parallel.
+
+**F2. F39 (1): `BuckPourShort` after routing is enough, and a pre-route estimate is not built.**
+- The optimistic pre-route estimate for s024l's U10 (zone area less other nets' pads) is F.Cu 1,915, In1.Cu 2,043 and B.Cu 2,043 mm², all over the 1,500 mm² need.
+- The routed untrimmed board is refused at 1,218 / 1,288 / 1,407 (E1, M5). Routing took 37–41 % of the estimate on F.Cu.
+- A pre-route gate would need a routing discount. That discount is a fitted number, the WO's "bound re-derived toward the answer".
+- The refusal's "nearest" figures differ from F39's (1,124 / 1,298 / 1,185). Where F39's came from is not measured.
+
+**F3. A protected document carries today's figures.** `docs/reviews/2026-12-14-cx.md` L118 quotes the job that pins 286.657 / 220.845 mV. It goes stale at A1 and is left for the architect, since the review is protected.
+
+## A0: one source for Sentinel-03's expected results (`RUL-22`)
+
+**What landed:**
+- **`ci/expect/sentinel-03.json`**, written by hand. It states:
+  - extract's verdict, outline, supplies and findings;
+  - `verify`'s verdict and failing gates;
+  - the `--fab-out` refusal;
+  - the planted binding's kinds.
+- **`ci/s03-expect.py`**, which both s03 CI jobs call in place of their inline literals. Its fixture test, `ci/test-s03-expect.sh`, runs in the tools job.
+- **Two tests in `via_ring_tier1`**:
+  - one holds the file to extract on the emitted board;
+  - one, reading no board, holds it to the specification's drop limits, ground split and outline bound.
+- **Sentinel-03 in `hwdef_tier1`'s `BOARDS`.**
+
+**F4. `ci/docs-tests.tsv` cannot route the file, and need not.**
+- The ruling (R2) named routing via `ci/docs-tests.tsv`, as `STOP.md` §3 proposed. That table inventories only literals naming docs-only paths, and `route.sh check` refuses a row the inventory does not find.
+- `ci/expect/sentinel-03.json` is code-class: `route.sh classify` gives `class=code`, because only `docs/`, `fab/*.md` and root `*.md` are docs.
+- So any pull request that touches the file already runs every job, the tier-1 test and both s03 jobs included. The intent (an edit runs the test) holds without a row.
+- `STOP.md` §3 was wrong about the mechanism.
+
+**F5. The hwdef fixture gap is closed.**
+- Sentinel-03's three committed hwdef fixtures named the example's sha256 (`bb01baaf…`), but no test compared them with `examples/sentinel-03.json`.
+- With Sentinel-03 in `BOARDS`, `each_ci_board_generates_its_committed_file` solves the example and fails on a stale topology, as it does for the other six boards. The whole target ran in 0.46 s with it.
+- A1 regenerates the fixtures with the adopted specification.
+
+**F6. The board-equality test costs no extra `extract`.**
+- `via_ring_tier1`'s acceptance test already ran `extract` on Sentinel-03 with its own specification.
+- That run now sits in a `OnceLock` (`s03_extracted`) that both tests read, so the target's CI weight (`ci/colocate.tsv`) is unchanged.
+- The acceptance test's pinned `["supply_drop_over_limit"; 2]` is gone: the expectation states the findings.
+- Locally the target took 928 s, almost all of it that S03 emit and `extract`.
+
+**F7. What the file cannot catch (common mode, named in the file, the test's doc comment and the PR).**
+- The tier-1 test and CI's jobs run the same engine and the same KiCad, so a fault that moves both alike passes the equality.
+- The specification check does not share that mode: it can refuse a stated verdict, but it cannot know the right microvolts.
+- A pull request that changes the board and the file together passes CI by design, because the edit is visible in its diff.
+
+**F8. Two `fab_tier1` tests pinned the jobs' inline literals, and A0 repointed them.**
+- `ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path` and `ci_asserts_a_bound_monitor_the_copper_does_not_tap_refuses_its_package` read `ci.yml` and asserted each figure and assertion as text in the job. With the literals moved, both failed in the pre-push gate.
+- They now assert three things:
+  - each job runs `ci/s03-expect.py` on `ci/expect/sentinel-03.json` in its mode;
+  - the checker keeps every assertion the old text pinned (`"error" not in v`, the failing gates, the `monitor_bound` phrase, `assert not others`, `not_written`, "a package was written");
+  - no job line but a comment names a finding kind, `FabricationNotReady`, "drop bound" or a bound part.
+- The figures they pinned (the two drop messages, `["monitor_untapped"] * 2 + …`, "U30 binds U32") are no longer pinned a second time. They are in the file, held there by `via_ring_tier1` and, against the real run, by both jobs. That is `RUL-22`'s one source, not a weaker check.
+
+**Adversarial pass (A0):**
+- **Can the file be re-blessed?** No tool writes it. The tests' failures print `serde_json::Value`'s `Debug` form (`Object {"domain": String(…)}`), which is not JSON, so it cannot be pasted back as a block.
+- **Did the CI checker get softer than the literals it replaced?**
+  - `verify` now compares (kind, message) pairs and the set of failing gates. Before, it compared messages and asserted every other gate passed. That is the same strength or stricter.
+  - `fab` and `bound` keep every assertion they had.
+  - `fab` refuses an expectation whose status is not `refused`, so A7 must change the checker deliberately.
+- **A file that states a pass the limits do not give** fails the agreement test (mutant 1 below).
+- **Another board moving a byte:** A0 changes no source the engine reads.
+
+**Mutants (one per guard A0 adds; each killed, each file restored):**
+1. **The agreement test:** `VDD_3V3`'s verdict flipped to `pass` in the file. `sentinel_03_s_expectation_agrees_with_its_specification` fails (left `pass`, right `fail`).
+2. **The board equality:** `VDD_3V3`'s drop set to 286,658 µV in the file. `sentinel_03_s_extract_is_what_its_expectation_states` fails ("the supplies moved"), and the agreement test still passes.
+3. **The hwdef row:** one pin in `sentinel-03.topology.json` changed (`PB11` to `PB12`). `each_ci_board_generates_its_committed_file` fails: "sentinel-03: the committed topology is stale".
+4. **The outline bound:** the file's outline set to `100.01 x 99.75`. The agreement test fails, since 100.01 mm is over `max_outline_um`'s 100,000 µm.
+5. **The CI checker:** `ci/test-s03-expect.sh`'s planted drifts:
+   - a moved message, a finding gone, another gate failing, a wrong exit code, an expectation edited away from the run;
+   - a refusal naming fewer parts, a written package, a planted tap gone, an unknown mode.
+
+   It passes 12 of 12. Run on M7's real `verify` and `--fab-out` reports, against a scratch copy of the file stating the adopted board's results, it passes, and the committed file fails that run.
+6. **The no-figure guard (F8):** a job line `grep -q supply_drop_over_limit …` planted in `bench-package-s03`. `ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path` fails ("the job holds supply_drop_over_limit").
+7. **The checker-holds guard (F8):** `assert not others` removed from `ci/s03-expect.py`. `ci_asserts_a_bound_monitor_the_copper_does_not_tap_refuses_its_package` fails ("ci/s03-expect.py lost assert not others").
+
+**Reduction pass (A0):**
+- Three inline Python blocks in `ci.yml` (57 lines) are replaced by one script that both jobs share.
+- The acceptance test's own pinned kinds are deleted.
+- Nothing else was found to remove: the checker's three modes are each used by a CI step.
+
+**Furnace ledger (at the ruling, before A0):**
+- Pruned:
+  - `/scratch/forge/aet-4423-probe` 3.0 G;
+  - `/scratch/forge/aet-4423-t1` 5.7 G;
+  - `/scratch/forge/aet-4415-cache` from 2.3 G to 82 M. Kept: what `main` cites, namely `sh/ci-img.sh`, `h2b/seeds.log`, `h2-c3/`, and `h2-m/e/` and `h2-m/f/` (the committed `one.sh` scripts' working directories).
+- Held:
+  - `/scratch/forge/aethelgard-4423` (the worktree and its target);
+  - `/scratch/forge/aet-4423-cache` (the image kit, the cargo home, (1)'s boards and logs).
