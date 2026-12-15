@@ -2552,7 +2552,8 @@ fn power_strip(
             x1: 1_000,
             y1: 1_000,
         };
-        let (mut sub, e, row) = alone(items, &ports, plan, rank, core)?;
+        let order = port_rank(items, &ports, rank);
+        let (mut sub, e, row) = alone(items, &ports, plan, Some(&order), core)?;
         let x = (west + MARGIN_NM - row.x0).div_euclid(SNAP) * SNAP;
         // over the row: east of the strip, on the board so far (the radio's
         // group is still apart above it), and up to the row's east end
@@ -2603,6 +2604,43 @@ fn power_strip(
         });
     }
     Ok(Strip { west, east, south })
+}
+
+/// The port row's order (`AET-WO-4423` A0b, ruled 2026-12-15T04:55Z), as a
+/// rank for [`alone`]: each port's place along the bottom edge, west to
+/// east. A power ground's group is ranked apart by reference
+/// ([`rank_apart`]), so the row was in reference order, and an order-only
+/// renaming swapped ports of different widths (Sentinel-03's 4-pin J8 and a
+/// 6-pin port). The row is by footprint first: the wider courtyard, then
+/// the taller courtyard, then the more pads (the footprint's own, each
+/// counted), each larger first. Only between footprints alike in all three
+/// does `rank`, else the reference, decide, as before.
+///
+/// The residual limit: two geometrically identical footprints can still
+/// swap under a renaming, as on the side edges today. The board is then the
+/// same but for which name each of the two carries.
+fn port_rank(items: &[Item<'_>], ports: &[usize], rank: Option<&[usize]>) -> Vec<usize> {
+    let size = |i: usize| {
+        let c = items[i].geometry.courtyard;
+        (
+            c.x1 - c.x0,
+            c.y1 - c.y0,
+            items[i].fp.children("pad").count(),
+        )
+    };
+    let mut row = ports.to_vec();
+    row.sort_by(|&a, &b| {
+        size(b).cmp(&size(a)).then_with(|| match rank {
+            Some(r) => r[a].cmp(&r[b]),
+            None => items[a].part.reference.cmp(&items[b].part.reference),
+        })
+    });
+    // every other part after the row (`alone` places the ports alone)
+    let mut out = vec![usize::MAX; items.len()];
+    for (k, i) in row.into_iter().enumerate() {
+        out[i] = k;
+    }
+    out
 }
 
 /// `set`'s connectors placed by `plan` alone beside a stand-in `core`
@@ -4280,6 +4318,91 @@ mod tests {
                 vec!["R70".to_owned()]
             )
         );
+    }
+
+    /// `AET-WO-4423` A0b, the port row ([`port_rank`]): three ports of
+    /// distinct footprints (4, 10 and 6 circuits) grounded on a power ground
+    /// go in the row widest first, west to east. Under an order-only renaming
+    /// each footprint is placed at the same coordinates: with a bound (the
+    /// canonical rank), every reference class reversed (the ports' J5 and J7
+    /// swap); with none (reference order), the ports' J5 and J7 swapped.
+    #[test]
+    fn the_port_row_is_by_footprint_so_a_renaming_places_it_the_same() {
+        let pwr = || Conn::Rail("GND_PWR".into());
+        let port = |name: &str, reference: &str| {
+            let mut p = connector(name, reference, None);
+            for c in p.conns.values_mut() {
+                if *c == Conn::Rail("GND".into()) {
+                    *c = pwr();
+                }
+            }
+            p
+        };
+        let mut parts = passives();
+        parts.push(part(
+            "Device:C",
+            C0402,
+            "C40",
+            &[("1", Conn::Rail("VIN".into())), ("2", pwr())],
+        ));
+        parts.push(part(
+            "Device:R",
+            R0402,
+            "R70",
+            &[("1", pwr()), ("2", Conn::Rail("GND".into()))],
+        ));
+        parts.push(port("SM04B-GHS-TB", "J5"));
+        parts.push(port("SM10B-GHS-TB", "J6"));
+        parts.push(port("SM06B-GHS-TB", "J7"));
+        // with no bound, reference order still places the other parts
+        // (`AET-WO-1313c`), so only the ports are renamed there
+        let ports_swapped: Vec<Part> = parts
+            .iter()
+            .cloned()
+            .map(|mut p| {
+                p.reference = match p.reference.as_str() {
+                    "J5" => "J7".into(),
+                    "J7" => "J5".into(),
+                    r => r.into(),
+                };
+                p
+            })
+            .collect();
+        let fp = |p: &[Part], r: &str| {
+            let x = p.iter().find(|x| x.reference == r).unwrap();
+            x.footprint.clone()
+        };
+        for (b, renamed) in [
+            (Some(bound(100, 100)), references_reversed(&parts)),
+            (None, ports_swapped),
+        ] {
+            assert_ne!(fp(&parts, "J5"), fp(&renamed, "J5"));
+            let place =
+                |p: &[Part]| layout_of(&items(p).unwrap(), &[], &[], b, Some("GND_PWR")).unwrap();
+            let l = place(&parts);
+            let mut row: Vec<_> = l
+                .placed
+                .iter()
+                .filter(|q| q.reference.starts_with('J'))
+                .map(|q| (q.keep.x0, fp(&parts, &q.reference)))
+                .collect();
+            row.sort();
+            let row: Vec<&str> = row.iter().map(|(_, f)| f.as_str()).collect();
+            assert_eq!(
+                row,
+                [
+                    "Connector_JST:JST_GH_SM10B-GHS-TB_1x10-1MP_P1.25mm_Horizontal",
+                    "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+                    "Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal",
+                ],
+                "{b:?}"
+            );
+            assert_eq!(
+                name_free(&parts, &l),
+                name_free(&renamed, &place(&renamed)),
+                "{b:?}"
+            );
+        }
     }
 
     /// `AET-WO-4415` h2b, the lift ([`lift`]): over the row, the deepest
