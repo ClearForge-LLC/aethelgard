@@ -133,3 +133,38 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 **Mutant (one, the guard this stage adds):** the row's call given `rank` back, as on main. The unit test fails on the row order, with the bound (`SM04B, SM10B, SM06B` against `SM10B, SM06B, SM04B`) and, run first, with none. The file was restored and touched, and the test passes.
 
 **Reduction pass (A0b):** the probe's 18 lines became a named function, so the order and its limit are stated once, beside it. Nothing else was found to remove.
+
+## A0c: a bounded attempt judged on its true extent (ruled 2026-12-15T09:30Z)
+
+**F13. The defect A1's second stop found.** On the adopted board, size sample 6 (every reference prefixed `Qxxxxx_`) got an internal `EmitterError` ("Qxxxxx_TP22: a keep-out box outside the outline") from `emit`, where the board should be placed or refused by name.
+- **The cause:** the keep-out guard ran before the bound check. Its comment said every box is inside the outline by construction, but that holds only for an attempt that fits the bound.
+- **What happened on size 6:** over the bound, the core is not held inside the side connector row's edge (`edges.right`). TP22's box, widened to 14.97 mm by its reference text (the courtyard is 2.05 mm), ended 1.48–3.73 mm east of that edge.
+- **The seeds:** 1, 2, 4 and 5 tripped the guard. `layout_of` returns any refusal other than `OutlineUnreachable` at once, so seed 1 ended the loop.
+- **Nothing that fits was lost:** every tripping seed was over the bound in width, even on its understated outline (106.85–107.35 mm).
+- **Never reached on main:** there, size 6 is refused by name.
+
+**What landed:** `judge_bound` in `pcb.rs`, the bounded branch's one call.
+- **The true extent:** the attempt is judged on the outline joined with every keep-out box as it lands. Over the bound is `OutlineUnreachable` at that extent, so a refusal never understates what the board would need, and the reseed loop goes on.
+- **The guard stays:** an attempt that fits the bound with a box outside its outline is still an internal error, a construction defect kept loud. It is still labelled `belt-and-suspenders:`, with its comment corrected.
+- **The unit test** `a_bounded_attempt_is_judged_on_its_true_extent_before_the_guard`:
+  - over the bound only by a box past the east edge: refused at 105.000 × 99.000 mm, over by 5.000 × 0;
+  - within the bound with a box outside: `EmitterError`, naming the part;
+  - every box inside: the outline's own figure, refused or not.
+
+**F14. Nothing on main moves.**
+- **Every example:** emitted, and `check drc` run on each, in the pinned image, by A0b's head (its tree is `007d6b43`'s) and by A0c. All 15 output files are byte-identical, and the emit and drc reports are identical once their output paths are set aside. The two refusals are unchanged.
+- **Every bounded refusal figure on main** (a probe, removed): the 68, 69 and 70 mm bounds, size samples 1, 2, 6 and 8, the four turns with and without `keep_off_adc1`, and the forward turn with U2. Main and A0c give the same result and the same figure for each, line for line.
+- **The targets that pin those figures:** `outline_tier1` passes 13 of 13, `supply_four_layer_tier1` 9 of 9, and `board_tier2`'s size samples refuse 2, 6 and 8 by name, as before.
+
+**F15. On the adopted board with this stage under it** (A1's WIP specification, not part of this stage):
+- **Size 6:** now `OutlineUnreachable` at 106.000 × 104.550 mm, the least-over of the nine seeds (seed 6), as A1's stop predicted. The tripping seeds' true extents are not smaller.
+- **69 × 69:** `OutlineUnreachable` at 95.900 × 98.900 mm, the rebase A1's ruling gave the two 68 × 68 tests.
+
+**Adversarial pass (A0c):**
+- **Could the true extent move a board that fits?** Only if a box were outside the outline, and that attempt is refused either way: by the bound, or by the guard as before. On a board with every box inside, the extent is the outline, which F14 measures.
+- **Could the reseed loop now return a different board?** Only a seed that used to stop the loop at the guard now goes on. That never happens on main (F14), and on size 6 no seed fits.
+- **The radio module's box** is judged as it lands (`on_board`), the same box the guard used.
+
+**Mutant (one, the order this stage changes):** the guard moved back before the bound. The unit test fails at its first case, which returns `EmitterError` where `OutlineUnreachable` is wanted. The file was restored and touched, and the test passes.
+
+**Reduction pass (A0c):** the bounded branch's two judgements moved into one function, so the call site is five lines. Nothing else was found to remove.
