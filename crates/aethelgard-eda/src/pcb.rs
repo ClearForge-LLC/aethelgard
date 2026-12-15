@@ -2622,7 +2622,11 @@ fn power_strip(
 fn port_rank(items: &[Item<'_>], ports: &[usize], rank: Option<&[usize]>) -> Vec<usize> {
     let size = |i: usize| {
         let c = items[i].geometry.courtyard;
-        (c.x1 - c.x0, c.y1 - c.y0, items[i].fp.children("pad").count())
+        (
+            c.x1 - c.x0,
+            c.y1 - c.y0,
+            items[i].fp.children("pad").count(),
+        )
     };
     let mut row = ports.to_vec();
     row.sort_by(|&a, &b| {
@@ -4373,9 +4377,8 @@ mod tests {
             (None, ports_swapped),
         ] {
             assert_ne!(fp(&parts, "J5"), fp(&renamed, "J5"));
-            let place = |p: &[Part]| {
-                layout_of(&items(p).unwrap(), &[], &[], b, Some("GND_PWR")).unwrap()
-            };
+            let place =
+                |p: &[Part]| layout_of(&items(p).unwrap(), &[], &[], b, Some("GND_PWR")).unwrap();
             let l = place(&parts);
             let mut row: Vec<_> = l
                 .placed
