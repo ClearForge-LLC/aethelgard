@@ -5398,7 +5398,9 @@ pub fn output_capacitance(
 /// also carries the domain, with that connector's declared standard; each
 /// SPI and I2C device whose `supply` is the domain; each I2C bus with a
 /// line on such a connector, and whether it has a device; and every other
-/// net on such a connector, with the connector's reference.
+/// net on such a connector, with the connector's reference. A ground is no
+/// consumer: `GND`, and the declared ground split's net (`power.ground_split`,
+/// `AET-WO-4423` A1), whose pins return the domain's current, not draw it.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RailConsumers {
     pub serial_rx: BTreeSet<String>,
@@ -5418,7 +5420,8 @@ pub struct RailConsumers {
     /// Each radio module the domain supplies (`AET-WO-4411`): its port's
     /// RX, which its TX drives, is in `serial_rx`.
     pub radio_modules: BTreeSet<String>,
-    /// `(connector, net)` for each other net on a connector carrying it.
+    /// `(connector, net)` for each other net on a connector carrying it, a
+    /// ground (`GND`, the ground split's net) aside.
     pub other_nets: Vec<(String, String)>,
 }
 
@@ -5447,13 +5450,14 @@ pub fn rail_consumers(spec: &Specification, domain: &str) -> RailConsumers {
             .collect(),
         ..RailConsumers::default()
     };
+    let split = crate::ground_split::net(spec);
     for c in spec.declared_connectors() {
         let nets: Vec<&str> = c.pins.iter().filter_map(|p| p.net.as_deref()).collect();
         if !nets.iter().any(|n| on(n)) {
             continue;
         }
         for net in nets {
-            if on(net) || net == crate::GND {
+            if on(net) || net == crate::GND || Some(net) == split {
                 continue;
             }
             if let Some(p) = spec

@@ -5159,6 +5159,20 @@ mod battery_sag {
                 .any(|x| x.starts_with("The healthy path R is declared 1 mΩ")),
             "{c:?}"
         );
+        // `AET-WO-4423` A1: J6–J8's ground pins are on the power ground since
+        // the split, a ground as `GND` is: no run's condition names it, the
+        // rail's absence text below included.
+        for l in &lines {
+            for x in l
+                .get("conditions")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let x = x.as_str().unwrap();
+                assert!(!x.contains("`GND_PWR`"), "{}: {x}", l["scenario"]);
+            }
+        }
         assert_eq!(
             conditions(line(&lines, "vdd5v-out-of-band")),
             [

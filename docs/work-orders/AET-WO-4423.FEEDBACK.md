@@ -242,6 +242,17 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 - **`neck_4415c`, the absent neck:** it reads the same board.
 - **Measured:** all 96 test targets outside `aethelgard-cli` pass, and `cargo fmt` is clean.
 
+**F23. The twin read the ground split's pins as consumers of `VDD_5V` (ruled 2026-12-16T08:45Z: a twin defect A1 exposes).** #492's CI (run 49748551496, tools-shard 13) failed `twin_tier2`'s `battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats`. `vdd5v-out-of-band`'s condition added "`GND_PWR` on J6 is not rendered", and the same for J7 and J8.
+- **Root cause:** the twin builds a rail's consumer list in `aethelgard_ir::power::rail_consumers`, which `campaign::rendered` turns into that text. It skipped `GND` by name and listed every other net on a connector carrying the rail as an unrendered consumer. J6–J8's ground pins moved to the power ground at A1, so they became "consumers".
+- **The fix:** `rail_consumers` now also skips the declared split's net, read from the specification through `ground_split::net` (`power.ground_split`), never matched by name. It is a net classification only. The code is in `aethelgard-ir`, where the twin's list is built. `verify.rs`, its one other caller, reads no `other_nets`. The expected string is main's, unedited.
+- **Boundary assertions:**
+  - `ground_split_4415e`'s `the_split_s_net_is_no_consumer_of_a_rail` (tier 1): on the adopted board, J6–J8 are the connectors carrying both `VDD_5V` and the split's net, and `VDD_5V`'s `other_nets` is empty.
+  - The S03 twin test (tier 2): no run's condition names `` `GND_PWR` ``. It is checked before the exact `VDD_5V` string, so a regression fails here first.
+- **Mutant (the fix reverted):** the tier-1 test fails (11 of 12), and the twin test fails on the new assertion at L5173 with exactly CI's text (163 s).
+- **Measured with the fix:** `twin_tier2` 97 of 97 (618 s), `campaign_tier2` 12 of 12, `battery_sag_tier1` 3 of 3, `ground_split_4415e` 12 of 12. No other twin or campaign expectation moved.
+- **Why the pre-push did not catch it:** `twin_tier2` is tier 2 (`#![cfg(feature = "with-tools")]`), not a `ci/tools-only.tsv` row. The pre-push runs each touched package's tools-only rows (tier 1) in the image, and `gates.sh` on the host. Without the feature, the host compiles `twin_tier2` to 0 tests (the pre-push log shows `running 0 tests`). The image only builds it under clippy. No tier-2 target runs in the pre-push, by its design. Tier 2 is the CI tools shards' job.
+- **The PR body's claim was wrong:** it said the "campaign's and twin's S03 tests" pass. That rested on `m/a1m-tests` (2026-12-15, A1's WIP on `007d6b43`), which filtered `twin_tier2 -- the_power_fixture_s_campaign`. That is sentinel-02-power's campaign, not Sentinel-03's. `campaign_tier2 -- a_battery_sag_s_deck` was Sentinel-03's only test in that target, and it passed. `twin_tier2`'s only Sentinel-03 test, this one, did not run on A1 until CI ran it. My filter was chosen by name and not checked against the board each test reads.
+
 **Adversarial pass (A1):**
 - **Does anything but S03 move?** The every-board hash list (main `e28b5518` against A1) shows the 12 output files of the other four boards byte-identical. The emit and drc reports differ only for Sentinel-03, and the two refusals are unchanged.
   - Sentinel-03 moves to the adopted board: `.kicad_pcb` `b650df4d…`, `.kicad_sch` `c663cc73…`, `.bom.csv` `3f3bcd9a…`. Its drc passes, and the re-emit on `e28b5518` gave the same bytes as on `007d6b43`.

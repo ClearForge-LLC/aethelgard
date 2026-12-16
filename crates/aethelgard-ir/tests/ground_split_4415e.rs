@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{assert_power, refused, sentinel_03_unsplit, spec};
+use power_table::{assert_power, refused, sentinel_03, sentinel_03_unsplit, spec};
 
 const N1: &str = "GND_PWR";
 
@@ -315,4 +315,33 @@ fn a_member_ldos_input_crosses_with_its_ground_current() {
     port(&mut v, "VDD_5V", [None, Some(N1)]);
     declare(&mut v, json!({"input": false, "regulators": ["U12"]}));
     assert_eq!(crossing(&v), 24 + 1 + 24 + 2_000);
+}
+
+/// `AET-WO-4423` A1: the split's net is a ground, not a consumer of a rail's
+/// absence. On the adopted Sentinel-03, J6–J8 carry the power ground beside
+/// `VDD_5V`, and the twin renders `VDD_5V` below its band from
+/// `rail_consumers`: their ground pins must be in none of its lists, as
+/// `GND` is in none. The split's net is read from the specification.
+#[test]
+fn the_split_s_net_is_no_consumer_of_a_rail() {
+    let s = spec(&sentinel_03());
+    let net = aethelgard_ir::ground_split::net(&s).expect("the adopted board declares its split");
+    assert_eq!(net, N1);
+    let carriers: Vec<&str> = s
+        .declared_connectors()
+        .iter()
+        .filter(|c| {
+            let on = |n: &str| c.pins.iter().any(|p| p.net.as_deref() == Some(n));
+            on("VDD_5V") && on(net)
+        })
+        .map(|c| c.reference.as_str())
+        .collect();
+    assert_eq!(carriers, ["J6", "J7", "J8"]);
+    let c = aethelgard_ir::power::rail_consumers(&s, "VDD_5V");
+    assert!(
+        c.other_nets.iter().all(|(_, n)| n != net),
+        "{:?}",
+        c.other_nets
+    );
+    assert_eq!(c.other_nets, Vec::<(String, String)>::new());
 }
