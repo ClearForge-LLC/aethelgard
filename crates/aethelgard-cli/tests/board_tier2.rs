@@ -1896,6 +1896,18 @@ fn bounded_gates(spec_path: &Path, base: &Path) -> Result<Gated, String> {
         }
         let (code, text) = aethelgard(&args);
         let drc = one(&text);
+        // `AET-WO-4423` A1b (F17): no reference text over its own part's
+        // silkscreen, named before the verdict.
+        let own: Vec<&Value> = drc["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| f["kind"] == "silk_overlap" && over_its_own_silk(f))
+            .collect();
+        assert!(
+            own.is_empty(),
+            "a reference over its own silkscreen: {own:?}"
+        );
         assert_eq!(code, Some(0), "parity={parity}: drc: {drc}");
         assert_eq!(drc["verdict"], "pass", "drc: {drc}");
         assert_eq!(drc["rules"], "specification", "drc: {drc}");
@@ -1916,6 +1928,27 @@ fn bounded_gates(spec_path: &Path, base: &Path) -> Result<Gated, String> {
     assert_eq!(v["findings"], Value::Array(vec![]), "support: {v}");
     let (code, text) = aethelgard(&["extract", "--board", &board, "--spec", spec_arg]);
     Ok((outline, code, one(&text)))
+}
+
+/// Whether a `silk_overlap` finding is a part's reference text against that
+/// part's own silkscreen: its two items are one part's (KiCad names each
+/// "<item> of <reference>", a graphic with " on <layer>" after it) and one is
+/// the reference field.
+fn over_its_own_silk(f: &Value) -> bool {
+    let items: Vec<&str> = f["where"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|w| w["description"].as_str())
+        .collect();
+    let owner = |d: &str| {
+        d.split_once(" of ")
+            .map(|(_, r)| r.split(" on ").next().unwrap_or(r).to_owned())
+    };
+    items.len() == 2
+        && items.iter().any(|d| d.starts_with("Reference field of "))
+        && owner(items[0]).is_some()
+        && owner(items[0]) == owner(items[1])
 }
 
 /// `extract`'s least slack, the declared bound less the computed one, over
@@ -1991,6 +2024,11 @@ fn the_sentinel_03_fixture_is_refused_by_its_two_drop_limits() {
 /// places (1 to 12, its FEEDBACK), so the pass branch is carried by size 2
 /// of the forward turn with the sense off ADC1 (`outline_tier1`'s variant),
 /// which must pass every gate, DRC included, and `extract` with no finding.
+///
+/// `AET-WO-4423` A1b (Q2, ruled): size 1 of the same turn, which places and
+/// put `Q_U4`'s reference over its own pin-1 mark until the emitter judged a
+/// reference's descenders (F17), is a carrier too: every gate, DRC included
+/// ([`bounded_gates`] names a reference over its own silkscreen first).
 #[test]
 fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
@@ -2013,6 +2051,7 @@ fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
     }
     let forward = common::sense::keep_off_adc1(forward);
     let samples = [
+        ("1-forward", common::rename::sized(&forward, 1), true),
         ("2", common::rename::sized(&fixture, 2), false),
         ("6", common::rename::sized(&fixture, 6), false),
         ("8", common::rename::sized(&fixture, 8), false),

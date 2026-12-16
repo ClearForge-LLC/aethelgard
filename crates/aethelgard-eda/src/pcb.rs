@@ -1918,6 +1918,9 @@ fn footprint(
             r => Sx::node("at", &[&mm(origin.0), &mm(origin.1), &r.to_string()]),
         },
     ];
+    // F17: written on `F.Fab` after placement, whose keep-out box still holds
+    // the text where the library puts it, so no part moves for it.
+    let fab = descends_onto_own_silk(&item.fp, &part.reference)?;
     let body = item.fp.items().get(2..).unwrap_or(&[]);
     let last_prop = body
         .iter()
@@ -1960,6 +1963,9 @@ fn footprint(
                 };
                 if let (Some(text), Some(items)) = (text, c.items_mut()) {
                     items[2] = Sx::str(text);
+                }
+                if fab && child.arg(1) == Some("Reference") {
+                    on_fab(&mut c);
                 }
             }
             Some("pad") => {
@@ -2260,17 +2266,120 @@ fn to_board(
 fn reference_on_fab(fp: &mut Sx) {
     let Some(items) = fp.items_mut() else { return };
     for c in items.iter_mut() {
-        if c.head() != Some("property") || c.arg(1) != Some("Reference") {
-            continue;
+        if c.head() == Some("property") && c.arg(1) == Some("Reference") {
+            on_fab(c);
         }
-        if let Some(fields) = c.items_mut() {
-            for f in fields.iter_mut() {
-                if f.head() == Some("layer") {
-                    *f = Sx::List(vec![Sx::atom("layer"), Sx::str("F.Fab")]);
-                }
+    }
+}
+
+/// A text's layer, set to `F.Fab`.
+fn on_fab(text: &mut Sx) {
+    if let Some(fields) = text.items_mut() {
+        for f in fields.iter_mut() {
+            if f.head() == Some("layer") {
+                *f = Sx::List(vec![Sx::atom("layer"), Sx::str("F.Fab")]);
             }
         }
     }
+}
+
+/// How far a glyph of KiCad 10.0.7's stroke font reaches below a capital's
+/// foot, in thousandths of the font height (`AET-WO-4423` A1b, F24):
+/// measured in the tools image from `pcbnew`'s drawn text shape at 1 mm with
+/// a 0.15 mm stroke, against `H`. Every other printable ASCII glyph stops at
+/// the capitals' foot.
+fn descent(c: char) -> i64 {
+    match c {
+        'Q' | '_' => 95,
+        ',' | ';' | '$' | '@' => 143,
+        '#' | '\\' => 190,
+        '/' => 238,
+        '[' | ']' | '|' | 'g' | 'j' | 'p' | 'q' | 'y' => 333,
+        '(' | ')' | '{' | '}' => 381,
+        _ => 0,
+    }
+}
+
+/// A capital's foot below its text's centre, in thousandths of the font
+/// height (the same measurement).
+const CAP_FOOT: i64 = 530;
+
+/// Whether `reference`, as `fp`'s visible silkscreen reference, reaches one of
+/// `fp`'s own silkscreen graphics below its capitals (`AET-WO-4423` A1b, F17).
+/// KiCad's library places `REF**`, which has no glyph below the capitals'
+/// foot, that close to a mark: the 2 x 2 mm WSON-6's pin-1 triangle is 0.05 mm
+/// under it, and a `Q` or `_` over the triangle reaches 0.095 mm. The band
+/// judged is the text's width as [`text_box`] takes it (every glyph an `m`),
+/// from the capitals' foot to the deepest glyph's, on both sides of the
+/// text's centre: KiCad turns a text to read upright, so either side may be
+/// its foot. Judged about the footprint's origin, where the text and the
+/// graphics turn together.
+fn descends_onto_own_silk(fp: &Sx, reference: &str) -> Result<bool, EmitError> {
+    let deepest = reference.chars().map(descent).max().unwrap_or(0);
+    let field = fp.children("property").find(|p| {
+        p.arg(1) == Some("Reference")
+            && layer(p) == Some("F.SilkS")
+            && p.child("hide").and_then(|h| h.arg(1)) != Some("yes")
+    });
+    let Some(field) = field.filter(|_| deepest > 0) else {
+        return Ok(false);
+    };
+    let at = field
+        .child("at")
+        .ok_or_else(|| internal(reference, "a text without `at`"))?;
+    let (x, y) = xy(at, reference)?;
+    let font = field
+        .child("effects")
+        .and_then(|e| e.child("font"))
+        .ok_or_else(|| internal(reference, "a text without a font"))?;
+    let size = font
+        .child("size")
+        .ok_or_else(|| internal(reference, "a font without a size"))?;
+    let (w, h) = xy(size, reference)?;
+    let thick = font
+        .child("thickness")
+        .and_then(|t| t.arg(1))
+        .and_then(sexpr::nm)
+        .unwrap_or(h / 8);
+    let chars = i64::try_from(reference.chars().count()).unwrap_or(i64::MAX / 4);
+    let along = chars.saturating_mul(w) * 2 / 3 + thick;
+    let (near, far) = (h * CAP_FOOT / 1000, h * (CAP_FOOT + deepest) / 1000);
+    let own = route::angle(at.arg(3)).ok_or_else(|| {
+        internal(
+            reference,
+            format!("a text at angle {}", at.arg(3).unwrap_or("?")),
+        )
+    })?;
+    let bands = [(near, far), (-far, -near)].map(|(a, b)| {
+        if matches!(own % 360, 90 | 270) {
+            Rect {
+                x0: x + a,
+                y0: y - along,
+                x1: x + b,
+                y1: y + along,
+            }
+        } else {
+            Rect {
+                x0: x - along,
+                y0: y + a,
+                x1: x + along,
+                y1: y + b,
+            }
+        }
+    });
+    for item in fp.items() {
+        if matches!(
+            item.head(),
+            Some("fp_line" | "fp_rect" | "fp_poly" | "fp_arc" | "fp_circle")
+        ) && layer(item) == Some("F.SilkS")
+        {
+            let g = graphic_box(item, reference, 0)?;
+            if bands.iter().any(|b| b.overlaps(g)) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// The placed board: what `write` emits, for tests and the outline.
@@ -4090,6 +4199,35 @@ mod tests {
         )
         .unwrap();
         assert!(g.keep.y1 - g.keep.y0 > g.keep.x1 - g.keep.x0, "{g:?}");
+    }
+
+    /// `AET-WO-4423` A1b (F17): on the 2 x 2 mm WSON-6 (the TMP117), a `Q` or
+    /// `_` over the pin-1 triangle reaches it below the capitals' foot, and
+    /// only a reference with such a glyph is judged. `U4` and `REF**` stop at
+    /// the capitals' foot; `QU4` puts its `Q` past the triangle by the
+    /// emitter's widths, which take every glyph as an `m`, so it is judged
+    /// to reach too (KiCad draws it 0.051 mm clear: the rule errs wide).
+    #[test]
+    fn a_reference_that_descends_onto_its_own_silk_is_found() {
+        let fp = library::footprint("Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm").unwrap();
+        for (reference, reaches) in [
+            ("Q_U4", true),
+            ("QxU4", true),
+            ("A_U4", true),
+            ("QU4", true),
+            ("U4", false),
+            ("REF**", false),
+        ] {
+            assert_eq!(
+                descends_onto_own_silk(&fp, reference).unwrap(),
+                reaches,
+                "{reference}"
+            );
+        }
+        // A footprint whose reference is not on the silkscreen is not judged.
+        let mut fab = fp.clone();
+        reference_on_fab(&mut fab);
+        assert!(!descends_onto_own_silk(&fab, "Q_U4").unwrap());
     }
 
     /// The reference text is part of the keep-out box, so a long one moves
