@@ -427,6 +427,7 @@ fn the_reference_declares_todays_two_layer_board() {
         s,
         Stack {
             fanout: aethelgard_eda::route::Fanout::default(),
+            senses: vec![],
             via_nm: aethelgard_eda::route::VIA_NM,
             drill_nm: aethelgard_eda::route::DRILL_NM,
             bounded: vec![
