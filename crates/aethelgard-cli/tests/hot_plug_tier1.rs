@@ -329,7 +329,8 @@ fn every_declared_power_reference_is_on_the_board_with_its_part() {
 }
 
 /// §2: on both power boards the declared bulk capacitor is `C1`, its
-/// positive pad on `VBAT` and the other on `GND`, in the schematic, on the
+/// positive pad on `VBAT` and the other on the input's ground (`GND`, or
+/// Sentinel-03's `GND_PWR` since `AET-WO-4423` A1), in the schematic, on the
 /// board and in the bill of materials; no part the emitter numbers is `C1`.
 #[test]
 fn the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards() {
@@ -367,7 +368,15 @@ fn the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards() {
             .iter()
             .map(|p| (p.number.as_str(), p.net.as_deref()))
             .collect();
-        assert_eq!(nets, [("1", Some("VBAT")), ("2", Some("GND"))], "{name}");
+        // `AET-WO-4423` A1: on a split ground whose members hold the input,
+        // the battery's return is the split's net.
+        let split = &v["power"]["ground_split"];
+        let ground = if split["members"]["input"] == true {
+            split["net"].as_str().unwrap()
+        } else {
+            "GND"
+        };
+        assert_eq!(nets, [("1", Some("VBAT")), ("2", Some(ground))], "{name}");
     }
 }
 

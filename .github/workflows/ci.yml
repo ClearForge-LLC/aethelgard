@@ -672,6 +672,10 @@ jobs:
   # AET-WO-4423 A0 (RUL-22): every result both jobs expect is in ci/expect/sentinel-03.json, written by hand only,
   # and ci/s03-expect.py judges each run against it; via_ring_tier1 compares the same file with extract on the
   # emitted board and with the specification's own drop limits.
+  # AET-WO-4423 A1: Sentinel-03 adopts its ground split (spike/4415/4415h/BOUNDS-S03.md), so D6's two drop limits no
+  # longer fail: `verify` passes every gate, `verify --fab-out` is still refused by readiness (U30 and U31.B), and the
+  # planted binding is refused by its two untapped monitors alone. The file states each; the refusals the drop limits
+  # pinned are held on main's board frozen as crates/aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json.
   bench-package-s03-bound:
     needs: route
     if: needs.route.outputs.class == 'code'

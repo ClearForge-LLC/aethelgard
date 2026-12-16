@@ -227,6 +227,62 @@ fn sentinel_03_s_expectation_agrees_with_its_specification() {
     );
 }
 
+/// `AET-WO-4423` A1, the port pads (`spike/4423/STOP.md`, M2b), on
+/// Sentinel-03's emitted board read back (the board the tests above share, no
+/// second emit):
+/// - each GH port's one ground pin and both its `MP` pads are on the power
+///   ground, and none of its pads is on `GND`;
+/// - R70, the tie, is the only part with a pad on both nets;
+/// - U31 (TXU0304) has no pad on the power ground. It has one GND, so both
+///   its sides, and U30 and U13 with them, stay on logic `GND`, and no
+///   translator reference crosses the split (`spike/4413/survey-ground.md`
+///   L282; ruled R5 (1), 2026-12-14T23:00Z: a check, not a comment).
+#[test]
+fn sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it() {
+    let (code, report, board) = s03_emitted();
+    assert_eq!(*code, 0, "{report}");
+    let v = s03();
+    let power = v["power"]["ground_split"]["net"].as_str().unwrap();
+    assert_eq!(power, "GND_PWR");
+    let spec: aethelgard_ir::Specification = serde_json::from_value(v.clone()).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&spec).unwrap();
+    let text = fs::read_to_string(board.as_ref().unwrap()).unwrap();
+    let read = aethelgard_eda::extract::read(&text, &stack).unwrap();
+    // each part's pad numbers on `net`, sorted
+    let on = |reference: &str, net: &str| -> Vec<String> {
+        let p = read
+            .board
+            .parts
+            .iter()
+            .find(|p| p.reference == reference)
+            .unwrap_or_else(|| panic!("{reference} not on the board"));
+        let mut n: Vec<String> = p
+            .pads
+            .iter()
+            .filter(|q| q.net.as_deref() == Some(net))
+            .map(|q| q.number.clone())
+            .collect();
+        n.sort();
+        n
+    };
+    for (port, ground) in [("J5", "6"), ("J6", "6"), ("J7", "6"), ("J8", "4")] {
+        assert_eq!(on(port, power), [ground, "MP", "MP"], "{port}");
+        assert!(on(port, "GND").is_empty(), "{port}: {:?}", on(port, "GND"));
+    }
+    let both: Vec<&str> = read
+        .board
+        .parts
+        .iter()
+        .map(|p| p.reference.as_str())
+        .filter(|r| !on(r, power).is_empty() && !on(r, "GND").is_empty())
+        .collect();
+    assert_eq!(both, ["R70"]);
+    assert_eq!(v["power"]["ground_split"]["tie"]["reference"], "R70");
+    // L282: U31 on logic `GND` alone
+    assert!(on("U31", power).is_empty(), "{:?}", on("U31", power));
+    assert!(!on("U31", "GND").is_empty());
+}
+
 /// Each via on a board, by (pad, drill) in mm as KiCad writes them.
 fn vias(board: &Path) -> BTreeMap<(String, String), usize> {
     let text = fs::read_to_string(board).unwrap();
@@ -280,9 +336,12 @@ fn sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone() {
     );
     let ladder = &report["capacitance_ladder"];
     let margin = &ladder["smallest_margin"];
-    // the fixture's golden, measured at `AET-WO-4413` (U32 and C95 drawn, R90
-    // and C90 gone): rung 7, a bounded via cost of 320, bounded nets first,
-    // nearest at EXT_SDA, 76 862 fF of 100 000, the pour ladder at step 1.
+    // the fixture's golden, measured at `AET-WO-4423` A1 (the ground split
+    // adopted, the board re-placed): rung 7, a bounded via cost of 320,
+    // bounded nets first, nearest at EXT_SCL, 70 368 fF of 100 000, the pour
+    // ladder at step 1. Measured at `AET-WO-4413` (U32 and C95 drawn, R90
+    // and C90 gone): the same rung, cost and step, bounded nets first,
+    // nearest at EXT_SDA, 76 862 fF of 100 000.
     // Measured at `AET-WO-4411` (c1) (U31, its UART
     // crossing, drawn; OE on VCCA): rung 7, a bounded via cost of 320,
     // bounded nets first, nearest at EXT_SDA, 84 703 fF of 100 000, the pour
@@ -307,8 +366,8 @@ fn sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone() {
     assert_eq!(ladder["rung"], 7, "{ladder}");
     assert_eq!(ladder["bounded_via_cost"], 320, "{ladder}");
     assert_eq!(ladder["bounded_first"], true, "{ladder}");
-    assert_eq!(margin["net"], "EXT_SDA", "{ladder}");
-    assert_eq!(margin["c_bound_femtofarads"], 76_862, "{ladder}");
+    assert_eq!(margin["net"], "EXT_SCL", "{ladder}");
+    assert_eq!(margin["c_bound_femtofarads"], 70_368, "{ladder}");
     assert_eq!(ladder["pour_step"], 1, "{ladder}");
     // `extract`, on its own: its verdict and findings are what
     // `ci/expect/sentinel-03.json` states (`AET-WO-4423` A0, judged by

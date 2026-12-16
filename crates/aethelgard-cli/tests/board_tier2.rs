@@ -1941,13 +1941,19 @@ fn least_slack_pf(x: &Value) -> f64 {
 /// supply drop limits alone (`AET-WO-4310` (3), ruled D5): the ground split
 /// that would pass them is the follow-up to `AET-WO-4413` (ruled D6), and
 /// this test is renamed to what it pins until then.
+///
+/// `AET-WO-4423` A1: Sentinel-03 adopts that split and passes, so the refusal
+/// is pinned on its board as it was before, frozen as
+/// `fixtures/sentinel-03-unsplit.json`. The adopted board's every gate is
+/// held by CI's `bench-package-s03` (`verify`) and its `extract` by
+/// `via_ring_tier1`, against `ci/expect/sentinel-03.json`.
 #[test]
 fn the_sentinel_03_fixture_is_refused_by_its_two_drop_limits() {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let base = std::env::temp_dir().join(format!("aet-1313-outline-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).unwrap();
-    let spec_path = root().join("examples/sentinel-03.json");
+    let spec_path = root().join(common::supply::UNSPLIT);
     let (outline, code, x) = bounded_gates(&spec_path, &base).unwrap();
     // `AET-WO-4310` (3), ruled D5 and 08:55Z: with the other domains'
     // currents in the ground copper charged, `extract` fails Sentinel-03's
@@ -1980,6 +1986,11 @@ fn the_sentinel_03_fixture_is_refused_by_its_two_drop_limits() {
 /// or by `extract`, whose every finding names a line over its declared
 /// bound; every other gate passes. Each sample's outcome, outline and least
 /// slack go to stderr (`ANSWER 1313c-size`) for FEEDBACK.
+///
+/// `AET-WO-4423` A1 (Q1, ruled): on the adopted board no size of the fixture
+/// places (1 to 12, its FEEDBACK), so the pass branch is carried by size 2
+/// of the forward turn with the sense off ADC1 (`outline_tier1`'s variant),
+/// which must pass every gate, DRC included, and `extract` with no finding.
 #[test]
 fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
@@ -1990,13 +2001,34 @@ fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
         &fs::read_to_string(root().join("examples/sentinel-03.json")).unwrap(),
     )
     .unwrap();
-    for len in [2, 6, 8] {
+    // `outline_tier1`'s `turned(fixture, "forward")` with the sense off ADC1
+    let mut forward = fixture.clone();
+    forward["board"]["forward"] = serde_json::json!("top");
+    for key in ["spi_devices", "i2c_devices"] {
+        for d in forward[key].as_array_mut().unwrap() {
+            if d["reference"] == "U5" {
+                d["orientation"] = serde_json::json!({"x": "forward", "z": "up"});
+            }
+        }
+    }
+    let forward = common::sense::keep_off_adc1(forward);
+    let samples = [
+        ("2", common::rename::sized(&fixture, 2), false),
+        ("6", common::rename::sized(&fixture, 6), false),
+        ("8", common::rename::sized(&fixture, 8), false),
+        ("2-forward", common::rename::sized(&forward, 2), true),
+    ];
+    for (len, v, carrier) in samples {
         let dir = base.join(format!("len-{len}"));
         fs::create_dir_all(&dir).unwrap();
         let spec_path = dir.join("sentinel-03.json");
-        let v = common::rename::sized(&fixture, len);
         fs::write(&spec_path, serde_json::to_string_pretty(&v).unwrap()).unwrap();
-        match bounded_gates(&spec_path, &dir) {
+        let gated = bounded_gates(&spec_path, &dir);
+        if carrier {
+            let x = &gated.as_ref().expect("the carrier passes every gate").2;
+            assert_eq!(x["verdict"], "pass", "{len}: extract: {x}");
+        }
+        match gated {
             Err(kind) => eprintln!("ANSWER 1313c-size {len} refused {kind}"),
             Ok((outline, code, x)) => {
                 let findings = x["findings"].as_array().unwrap();

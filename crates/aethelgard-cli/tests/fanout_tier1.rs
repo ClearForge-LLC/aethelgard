@@ -1,9 +1,12 @@
 //! `AET-WO-4415b` (L-V1 in the router, ruled 2026-11-29T13:56Z): Sentinel-03
-//! with `fanout_max_um` declared on `VDD_3V3`, as its board follow-up will
-//! declare it. At 1.5 mm the router meets the cap on every pin the supply
-//! gate reads, its terminals included, judged on the written board by the
-//! gate's own walk; at 1.0 mm, which Sentinel-03 as placed cannot meet
-//! (FEEDBACK F4), the emit refuses `FanoutUnmet` and names each pin over it.
+//! with `fanout_max_um` declared on `VDD_3V3`, as `AET-WO-4423` A1 adopted
+//! it. At 1.5 mm, as committed, the router meets the cap on every pin the
+//! supply gate reads, its terminals included, judged on the written board by
+//! the gate's own walk. At 1.0 mm, which Sentinel-03 as placed before its
+//! ground split could not meet (FEEDBACK F4), the emit refuses `FanoutUnmet`
+//! and names each pin over it. That board is the frozen
+//! `fixtures/sentinel-03-unsplit.json`; on the split board a 1.0 mm cap
+//! refuses earlier, `Unroutable` at `/FLASH_CS` (`spike/4423/RESULTS.md` T1).
 
 #![allow(clippy::unwrap_used)]
 
@@ -18,11 +21,13 @@ fn root() -> PathBuf {
     fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
 }
 
-/// Sentinel-03 with `VDD_3V3`'s cap, written to its own scratch directory.
-fn capped(cap_um: u32) -> (PathBuf, Value) {
-    let mut v: Value =
-        serde_json::from_slice(&fs::read(root().join("examples/sentinel-03.json")).unwrap())
-            .unwrap();
+/// The adopted board, and the one frozen before its ground split.
+const S03: &str = "examples/sentinel-03.json";
+const UNSPLIT: &str = "crates/aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json";
+
+/// `spec` with `VDD_3V3`'s cap, written to its own scratch directory.
+fn capped(spec: &str, cap_um: u32) -> (PathBuf, Value) {
+    let mut v: Value = serde_json::from_slice(&fs::read(root().join(spec)).unwrap()).unwrap();
     let d = v["voltage_domains"]
         .as_array_mut()
         .unwrap()
@@ -38,11 +43,11 @@ fn capped(cap_um: u32) -> (PathBuf, Value) {
     (dir, v)
 }
 
-/// The capped Sentinel-03's routed copper, digested (see the 1.5 mm test).
-/// Moved in `AET-WO-4415c` by the segment's own width joining its text
-/// alone (`02cf949d…413c` before); the board's file still hashes to
-/// `6e625d36…`, probe P3's.
-const COPPER: &str = "bb0745e6816a4e8ad74c6b30807b97cbe9363b929c8c177c8ee73cfb5d557e4c";
+/// Sentinel-03's routed copper, digested (see the 1.5 mm test): the adopted
+/// board, whose file hashes to `b650df4d…` (`spike/4423/RESULTS.md` M2;
+/// `27e07879…` is T1's reading of this digest). Before `AET-WO-4423` A1 it
+/// was the unsplit board with the cap planted, `bb0745e6…`.
+const COPPER: &str = "27e07879fa9e46414fa126e5cac827c5dd74c31360ba02ddfcb636612778660b";
 
 fn emit(dir: &Path) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
@@ -74,7 +79,9 @@ fn named(message: &str) -> Vec<String> {
 
 #[test]
 fn a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads() {
-    let (dir, v) = capped(1500);
+    let (dir, v) = capped(S03, 1500);
+    let committed: Value = serde_json::from_slice(&fs::read(root().join(S03)).unwrap()).unwrap();
+    assert_eq!(v, committed, "Sentinel-03 commits the 1.5 mm cap");
     let (code, out) = emit(&dir);
     assert_eq!(code, 0, "{out}");
     let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
@@ -101,8 +108,7 @@ fn a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads() {
     };
     assert!(judged(1500).is_none());
     // the routed copper itself, every track and via as read back (no
-    // specification hash in it): probe P3's board, whose file hashes to
-    // `6e625d36…` on the emit that wrote it (spike/4415/4415b/RESULTS.md)
+    // specification hash in it)
     let copper = format!("{:?}{:?}", read.routed.segments, read.routed.vias);
     let digest: String = sha2::Sha256::digest(copper.as_bytes())
         .iter()
@@ -119,7 +125,7 @@ fn a_1_5_mm_cap_is_met_on_every_pin_the_gate_reads() {
 
 #[test]
 fn a_1_0_mm_cap_is_refused_at_emit_naming_each_pin_over_it() {
-    let (dir, _) = capped(1000);
+    let (dir, _) = capped(UNSPLIT, 1000);
     let (code, out) = emit(&dir);
     assert_ne!(code, 0, "{out}");
     let e = &out["error"];

@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
-use common::supply::{emitted, extract, gated, part, pins, s03, write};
+use common::supply::{emitted, extract, gated, part, pins, s03, unsplit, write};
 
 /// s024l: the power fixture (as the CLI tests take it) at Sentinel-03's
 /// four layers and stackup, JLCPCB's tolerances included, as the measured
@@ -354,7 +354,8 @@ fn the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd() {
         let stack = aethelgard_eda::stack::Stack::of(spec).unwrap();
         aethelgard_eda::route::read(&tree, &stack).unwrap().0
     };
-    let mut v = s03();
+    // the unsplit board's (`AET-WO-4423` A1): the adopted one carries its own
+    let mut v = unsplit();
     v["power"]["ground_split"] = json!({
         "net": "GND_PWR",
         "members": {"input": true, "regulators": ["U10"]},

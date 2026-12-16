@@ -16,7 +16,9 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
-use common::supply::{S03, emitted, extract, gated, part, pins, root, s03, write};
+use common::supply::{
+    S03, UNSPLIT, emitted, extract, gated, part, pins, root, s03, unsplit, write,
+};
 
 /// Sentinel-03's own drop limit (`AET-WO-4300k` D6, ruled at most 110 mV):
 /// above 113 mV its supervisor's release would sit at or above the rail's
@@ -31,6 +33,12 @@ const S03_LIMIT_MV: u32 = 110;
 fn s03_board() -> &'static Path {
     static BOARD: OnceLock<PathBuf> = OnceLock::new();
     BOARD.get_or_init(|| emitted("s03", &root().join(S03)))
+}
+
+/// The unsplit board, emitted once.
+fn unsplit_board() -> &'static Path {
+    static BOARD: OnceLock<PathBuf> = OnceLock::new();
+    BOARD.get_or_init(|| emitted("s03-unsplit", &root().join(UNSPLIT)))
 }
 
 /// `AET-WO-4202` (ruled (a), 21:05Z): each resistor a `power.loads` row of
@@ -198,33 +206,36 @@ fn each_input_the_gate_reads_is_refused_by_name_when_absent() {
 }
 
 /// A limit on a domain the MCU has no pin on judges nothing, so it is
-/// refused by name rather than passed.
+/// refused by name rather than passed. On the unsplit board: Sentinel-03's
+/// one such domain is `VDD_5V`, whose regulator U10 is a member of the
+/// adopted split, and `validate` refuses a limit there first
+/// (`GroundSplitGateReturn`, `readiness_4300k`).
 #[test]
 fn a_limit_on_a_domain_the_load_does_not_use_is_refused() {
-    let mut v = gated(s03(), S03_LIMIT_MV);
+    let mut v = gated(unsplit(), S03_LIMIT_MV);
     // The MCU's supply keeps its limit (`DropLimitUndeclared` otherwise,
     // `AET-WO-4300k` (2)); the second names a domain with no MCU pin.
     v["power"]["drop_limits"]
         .as_array_mut()
         .unwrap()
         .push(json!({"domain": "VDD_5V", "max_millivolts": 250, "source": "test: the limit"}));
-    let (code, r) = extract(s03_board(), &write("five", &v));
+    let (code, r) = extract(unsplit_board(), &write("five", &v));
     assert_eq!(code, 2, "{r}");
     assert_eq!(r["error"]["kind"], "SupplyTerminalMissing", "{r}");
 }
 
 /// Sentinel-03 on the ring rule's vias (`AET-WO-1314`, ruling 6982875594
 /// D5, inverting `1303b`'s (A)): every supply and return pin bounded, no
-/// `SupplyViaPadTooSmall`, the drop within its limit. Its own specification
-/// declares no drop limit; this one adds it.
+/// `SupplyViaPadTooSmall`, the drop within its limit.
 #[test]
 fn sentinel_03_on_rule_sized_vias_bounds_every_return() {
     let (_, r) = extract(s03_board(), &write("s03-ring", &gated(s03(), S03_LIMIT_MV)));
     let s = &r["supplies"][0];
     // `AET-WO-4310` (3), ruled D5 and 08:55Z: with the other domains'
-    // currents in the ground copper charged, Sentinel-03 fails its limit (a
-    // board question for Scotty); every pin is still bounded.
-    assert_eq!(s["verdict"], "fail", "{s}");
+    // currents in the ground copper charged, Sentinel-03 failed its limit (a
+    // board question for Scotty). `AET-WO-4423` A1's ground split answers it:
+    // the buck's return leaves `GND`, and the limit holds.
+    assert_eq!(s["verdict"], "pass", "{s}");
     let (vdd, vss) = (pins(s, "pins"), pins(s, "returns"));
     assert_eq!((vdd.len(), vss.len()), (16, 10), "{s}");
     for p in vdd.iter().chain(&vss) {
@@ -244,10 +255,11 @@ fn sentinel_03_on_rule_sized_vias_bounds_every_return() {
 /// mm2), refused before this gate. Without U31 its lines pass only at a
 /// module-rail drop limit under 27.5 mV (`LineLevelUnmet`), so the plant
 /// declares 20, which the module rail's own drop exceeds: a second supply,
-/// not read here.
+/// not read here. The plant is the unsplit board's (`AET-WO-4423` A1): the
+/// adopted one necks `SUPPLY_RF` at U31, which the plant removes.
 #[test]
 fn a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy() {
-    let mut v = gated(s03(), S03_LIMIT_MV);
+    let mut v = gated(unsplit(), S03_LIMIT_MV);
     // U31 removed, its line kept within U30's VIH by 4411's rail at a 20 mV
     // limit: so U13 at 4411's 105k/46.4k in its 3300 mV +/- 5 % domain, U30
     // on its RC and no U32, as `AET-WO-4413` found them.
@@ -520,8 +532,9 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
 /// declaration is not believed. Sentinel-03's board with U30 declared bound
 /// to U32: the copper does not tap it (U32.3 sits mid-tree on
 /// `VDD_3V3_RF`, U32.1 on its own via to the In1 plane, and the outer
-/// layers poured), so `extract` refuses the binding by name, both sides,
-/// beside its two drop limits. Without the key the report has no tap row at
+/// layers poured), so `extract` refuses the binding by name, both sides
+/// (its drop limits held since `AET-WO-4423` A1, `spike/4423/RESULTS.md`
+/// M3). Without the key the report has no tap row at
 /// all (`a_specification_without_a_drop_limit_has_no_supplies`).
 #[test]
 fn a_binding_the_copper_does_not_tap_is_refused_by_name() {

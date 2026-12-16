@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{refused, sentinel_03, spec};
+use power_table::{refused, sentinel_03, sentinel_03_unsplit, spec};
 
 /// Sentinel-03's `POWER` class (500 µm, `VDD_3V3_RF` among its nets).
 fn power(v: &mut Value) -> &mut Value {
@@ -46,7 +46,8 @@ fn a_neck_validates_and_is_written_back() {
 
 #[test]
 fn an_absent_neck_is_none_and_not_written_back() {
-    let s = spec(&sentinel_03());
+    // Sentinel-03 declares U31's neck since `AET-WO-4423` A1: the board before it.
+    let s = spec(&sentinel_03_unsplit());
     assert!(s.net_classes.iter().all(|c| c.neck.is_none()));
     let back = serde_json::to_value(&s).unwrap();
     for c in back["net_classes"].as_array().unwrap() {

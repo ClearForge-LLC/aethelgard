@@ -19,6 +19,19 @@ pub fn sentinel_03() -> Value {
     serde_json::from_str(&std::fs::read_to_string(path).expect("sentinel-03.json")).expect("json")
 }
 
+/// Sentinel-03 before its ground split, neck and fanout cap: main
+/// `e28b5518`'s `examples/sentinel-03.json` byte for byte, kept by
+/// `AET-WO-4423` A1 as the CLI's `sentinel-03-unsplit.json`. For the tests that
+/// plant those keys themselves.
+pub fn sentinel_03_unsplit() -> Value {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json"
+    );
+    serde_json::from_str(&std::fs::read_to_string(path).expect("sentinel-03-unsplit.json"))
+        .expect("json")
+}
+
 pub fn spec(v: &Value) -> Specification {
     serde_json::from_value(v.clone()).expect("a specification")
 }
