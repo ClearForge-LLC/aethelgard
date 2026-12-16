@@ -274,3 +274,88 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 - **The repoints:** the tests moved to the unsplit board share one fixture and one `common::supply::unsplit()`, with no copies.
 - **The kept duplicate:** `board_tier2` builds the carrier with a nine-line copy of `outline_tier1`'s `turned`. Moving it to `common` would touch six call sites for nine lines, so it was kept.
 - Nothing else was found to remove.
+
+## A1b: a reference over its own silkscreen (ruled 2026-12-16T10:50Z, Q2)
+
+**F24. F17's root cause: the emitter wrote the library's reference where the name's descenders reach the part's own pin-1 mark.** Measured in the image with KiCad 10.0.7's pcbnew, on size 1 of the forward turn (with the sense off ADC1), the aft turn and the unsplit fixture at `36f9de0b`:
+- **The part.** `Q_U4` is the TMP117, `Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm`, at (97.5, 84), rotation 0. Size 1's renaming reorders the references, so this U4 is not the flash. The library puts the Reference at (0, −1.95) in 1 mm text with a 0.15 mm stroke. The pin-1 triangle on F.SilkS spans local x −1.19 to −0.79 and y −1.370 to −1.060, stroke included.
+- **The touch.** Capital letters' feet reach y −1.420, 0.05 mm clear of the triangle. `Q`'s tail and `_` reach 0.095 mm lower (−1.325), into the triangle wherever they sit over its x span. KiCad measures `Q_U4`, `QxU4`, `A_U4`, `Q_C1` and `Q_TP1` as touching (0.000), and `QU4`, `Qx_U4`, `U4` and `REF**` as clear (0.051, 0.051, 0.162 and 0.051 mm). The board's silkscreen clearance is 0, so `check drc` reports a `silk_overlap`.
+- **Why the emitter did not see it.** The emitter only judges a reference against *other* parts' boxes (the keep-out box). It never judged a reference against its own footprint's silkscreen: the library's position is right for `REF**` and fails only for names with descenders.
+- **The cause is the emitter's.** The library, the placer and the board are as they should be. Q_U4 does not move, and no part is special-cased.
+
+**The fix (`aethelgard-eda`, `pcb.rs`).**
+- `descends_onto_own_silk` judges the band from the cap foot (0.530·h below the text centre) down to the deepest glyph's descent, at the emitter's `text_box` width, against the footprint's own F.SilkS lines, rectangles, polygons, arcs and circles. It judges the band on both sides of the centre, because KiCad flips upright text.
+- The descents per glyph, measured with pcbnew as a fraction of the font height, are: `Q _` 0.095; `, ; $ @` 0.143; `# \` 0.19; `/` 0.238; `[ ] | g j p q y` 0.333; `( ) { }` 0.381.
+- When the band touches, the writer puts that Reference on F.Fab, as `reference_on_fab` already does for anchored parts. This happens after placement, so the keep-out box and the positions are unchanged.
+- **Sizing against pcbnew:**
+  - On the committed examples (Sentinel-03's `Q1` included) the rule fires on none.
+  - On the size-1 boards it fires on exactly `Q_U4`, the one reference KiCad finds touching.
+- **Unit test:** `a_reference_that_descends_onto_its_own_silk_is_found`.
+
+**For the architect's ruling: the fix removes the designator from the silkscreen; it does not reposition it.**
+- **The precedent:** the Reference goes on F.Fab, as `reference_on_fab` already does for anchored parts. `Q_U4` then has no silkscreen designator.
+- **Why not reposition:** moving the text after placement would not be judged against neighbours. Moving it before placement changes the keep-out box. Either needs a model of where a reference may go, the silk-placement redesign the 10:50Z note lists as a stop.
+- **The wide rule's cost:** it also takes `Qx_U3` and `Qx_U5` off the silkscreen on size 2 of the forward turn, though KiCad finds both clear (limits, below).
+- **What is unaffected:** no committed example.
+
+**The carrier (ruled: the forward turn if size 1 places there).** Size 1 of the forward turn with the sense off ADC1 places, at 97.20 × 99.65 mm. At `36f9de0b` it failed `check drc` on F17's `silk_overlap` alone, so it is the carrier, and main's unsplit fixture is not needed.
+- `board_tier2`'s `each_size_sample_passes_every_gate_or_is_refused_by_name` now samples `1-forward` first.
+- With the fix, 1-forward passes every gate, DRC included, and `extract` passes with 10.3 pF of least slack. Size 2-forward still passes, at 98.65 × 99.55 mm with 7.9 pF of slack. Sizes 2, 6 and 8 are still refused as `OutlineUnreachable`.
+
+**The boundary assertion.** `bounded_gates` names any `silk_overlap` whose two items are one part's reference field and that part's own silkscreen (`over_its_own_silk`). It does this before the DRC verdict, so a regression reads as this defect and not as a bare `drc` failure.
+
+**Hash list (the A0b rule), `36f9de0b` against A1b:**
+- Every committed example's 15 output files are byte-identical, and so are the emit and `check drc` reports.
+- Every example's `check drc` passes, Sentinel-03 included. `invalid-zero-domain` and `sentinel-02-bench-hse8` are refused, as on main.
+
+**The disk rule (housekeeping).** A1's build output on /scratch/forge was pruned, in my own directories only: every file over 1 MiB that is not text evidence.
+- **Removed:**
+  - the four copies of the `aethelgard` binary under `m/a0b-*/`;
+  - `target/{debug,img,prepush}`.
+- **Freed:** 52,845 MiB (about 51.6 GiB), measured as `df`'s used space on /scratch before and after.
+- **A cost of it:** removing `target/img` also removed the image's `aethelgard-bridge`. My first tier-2 run built only the CLI, so 3 `board_tier2` tests and 5 `attribute_seeded` tests were refused with `BridgeUnavailable`. That came from the environment, not the change. They were rerun after `cargo build --manifest-path bridge/Cargo.toml`, as `ci.yml` does (below).
+- **Kept:** the cargo home and the text logs.
+
+**Limits (backlog, not fixed here):**
+- **False positives.** The rule is wider than KiCad in x, because it treats every glyph as `m`-wide.
+  - On size 2 of the forward turn it moves `Qx_U3` and `Qx_U5` to F.Fab, though KiCad finds both clear.
+  - `QU4` is judged touching, though KiCad clears it by 0.051 mm.
+  - The cost is a reference missing from the silkscreen on parts that did not need it. No committed example is affected.
+- **Not judged.** The rule does not judge tall glyphs' tops or text crossing silkscreen at cap height. The descent table was measured at 1 mm/0.15 mm and is scaled by height.
+- **The keep-out model.** The keep-out box's half-height (h/2 + stroke, 0.65 mm here) covers `Q` and `_`. It under-covers the deep descenders and the tall glyphs' tops (0.668 mm). That is a latent gap in the keep model between parts. It is unchanged here.
+
+**Measured with the fix (tier 2, in the image).** The pre-push runs no tier 2 (F23). So every tier-2 target ran, found by grepping `cfg(feature = "with-tools")` over `crates/*/tests`, not chosen by name. There are 13, all in `aethelgard-cli`:
+- `board_tier2`: 30 of 30. The size test alone took 1,281 s. The three bridge tests were rerun after the bridge was rebuilt.
+- `attribute_seeded`: 11 of 11, on the rerun.
+- `adversarial_1301_tools`: 6 of 6.
+- `models_tier2`: 15 of 15.
+- `with_tools`: 34 of 34.
+- **The other eight**, on the READY commit:
+  - `twin_tier2` 97 of 97;
+  - `campaign_tier2` 12 of 12;
+  - `doctor_tier1` 17 of 17;
+  - `against_fab_tier2` 4 of 4;
+  - `four_layer_fab_tier2`, `verify_2k2_tier2`, `verify_47k_tier2` and `adversarial_1302_tools`, 2 of 2 each.
+- `aethelgard-eda`'s lib tests: 278 of 278.
+
+**Adversarial pass (A1b):**
+- **Does any committed board move?** No. The 15 files and the reports are byte-identical, and the rule fires on no committed example.
+- **Does moving a reference to F.Fab break a reader?** No.
+  - The board readers (`strict`, `parity`, `extract`) find the Reference by field name on any layer.
+  - `reference_on_fab` already writes anchored parts' references on F.Fab in committed boards.
+  - On size 1 and size 2 of the forward turn, the boards with moved references pass every gate and `extract`.
+- **Is the judgment right for a turned part?** It is made in the footprint's own frame, where the text and its silkscreen turn together. KiCad's upright flip turns the text 180°, so both sides of the centre are judged.
+- **Back-side parts:** none. The writer places no footprint on B.Cu, so only F.SilkS is judged.
+- **Justified text:** the rule takes the text as centred, as the keep model does. Neither reads `justify`. The vendored WSON's Reference is centred. A library footprint with a justified Reference would be misjudged by both, so this is a backlog item, not new here.
+- **Could the assertion pass hollow?** It is a filter on the DRC findings, so it is empty when DRC is clean. Mutant 1 shows it names exactly F17's finding when the fix is off. It reads KiCad's own text, "Reference field of X" and "… of X on F.Silkscreen", so it does not rely on the emitter's model.
+
+**Mutants (one per guard A1b adds):**
+- **The writer's move** (`let fab = …? && false`): `board_tier2`'s size test fails on 1-forward at the new assertion. It names `silk_overlap` "Reference field of Q_U4" at (97.5, 82.05) against "Polygon of Q_U4 on F.Silkscreen" (134 s).
+- **The descent table** (the row for `Q` and `_` set to 0): `a_reference_that_descends_onto_its_own_silk_is_found` fails at `Q_U4` (left false, right true).
+- **After each mutant:** the file was restored and touched, and the test passed again.
+
+**Reduction pass (A1b):**
+- **Shared code:** `reference_on_fab` and the new move share one `on_fab`, with no second layer rewrite.
+- **Cut:** the unit test's `U3` case repeated `U4`'s (no descender, false), so it was removed.
+- **Kept out of the repo:** the probe test and the pcbnew oracle scripts stay on /scratch.
+- Nothing else was found to remove.
