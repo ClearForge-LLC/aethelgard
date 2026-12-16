@@ -401,9 +401,10 @@ fn no_committed_specification_without_a_crystal_draws_one() {
                 // (`examples/sentinel-02-bench-hse8.json`, an external clock,
                 // `board.drawn: false`) and Sentinel-03's crystal
                 // (`AET-WO-4300k`, `examples/sentinel-03.json`, and its copy
-                // `sentinel-03-radio.json`, `AET-WO-4411`'s planted board) are
-                // judged by their own runs; every other committed
-                // specification declares none.
+                // `sentinel-03-radio.json`, `AET-WO-4411`'s planted board, and
+                // `AET-WO-4423` A1's `sentinel-03-unsplit.json`, the board
+                // before its ground split) are judged by their own runs; every
+                // other committed specification declares none.
                 if spec.mcu.hse.is_some() {
                     hse += 1;
                     continue;
@@ -436,8 +437,8 @@ fn no_committed_specification_without_a_crystal_draws_one() {
     }
     assert!(checked >= 20, "{checked}");
     assert_eq!(
-        hse, 5,
-        "only AET-WO-4240b's two HSE fixtures, AET-WO-4240d's bypass bench, Sentinel-03 (AET-WO-4300k) and its AET-WO-4411 copy declare one"
+        hse, 6,
+        "only AET-WO-4240b's two HSE fixtures, AET-WO-4240d's bypass bench, Sentinel-03 (AET-WO-4300k), its AET-WO-4411 copy and its AET-WO-4423 unsplit copy declare one"
     );
 }
 

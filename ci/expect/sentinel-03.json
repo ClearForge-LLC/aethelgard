@@ -8,40 +8,31 @@
   ],
   "specification": "examples/sentinel-03.json",
   "extract": {
-    "verdict": "fail",
-    "outline_mm": "85.90 x 99.75",
+    "verdict": "pass",
+    "outline_mm": "98.40 x 99.55",
     "supplies": [
       {
         "domain": "VDD_3V3",
         "load": "U1",
         "load_milliamps": 750,
-        "drop_bound_microvolts": 286657,
-        "verdict": "fail",
-        "ground_split": null
+        "drop_bound_microvolts": 70400,
+        "verdict": "pass",
+        "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       },
       {
         "domain": "VDD_3V3_RF",
         "load": "U30",
         "load_milliamps": 505,
-        "drop_bound_microvolts": 220845,
-        "verdict": "fail",
-        "ground_split": null
+        "drop_bound_microvolts": 88089,
+        "verdict": "pass",
+        "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       }
     ],
-    "findings": [
-      {
-        "kind": "supply_drop_over_limit",
-        "message": "`VDD_3V3`: VDD + VSS drop bound 286657 uV at 750 mA exceeds the declared 110 mV"
-      },
-      {
-        "kind": "supply_drop_over_limit",
-        "message": "`VDD_3V3_RF`: VDD + VSS drop bound 220845 uV at 505 mA exceeds the declared 145 mV"
-      }
-    ]
+    "findings": []
   },
   "verify": {
-    "verdict": "fail",
-    "failing_gates": ["extract"]
+    "verdict": "pass",
+    "failing_gates": []
   },
   "fab_out": {
     "status": "refused",
@@ -50,7 +41,7 @@
     "unsensed": ["U30", "U31"]
   },
   "planted_binding": {
-    "extract_kinds": ["monitor_untapped", "monitor_untapped", "supply_drop_over_limit", "supply_drop_over_limit"],
+    "extract_kinds": ["monitor_untapped", "monitor_untapped"],
     "untapped": ["U30 binds U32", "U31.B binds U33"]
   }
 }

@@ -53,12 +53,27 @@ fn drop_limits_must_name_the_mcus_supply() {
     assert_power(&err, Refusal::DropLimitUndeclared, "VDD_3V3");
     assert_eq!(err.kind(), "DropLimitUndeclared");
 
-    // Both declared: it passes, and the 5 V domain is judged now.
+    // Both declared: it passes, and the 5 V domain is judged now. Since
+    // `AET-WO-4423` A1 the base splits its ground with U10 a member, whose
+    // `VDD_5V` return pin cannot leave `GND`, so that limit is refused there
+    // by name; without the split it passes.
     let mut v = base();
     v["power"]["drop_limits"]
         .as_array_mut()
         .unwrap()
         .push(drop_limit("VDD_5V", 100));
+    assert_power(&refused(&v), Refusal::GroundSplitGateReturn, "U10");
+    v["power"].as_object_mut().unwrap().remove("ground_split");
+    for pin in v["connectors"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .flat_map(|c| c["pins"].as_array_mut().unwrap())
+    {
+        if pin["net"] == "GND_PWR" {
+            pin["net"] = json!("GND");
+        }
+    }
     assert_eq!(spec(&v).validate(), Ok(()));
     let c = checked(&v);
     assert!(!c.screened.contains_key("drop_not_judged:VDD_5V"));

@@ -18,9 +18,13 @@ const RF: &str = "VDD_3V3_RF";
 const G: &str = "GND";
 
 /// Sentinel-03's declared stack: `GND` a plane on In1, `VDD_3V3` on In2, and
-/// `VDD_3V3_RF` laid by its class.
+/// `VDD_3V3_RF` laid by its class. The unsplit board's (`AET-WO-4423` A1):
+/// on the adopted stack, which lays `VDD_3V3_RF` at 1 mm in `SUPPLY_RF`,
+/// eight of these cases fail (`spike/4423/RESULTS.md` T1); which of its
+/// inputs moves them is not measured.
 fn stack() -> Stack {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel-03.json");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sentinel-03-unsplit.json");
     let spec: Specification =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     Stack::of(&spec).unwrap()

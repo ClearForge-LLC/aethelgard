@@ -3,7 +3,9 @@
 //! written back when absent; declared, it is judged against the tree and
 //! refused by name. Sentinel-03 with J6–J8's ground pins on the power ground
 //! is the clean case: U10 and the input are members, and U11's and U13's
-//! input currents cross the tie.
+//! input currents cross the tie. Sentinel-03 adopted that split at
+//! `AET-WO-4423` A1, so these tests plant it on the board before it
+//! (`sentinel_03_unsplit`).
 
 use aethelgard_ir::Specification;
 use aethelgard_ir::power::Refusal;
@@ -11,7 +13,7 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{assert_power, refused, sentinel_03, spec};
+use power_table::{assert_power, refused, sentinel_03, sentinel_03_unsplit, spec};
 
 const N1: &str = "GND_PWR";
 
@@ -44,7 +46,7 @@ fn sentinel_02_power() -> Value {
 /// Sentinel-03 with the block (U10 and the input its members) and, when
 /// `ports`, J6–J8's ground pins on it.
 fn split(ports: bool) -> Value {
-    let mut v = sentinel_03();
+    let mut v = sentinel_03_unsplit();
     declare(&mut v, json!({"input": true, "regulators": ["U10"]}));
     if ports {
         for c in v["connectors"].as_array_mut().unwrap() {
@@ -118,7 +120,7 @@ fn a_split_validates_with_its_ports_on_the_power_ground_and_is_written_back() {
 
 #[test]
 fn an_absent_split_is_none_and_not_written_back_and_a_null_is_refused() {
-    let s = spec(&sentinel_03());
+    let s = spec(&sentinel_03_unsplit());
     assert!(s.power.as_ref().unwrap().ground_split.is_none());
     assert_eq!(aethelgard_ir::ground_split::net(&s), None);
     assert!(
@@ -126,7 +128,7 @@ fn an_absent_split_is_none_and_not_written_back_and_a_null_is_refused() {
             .get("ground_split")
             .is_none()
     );
-    let mut v = sentinel_03();
+    let mut v = sentinel_03_unsplit();
     v["power"]["ground_split"] = Value::Null;
     let e = serde_json::from_value::<Specification>(v).unwrap_err();
     assert!(e.to_string().contains("invalid type: null"), "{e}");
@@ -289,7 +291,7 @@ fn the_members_are_named_and_ports_alone_are_no_member() {
     block(&mut v)["members"]["input"] = json!(false);
     assert_eq!(aethelgard_ir::ground_split::member(&spec(&v), "J4"), None);
     assert_eq!(
-        aethelgard_ir::ground_split::member(&spec(&sentinel_03()), "U10"),
+        aethelgard_ir::ground_split::member(&spec(&sentinel_03_unsplit()), "U10"),
         None
     );
     let mut v = split(true);
@@ -306,11 +308,40 @@ fn the_members_are_named_and_ports_alone_are_no_member() {
 #[test]
 fn a_member_ldos_input_crosses_with_its_ground_current() {
     let mut v = sentinel_02_power();
-    let s3 = sentinel_03();
+    let s3 = sentinel_03_unsplit();
     for k in ["copper_layers", "layers", "stackup"] {
         v["board"][k] = s3["board"][k].clone();
     }
     port(&mut v, "VDD_5V", [None, Some(N1)]);
     declare(&mut v, json!({"input": false, "regulators": ["U12"]}));
     assert_eq!(crossing(&v), 24 + 1 + 24 + 2_000);
+}
+
+/// `AET-WO-4423` A1: the split's net is a ground, not a consumer of a rail's
+/// absence. On the adopted Sentinel-03, J6–J8 carry the power ground beside
+/// `VDD_5V`, and the twin renders `VDD_5V` below its band from
+/// `rail_consumers`: their ground pins must be in none of its lists, as
+/// `GND` is in none. The split's net is read from the specification.
+#[test]
+fn the_split_s_net_is_no_consumer_of_a_rail() {
+    let s = spec(&sentinel_03());
+    let net = aethelgard_ir::ground_split::net(&s).expect("the adopted board declares its split");
+    assert_eq!(net, N1);
+    let carriers: Vec<&str> = s
+        .declared_connectors()
+        .iter()
+        .filter(|c| {
+            let on = |n: &str| c.pins.iter().any(|p| p.net.as_deref() == Some(n));
+            on("VDD_5V") && on(net)
+        })
+        .map(|c| c.reference.as_str())
+        .collect();
+    assert_eq!(carriers, ["J6", "J7", "J8"]);
+    let c = aethelgard_ir::power::rail_consumers(&s, "VDD_5V");
+    assert!(
+        c.other_nets.iter().all(|(_, n)| n != net),
+        "{:?}",
+        c.other_nets
+    );
+    assert_eq!(c.other_nets, Vec::<(String, String)>::new());
 }

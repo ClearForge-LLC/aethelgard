@@ -1212,7 +1212,8 @@
     {
       "id": "VDD_3V3",
       "nominal_millivolts": 3300,
-      "tolerance_permille": 50
+      "tolerance_permille": 50,
+      "fanout_max_um": 1500
     },
     {
       "id": "VDD_5V",
@@ -1477,7 +1478,7 @@
         },
         {
           "pin": "6",
-          "net": "GND",
+          "net": "GND_PWR",
           "offboard": null
         }
       ]
@@ -1514,7 +1515,7 @@
         },
         {
           "pin": "6",
-          "net": "GND",
+          "net": "GND_PWR",
           "offboard": null
         }
       ]
@@ -1551,7 +1552,7 @@
         },
         {
           "pin": "6",
-          "net": "GND",
+          "net": "GND_PWR",
           "offboard": null
         }
       ]
@@ -1584,7 +1585,7 @@
         },
         {
           "pin": "4",
-          "net": "GND",
+          "net": "GND_PWR",
           "offboard": null
         }
       ]
@@ -1819,8 +1820,7 @@
       "via": null,
       "nets": [
         "VBAT",
-        "VDD_5V",
-        "VDD_3V3_RF"
+        "VDD_5V"
       ]
     },
     {
@@ -1833,6 +1833,21 @@
       "nets": [
         "VDD_3V3"
       ]
+    },
+    {
+      "name": "SUPPLY_RF",
+      "track_width_um": 1000,
+      "via": null,
+      "nets": [
+        "VDD_3V3_RF"
+      ],
+      "neck": {
+        "width_um": 200,
+        "max_length_um": 1500,
+        "parts": [
+          "U31"
+        ]
+      }
     }
   ],
   "diff_pairs": [],
@@ -2486,7 +2501,21 @@
           "part": "GCM188R71H104KA57"
         }
       }
-    ]
+    ],
+    "ground_split": {
+      "net": "GND_PWR",
+      "members": {
+        "input": true,
+        "regulators": [
+          "U10"
+        ]
+      },
+      "tie": {
+        "reference": "R70",
+        "part": "CRCW0402_Z_0"
+      },
+      "source": "AET-WO-4415 h2 probe: DESIGN 1.1, untrimmed"
+    }
   },
   "serial_ports": [
     {

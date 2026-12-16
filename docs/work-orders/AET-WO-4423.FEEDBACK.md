@@ -168,3 +168,109 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 **Mutant (one, the order this stage changes):** the guard moved back before the bound. The unit test fails at its first case, which returns `EmitterError` where `OutlineUnreachable` is wanted. The file was restored and touched, and the test passes.
 
 **Reduction pass (A0c):** the bounded branch's two judgements moved into one function, so the call site is five lines. Nothing else was found to remove.
+
+## A1: Sentinel-03 adopts its ground split (ruled 2026-12-15T04:55Z, 09:30Z and 23:58Z)
+
+**F16. Headroom: a fragility, cause not traced (backlog).** The adopted board is 98.40 × 99.55 mm inside its 100 × 100 mm bound: 1.60 mm of headroom in width and **0.45 mm in height**. Main's 85.90 × 99.75 mm had 14.10 × 0.25. In its default orientation the board has no growth room: no size sample of it places. Each size below was measured on `e28b5518` with the adopted specification, on all nine seeds, and refused by name:
+
+| size | best outline (mm) | over by (mm) |
+|---|---|---|
+| 1 | 97.700 × 100.300 | 0.000 × 0.300 |
+| 2 | 99.000 × 100.700 | 0.000 × 0.700 |
+| 3 | 100.300 × 100.300 | 0.300 × 0.300 |
+| 4 | 102.900 × 100.900 | 2.900 × 0.900 |
+| 5 | 105.200 × 100.500 | 5.200 × 0.500 |
+| 6 | 106.000 × 104.550 (the true extent, A0c) | 6.000 × 4.550 |
+| 7 | 110.550 × 101.500 | 10.550 × 1.500 |
+| 8 | 112.250 × 107.050 | 12.250 × 7.050 |
+| 9 | 115.100 × 108.050 | 15.100 × 8.050 |
+| 10 | 116.650 × 108.050 | 16.650 × 8.050 |
+| 11 | 120.200 × 106.800 | 20.200 × 6.800 |
+| 12 | 124.850 × 109.050 | 24.850 × 9.050 |
+
+- **The same height overrun elsewhere:** the turned IMU's right and left turns (with the sense off ADC1) are refused at 95.750 × 100.300 mm. Removing one part no longer leaves size 1 to sweep (it does not place whole).
+- **Why it is not traced here:** the losses are 0.3–0.7 mm, all in height, while the width headroom fell from 14.10 to 1.60 mm. Tracing it was ruled out of A1. A placer work order takes the row.
+- **`outline_tier1` keeps sizes 1, 2, 6 and 8** as refused-by-name evidence, at the figures above.
+- **The carrier (ruled, Q1):** the size tests' pass branch is carried by **size 2 of the forward turn with the sense off ADC1**.
+  - In `outline_tier1` it places at 98.65 × 99.55 mm with every gap and loop rule kept.
+  - In `board_tier2` it passes every gate, DRC included, and `extract` passes with no finding.
+  - The forward and aft turns of that variant have 2.8 mm of height headroom (98.40 × 97.20 mm). Size 1 of them places, but fails DRC on F17's defect, so it is not coverage.
+
+**F17. A reference over its own silkscreen: a defect on main, for stage A1b (ruled, Q2).**
+- **The finding:** size 1 of the fixture puts Q_U4's reference text over Q_U4's own silkscreen polygon at (97.5, 82.05). `check drc` reports a `silk_overlap` warning there, so DRC fails.
+- **Already on main:** main's own pre-split fixture at size 1 fails in the same way, at the same coordinates. It was measured on `sentinel-03-unsplit.json`.
+- **Why nothing caught it:** `outline_tier1` has called size 1 "placed" since `AET-WO-1315` without running DRC. `board_tier2`'s samples are 2, 6 and 8, so size 1 never ran the tier-2 gates.
+- **A1 fixes nothing here.** A1b, after A1 and before A2, root-causes it in the emitter and adds size 1 to `board_tier2`'s samples. It stops with a measured cost if the fix needs a silk-placement redesign, and keeps every shipped board byte-identical.
+
+**F18. Removing the bound turns an emitting specification into a refusal (owner: A9).**
+- **What happens:** with `max_outline_um` removed, the adopted specification is placed by the power ground's plan too, at 92.50 × 102.65 mm. J1–J4 sit on a side edge at 90°, and the port row J5–J8 is on the bottom edge at 0°. `emit` then refuses by name with `BuckPourShort`: U10 has 1,477 mm² on F.Cu, under its 1,500 mm², a 23 mm² shortfall.
+- **This is correct under INV-06:** it refuses and never substitutes. But removing the bound is the step a user takes first.
+- **What changed in `outline_tier1`:** the unbounded half no longer claims "every connector on the bottom edge". It judges `placement` and holds `emit`'s refusal by name with its figure.
+- **For A9:** it already reports U10's headroom, and states whether U10's pour margin is the same fragility.
+
+**F19. What adoption moved, classified (rulings at 09:30Z and 23:58Z).** No figure moved to the unsplit board, apart from the tests the 03:14Z stop listed. The renaming tests pass on the adopted board (A0b).
+- **`outline_tier1`:**
+  - **Side edges:** every connector but the port row is on a side edge; the unbounded half is as in F18.
+  - **The two 68 × 68 cases:** now 69 × 69, since the keep-out boxes take 4,102 mm².
+  - **The fixture's outline:** 98.40 × 99.55 mm, with placement digest `6a589e04…`.
+  - **The turned IMU:** right and left refused, as in F16.
+  - **The removal sweep:** without size 1, 5 × 28 + 29 removals place and none stops fitting.
+  - **The size samples:** as in F16.
+  - **The forward turn's ladder:** rung 6, EXT_SCL at 70,092 fF, pour step 1. Rungs 0–3 leave a net unrouted, as on the fixture since the split ((1), F9).
+- **`via_ring_tier1`:**
+  - **The ladder's nearest net:** EXT_SCL at 70,368 fF, with the rung, cost and step unchanged.
+  - **The new test** `sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it` (R5 (1), `spike/4413/survey-ground.md` L282):
+    - J5–J7's pin 6 and J8's pin 4 are on `GND_PWR`, with their MP pads, and none is on `GND`;
+    - R70 is the only part on both nets;
+    - U31 has no pad on `GND_PWR`.
+- **`ci/expect/sentinel-03.json`, hand-edited:**
+  - extract passes: `VDD_3V3` 70,400 µV, `VDD_3V3_RF` 88,089 µV, each with its ground split at R70, and no finding;
+  - `verify` passes with no failing gate;
+  - `verify --fab-out` is still refused by readiness (U30, unsensed U30 and U31);
+  - the planted binding gives two `monitor_untapped`.
+
+**F20. `ci/test-s03-expect.sh` assumed the file states a finding.** A0's checker test planted its finding-drift cases by editing `findings[0]` of the committed file. The adopted file states none, so two cases crashed while planting and passed nothing ("exit 0, want 1"), and a third passed for the wrong reason.
+- **The fix:** the drift cases (a message moved, a finding gone) now run on a planted expectation that states one finding, with a baseline case that must pass. The committed file gets "a finding the file does not state fails", and "edited away from the run" now adds a finding the run lacks.
+- **A plant that fails now fails the script.**
+- **Measured:** 14 of 14 pass on A1's file and on main's, and each failing case fails on the checker's own assertion.
+
+**F21. The HSE census counts the unsplit copy.** `hse_eda_tier1`'s `no_committed_specification_without_a_crystal_draws_one` counts the committed specifications that declare a crystal. `fixtures/sentinel-03-unsplit.json` is S03 before its split and keeps the crystal, so the count goes from 5 to 6. The comment and message name it. The pre-push caught it. The other tests that walk `examples/` and `fixtures/` pass on A1: `silicon_rules`, `ardupilot_clock_tier1`, `boot_tier1`, `hwdef_tier1`, `board_names`, `ledger_tier1`, `versions` and `silicon_words`.
+
+**F22. Three IR tests read Sentinel-03 as the board without the split, the neck or the cap.** They were missing from the 03:14Z stop's inventory, which listed the CLI's targets. The pre-push on `a359a5da` caught the first (it stops at the first failing target), and a sweep of every other crate with `--no-fail-fast` found the rest:
+- **`fanout_4415a`, the absent cap:** it now removes `VDD_3V3`'s cap first, and asserts that the adopted board declares it (1,500 µm).
+- **`ground_split_4415e`, 7 of its 11 tests:** they plant the split on Sentinel-03 themselves, so they now read the board before it, through `sentinel_03_unsplit()` in `tests/common/power_table.rs`. That is the CLI's `sentinel-03-unsplit.json`, main `e28b5518`'s example byte for byte, as the first stop ruled for the CLI's tests.
+- **`neck_4415c`, the absent neck:** it reads the same board.
+- **Measured:** all 96 test targets outside `aethelgard-cli` pass, and `cargo fmt` is clean.
+
+**F23. The twin read the ground split's pins as consumers of `VDD_5V` (ruled 2026-12-16T08:45Z: a twin defect A1 exposes).** #492's CI (run 49748551496, tools-shard 13) failed `twin_tier2`'s `battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats`. `vdd5v-out-of-band`'s condition added "`GND_PWR` on J6 is not rendered", and the same for J7 and J8.
+- **Root cause:** the twin builds a rail's consumer list in `aethelgard_ir::power::rail_consumers`, which `campaign::rendered` turns into that text. It skipped `GND` by name and listed every other net on a connector carrying the rail as an unrendered consumer. J6–J8's ground pins moved to the power ground at A1, so they became "consumers".
+- **The fix:** `rail_consumers` now also skips the declared split's net, read from the specification through `ground_split::net` (`power.ground_split`), never matched by name. It is a net classification only. The code is in `aethelgard-ir`, where the twin's list is built. `verify.rs`, its one other caller, reads no `other_nets`. The expected string is main's, unedited.
+- **Boundary assertions:**
+  - `ground_split_4415e`'s `the_split_s_net_is_no_consumer_of_a_rail` (tier 1): on the adopted board, J6–J8 are the connectors carrying both `VDD_5V` and the split's net, and `VDD_5V`'s `other_nets` is empty.
+  - The S03 twin test (tier 2): no run's condition names `` `GND_PWR` ``. It is checked before the exact `VDD_5V` string, so a regression fails here first.
+- **Mutant (the fix reverted):** the tier-1 test fails (11 of 12), and the twin test fails on the new assertion at L5173 with exactly CI's text (163 s).
+- **Measured with the fix:** `twin_tier2` 97 of 97 (618 s), `campaign_tier2` 12 of 12, `battery_sag_tier1` 3 of 3, `ground_split_4415e` 12 of 12. No other twin or campaign expectation moved.
+- **Why the pre-push did not catch it:** `twin_tier2` is tier 2 (`#![cfg(feature = "with-tools")]`), not a `ci/tools-only.tsv` row. The pre-push runs each touched package's tools-only rows (tier 1) in the image, and `gates.sh` on the host. Without the feature, the host compiles `twin_tier2` to 0 tests (the pre-push log shows `running 0 tests`). The image only builds it under clippy. No tier-2 target runs in the pre-push, by its design. Tier 2 is the CI tools shards' job.
+- **The PR body's claim was wrong:** it said the "campaign's and twin's S03 tests" pass. That rested on `m/a1m-tests` (2026-12-15, A1's WIP on `007d6b43`), which filtered `twin_tier2 -- the_power_fixture_s_campaign`. That is sentinel-02-power's campaign, not Sentinel-03's. `campaign_tier2 -- a_battery_sag_s_deck` was Sentinel-03's only test in that target, and it passed. `twin_tier2`'s only Sentinel-03 test, this one, did not run on A1 until CI ran it. My filter was chosen by name and not checked against the board each test reads.
+
+**Adversarial pass (A1):**
+- **Does anything but S03 move?** The every-board hash list (main `e28b5518` against A1) shows the 12 output files of the other four boards byte-identical. The emit and drc reports differ only for Sentinel-03, and the two refusals are unchanged.
+  - Sentinel-03 moves to the adopted board: `.kicad_pcb` `b650df4d…`, `.kicad_sch` `c663cc73…`, `.bom.csv` `3f3bcd9a…`. Its drc passes, and the re-emit on `e28b5518` gave the same bytes as on `007d6b43`.
+- **Is the expectation file a re-blessing?** Its verdicts follow the specification's own drop limits and tie, checked independently by `via_ring_tier1`. Main's file fails both CI checks against the adopted board: verify `(0, 'pass')`, and bound `['monitor_untapped', 'monitor_untapped']`.
+- **Did a pass branch go hollow?** No: the size tests carry the forward turn's size 2 (F16). The IMU-turn test still emits and judges two turns, and the removal sweep sweeps five variants.
+- **Is the carrier a weaker board than the fixture?** It is the fixture with U5 turned and the sense off ADC1, `outline_tier1`'s own variant since `AET-WO-4400d` and `4410`. It passes every gate the fixture passes, DRC included (Q1).
+
+**Mutants (one per guard A1 adds):**
+- **The port-pad test** (`via_ring_tier1`). Every attempt to make the pads wrong is refused before the test's own assertions:
+  - J8's pin 4 back on `GND`: `emit` refuses with `GroundSplitTieOverRated`, 2,613 mA through R70.
+  - The mounting pin always on `GND`: `emit` refuses with `OutlineUnreachable`, over by 1.7 mm in height.
+  - One pad's net rewritten in the emitted board, J8's MP to `GND` or U31's pad 3 to `GND_PWR`: the board reader refuses it as `NetLabelsDisagree`.
+  - Each turns the test red, but upstream. So the assertions were run on a board that truly lacks the split (main's pre-split specification, with the net taken as `GND_PWR`), and they fail at J5 (`[]` against `["6", "MP", "MP"]`).
+- **The expectation file:** main's file against the adopted board fails `ci/s03-expect.py`'s verify and bound modes. The edited file passes all three modes: verify in 1,070 s, fab-out refused, bound in 1,069 s.
+- **The carrier:** size 3 in place of size 2 fails the size test, refused at 101.250 × 100.400 mm.
+- **After each mutant:** the file was restored and touched.
+
+**Reduction pass (A1):**
+- **The repoints:** the tests moved to the unsplit board share one fixture and one `common::supply::unsplit()`, with no copies.
+- **The kept duplicate:** `board_tier2` builds the carrier with a nine-line copy of `outline_tier1`'s `turned`. Moving it to `common` would touch six call sites for nine lines, so it was kept.
+- Nothing else was found to remove.

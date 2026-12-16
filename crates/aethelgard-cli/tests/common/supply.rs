@@ -109,6 +109,16 @@ pub fn s03() -> Value {
     serde_json::from_str(&fs::read_to_string(root().join(S03)).unwrap()).unwrap()
 }
 
+/// Sentinel-03's specification as committed before `AET-WO-4423` A1 adopted
+/// its ground split (`main`'s `examples/sentinel-03.json` at `cf68de7f`,
+/// sha256 `bb01baaf…`), frozen so the refusals and plants only that board
+/// reaches keep failing when they should.
+pub const UNSPLIT: &str = "crates/aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json";
+
+pub fn unsplit() -> Value {
+    serde_json::from_str(&fs::read_to_string(root().join(UNSPLIT)).unwrap()).unwrap()
+}
+
 pub fn extract(board: &Path, spec: &Path) -> (i32, Value) {
     run(&[
         "extract",

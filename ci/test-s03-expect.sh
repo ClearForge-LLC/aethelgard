@@ -13,9 +13,10 @@ check() { # NAME WANT(0|1) ARGS...
   python3 -I ci/s03-expect.py "$@" > "$t/out" 2>&1 || got=1
   if [ "$got" = "$want" ]; then echo "PASS $name"; else echo "FAIL $name (exit $got, want $want)"; cat "$t/out"; fail=1; fi
 }
-# plant FILE PY: writes a report as the CLI would, its last line built by PY from the expectation `e`
+# plant FILE PY [EXPECT]: writes a report as the CLI would, its last line built by PY from the expectation `e`
+# (EXPECT, default the committed file)
 plant() {
-  python3 -I - "$E" "$1" "$2" <<'EOF'
+  python3 -I - "${3:-$E}" "$1" "$2" <<'EOF'
 import json, sys
 e = json.load(open(sys.argv[1]))
 gates = [{"gate": "erc", "verdict": "pass"}, {"gate": "drc", "verdict": "pass"}]
@@ -25,22 +26,30 @@ v = {"verdict": e["verify"]["verdict"], "gates": gates}
 exec(sys.argv[3])
 open(sys.argv[2], "w").write("progress line\n" + json.dumps(v) + "\n")
 EOF
+  [ $? = 0 ] || { echo "FAIL plant: $2"; fail=1; }
 }
 code=$(python3 -I -c 'import json,sys; print({"pass":0,"fail":1}[json.load(open(sys.argv[1]))["verify"]["verdict"]])' "$E")
 
 plant "$t/v.json" ''
 check "the expected verify passes" 0 "$E" verify "$code" "$t/v.json"
-plant "$t/v.json" 'x["findings"][0]["message"] = x["findings"][0]["message"].replace("uV", "uV ", 1)'
-check "a finding whose message moved fails" 1 "$E" verify "$code" "$t/v.json"
-plant "$t/v.json" 'x["findings"].pop()'
-check "a finding gone fails" 1 "$E" verify "$code" "$t/v.json"
+plant "$t/v.json" 'x["findings"].append({"kind": "supply_drop_over_limit", "message": "planted", "severity": "error"})'
+check "a finding the file does not state fails" 1 "$E" verify "$code" "$t/v.json"
+# A finding's drift, on a planted expectation that states one (`AET-WO-4423` A1: the committed file has none
+# since Sentinel-03 adopted its split), so these cases hold whatever the committed file states.
+python3 -I -c 'import json,sys; e=json.load(open(sys.argv[1])); e["extract"]["verdict"]="fail"; e["extract"]["findings"]=[{"kind": "supply_drop_over_limit", "message": "VDD_3V3: 70400 uV over 60000 uV"}]; e["verify"]={"verdict": "fail", "failing_gates": ["extract"]}; json.dump(e,open(sys.argv[2],"w"))' "$E" "$t/withf.json"
+plant "$t/v.json" '' "$t/withf.json"
+check "a stated finding passes" 0 "$t/withf.json" verify 1 "$t/v.json"
+plant "$t/v.json" 'x["findings"][0]["message"] = x["findings"][0]["message"].replace("uV", "uV ", 1)' "$t/withf.json"
+check "a finding whose message moved fails" 1 "$t/withf.json" verify 1 "$t/v.json"
+plant "$t/v.json" 'x["findings"].pop()' "$t/withf.json"
+check "a finding gone fails" 1 "$t/withf.json" verify 1 "$t/v.json"
 plant "$t/v.json" 'gates.append({"gate": "prove", "verdict": "fail"})'
 check "another gate failing fails" 1 "$E" verify "$code" "$t/v.json"
 plant "$t/v.json" ''
 check "an exit code the verdict does not give fails" 1 "$E" verify "$((1 - code))" "$t/v.json"
 
 # a planted expectation the board does not meet: the file moved, the run did not
-python3 -I -c 'import json,sys; e=json.load(open(sys.argv[1])); e["extract"]["supplies"][0]["drop_bound_microvolts"]+=1; e["extract"]["findings"][0]["message"]=e["extract"]["findings"][0]["message"].replace(" uV", "1 uV"); json.dump(e,open(sys.argv[2],"w"))' "$E" "$t/moved.json"
+python3 -I -c 'import json,sys; e=json.load(open(sys.argv[1])); e["extract"]["findings"].append({"kind": "supply_drop_over_limit", "message": "planted"}); json.dump(e,open(sys.argv[2],"w"))' "$E" "$t/moved.json" || exit 1
 plant "$t/v.json" ''
 check "an expectation edited away from the run fails" 1 "$t/moved.json" verify "$code" "$t/v.json"
 

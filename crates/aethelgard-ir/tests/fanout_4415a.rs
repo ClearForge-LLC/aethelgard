@@ -4,7 +4,8 @@
 //! declared, it is a positive integer, on a domain the gate judges (a
 //! `power.drop_limits` entry) that has a plane (`GND`'s is `PlaneLayout`'s);
 //! anything else is refused by name, never ignored. Sentinel-03 is the clean
-//! twin.
+//! twin. Since `AET-WO-4423` A1 it declares `VDD_3V3`'s cap (1,500 µm), so the
+//! absent case takes it away first.
 
 use aethelgard_ir::Specification;
 use serde_json::{Value, json};
@@ -48,7 +49,13 @@ fn a_cap_on_the_mcu_supply_validates_and_is_written_back() {
 
 #[test]
 fn an_absent_cap_is_none_and_not_written_back() {
-    let v = sentinel_03();
+    let mut v = sentinel_03();
+    // The adopted board declares it (`AET-WO-4423` A1): the removal must find it.
+    let declared = domain(&mut v, "VDD_3V3")
+        .as_object_mut()
+        .unwrap()
+        .remove("fanout_max_um");
+    assert_eq!(declared, Some(json!(1500)));
     let s = spec(&v);
     assert!(s.voltage_domains.iter().all(|d| d.fanout_max_um.is_none()));
     let back = serde_json::to_value(&s).unwrap();

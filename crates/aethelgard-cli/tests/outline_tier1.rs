@@ -107,33 +107,58 @@ fn the_fixture_fits_its_bound_with_connectors_on_the_side_edges() {
     let ((w, h), rotations) = outline_and_rotations(&e.board);
     assert!(w <= 100.0 && h <= 100.0, "{w} x {h}");
     assert!(!rotations.is_empty());
+    // `AET-WO-4423` A1: the declared power ground's ports (J5-J8 on
+    // `GND_PWR`) are its port row along the bottom edge, unturned
+    // (`AET-WO-4415` h2, ordered by footprint since A0b); every other
+    // connector is on a side edge.
     for (r, angle) in &rotations {
-        assert!(angle == "90" || angle == "270", "{r} at {angle}");
+        if ["J5", "J6", "J7", "J8"].contains(&r.as_str()) {
+            assert_eq!(angle, "0", "{r}: the port row");
+        } else {
+            assert!(angle == "90" || angle == "270", "{r} at {angle}");
+        }
     }
-    // The same specification with no bound is today's board: every
-    // connector on the bottom edge (D4; every corpus file is checked
-    // byte for byte in FEEDBACK §5), each facing out: the JST rows open
-    // toward +y as drawn, and J4's XT30 opens toward -y, so it is turned
-    // 180 (`AET-WO-4300k` (4), A1, the opening fact cited by page).
+    // The same specification with no bound. Until `AET-WO-4423` A1 this was
+    // today's board, every connector on the bottom edge (`AET-WO-1313` D4).
+    // With the ground split adopted the power ground's plan applies with no
+    // bound too (A1 Q3, ruled). `emit` refuses by name, U10's F.Cu pour
+    // 1477 mm2 under its 1500 (INV-06: it refuses, never substitutes; A9
+    // owns U10's headroom). `placement`, `emit`'s own path up to the router,
+    // shows where the connectors go: J1-J4 on a side edge at 90, the port
+    // row J5-J8 on the bottom edge at 0, at 92.50 x 102.65 mm (measured).
     let mut v = fixture();
     v["board"].as_object_mut().unwrap().remove("max_outline_um");
     let (spec, solved, table) = self::solved(&v);
-    let e = schematic::emit(&spec, &solved, &table).unwrap();
-    let ((w, _), rotations) = outline_and_rotations(&e.board);
-    assert!(w > 100.0, "{w}");
+    match schematic::emit(&spec, &solved, &table) {
+        Err(EmitError::BuckPourShort { short }) => {
+            assert_eq!(short, [("U10".to_owned(), "F.Cu".to_owned(), 1477, 1500)])
+        }
+        other => panic!("{:?}", other.map(|_| ())),
+    }
+    let board = schematic::placement(&spec, &solved, &table).unwrap();
+    let ((w, h), rotations) = outline_and_rotations(&board);
+    assert_eq!(format!("{w:.2} x {h:.2}"), "92.50 x 102.65");
     for (r, angle) in &rotations {
-        let want = if r == "J4" { "180" } else { "0" };
-        assert_eq!(angle, want, "{r}");
+        let want = if ["J5", "J6", "J7", "J8"].contains(&r.as_str()) {
+            "0"
+        } else {
+            "90"
+        };
+        assert_eq!(
+            angle, want,
+            "{r}: with no bound, the port row at 0 on the bottom edge and every other connector at 90 on a side edge"
+        );
     }
 }
 
 #[test]
 fn a_bound_the_placer_cannot_reach_is_refused_by_name_never_a_partial_board() {
-    // 68 x 68 mm holds the keep-out boxes' sum, but not the placement: since
-    // `AET-WO-4411` (U13's block, the module's own regulator) the boxes take
-    // 4014 mm2, over 67 x 67's 3969 mm2 (`OutlineTooSmall`), under 68 x 68's
-    // 4096 mm2 (measured; 3153 mm2 and 61 x 61 at `AET-WO-4300k`).
-    let v = with_bound(68, 68);
+    // 69 x 69 mm holds the keep-out boxes' sum, but not the placement: since
+    // `AET-WO-4423` A1 (the ground split adopted) the boxes take 4102 mm2,
+    // over 68 x 68's 4096 mm2 (`OutlineTooSmall`), under 69 x 69's 4225 mm2
+    // (measured; 4014 mm2 and 68 x 68 since `AET-WO-4411`, U13's block;
+    // 3153 mm2 and 61 x 61 at `AET-WO-4300k`).
+    let v = with_bound(69, 69);
     let (spec, solved, table) = solved(&v);
     schematic::Drawing::of(&spec, &solved, &table)
         .unwrap()
@@ -368,11 +393,13 @@ fn assert_loops(spec: &Specification, solved: &SolvedTopology, table: &PinTable,
 /// module and its own regulator's block in its group, then U31, its UART
 /// crossing, and C93/C94 drawn ((c1), its FEEDBACK); re-pinned by
 /// `AET-WO-4413` from a measured run: U32 and C95 drawn, R90 and C90 gone
-/// (its FEEDBACK).
+/// (its FEEDBACK); re-pinned by `AET-WO-4423` A1 from a measured run: the
+/// ground split adopted, its strip on the west edge and its port row on the
+/// bottom (its FEEDBACK).
 /// Re-pin it only with the change that moves it, named in that change's
 /// FEEDBACK.
 const FIXTURE_PLACEMENT_SHA256: &str =
-    "49c33dc21867e4df869184e0a0c4fe4e976891520bd508156babfc9b366c0d9d";
+    "6a589e04652a0b63ea0d43de6a27fc5f510833cad4a3715b8cc3a6e812b811b6";
 
 /// `AET-WO-1313c` §2: the fixture places at its measured outline, with
 /// every placer gap and every loop rule kept after compaction: 85.25 x
@@ -387,14 +414,16 @@ const FIXTURE_PLACEMENT_SHA256: &str =
 /// corner with its own regulator, U13, in its group; approved up to 100 x
 /// 100 mm 2026-11-25T21:44Z, measured), 85.00 x 99.75 mm since its (c1)
 /// (U31 and its bypasses drawn, measured), 85.90 x 99.75 mm since
-/// `AET-WO-4413` (U32 and C95 drawn, R90 and C90 gone, measured).
+/// `AET-WO-4413` (U32 and C95 drawn, R90 and C90 gone, measured), 98.40 x
+/// 99.55 mm since `AET-WO-4423` A1 (the ground split adopted: the power
+/// ground's strip on the west edge and its port row on the bottom, measured).
 #[test]
 fn the_fixture_places_at_the_spikes_outline_with_every_gap_kept() {
     use sha2::{Digest, Sha256};
     let (spec, solved, table, e) =
         emitted("the fixture places at the spike's outline with every gap kept");
     let o = outline_nm(&e.board);
-    assert_eq!((o.x1 - o.x0, o.y1 - o.y0), (85_900_000, 99_750_000));
+    assert_eq!((o.x1 - o.x0, o.y1 - o.y0), (98_400_000, 99_550_000));
     let digest: String = Sha256::digest(name_free(&e.board).join("\n").as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -457,7 +486,8 @@ fn placement_writes_no_copper_and_refuses_as_emit_does() {
     }
     assert!(tree.child("gr_rect").is_some());
     assert!(tree.children("footprint").count() > 0);
-    let (spec, topology, table) = solved(&with_bound(68, 68));
+    // 69 x 69 since `AET-WO-4423` A1, as above
+    let (spec, topology, table) = solved(&with_bound(69, 69));
     let placed = schematic::placement(&spec, &topology, &table).unwrap_err();
     let emitted = schematic::emit(&spec, &topology, &table)
         .map(|_| ())
@@ -491,16 +521,37 @@ fn placement_writes_no_copper_and_refuses_as_emit_does() {
 /// 89.900 x 100.350 mm; 6 and 8 still refused, at 100.600 x 103.100 and
 /// 104.850 x 105.500 mm. `AET-WO-4413` (U32 and C95 drawn, R90 and C90
 /// gone): 1 re-measured; 2, 6 and 8 still refused, at 89.900 x 100.750,
-/// 100.300 x 102.500 and 105.750 x 105.500 mm.
+/// 100.300 x 102.500 and 105.750 x 105.500 mm. `AET-WO-4423` A1 (the ground
+/// split adopted; 0.45 mm of headroom in height, its FEEDBACK): 1 is
+/// refused, at 97.700 x 100.300 mm; 2, 6 and 8 still refused, at 99.000 x
+/// 100.700, 106.000 x 104.550 (the true extent, `AET-WO-4423` A0c) and
+/// 112.250 x 107.050 mm, and no size from 1 to 12 places (the table in its
+/// FEEDBACK). So the pass branch is carried by size 2 of the forward turn
+/// (ruled, Q1), at its measured outline.
 #[test]
 fn each_size_sample_places_with_its_gaps_or_is_refused_by_name() {
-    for (len, placed, least) in [
-        (1, Some((88_950_000, 99_750_000)), ""),
-        (2, None, "89.900 x 100.750 mm, over by 0.000 x 0.750 mm"),
-        (6, None, "100.300 x 102.500 mm, over by 0.300 x 2.500 mm"),
-        (8, None, "105.750 x 105.500 mm, over by 5.750 x 5.500 mm"),
-    ] {
-        let v = rename::sized(&fixture(), len);
+    let mut samples: Vec<_> = [
+        (1, "97.700 x 100.300 mm, over by 0.000 x 0.300 mm"),
+        (2, "99.000 x 100.700 mm, over by 0.000 x 0.700 mm"),
+        (6, "106.000 x 104.550 mm, over by 6.000 x 4.550 mm"),
+        (8, "112.250 x 107.050 mm, over by 12.250 x 7.050 mm"),
+    ]
+    .into_iter()
+    .map(|(len, least)| (len.to_string(), rename::sized(&fixture(), len), None, least))
+    .collect();
+    // `AET-WO-4423` A1 (Q1, ruled): the pass branch's carrier, size 2 of the
+    // forward turn with the sense off ADC1, which also passes every tier-2
+    // gate, DRC included (`board_tier2`'s size samples).
+    samples.push((
+        "2, forward turn".into(),
+        rename::sized(
+            &common::sense::keep_off_adc1(turned(fixture(), "forward")),
+            2,
+        ),
+        Some((98_650_000, 99_550_000)),
+        "",
+    ));
+    for (len, v, placed, least) in samples {
         let (spec, solved, table) = solved(&v);
         match (schematic::emit(&spec, &solved, &table), placed) {
             (Ok(e), Some(outline)) => {
@@ -555,16 +606,40 @@ fn turned(mut v: Value, x: &str) -> Value {
 /// pin this test measured (`common::sense::keep_off_adc1`). On the PC0 sense
 /// the forward turn overruns IMU_SCK, which
 /// `the_forward_turn_on_the_pc0_sense_overruns_imu_sck` holds.
+///
+/// `AET-WO-4423` A1 (the ground split adopted; 0.45 mm of headroom in
+/// height, its FEEDBACK): the right and left turns no longer place whole,
+/// each refused by name over by 0.300 mm in height (measured, all nine
+/// seeds); the forward and aft turns place, and are judged as before.
 #[test]
 fn a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound() {
-    for (x, rotation) in [
-        ("right", "0"),
-        ("forward", "90"),
-        ("left", "180"),
-        ("aft", "270"),
+    for (x, rotation, refused) in [
+        (
+            "right",
+            "0",
+            Some("95.750 x 100.300 mm, over by 0.000 x 0.300 mm"),
+        ),
+        ("forward", "90", None),
+        (
+            "left",
+            "180",
+            Some("95.750 x 100.300 mm, over by 0.000 x 0.300 mm"),
+        ),
+        ("aft", "270", None),
     ] {
         let (spec, solved, table) = solved(&common::sense::keep_off_adc1(turned(fixture(), x)));
-        let e = schematic::emit(&spec, &solved, &table).unwrap();
+        let emitted = schematic::emit(&spec, &solved, &table);
+        if let Some(least) = refused {
+            let e = emitted.map(|_| ()).unwrap_err();
+            assert_eq!(e.kind(), "OutlineUnreachable", "{x}: {e}");
+            assert!(
+                e.to_string()
+                    .contains(&format!("the placer's best outline is {least}")),
+                "{x}: {e}"
+            );
+            continue;
+        }
+        let e = emitted.unwrap();
         let tree = sexpr::parse(&e.board).unwrap();
         let u5 = tree
             .children("footprint")
@@ -654,8 +729,9 @@ fn fits(v: &Value) -> Option<bool> {
 /// placer the forward turn and sizes 2 and 6 do not place whole; of the rest,
 /// four removals stop fitting: U2, TP14 and TP24 from the forward turn with U2,
 /// and Q_TP2 from size sample 1 (FEEDBACK §4.4). The variants are the fixture,
-/// its four turns, size sample 1 (6 since `AET-WO-4411` and 2 since its (c1)
-/// no longer place whole), and the forward turn with U2.
+/// its four turns and the forward turn with U2 (size 6 no longer places whole
+/// since `AET-WO-4411`, 2 since its (c1), and 1 since `AET-WO-4423` A1, the
+/// ground split adopted).
 #[test]
 fn removing_one_declared_part_never_stops_a_bounded_board_fitting() {
     let mut variants: Vec<(String, Value)> = vec![("fixture".into(), fixture())];
@@ -663,8 +739,8 @@ fn removing_one_declared_part_never_stops_a_bounded_board_fitting() {
         variants.push((format!("{x} turn"), turned(fixture(), x)));
     }
     // size 6 no longer places whole since `AET-WO-4411`, nor 2 since its
-    // (c1) (their least-overs in `each_size_sample_...`)
-    variants.push(("size 1".into(), rename::sized(&fixture(), 1)));
+    // (c1), nor 1 since `AET-WO-4423` A1 (their least-overs in
+    // `each_size_sample_...`)
     variants.push((
         "forward turn with U2".into(),
         turned(with_u2(fixture()), "forward"),
@@ -710,18 +786,16 @@ fn removing_one_declared_part_never_stops_a_bounded_board_fitting() {
     // fitting 100 x 100 on all nine seeds (least-over 88.450 x 100.100 mm
     // without Q_TP14, 88.950 x 100.250 without Q_TP28). Since `AET-WO-4413`
     // (U32 drawn, R90 and C90 gone) the two are Q_TP20 and Q_TP26 (measured).
-    // Exactly these two are known, so a third still fails; a placer work
-    // order takes the row.
-    assert_eq!(
-        refused,
-        ["size 1 less \"Q_TP20\"", "size 1 less \"Q_TP26\""],
-        "stopped fitting"
-    );
+    // Since `AET-WO-4423` A1 size 1 is no longer a variant, and with it
+    // the two: no removal from the rest stops fitting (measured), so any
+    // that does fails here.
+    assert_eq!(refused, Vec::<String>::new(), "stopped fitting");
     // 33 removals from each variant (34 with U2), 5 each refused by
     // `validate` (a connector a serial port or the debug port needs, or the
-    // flash an acknowledgement names): 6 x 28 + 29 placed less the two above
-    // (8 x 28 + 29 before sizes 6 and 2 stopped placing whole, `AET-WO-4411`).
-    assert_eq!(placed.into_inner(), 6 * 28 + 29 - 2);
+    // flash an acknowledgement names): 5 x 28 + 29 placed (8 x 28 + 29
+    // before sizes 6 and 2 stopped placing whole, `AET-WO-4411`; 6 x 28 + 29
+    // less the two before size 1 did, `AET-WO-4423` A1).
+    assert_eq!(placed.into_inner(), 5 * 28 + 29);
 }
 
 /// `AET-WO-1317` §1.3: a board placed on a reseeded rank (the forward turn,
@@ -755,7 +829,9 @@ fn a_reseeded_placement_is_deterministic_and_name_free() {
 /// (the module's own regulator; the pour ladder at step 1) it was IMU_MOSI at
 /// 23,345 of 30,000 fF on rung 7, and since its (c1) (U31 drawn) EXT_SCL at
 /// 74,872 of 100,000 fF on rung 3, and since `AET-WO-4413` (U32 drawn, R90
-/// and C90 gone) EXT_SCL at 79,270 of 100,000 fF on rung 2 (measured). The committed
+/// and C90 gone) EXT_SCL at 79,270 of 100,000 fF on rung 2, and since
+/// `AET-WO-4423` A1 (the ground split adopted) EXT_SCL at 70,092 of 100,000
+/// fF on rung 6, rungs 0-3 leaving a net unrouted (measured). The committed
 /// board keeps U5 `x: right` (D9), whose IMU_SCK is 21,478 fF (`extract`).
 #[test]
 fn the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound() {
@@ -766,13 +842,16 @@ fn the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound() {
     );
     let e = schematic::emit(&spec, &solved, &table).unwrap();
     let ladder = e.ladder.unwrap();
-    assert_eq!(ladder.rung, 2);
+    assert_eq!(ladder.rung, 6);
     assert_eq!(
         ladder.smallest,
-        Some(("EXT_SCL".to_owned(), 79_270, 100_000))
+        Some(("EXT_SCL".to_owned(), 70_092, 100_000))
     );
     assert_eq!(ladder.pour.as_ref().map(|p| p.0), Some(1));
-    assert!(ladder.unrouted.is_empty() && ladder.unjudged.is_none());
+    // rungs 0-3 leave a net unrouted, as on the fixture since the split
+    // (`AET-WO-4423` (1), F9)
+    assert_eq!(ladder.unrouted, [0, 1, 2, 3]);
+    assert!(ladder.unjudged.is_none());
 }
 
 /// `check drc --spec` on `board` against `spec`, with no tool on `PATH`: the

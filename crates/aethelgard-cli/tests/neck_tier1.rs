@@ -16,22 +16,29 @@ fn root() -> PathBuf {
     fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
 }
 
-/// Sentinel-03 with `VDD_3V3_RF` out of `POWER`, in `SUPPLY_RF` at 1,000 µm
-/// necked at `parts`; its emit's exit code and JSON line, and the board it
-/// wrote with the specification, if any.
+/// Sentinel-03, whose `SUPPLY_RF` class holds `VDD_3V3_RF` at 1,000 µm
+/// (L-RF2, adopted at `AET-WO-4423` A1), necked at `parts`; its emit's exit
+/// code and JSON line, and the board it wrote with the specification, if any.
 fn emit_necked(label: &str, parts: &[&str]) -> (i32, Value, Option<(String, Value)>) {
     let mut v: Value =
         serde_json::from_slice(&fs::read(root().join("examples/sentinel-03.json")).unwrap())
             .unwrap();
-    for c in v["net_classes"].as_array_mut().unwrap() {
-        if let Some(nets) = c["nets"].as_array_mut() {
-            nets.retain(|n| n != "VDD_3V3_RF");
-        }
-    }
-    v["net_classes"].as_array_mut().unwrap().push(json!({
-        "name": "SUPPLY_RF", "track_width_um": 1000, "via": null, "nets": ["VDD_3V3_RF"],
-        "neck": {"width_um": 200, "max_length_um": 1500, "parts": parts}
-    }));
+    let classes = v["net_classes"].as_array_mut().unwrap();
+    let mut rf: Vec<_> = classes
+        .iter_mut()
+        .filter(|c| c["name"] == "SUPPLY_RF")
+        .collect();
+    assert_eq!(rf.len(), 1);
+    assert_eq!(
+        (
+            &rf[0]["nets"],
+            &rf[0]["track_width_um"],
+            &rf[0]["neck"]["parts"]
+        ),
+        (&json!(["VDD_3V3_RF"]), &json!(1000), &json!(["U31"])),
+        "the committed class"
+    );
+    rf[0]["neck"]["parts"] = json!(parts);
     let dir = std::env::temp_dir().join(format!("aet-4415c-{label}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
