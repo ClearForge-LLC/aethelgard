@@ -359,3 +359,155 @@ Builder: the 4423 builder. Part (1) stopped at `2a10fcdd` (#487, squash-merged a
 - **Cut:** the unit test's `U3` case repeated `U4`'s (no descender, false), so it was removed.
 - **Kept out of the repo:** the probe test and the pcbnew oracle scripts stay on /scratch.
 - Nothing else was found to remove.
+
+## A2: each bound monitor beside its part (deferred, ruled 2026-12-16T18:20Z, Q1 (b))
+
+**F25. A2 is parked, not merged.** It stopped on its own gate: the planted board failed `check drc` with U32 anchored. A2 was deferred behind A4, because `tap.rs` credits a tap at any length (`monitor_tap_tier1`'s 83 mm Kelvin tap). So placement decides only what the router needs, and A4 measures that. The WIP is kept at `/scratch/forge/aet-4423-cache/m/a2-wip.patch` (+123/−24 source lines, no tests). Its local branch was never pushed and is deleted.
+- **What it did:** `schematic_power::bind_monitors`, after every part is drawn, anchored each bound monitor's `VDD` pin to its part's supply pin, read from `supervisor::bindings`. The bypass stayed anchored to the monitor.
+- **No unbound board moved:** every committed example's 15 files were byte-identical against `a0a88872`, and `check drc` passed on each.
+
+**The planted board, measured** (`ci/plant-s03-bound.py` on `a0a88872`, hashes from the CLI's refusal, as CI does):
+
+| | base | WIP, first cut | WIP with the reserve fixes (2 variants, identical) |
+|---|---|---|---|
+| emit | 0, seed 0 | `BuckPourShort`, U10 B.Cu 1,499 / 1,500 | 0, seed 1 (seed 0 missed the bound) |
+| outline (mm) | 95.90 × 98.90 | — | 95.75 × 97.25 |
+| U10 pour F / B / In1 (mm²) | 1,549 / 1,689 / 1,853 | ≤ 1,499 on B | 1,547 / 1,510 / 1,790 |
+| check drc | pass | — | fail, 3 loop rules |
+
+**The three loop rules that failed:**
+- **U32 to U30.1:** 7.546 mm, against the 2.0 mm the WIP chose for the tap (an engine choice, set from no measurement).
+- **U33 to U31.14:** 4.500 mm, against the same 2.0 mm.
+- **C95, U32's bypass, to U32.3:** 3.563 mm, over its existing 2.0 mm `MONITOR_BYPASS_RULE`, which base meets: a regression of a cited rule. U32 turned 90° to face U30.1 from the crowded corner, and C95 had no room by U32.3. C96, U33's bypass, passed.
+
+**F26. The placer assumes one level of anchoring, in five places (harmless today: no board chains anchors).** A monitor anchored to a part, with its bypass anchored to the monitor, is the first chain. Each of these read only the first level, and the WIP made each follow the chain:
+- the anchor grouping;
+- `radio_group`;
+- compaction's held set;
+- `reserve`: an anchored IC took its own reserve (its bypass's long side plus 1 mm) against the IC it was anchored to, and the device counted the monitor in its own reserve. This is what spread the first cut into `BuckPourShort`.
+- `radio_band_at`, and the radio sort key with it.
+
+**F27. U10's B.Cu margin, with A2's WIP: 10 mm².** With the reserve fixes, U10's B.Cu pour was 1,510 mm² against the 1,500 needed. That is the same fragility as F18's unbounded refusal (F.Cu 1,477 / 1,500). Any stage that moves parts near U10 can tip it into `BuckPourShort`.
+
+**A2 is not moot (corrected 2026-12-16T19:25Z).** A2 cannot help the rail tap at U30.1 (F29): the blocker there is the pad's one entry face, not U32's distance. But A4b's ground branch is 69 mm on F.Cu, and A3's keep-out would have to follow it on both outer layers. A shorter ground branch is what A2 could give A3's keep-out and U10's pour. A2 is decided after A3 measures what the keep-out costs along the branch (ruled 2026-12-16T20:25Z).
+
+## A4b: the ground tap branch in the router (ruled 2026-12-16T18:20Z and 20:25Z)
+
+**F28. What the router does.** STOP.md's split runs in reverse (ruled): the ground side lands first, and the rail side waits for A4a.
+- **The rule's source.** `Stack::senses` holds each bound monitor's ground side, taken from `supervisor::bindings`: the monitor's `GND` pin, its bypass and the part's ground pins. It is empty with no `monitor_bound`.
+- **The rail side is not a branch yet.** It is a stage scope, not a switch. `Stack::senses` yields no rail side, so the rail is laid as today and `tap.rs` still refuses it by name. `a_bound_monitor_s_ground_side_is_a_sense_and_its_rail_side_is_not_yet` pins this and names A4a.
+- **How a net with a sense is laid:**
+  - First the rest of the net, fenced off the monitor's pin and the bypass's pad.
+  - Then the branch, a tree of those two pads and the first of the part's ground pads on the net, fenced off every other piece of the net's copper.
+  - The two meet only inside the part's pad.
+- **The fence.** It is a per-net node mask, read by `hard_open`, `via_open` and `hard_via_open`, beside `yard` and `junction`. A track or via is fenced where it would come within `EPS_NM` of the fenced copper.
+- **No vias on a filled net.** A branch of a filled net lays no via, because a `GND` via meets the In1 plane, and `tap.rs` counts that as a join.
+- **What is unchanged:** `tap.rs`, the placer and the pours.
+
+**On the planted board** (`ci/plant-s03-bound.py` on this branch, hashes from the CLI's refusal), run as `bench-package-s03-bound` runs it:
+- **`verify --fab-out package` (1,067 s on the final source):**
+  - It exits 1 with exactly `monitor_untapped` × 2, for U30 and U31.B.
+  - Every other gate passes, and nothing is written.
+  - `ci/s03-expect.py … bound` exits 0.
+  - Both ground sides stay refused, because of `GND`'s fills on F.Cu, B.Cu and In1.Cu. They are credited only after A3 and A5.
+- **`emit` (56 s; the same planted board took 59 s on base), then `check drc`:** DRC passes. The outline is 95.90 × 98.90 mm, the same as base.
+- **The branch:** U32.1 to C95.2 to U30.9, 69.25 mm on F.Cu, with no via of its own. U33's branch ends at U31.7, the translator row's one `GND` pin.
+- **With the zones cleared,** `tap::judge` credits the ground side at U30.9 and at U31.7. That was measured with a probe on the board that the committed rule now emits byte-identically (sha `2177274d…`). So A3 and A5 alone should complete the ground side.
+- **U10's pour on F.Cu / B.Cu / In1.Cu:** 1,532 / 1,707 / 1,848 mm², against 1,549 / 1,689 / 1,853 on base and the 1,500 needed. **F.Cu's margin is 32 mm², the fragility F18 names.** The branch alone takes 17 mm² of it. Nothing was tuned to widen it (ruled).
+- **The one failed lay in 229** (19:25Z addendum) cannot be observed without the deleted probe. The emit as a whole passes.
+
+**F29. The rail side at U30.1: a single 0.9 mm entry face (for A4a).**
+- **The pad:** U30.1 is 1.5 × 0.9 mm and SMD, with no via in the pad. The board edge is 0.65 mm above it (outline y 32.2, pad top 32.85). Pad 2 is 0.6 mm below, and the pad's inner end lies inside the module's pad field. So the pad's only F.Cu entry is its 0.9 mm outer face.
+- **Why both orders fail:** `SUPPLY_RF` lays 1 mm, so one rail track covers that face.
+  - Branch first: the rest is refused, "cannot reach C91 pad 1".
+  - Rest first: the branch is refused, "cannot reach U30 pad 1".
+- **On the bare board** the branch draws: 80.1 mm on F.Cu, with no via.
+- **Placement is not the blocker** (so A2 cannot help the rail).
+- **Ruled in principle for A4a:** a sense branch narrower than its net's class.
+  - By `EDGE_NM`, a 0.2 mm track may centre from y 32.81, beside the pad's top edge, while the 1 mm rail enters lower on the same face. This is not yet routed.
+  - A4a measures it first. If it does not enter, the tap at U30.1 is ruled infeasible as placed.
+
+**F30. U33's rail side cannot be a branch while U31.14's only terminal is the `SUPPLY_RF` neck's escape end. That is A7's problem.**
+- **Why:** U31.14 is a necked pin, and a necked pin is escaped. An escaped pad is joined at its escape's end, off the pad. The rest of the rail must share that end, so no branch can join it only inside the pad.
+- **What A4b does:** A4b lays no rail side at all, so this is not reached here.
+- **What was cut:** the guard the stop's WIP had for it (an escaped pad is never a branch's end) was removed in the reduction pass. No ground candidate on any board is escaped, so A4a or A7 should bring it back with a test.
+
+**F31. `Stack::of`'s new refusal is unreachable past `validate`.** `Stack::senses` calls `supervisor::bindings` and maps its error to a fixed message. `validate` runs the same `bindings(spec)?` (`supervisor::check` → `check_rail_monitors`, `supervisor.rs` L1122). Each caller of `Stack::of` validates first:
+- `emit` solves, which validates (`solve_admitting` → `validate_admitting`).
+- `extract` solves at its start (`solve_spec`), before `Stack::of` (L345) and before its own typed refusal for a `bindings` error (L649).
+- `verify --fab-out` exports (`fab::derive`, L174) after verify's gates have solved.
+
+This was traced in the source, not run.
+
+**F32. A bound monitor whose branch cannot be drawn now refuses the emit, by name.** Before A4b such a board emitted, and `extract` refused the tap. Now `route_net` returns `Unroutable` naming the pad, as for any unreachable pad. That is a refusal, never a substitute (INV-06). It is the outcome the stop measured for U30.1's rail side, and the reason A4b lays no rail side.
+
+**Hash list (the A0b rule), `a0a88872` against A4b's final source:**
+- Every committed example's 15 output files are byte-identical. The emit and `check drc` reports are identical too, once the output directory in them is normalised.
+- `check drc` passes on every example, Sentinel-03 included. `invalid-zero-domain` and `sentinel-02-bench-hse8` are refused, as on main.
+- No committed example sets `monitor_bound`, so `Stack::senses` is empty on each and the router lays each net as before.
+- The planted board's sha (`2177274d…`) is the same before and after the reduction pass.
+
+**Tests:**
+- **`monitor_tap_tier1`:**
+  - `a_bound_monitor_s_ground_side_is_a_sense_and_its_rail_side_is_not_yet`.
+  - `the_router_lays_a_ground_sense_that_joins_the_net_only_at_the_part_s_pad` routes a spaced copy of the synthetic board. `board()`'s pad fields overlap, which the router's field rule closes to F.Cu. The test checks `route::check`, `route::connectivity` and `tap::judge` on the routed board:
+    - the ground side is credited at U30.9;
+    - without the sense, it is refused;
+    - with U30.9 on another net, the branch ends in U30.19.
+- **`route.rs`:**
+  - `a_fence_holds_a_branch_eps_clear_of_the_copper_it_fences`: the boundary of "joins only at the device's pad". It shows a node open at exactly `EPS_NM` clear and fenced one nanometre nearer, for tracks and vias.
+  - `a_fence_closes_its_nodes_to_its_own_net_alone`.
+  - `the_rest_of_a_net_routes_fenced_off_its_branch_s_own_pads`.
+  - `a_branch_with_no_via_does_not_cross_to_b_cu`.
+
+**Mutants (one per guard A4b adds; an unmutated control passes first).** All 14 fail `monitor_tap_tier1` or the four `route.rs` tests, by a failing test, not a compile error:
+- the fence ignored, and each of `hard_open`, `via_open` and `hard_via_open` unfenced;
+- vias allowed on a filled net's branch;
+- the branch's own pads routed with the rest;
+- the rest unfenced from the branch's pads, and the branch unfenced from the rest;
+- the fence's edge at `<=`;
+- `EPS_NM` dropped from the track reach, and from the via reach;
+- the branch's end taken on any net;
+- no branches laid;
+- the rail side taken as the sense.
+
+The first run left five survivors: the three via guards, the rest's fence, and the escape guard. The three unit tests above were added for the first four, and the escape guard was cut (F30).
+
+**Tier 2, in the image.** The targets were selected by grepping the `cfg(feature = "with-tools")` test files for `emit`, `generate`, `verify`, `fab-out` and `route::route` (F23). That finds 10 targets that reach the router; `models_tier2`, `twin_tier2` and `campaign_tier2` do not. All 10 ran with the bridge built:
+
+| target | passed |
+|---|---|
+| `board_tier2` | 30/30 (3,058 s) |
+| `attribute_seeded` | 11/11 |
+| `with_tools` | 34/34 |
+| `doctor_tier1` | 17/17 |
+| `adversarial_1301_tools` | 6/6 |
+| `against_fab_tier2` | 4/4 |
+| `adversarial_1302_tools` | 2/2 |
+| `four_layer_fab_tier2` | 2/2 |
+| `verify_2k2_tier2` | 2/2 |
+| `verify_47k_tier2` | 2/2 |
+| `aethelgard-eda` lib | 279/279 |
+
+These ran before the escape guard's cut and the reduction pass. Neither changed an unbound board: the 15 files and the reports are identical after both, and so is the planted board. The `aethelgard-eda` lib count predates the three router tests added for the mutants; the pre-push runs them.
+
+**Adversarial pass (A4b):**
+- **Rip-ups.** A branch that is blocked mid-lay returns `Stuck::By`. The loop unlays the whole net, the partial branch included, and lays it again, rest first.
+- **Two monitors on one net.** U30's and U31.B's ground sides are both on `GND`. The rest is fenced off all four of their pads. Each branch is fenced off every other piece of `GND`, the other branch included. On the planted board both are laid and DRC passes.
+- **Dangling-end pruning** keeps a branch, because both its ends lie in pads.
+- **Cost.** Each fence is three grid-sized masks, built once for the rest and once per branch, on each lay and rip-up. No cost was measurable: the planted emit took 56 s, against 59 s on base. An unbound board builds none.
+- **An escaped end pad** is not guarded (F30). Traced in the source, not run:
+  - The rest joins such a pad at its escape's end (`terminals`).
+  - The branch's fence then covers that end, so the branch has no terminal there.
+  - The emit is refused by name (F32), which is a refusal, never a false credit.
+
+**Reduction pass (diff, by a fresh subagent):** −6 net (the code diff went from +436/−9 to +446/−25) · 1 duplicate removed · 1 dead path removed · 0 protected kept · 1 finding below.
+- **Duplicate removed:** the sense loop's pad lookup was a copy of the fan-out's. Both now share one `pad` closure in `route_run`.
+- **Dead path removed:** `copper`'s edge and via filters were only ever passed constants, so they are now one `laid` flag. The escape guard is cut separately (F30).
+- **Finding (out of scope):** `copper` and `zone_core` each build a track's and a via's `Shape` from a grid edge. One helper could serve both, but `zone_core` is outside this diff.
+- **Mutants after the pass:** all 14 still fail, the control passes, and the hash list and the planted board are unchanged.
+
+**The disk rule.** Nothing was pruned:
+- `target/img` (7.6 GiB) and `target/prepush` (28 GiB) are read by the pre-push and the image runs.
+- The only file over 1 MiB in the stopped A4 runs is a 56 MB probe log, which is text evidence of the stop.
+- /scratch is 10 % used.
