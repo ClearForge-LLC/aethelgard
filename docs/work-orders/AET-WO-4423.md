@@ -49,6 +49,7 @@
 
 1. **(1).** Stop with the table and the staging proposal.
 2. **(2), one stage per PR,** in the ruled order. Each stage closes with the adversarial and reduction passes and its FEEDBACK section.
+3. **Regrouped 2026-12-17 (Scotty: fewer, larger stages; roadmap §5).** After A3b, the remaining stages run as **stage B**: A5, A8 and A9, the `check fill --expect` surface fix, and F42 measured. It is one PR, opened by a measure-first stop that fires only on a failed prediction, and closed by one adversarial pass, one reduction pass and one FEEDBACK section. **A6 and A7 move to `AET-WO-4424`**, because both hang off U30's rail side.
 
 ## 2. Acceptance (whole work order)
 
