@@ -30,9 +30,10 @@ use crate::{EXIT_FAIL, Scratch, analog, firmware, kicad};
 
 /// Every subcommand that makes a scratch directory and runs a tool in the
 /// sandbox (each caller of `Scratch::new`).
-const TOOL_SUBCOMMANDS: [&str; 8] = [
+const TOOL_SUBCOMMANDS: [&str; 9] = [
     "check drc",
     "check erc",
+    "check fill",
     "check support",
     "build",
     "prove",
@@ -180,7 +181,13 @@ fn note(missing: &mut Vec<Missing>, m: Missing) {
     }
 }
 
-const KICAD: [&str; 4] = ["check drc", "check erc", "check support", "verify"];
+const KICAD: [&str; 5] = [
+    "check drc",
+    "check erc",
+    "check fill",
+    "check support",
+    "verify",
+];
 /// What a Renode missing, or other than the pinned version and build,
 /// blocks: every `simulate`, a plain load too (`AET-WO-4400g` §1.5).
 const RENODE: [&str; 3] = ["simulate", "campaign", "verify"];

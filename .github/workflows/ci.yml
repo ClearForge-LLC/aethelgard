@@ -569,13 +569,6 @@ jobs:
         if: env.CLASS == 'code'
         run: bash ci/test-s03-expect.sh
 
-      # AET-WO-4423 A3, ruled 2026-12-17T05:55Z: the planted board's fill judge passes what ci/expect/s03-bound-fill.tsv
-      # states and fails each planted drift: another pad losing its fill, a named sense pin keeping it, a zone keeping
-      # islands, a contact or island count the file does not state. No KiCad.
-      - name: the s03 fill judge's own test
-        if: env.CLASS == 'code'
-        run: bash ci/test-s03-fill.sh
-
       # AET-WO-1920: ci/prepush.sh (CLAUDE.md's gate) picks a touched crate's tools-only targets and no others, takes the
       # lock with flock -o, and runs each step where it belongs, with TMPDIR unset. Stubs only; no cargo.
       - name: the pre-push gate's own test
@@ -714,20 +707,20 @@ jobs:
           python3 -I ci/s03-expect.py ci/expect/sentinel-03.json bound "$code" "$RUNNER_TEMP/s03-bound.json" s03-bound/package
 
       # AET-WO-4423 A3, ruled 2026-12-17T04:30Z and 05:55Z: the sense keep-outs cost the fill islands, accepted only so.
-      # In one run on the planted board: DRC with its zones refilled passes (no unconnected item, so each sense pin is
-      # joined through its branch); extract reads it, holding its keep-outs and their names to the engine's own sense
-      # branches; and KiCad's fill, measured, is the one ci/expect/s03-bound-fill.tsv states, every zone removing
-      # islands, and every pad the base's fill touched still touched but exactly the sense pins the board names.
+      # A3b, ruled 15:30Z and 17:31Z (a): `check fill` has KiCad fill the board as `check drc` prepares it (under its own
+      # rules, as `fab` plots it), twice (islands removed, and kept), and in one run: the removing run is DRC with its
+      # zones refilled, and passes (no unconnected item, so each sense pin is joined through its branch); the board is
+      # read as `extract` reads it, its keep-outs and their names held to the engine's own sense branches; and the fill,
+      # measured exactly, is the one ci/expect/s03-bound-fill.tsv states, every zone removing islands, and every pad the
+      # base's fill touched still touched but exactly the sense pins the board derives. No Python.
       - name: the planted board's fill gives up only its sense pins (AET-WO-4423 A3)
         run: |
           $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" bash -c '
             set -e
             A=/repo/target/debug/aethelgard
             $A emit --file s03-bound.json --out board > emit.json
-            $A check drc --board board/sentinel-03.kicad_pcb --spec s03-bound.json --schematic board/sentinel-03.kicad_sch > drc.json
-            $A extract --board board/sentinel-03.kicad_pcb --spec s03-bound.json > x.json || test $? = 1
-            python3 -I /repo/ci/s03-fill.py measure board/sentinel-03.kicad_pcb > fill.tsv'
-          python3 -I ci/s03-fill.py judge ci/expect/s03-bound-fill.tsv s03-bound/fill.tsv s03-bound/x.json
+            $A check fill --board board/sentinel-03.kicad_pcb --spec s03-bound.json --expect /repo/ci/expect/s03-bound-fill.tsv > fill.json \
+              || { cat fill.json; exit 1; }'
 
   bench-package-s03:
     needs: route

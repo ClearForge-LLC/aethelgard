@@ -563,16 +563,20 @@ fn bound_stack() -> Stack {
     Stack::of(&spec_of(&bound_json())).unwrap()
 }
 
-/// [`bound_json`]'s board, emitted once.
-fn board03_bound() -> &'static str {
-    static C: OnceLock<String> = OnceLock::new();
+/// [`bound_json`], written once.
+fn bound_spec() -> &'static PathBuf {
     static SPEC: OnceLock<PathBuf> = OnceLock::new();
-    let spec = SPEC.get_or_init(|| {
+    SPEC.get_or_init(|| {
         let p = std::env::temp_dir().join(format!("aet-4423-a3-bound-{}.json", std::process::id()));
         std::fs::write(&p, serde_json::to_vec(&bound_json()).unwrap()).unwrap();
         p
-    });
-    emitted_from("sentinel-03-bound", spec.to_str().unwrap(), &C)
+    })
+}
+
+/// [`bound_json`]'s board, emitted once.
+fn board03_bound() -> &'static str {
+    static C: OnceLock<String> = OnceLock::new();
+    emitted_from("sentinel-03-bound", bound_spec().to_str().unwrap(), &C)
 }
 
 /// The board's top-level zones that carry a `keepout`, each as its text.
@@ -605,6 +609,58 @@ fn the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_b
         .map_err(|e| format!("{}: {}", e.kind, e.message))
         .unwrap();
     assert!(keep_outs(board03()).is_empty());
+}
+
+/// `AET-WO-4423` A3b: `check fill --expect` reads the board as `extract`
+/// does before any tool runs, so a board whose keep-outs are not the ones its
+/// sense branches derive is refused (exit 3), as is an expectation file that
+/// states no `a3` board (the "extract refused" case `ci/test-s03-fill.sh` planted until A3b).
+#[test]
+fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
+    let dir = std::env::temp_dir().join(format!("aet-4423-a3b-fill-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = board03_bound();
+    let board = dir.join("sentinel-03.kicad_pcb");
+    std::fs::write(&board, text.replacen(keep_outs(text)[0], "", 1)).unwrap();
+    let expect = root().join("ci/expect/s03-bound-fill.tsv");
+    let no_a3 = dir.join("no-a3.tsv");
+    let committed = std::fs::read_to_string(&expect).unwrap();
+    std::fs::write(
+        &no_a3,
+        committed
+            .lines()
+            .filter(|l| !l.starts_with("a3\t"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .unwrap();
+    let fill = |board: &std::path::Path, expect: &std::path::Path| {
+        let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+            .args(["check", "fill", "--board"])
+            .arg(board)
+            .arg("--spec")
+            .arg(bound_spec())
+            .arg("--expect")
+            .arg(expect)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+        )
+    };
+    let (code, out) = fill(&board, &expect);
+    assert_eq!(code, Some(3), "{out}");
+    assert!(
+        out.contains("the board's 0 pour keep-out(s), [], are not the 1"),
+        "{out}"
+    );
+    let (code, out) = fill(&board, &no_a3);
+    assert_eq!(code, Some(3), "{out}");
+    assert!(out.contains("states no `a3` board"), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// `AET-WO-4423` A3: the board's pour keep-outs are exactly the ones its

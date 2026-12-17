@@ -162,6 +162,7 @@ Writes ArduPilot `Copter-4.7.2`'s board definition for a `SolvedTopology`, from 
 ```
 aethelgard check drc --board <file.kicad_pcb> [--spec <specification.json>] [--schematic <file.kicad_sch>]
 aethelgard check erc --schematic <file.kicad_sch>
+aethelgard check fill --board <file.kicad_pcb> --spec <specification.json> [--expect <file.tsv>] [--rows <out.tsv>]
 aethelgard check support --schematic <file.kicad_sch> --board <file.kicad_pcb> --spec <spec.json>
 aethelgard prove --crate <dir> --harness <name> [--spec <specification.json>]
 aethelgard build --crate <board-dir> --out <file.elf>
@@ -258,6 +259,26 @@ DRC also runs with `--refill-zones`: zones are judged filled, and the board is n
 - `supply_source_off_net`.
 
 **The verdict's `support`** carries each role with its part, value, gap and bound, the straps, the programming connector, the source, and every condition the gate cannot check (an unbounded role's placement; dielectric, rating and ESR). `verify` runs it after `check drc` as the gate `support`. The package's `FAB-NOTES.md` repeats its record, and the precondition `mcu_support_network_judged` holds only when it passed.
+
+### KiCad's fill (`check fill`, `AET-WO-4423` A3b)
+
+`check fill` measures the copper KiCad pours, as DRC judges it and `fab` plots it. The board is copied and prepared exactly as `check drc --spec` prepares it (above). `kicad-cli pcb drc --refill-zones --save-board` then runs twice, each in its own directory with its own project files:
+- **always:** the board as emitted, with every fill zone removing its islands. This is the DRC witness, judged as `check drc` judges it, so a finding fails the check;
+- **never:** each top-level fill zone keeping its islands. Only that zone setting is changed; a footprint's rule areas keep their own, and the count changed must equal the zones read. Its `isolated_copper` warnings are the islands kept on purpose, so its findings are not judged, though its report and exit code must still agree.
+
+As root, each run's directory is add-only for the tool uid, and the tool is given its board copy, which `--save-board` rewrites, by descriptor after the hand-over (below). Root acts there by no path.
+
+Each re-save is read for its fill alone (`aethelgard_eda::saved`): every top-level zone's net, layer and filled polygons, exactly, with what KiCad adds on a save skipped by name. A re-save whose zones are not the emitted board's is refused (`SavedBoardUnmatched`, exit `3`). Every test is exact, in integer nm:
+- **An island** is a piece of the keeping fill that no piece of the removing fill (same net and layer) holds an interior point of. KiCad's own `(island yes)` mark must agree, piece for piece.
+- **A pad touches the fill** when an edge of a piece enters the pad's open copper, or the pad's centre is strictly inside a piece. Pads are axis-aligned rect, roundrect (exact quarter-circle corners) or circle; an oval pad on a filled net is refused by name.
+
+**With `--expect`**, the board is first read as `extract` reads it, before any tool runs, so a board whose keep-outs are not the ones its sense branches derive is refused. The measured facts are then judged against the file's `a3` and `base` boards (ruled 2026-12-17T05:55Z):
+- every fill zone removes its islands;
+- the fill zones, the derived sense pins, every pad's contact and the island count per net and layer are the file's;
+- the filled pads are the base's;
+- fill contact is lost at exactly the sense pins the board derives.
+
+Each failure is a `fill` finding (exit `1`). **`--rows`** writes the measured rows, tab-separated, to a file it creates and never overwrites (`UnwritableOutput`, exit `3`); it is how `ci/expect/s03-bound-fill.tsv` is written. The verdict's `fill` carries the zone count, the islands (count, exact mm² and per net and layer), the sense pins, and on a pass the contacts lost and gained.
 
 ### The sandbox
 
@@ -1118,7 +1139,7 @@ Says whether this host can run every subcommand, and what blocks each one it can
 - **`scratch`**: the directory every call's scratch is made in, when it passes the rule under [Where scratch lives](#where-scratch-lives); `null` otherwise. With no scratch nothing can run, so no probe runs: the sandbox is `null`, and each tool is only looked for.
 - **`sandbox`**: what the sandbox achieved when it confined a real process, this executable asked `--version` through the same reaper and trampoline every tool runs under, with the fields of a verdict's `sandbox`. Landlock and the seccomp filter are known only by installing them; a layer that cannot be is `null` here and a `SandboxUnavailable` in `missing`, never assumed.
 - **`tools`**: `kicad-cli`, `renode`, `aethelgard-bridge`, `cargo` and `cargo-kani`, each with the `path` it was found at, the `version` its probe printed and the `sandbox` the probe ran in, each absent when it does not apply. Each is found, given its variables and read grants, and asked its version by the functions the subcommand that runs it calls: `kicad-cli version`; `renode --config <file> --version` with Renode's variables and grants; `cargo --version` with `build`'s; `cargo kani --version` with `prove`'s. No tool runs beyond that probe. The bridge is asked `aethelgard-bridge --version`, which starts libngspice and runs no circuit: it must print, alone, the identity this CLI was built against naming the library's banner, and exit `0`; `ngspice_loaded` is then `true` and `ngspice` the release the banner named (`44.2` in the tools image, `AET-WO-1606`). A bridge whose `--version` names no ngspice, exits otherwise or says more is `ToolUnusable` in `missing`.
-- **`missing`**: each piece missing, as the refusal a blocked subcommand prints (`kind`, `id`, `message`: `ToolMissing`, `ToolUnusable` for a version off its pin or a missing variable, `BridgeUnavailable`, `BridgeMismatch`, `ScratchUnsafe`, `SandboxUnavailable`), and the subcommands it `blocks`. One kind and id is listed once, with every subcommand it blocks. A `kicad-cli` other than 10.0.7 blocks `check drc`, `check erc`, `check support` and `verify`; a Renode other than 1.17.0 blocks only a boot (`simulate --firmware`, `campaign`, `verify`); the bridge blocks `simulate --firmware` when the specification has an I2C line or a declared droop.
+- **`missing`**: each piece missing, as the refusal a blocked subcommand prints (`kind`, `id`, `message`: `ToolMissing`, `ToolUnusable` for a version off its pin or a missing variable, `BridgeUnavailable`, `BridgeMismatch`, `ScratchUnsafe`, `SandboxUnavailable`), and the subcommands it `blocks`. One kind and id is listed once, with every subcommand it blocks. A `kicad-cli` other than 10.0.7 blocks `check drc`, `check erc`, `check fill`, `check support` and `verify`; a Renode other than 1.17.0 blocks only a boot (`simulate --firmware`, `campaign`, `verify`); the bridge blocks `simulate --firmware` when the specification has an I2C line or a declared droop.
 
 Exit `0` when `missing` is empty; `1` otherwise. `doctor` reports what is missing rather than refusing, so through `mcp` it is a successful call either way.
 
@@ -1132,7 +1153,7 @@ Before it starts, it runs the trampoline's inherited-descriptor check. A descrip
 
 Generated at startup from the unbuilt `clap` command tree, never written by hand, so a new subcommand appears with no change to the `mcp` module (`INV-01`):
 
-- one tool per leaf subcommand, and one per command that also runs alone with its own arguments (`generate`, beside `generate hwdef`), named by its path joined with `_`: `init`, `validate`, `solve`, `emit`, `generate`, `generate_hwdef`, `build`, `verify` (whose `scenarios` is repeatable and optional, and whose `fab-out` and `against-fab` are optional), `extract`, `check_drc`, `check_erc`, `check_support`, `check_pinout`, `check_speeds`, `prove` (whose optional `spec` gives `harness_provenance`), `simulate` (whose optional `firmware`, `spec` and `for` are the boot), `campaign`, `replay`, `attribute`, `propose` and `doctor`. `help` and `mcp` are never tools;
+- one tool per leaf subcommand, and one per command that also runs alone with its own arguments (`generate`, beside `generate hwdef`), named by its path joined with `_`: `init`, `validate`, `solve`, `emit`, `generate`, `generate_hwdef`, `build`, `verify` (whose `scenarios` is repeatable and optional, and whose `fab-out` and `against-fab` are optional), `extract`, `check_drc`, `check_erc`, `check_fill`, `check_support`, `check_pinout`, `check_speeds`, `prove` (whose optional `spec` gives `harness_provenance`), `simulate` (whose optional `firmware`, `spec` and `for` are the boot), `campaign`, `replay`, `attribute`, `propose` and `doctor`. `help` and `mcp` are never tools;
 - the description is the subcommand's about text;
 - the input schema is an object with one **string** property per declared argument, keyed by its **long name** (`prove`'s directory is `crate`, not `crate_dir`), `required` exactly when `clap` requires it, and `additionalProperties` false. A repeatable argument (`campaign`'s `scenarios`) is a non-empty **array of strings** instead.
 
@@ -1172,4 +1193,4 @@ A `notifications/cancelled` for a call kills its child; the CLI's reaper then en
 npx @modelcontextprotocol/inspector aethelgard mcp
 ```
 
-lists the 21 tools, and a `validate` call with `file` set to `examples/sentinel-01-minimal.json` returns `isError` false.
+lists the 22 tools, and a `validate` call with `file` set to `examples/sentinel-01-minimal.json` returns `isError` false.

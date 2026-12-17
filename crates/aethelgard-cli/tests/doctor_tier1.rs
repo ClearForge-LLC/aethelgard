@@ -14,9 +14,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use common::{Scratch, private_tmp, stub};
 use serde_json::{Value, json};
 
-const BLOCKED_BY_SCRATCH: [&str; 8] = [
+const BLOCKED_BY_SCRATCH: [&str; 9] = [
     "check drc",
     "check erc",
+    "check fill",
     "check support",
     "build",
     "prove",
@@ -303,7 +304,13 @@ fn a_tool_off_its_pin_reports_its_version_and_blocks_what_pins_it() {
     );
     assert_eq!(
         v["missing"][0]["blocks"],
-        json!(["check drc", "check erc", "check support", "verify"]),
+        json!([
+            "check drc",
+            "check erc",
+            "check fill",
+            "check support",
+            "verify"
+        ]),
         "{v}"
     );
     assert_eq!(
@@ -342,7 +349,13 @@ fn a_tool_that_will_not_say_its_version_is_unusable() {
     assert_eq!(missing(&v), [("ToolUnusable".into(), "kicad-cli".into())]);
     assert_eq!(
         v["missing"][0]["blocks"],
-        json!(["check drc", "check erc", "check support", "verify"]),
+        json!([
+            "check drc",
+            "check erc",
+            "check fill",
+            "check support",
+            "verify"
+        ]),
         "{v}"
     );
 }
