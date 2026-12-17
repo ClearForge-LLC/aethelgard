@@ -3427,7 +3427,9 @@ pub(crate) fn write_placed_at(
         uuid_sx(&format!("{project}/outline")),
     ]));
     if let Some(routed) = &routed {
-        out.extend(copper(project, routed, o, stack)?);
+        // `AET-WO-4423` A3: each sense branch's pour keep-out
+        let areas = route::sense::areas(&board, routed).map_err(EmitError::BoardUnroutable)?;
+        out.extend(copper(project, routed, o, stack, &areas)?);
     }
     out.push(Sx::node("embedded_fonts", &["no"]));
     let text = sexpr::write(&Sx::List(out));
@@ -3537,6 +3539,7 @@ fn copper(
     routed: &route::Routed,
     o: Rect,
     stack: &crate::stack::Stack,
+    areas: &[route::sense::Area],
 ) -> Result<Vec<Sx>, EmitError> {
     let net = |n: &str| Sx::List(vec![Sx::atom("net"), Sx::str(n)]);
     let layer = |l: route::Layer| Sx::List(vec![Sx::atom("layer"), Sx::str(l.name())]);
@@ -3604,12 +3607,6 @@ fn copper(
                 "the {l} zone of {n}: its region {region:?} is not one polygon"
             ))
         })?;
-        let mut pts = vec![Sx::atom("pts")];
-        pts.extend(
-            corners
-                .iter()
-                .map(|&(x, y)| Sx::node("xy", &[&mm(x), &mm(y)])),
-        );
         out.push(Sx::List(vec![
             Sx::atom("zone"),
             net(n),
@@ -3624,10 +3621,59 @@ fn copper(
                 Sx::node("thermal_bridge_width", &[&mm(route::THERMAL_BRIDGE_NM)]),
                 Sx::node("island_removal_mode", &["0"]),
             ]),
-            Sx::List(vec![Sx::atom("polygon"), Sx::List(pts)]),
+            polygon(&corners),
         ]));
     }
+    for a in areas {
+        out.push(keep_out(project, a)?);
+    }
     Ok(out)
+}
+
+/// A sense branch's pour keep-out (`AET-WO-4423` A3, [`route::sense`]): a
+/// rule area on its layer that forbids copper pour and nothing else, with
+/// no net, drawn as its region's one polygon.
+fn keep_out(project: &str, a: &route::sense::Area) -> Result<Sx, EmitError> {
+    let corners = route::region::boundary(&a.region).ok_or_else(|| {
+        EmitError::Internal(format!(
+            "the sense keep-out of {}.{} on {} is not one polygon",
+            a.monitor,
+            a.pin,
+            a.layer.name()
+        ))
+    })?;
+    Ok(Sx::List(vec![
+        Sx::atom("zone"),
+        Sx::List(vec![Sx::atom("layer"), Sx::str(a.layer.name())]),
+        uuid_sx(&format!(
+            "{project}/keepout/{}/{}/{}",
+            a.monitor,
+            a.pin,
+            a.layer.name()
+        )),
+        Sx::List(vec![Sx::atom("name"), Sx::str(a.name())]),
+        Sx::node("hatch", &["edge", "0.5"]),
+        Sx::List(
+            std::iter::once(Sx::atom("keepout"))
+                .chain(route::sense::FORBIDS.iter().map(|&(kind, no)| {
+                    Sx::node(kind, &[if no { "not_allowed" } else { "allowed" }])
+                }))
+                .collect(),
+        ),
+        polygon(&corners),
+    ]))
+}
+
+/// `(polygon (pts (xy ..) ..))` through `corners`.
+fn polygon(corners: &[(i64, i64)]) -> Sx {
+    let pts = std::iter::once(Sx::atom("pts"))
+        .chain(
+            corners
+                .iter()
+                .map(|&(x, y)| Sx::node("xy", &[&mm(x), &mm(y)])),
+        )
+        .collect();
+    Sx::List(vec![Sx::atom("polygon"), Sx::List(pts)])
 }
 
 /// The router's refusal as the emitter's: its work past the bound
@@ -3677,7 +3723,7 @@ mod tests {
             ..route::Routed::default()
         };
         let pts = |routed: &route::Routed| {
-            sexpr::write(&Sx::List(copper("p", routed, o, &stack).unwrap()))
+            sexpr::write(&Sx::List(copper("p", routed, o, &stack, &[]).unwrap()))
                 .split("(xy ")
                 .skip(1)
                 .map(|p| p.split(')').next().unwrap().to_owned())
@@ -3689,7 +3735,7 @@ mod tests {
         assert_eq!(pts(&routed), ["0 0", "5 0", "5 5", "10 5", "10 10", "0 10"]);
         // two pieces
         routed.zones[0].region = vec![Rect { x1: 4_000_000, ..o }, Rect { x0: 6_000_000, ..o }];
-        let e = copper("p", &routed, o, &stack).unwrap_err();
+        let e = copper("p", &routed, o, &stack, &[]).unwrap_err();
         assert!(e.to_string().contains("is not one polygon"), "{e}");
     }
 

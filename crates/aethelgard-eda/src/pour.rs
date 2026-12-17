@@ -13,6 +13,8 @@
 //!   own, joined solid), grown by the relief's gap: its spokes are not
 //!   counted;
 //! - the board's edge, by [`crate::route::EDGE_NM`];
+//! - each sense branch's pour keep-out (`AET-WO-4423` A3,
+//!   [`crate::route::sense`]), which no fill enters;
 //!
 //! each grown further by half the fill's minimum width
 //! ([`crate::route::MIN_THICKNESS_NM`]), so a neck the fill would drop is
@@ -91,15 +93,6 @@ impl Shape {
                 dx * dx + dy * dy <= i128::from(r) * i128::from(r)
             }
         }
-    }
-}
-
-fn grow(r: Rect, d: i64) -> Rect {
-    Rect {
-        x0: r.x0 - d,
-        y0: r.y0 - d,
-        x1: r.x1 + d,
-        y1: r.y1 + d,
     }
 }
 
@@ -196,6 +189,8 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
     // crossed, and no band the fill keeps is counted twice.
     const DILATE: usize = 2;
     let mut areas: BTreeMap<usize, Vec<(String, u64)>> = BTreeMap::new();
+    // `AET-WO-4423` A3: each sense branch's pour keep-out, no fill's copper
+    let keep_outs = route::sense::rects(board, routed);
     for (layer, fill_net) in &layers {
         let outer = layer == "F.Cu" || layer == "B.Cu";
         // the fill's own region (`AET-WO-4415` f), the outline until a
@@ -230,10 +225,17 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
                     }
                 }
             }
+            for (_, l, boxes) in &keep_outs {
+                if l.name() == layer.as_str() {
+                    for &r in boxes {
+                        g.block(&Shape::Rect(r.grow(extra + half_diagonal)));
+                    }
+                }
+            }
             for part in &board.parts {
                 for k in &part.keepouts {
                     if k.layer.name() == layer.as_str() {
-                        g.block(&Shape::Rect(grow(k.rect, extra + half_diagonal)));
+                        g.block(&Shape::Rect(k.rect.grow(extra + half_diagonal)));
                     }
                 }
                 for p in &part.pads {
@@ -249,12 +251,11 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
                     }
                     if own {
                         // A relief: its gap and spokes are not counted.
-                        g.block(&Shape::Rect(grow(
-                            p.rect,
-                            route::THERMAL_GAP_NM + extra + half_diagonal,
-                        )));
+                        g.block(&Shape::Rect(
+                            p.rect.grow(route::THERMAL_GAP_NM + extra + half_diagonal),
+                        ));
                     } else if outer || p.drill_nm.is_some() {
-                        g.block(&Shape::Rect(grow(p.rect, margin)));
+                        g.block(&Shape::Rect(p.rect.grow(margin)));
                     }
                 }
             }
@@ -392,7 +393,7 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 mod tests {
     use super::{joined, nearest};
     use crate::pcb::Rect;
-    use crate::route::{Array, Board, Pad, Part, Routed, Zone};
+    use crate::route::{Array, Board, Layer, Pad, Part, Routed, Segment, Sense, Zone};
 
     /// `AET-WO-4415` f: a plane's joined copper is counted inside its zone's
     /// region. A solid through-hole `GND` pad on a 4-layer board joins less
@@ -468,6 +469,84 @@ mod tests {
         };
         let part = area(&half);
         assert!(part > 0 && part < whole, "{part} of {whole}");
+    }
+
+    /// `AET-WO-4423` A3: a sense branch's pour keep-out is no fill's copper.
+    /// A `GND` branch from U32.1 to U30.9 across a board poured with `GND` on
+    /// F.Cu joins less to U1.1's pad once the branch is a sense, and none of
+    /// the strip it keeps out.
+    #[test]
+    fn a_sense_branch_s_keep_out_is_not_counted_as_joined_copper() {
+        const MM: i64 = 1_000_000;
+        let o = Rect {
+            x0: 0,
+            y0: 0,
+            x1: 20 * MM,
+            y1: 20 * MM,
+        };
+        let pad = |n: &str, x: i64, y: i64, join| Pad {
+            number: n.into(),
+            net: Some("GND".into()),
+            rect: Rect {
+                x0: x - 400_000,
+                y0: y - 300_000,
+                x1: x + 400_000,
+                y1: y + 300_000,
+            },
+            corner_nm: 0,
+            drill_nm: None,
+            join,
+        };
+        let part = |r: &str, pads| Part {
+            rotation: 0,
+            reference: r.into(),
+            pads,
+            courtyard: Vec::new(),
+            keepouts: Vec::new(),
+            inner_keepouts: Vec::new(),
+        };
+        let mut stack = crate::stack::reference();
+        stack.copper = vec!["F.Cu".into(), "B.Cu".into()];
+        stack.planes = Vec::new();
+        stack.pours = vec![("F.Cu".into(), "GND".into())];
+        let mut board = Board {
+            outline: o,
+            parts: vec![
+                part(
+                    "U1",
+                    vec![pad("1", 5 * MM, 10 * MM, Some(crate::stack::Join::Solid))],
+                ),
+                part("U32", vec![pad("1", 12 * MM, 2 * MM, None)]),
+                part("C95", vec![pad("2", 12 * MM, 3 * MM, None)]),
+                part("U30", vec![pad("9", 12 * MM, 18 * MM, None)]),
+            ],
+            stack,
+        };
+        let w = board.stack.rule("GND").width_nm;
+        let routed = Routed {
+            segments: vec![Segment {
+                net: "GND".into(),
+                layer: Layer::F,
+                start: (12 * MM, 2 * MM),
+                end: (12 * MM, 18 * MM),
+                width_nm: w,
+            }],
+            ..Routed::default()
+        };
+        let area =
+            |board: &Board| joined(board, &routed, &[("U1".into(), "1".into())])[0].layers[0].1;
+        let plain = area(&board);
+        board.stack.senses = vec![Sense {
+            monitor: "U32".into(),
+            pin: "1".into(),
+            bypass: "C95".into(),
+            part: "U30".into(),
+            at: vec!["9".into()],
+        }];
+        // 16 mm of the branch, its width and the clearance either side, mm²
+        let strip = u64::try_from(16 * (w + 2 * board.stack.clearance_nm) / 1_000_000).unwrap();
+        let sensed = area(&board);
+        assert!(sensed + strip <= plain, "{sensed} + {strip} of {plain}");
     }
 
     /// The split is strict: a cell nearer one pad counts for it, a tie for

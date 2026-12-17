@@ -289,12 +289,17 @@ fn run_emit(spec: &str, out: &std::path::Path) {
 }
 
 fn emitted(example: &'static str, cell: &'static OnceLock<String>) -> &'static str {
+    emitted_from(example, &format!("examples/{example}.json"), cell)
+}
+
+/// The board `emit` writes for the specification at `spec`, once.
+fn emitted_from(tag: &str, spec: &str, cell: &'static OnceLock<String>) -> &'static str {
     cell.get_or_init(|| {
         let dir =
-            std::env::temp_dir().join(format!("aet-4300k-ready-{example}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("aet-4300k-ready-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        run_emit(&format!("examples/{example}.json"), &dir);
+        run_emit(spec, &dir);
         let pcb = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().path())
@@ -544,4 +549,164 @@ fn a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named() {
         g.message
     );
     assert!(!g.message.contains("U30 ("), "{}", g.message);
+}
+
+/// Sentinel-03 with U30 bound to U32 (`monitor_bound`): one sense branch,
+/// U32.1's ground, and the stack that reads it.
+fn bound_json() -> Value {
+    let mut v = base_json();
+    v["radio_modules"][0]["enable"]["monitor_bound"] = true.into();
+    v
+}
+
+fn bound_stack() -> Stack {
+    Stack::of(&spec_of(&bound_json())).unwrap()
+}
+
+/// [`bound_json`]'s board, emitted once.
+fn board03_bound() -> &'static str {
+    static C: OnceLock<String> = OnceLock::new();
+    static SPEC: OnceLock<PathBuf> = OnceLock::new();
+    let spec = SPEC.get_or_init(|| {
+        let p = std::env::temp_dir().join(format!("aet-4423-a3-bound-{}.json", std::process::id()));
+        std::fs::write(&p, serde_json::to_vec(&bound_json()).unwrap()).unwrap();
+        p
+    });
+    emitted_from("sentinel-03-bound", spec.to_str().unwrap(), &C)
+}
+
+/// The board's top-level zones that carry a `keepout`, each as its text.
+fn keep_outs(text: &str) -> Vec<&str> {
+    text.match_indices("\n\t(zone\n")
+        .map(|(i, _)| &text[i + 1..i + 1 + text[i + 1..].find("\n\t)\n").unwrap() + 3])
+        .filter(|z| z.contains("\n\t\t(keepout\n"))
+        .collect()
+}
+
+/// `AET-WO-4423` A3: the bound board carries one pour keep-out, on F.Cu,
+/// named for the sense pin its branch derives, and reads back; the unbound
+/// board carries none.
+#[test]
+fn the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_back() {
+    let text = board03_bound();
+    let k = keep_outs(text);
+    assert_eq!(k.len(), 1, "{k:?}");
+    assert!(k[0].contains("\t\t(layer \"F.Cu\")\n"), "{}", k[0]);
+    assert!(k[0].contains("\t\t(name \"sense U32.1\")\n"), "{}", k[0]);
+    // it forbids copper pour and nothing else, as KiCad reads its five kinds
+    assert!(
+        k[0].contains(
+            "\t\t(keepout\n\t\t\t(tracks allowed)\n\t\t\t(vias allowed)\n\t\t\t(pads allowed)\n\t\t\t(copperpour not_allowed)\n\t\t\t(footprints allowed)\n\t\t)\n"
+        ),
+        "{}",
+        k[0]
+    );
+    aethelgard_eda::extract::read(text, &bound_stack())
+        .map_err(|e| format!("{}: {}", e.kind, e.message))
+        .unwrap();
+    assert!(keep_outs(board03()).is_empty());
+}
+
+/// `AET-WO-4423` A3: the board's pour keep-outs are exactly the ones its
+/// sense branches derive. One moved, missing, doubled, misnamed, forbidding
+/// more, or on a board with no sense branch, is refused by name.
+#[test]
+fn a_pour_keep_out_moved_missing_extra_misnamed_or_widened_is_refused_by_name() {
+    let text = board03_bound();
+    let block = keep_outs(text)[0];
+    let refused = |text: &str, stack: &Stack| {
+        let e = aethelgard_eda::extract::read(text, stack)
+            .err()
+            .expect("must refuse");
+        format!("{}: {}", e.kind, e.message)
+    };
+    let edit = |to: &str| {
+        assert_ne!(to, block);
+        text.replacen(block, to, 1)
+    };
+    let not_derived = "are not the 1 its sense branches derive";
+    let e = refused(&edit(""), &bound_stack());
+    assert!(
+        e.contains("the board's 0 pour keep-out(s), [], are not the 1"),
+        "{e}"
+    );
+    let uuid = block
+        .split("(uuid \"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    let twin = block.replace(uuid, "00000000-0000-0000-0000-000000000001");
+    let e = refused(&edit(&format!("{block}\n{twin}")), &bound_stack());
+    assert!(e.contains("the board's 2 pour keep-out(s)"), "{e}");
+    // every corner 0.125 mm to the right
+    let moved: String = block
+        .split('\n')
+        .map(|l| match l.trim().strip_prefix("(xy ") {
+            Some(xy) => {
+                let (x, y) = xy.trim_end_matches(')').split_once(' ').unwrap();
+                let um = (x.parse::<f64>().unwrap() * 1000.0).round() as i64 + 125;
+                format!("\t\t\t\t(xy {}.{:03} {y})", um / 1000, um % 1000)
+            }
+            None => l.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let e = refused(&edit(&moved), &bound_stack());
+    assert!(e.contains(not_derived), "{e}");
+    let e = refused(
+        &edit(&block.replace("sense U32.1", "sense U32.3")),
+        &bound_stack(),
+    );
+    assert!(e.contains("[\"sense U32.3 on F.Cu\"]"), "{e}");
+    let e = refused(
+        &edit(&block.replace("(copperpour not_allowed)", "(copperpour allowed)")),
+        &bound_stack(),
+    );
+    assert!(e.contains("forbids other than copper pour alone"), "{e}");
+    let e = refused(
+        &edit(&block.replace("\t\t(name \"sense U32.1\")\n", "")),
+        &bound_stack(),
+    );
+    assert!(e.contains("names no sense branch"), "{e}");
+    // the unbound board, carrying the bound board's keep-out
+    let unbound = board03().replacen(
+        "\t(embedded_fonts no)\n)",
+        &format!("{block}\n\t(embedded_fonts no)\n)"),
+        1,
+    );
+    let stack = Stack::of(&base().0).unwrap();
+    let e = refused(&unbound, &stack);
+    assert!(e.contains("are not the 0 its sense branches derive"), "{e}");
+}
+
+/// `AET-WO-4423` A3, ruled 2026-12-17T04:30Z (2): every fill zone the
+/// emitter writes removes its islands (`island_removal_mode 0`), so no
+/// floating copper reaches the fabrication files; read on the parsed board,
+/// bound and not.
+#[test]
+fn every_fill_zone_the_emitter_writes_removes_its_islands() {
+    for text in [board03(), board03_bound()] {
+        let tree = aethelgard_eda::strict::board(text).unwrap();
+        let mut fills = 0;
+        for z in tree.root().all("zone") {
+            if z.one("keepout").unwrap().is_some() {
+                continue;
+            }
+            fills += 1;
+            let mode = z
+                .one("fill")
+                .unwrap()
+                .and_then(|f| f.one("island_removal_mode").unwrap())
+                .and_then(|m| m.arg(1));
+            assert_eq!(
+                mode,
+                Some("0"),
+                "{}",
+                z.one("layer").unwrap().unwrap().arg(1).unwrap()
+            );
+        }
+        assert_eq!(fills, 7);
+    }
 }

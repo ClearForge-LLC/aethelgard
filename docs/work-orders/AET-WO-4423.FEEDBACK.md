@@ -511,3 +511,143 @@ These ran before the escape guard's cut and the reduction pass. Neither changed 
 - `target/img` (7.6 GiB) and `target/prepush` (28 GiB) are read by the pre-push and the image runs.
 - The only file over 1 MiB in the stopped A4 runs is a 56 MB probe log, which is text evidence of the stop.
 - /scratch is 10 % used.
+
+## A3: a sense branch kept clear of its own net and of the fill (ruled 2026-12-17T02:05Z, 02:55Z, 04:30Z and 05:55Z)
+
+**F33. The defect A3 fixes: a fenced branch stood 15–40 µm from its own net.** A4b's fence kept a branch only `EPS_NM` (10 µm) off the rest of its net. That is a gap etch can close, and a close would join the sense point upstream of the part's pad, so a tap credit would be false. Measured as the smallest gap from branch copper to the rest of `GND`'s copper (tracks, vias and pads; fill not counted):
+
+| board | U30 branch | U31.B branch |
+|---|---|---|
+| merged A4b (`2177274d`) | 0.165 mm, to the `GND` via at (115.25, 61.625) | **0.040 mm**, to the `GND` via at (76.875, 93.125) |
+| with the margin | 0.290 mm | 0.290 mm |
+
+It was moot only while `GND`'s fill reached the branch, and A3 is the stage that cuts that fill back. So:
+- **The fence** (`route.rs` `fence_of`) now keeps the board's `clearance_um` to its own net, as to another net, for tracks and vias.
+- **`tap.rs` refuses by name (INV-06)** a side whose piece comes nearer the net's other copper than the clearance. The refusal names the copper and the gap, for example "comes 0.200 mm from the net's other copper (the track (21.000, 4.399)-(22.000, 4.399) mm on F.Cu, within the board's 0.200 mm clearance)".
+- **One exemption, at P.** Copper that meets P, and comes that near only within P's box grown by the clearance, is not refused, because an etch that joins it there joins it at P. Without the exemption, every trace entering P beside the sense trace is refused: the supply trace and the sense trace meet at U30.1's corner, outside its 0.6 mm sure copper, and seven `monitor_tap_tier1` cases failed. With it they pass, and the boundary is pinned: a track exactly the clearance away is credited, one nanometre nearer is refused.
+- **Both branches still lay** with the margin, by the same routes but for a one-column shift: U30's 68.5 mm and U31.B's 10.75 mm, F.Cu only, no via. The margin moves eight other nets (`/CRSF_RX`, `/U31_B1Y`, `/U31_B4`, `/U33_RESET`, `/WIFI_RX`, `/WIFI_TX`, `GND`, `VBAT`).
+
+**F34. What A3 builds.** `route/sense.rs` (new) reads each sense branch back from the board: the copper of its net reached from the monitor's pin and the bypass's pad, through track ends outside any other pad and through vias.
+- **The keep-out:** a KiCad rule area forbidding copper pour and nothing else, named `sense U32.1` for its monitor pin. It covers the branch's tracks, vias and its two own pads, grown by `clearance_um`, and stops the same clearance short of the part's pad, so the fill always reaches the pad where the tap is. It stands only on the layers the branch has copper on; a via adds both.
+- **The writer** (`pcb.rs`) writes it; **the reader** (`route/read.rs`) accepts that exact form only and holds the board's keep-outs, names and shapes, to the ones the branches derive. One moved, missing, doubled, misnamed, widened or unnamed is refused by name, as is one on a board with no sense branch.
+- **The pour estimate** (`pour.rs`) counts it as no copper.
+- **A seeding fix found while testing:** a branch now seeds only from track ends in an own pad on the track's layer. Before, a B.Cu track ending under an F.Cu-only pad would have joined the branch and drawn a B.Cu keep-out.
+
+**F35. The fill given up for an honest tap: 10 islands, 131.121 mm² of `GND` F.Cu (ruled 2026-12-17T04:30Z (b), narrowed).** KiCad blocks fill at the keep-out as it would at another net's track, and fill that reached its pads only across the branch's path is now an island, which KiCad removes. Islands KiCad drops (removal always against never), from `ci/expect/s03-bound-fill.tsv`:
+
+| board | islands | mm² |
+|---|---|---|
+| base (`2177274d`, the engine at `0f43995c`) | 93 | 308.520 |
+| margin alone (a probe, `829372e7`) | 93 (2 new, 2 gone) | 310.508 |
+| A3 | 103 (12 new, 2 gone) | 441.629 |
+
+The keep-outs alone add 10 (A3 against the margin), all `GND` F.Cu beside the two branches; the largest is 95.167 mm² at (112.0, 63.4), west of U30's. The margin's own two (3.205 mm² F.Cu and 1.176 mm² B.Cu near U33; 0.72 and 1.673 mm² gone) are accepted under the same conditions (04:30Z (4)).
+
+They are accepted because all four of the ruled conditions hold, and a CI gate holds them:
+1. `check drc` with zones refilled passes: no unconnected item, so each sense pin is joined through its branch.
+2. Every fill zone removes islands: 7 on the board, each `(island_removal_mode 0)` as written and as KiCad loads it. My 04:25Z note said 15; the other 8 are footprint rule areas.
+3. Every pad the base's fill touched is still touched, except exactly the sense pins the board names (ruled 05:55Z (i), derived): U32.1 and U33.1 on `GND` F.Cu. The other 57 are unchanged and none is gained. The names come from the board's keep-outs, which the reader holds to `route::sense::areas`; no list of pins is written anywhere in the gate.
+4. Every pour piece the engine gates, as KiCad fills it, is far above its need (below).
+
+**The gate.** `bench-package-s03-bound` gains a step. In one run on the planted board it emits, runs `check drc`, runs `extract`, measures KiCad's fill (`ci/s03-fill.py measure`, pcbnew in the image) and judges it against `ci/expect/s03-bound-fill.tsv` (`ci/s03-fill.py judge`). The file holds the measured rows of three boards: `base` and `margin` are historical and gate only through `base`; `a3` is this board, and the run must reproduce its modes, sense names, pad contacts and island count per net and layer. Island areas are reported, not gated. `ci/test-s03-fill.sh` (the `tools` job) plants each drift the judge exists to catch.
+
+**F36. The engine's pour estimate is optimistic on F.Cu (backlog; ruled 04:30Z (5): a finding, not fixed in A3).** As KiCad fills the A3 board (base in brackets):
+
+| pad, layer | engine | KiCad's whole piece | need |
+|---|---|---|---|
+| U10.9 F / B / In1 (`GND_PWR`) | 1,532 / 1,707 / 1,848 (same) | 2,069.3 / 2,236.2 / 2,414.5 (same) | 1,500 |
+| U11.9 F | 1,649 (2,002) | 1,608.5 (1,731.5) | 700 |
+| U11.9 B / In1 | 3,234 / 3,429 (same) | 5,365.6 / 6,079.8 | 700 |
+| U13.9 F | 1,185 (same) | 1,172.6 (same) | 700 |
+| U13.9 B / In1 | 1,550 / 1,670 (same) | 5,365.6 / 6,079.8 | 700 |
+| U30.9 F (not a buck: no need) | — | 219.2 (225.5) | — |
+
+- **F.Cu is optimistic for U11 and U13:** the engine's estimate is above KiCad's whole piece (U11 by 40.5 mm² on A3 and 270.5 on base; U13 by 12.4). For a minimum-area gate that errs the wrong way. My 03:08Z "errs low by design" was wrong and is withdrawn. U10's F.Cu goes the other way (1,532 against 2,069.3).
+- **B.Cu and In1 are not like for like:** the engine splits shared copper to the nearer pad, and KiCad's piece is the whole of it.
+- **No gate is near:** the smallest ratio is U10's F.Cu, 2,069.3 / 1,500 = 1.38. The needs are the θJA figure's smallest clearing area, as `junction_need_cm2` finds it.
+- The needs and pieces were measured on the A3 board before the keep-outs were named; naming changes only the zone's text.
+
+**F37. Backlog, one recommendation (ruled 04:30Z (3)): win the 10 islands back.** (a) Stitch each cut-off F.Cu piece to the `GND` plane on In1 with vias, or (c) give the router a fill-aware cost so a branch is not laid where the fill reaches its pads only across it. Either adds copper or routing to be measured first. For AET-WO-4424's row or a new one.
+
+**F38. A2 is likely dropped (ruled 02:55Z: the architect rules at the close).** A2's lever was U10's pour margin, and A3 shows it does not move: U10's pad is on `GND_PWR` and the branches are `GND`, so a `GND` keep-out cannot cut it (1,532 / 1,707 / 1,848 in every run). The A2-era 17 mm² loss on U10 is an inference, not a measurement: I said at 02:32Z it was a routing effect, and flagged that at 02:34Z as untraced. A `GND` branch is foreign copper to a `GND_PWR` fill, so it may cut U10's pour directly where it crosses that region.
+
+**F39. Limits A3 leaves, named (none gives a false credit).**
+- **`tap.rs` reads no keep-out** ("an outer zone floods every item of the net on its layer"). So both ground sides stay refused, "reaches `GND`'s fill on … F.Cu", whatever A3 writes, and the 02:05Z expectation that U30's ground side "should now be creditable" does not happen in A3. That is A5's change. The two `monitor_untapped` findings on the planted board are word for word as before.
+- **The exemption at P is a box:** copper that meets P, near the branch only inside P's box grown by the clearance. At P's corners that reaches about 1.41 × the clearance. Copper of the net that does not meet P is never exempt (tightened in the adversarial pass, below).
+- **The fence is checked at grid nodes** (A4b's design). A track between two open nodes can pass a round item nearer than the clearance. Then `tap.rs`'s F33 check refuses the side: a refusal, not a false credit. It is not seen on the planted board (0.290 mm on both branches).
+- **Two drilled own pads with no track between them on a layer** would make two keep-out polygons there, and the emit is refused by name ("not one polygon"). No monitor pin or bypass pad is drilled today.
+
+**Adversarial pass (A3, a fresh agent; seven findings, each checked against the code):**
+- **Fixed: repeated pad names collapsed in the gate.** Eight pads repeat a name on one layer (the MP pads of J1–J3 and J5–J8, and SW1.2). The judge keyed contacts by name, so a second J5.MP losing its fill could hide behind the first. The measure now numbers repeats in file order (`J5.MP#2`), the judge refuses a key measured twice, and the artifact was re-measured.
+- **Fixed: the gate would refuse a correct board whose branch has a via.** A sense keep-out on B.Cu names a pin that has no B.Cu contact to lose. The judge now expects exactly the named pins on the layers where the base's fill touched them, and reports any named pin that was never touched.
+- **Fixed: a drilled own pad got no keep-out on a layer with no branch track.** It now does (F39 names the one limit).
+- **Fixed: the exemption at P did not require the copper to meet P**, so a neighbouring pad of the net near the branch inside P's clearance was exempt. Now only copper meeting P is, and a test pins both the requirement and the box's edge.
+- **Fixed: two weak self-tests.** A run touching a pad the file states untouched, and a pad measured twice, are now planted.
+- **Kept, named in F39:** `tap.rs` reading no keep-out (A5's), and the fence at grid nodes.
+
+**F40. Caught by the pre-push: a board not laid for its binding read as unreadable.** `supply_tier1`'s planted case (d) (`AET-WO-4416`) reads the committed Sentinel-03 board, emitted unbound, against the spec with U30 bound. The reader derived a "branch" from U32.1's own copper there, a stub to its via, apart from C95.2. That is two pieces, not one polygon, so the board was refused as `BoardUnreadable` instead of `extract` refusing the binding by name (`monitor_untapped`), which the case pins.
+- **The fix:** copper from the sense pin that reaches none of the part's pads is no branch, so it gets no keep-out, and `tap.rs` refuses the binding by name as before A3. An emitted board always has its branch end at the part (or the emit is refused, F32), so the planted board and its keep-outs are unchanged.
+- **The proof:** a test (`copper_that_never_reaches_the_part_is_no_branch_and_has_no_keep_out`) and a mutant (every walk taken as a branch), killed.
+- **The lesson for me:** I ran `supply_tier1` only in the pre-push. Every test target that reads a board against a bound spec should have been in the build's own runs.
+- **The same pre-push run also caught** a new module with no role in `strict_fence`'s table. `route/sense.rs` reads no KiCad file, so it is `Other`, as `route/region.rs` is.
+
+**Hash list (the A0b rule), `0f43995c` against A3's final source:** every committed example's 15 output files are byte-identical, and `check drc` passes on each (`invalid-zero-domain` and `sentinel-02-bench-hse8` are refused, as on main). No committed example sets `monitor_bound`, so none has a sense branch. The fence's new margin acts only on a branch, and no keep-out is written. The planted board is `733db744…`, the same before and after the adversarial and reduction passes.
+
+**`verify` on the bound package** (the planted board, `ci/plant-s03-bound.py`): exit 1, and `extract` refuses by exactly two `monitor_untapped` findings (U30, U31.B), word for word as on `0f43995c`. `s03-expect.py bound` passes. U10 is 1,532 / 1,707 / 1,848 mm², as stated up front. U11 is 1,649 by the engine and 1,608.5 as KiCad fills it (reported, F36).
+
+**Tests:**
+- **`monitor_tap_tier1`:**
+  - the F33 refusal at the clearance and one nanometre nearer;
+  - the exemption at P, both its requirement (copper meeting P) and its box's edge, to the nanometre;
+  - keep-out layers from the branch's copper, a via adding both;
+  - a drilled own pad on both layers;
+  - a track under a sense pin on another layer being no part of the branch;
+  - copper that never reaches the part being no branch (F40);
+  - the keep-out stopping the clearance short of the tap pad, and reaching that line;
+  - the laid branch's one F.Cu area named `sense U32.1`.
+- **`readiness_tier1`** (a second emitted board, Sentinel-03 with U30 bound):
+  - the keep-out written as stated (form, layer, name) and read back;
+  - moved, missing, doubled, misnamed, widened, unnamed, and on a board with no branch, each refused by name;
+  - every fill zone's `island_removal_mode 0`, read from the parsed board.
+- **`pour.rs`:** a sense branch's keep-out is not counted as joined copper.
+- **`route.rs`:** the fence's test now holds the board's clearance (renamed `a_fence_holds_a_branch_the_board_s_clearance_clear_of_the_copper_it_fences`).
+- **`ci/test-s03-fill.sh`:** 13 planted cases of the fill judge.
+
+The new board costs `readiness_tier1` time. It went from 49.57 s to 67.81 s in the image, so its `ci/colocate.tsv` weight goes from 282 to 385, an estimate until a run measures it.
+
+**Mutants (one per guard A3 adds or changes; 27, all killed by a failing test or self-test case, none by a compile error):**
+
+| guard | mutant | killed by |
+|---|---|---|
+| the fence's margin (`route.rs`) | back to `EPS_NM` | `a_fence_holds_a_branch_the_board_s_clearance_…` |
+| F33 refusal (`tap.rs`) | `<=` for `<` at the clearance; no refusal | the refusal test, at `c` and `c − 1` |
+| the exemption | at P's sure copper, not P grown by `c`; any copper, not copper meeting P; `overlaps` for `contains` | the exemption tests (`overlaps` survived the first round, and `f33_exempts_copper_at_p_only_up_to_the_edge_of_p_s_clearance` was added for it) |
+| `sense.rs` | every layer, not the branch's; no clearance at the tap cut; seeding on any layer; no layer for a drilled own pad; the keep-out forbidding tracks; any walk a branch (F40) | the layer, tap-cut, seeding, drilled and no-branch tests; the read-back test, which pins the written kinds |
+| `read.rs` | no comparison; name unjudged; form unjudged; name optional | the moved/missing/doubled/misnamed/widened/unnamed test |
+| island removal | `island_removal_mode 1` in the writer alone, and in the writer and the reader together | `every_fill_zone_the_emitter_writes_removes_its_islands` |
+| `pour.rs` | the keep-out not subtracted | `a_sense_branch_s_keep_out_is_not_counted_as_joined_copper` |
+| the judge (`ci/s03-fill.py`) | lost ⊇ named; lost ⊆ named; the names unrestricted by layer (the exemption equality); a mode not checked; touch drift; base pads; extract errors; a pad measured twice | the matching `ci/test-s03-fill.sh` case |
+
+**Tier 2, with tools** (Furnace, the pinned image, the bridge built; every target that emits, generates, verifies, writes a fab package or routes):
+- **all pass:** the eda lib 283; `adversarial_1301_tools` 6; `adversarial_1302_tools` 2; `against_fab_tier2` 4; `doctor_tier1` 17; `four_layer_fab_tier2` 2; `verify_2k2_tier2` 2; `verify_47k_tier2` 2; `with_tools` 34; `attribute_seeded` 11; `board_tier2` 30 (2,861 s);
+- **and in the bench gate's order on the planted board:** `check drc` 0, `extract` 1 (the two findings), `verify` 1 (1,028 s), `s03-expect.py bound` 0, the fill judge 0. The fill rows are byte-identical to the artifact's `a3` rows.
+
+**Reduction pass (diff): −21 net in `pour.rs`, `pcb.rs` and `route/read.rs`, about even in `route/sense.rs` · 5 duplicates removed · 0 dead paths removed · 0 protected kept · 4 findings below.**
+- **Removed:**
+  - `pour.rs`'s own `grow`, a copy of `Rect::grow`;
+  - `sense.rs`'s pad lookup, a copy of `tap.rs`'s `pads_of`, now `pub(crate)`;
+  - the keep-out's five kinds, stated in both the writer and the reader, now one `route::sense::FORBIDS` (and pinned as text by a test, since a change to the constant moves both together);
+  - the polygon writer, in both the zone and keep-out emitters, now one `polygon`;
+  - the reader's error, which formatted its two lists twice.
+- **Findings, not applied:**
+  1. box intersection is written out five times (`sense.rs` and `tap.rs`, both new, and `tap.rs`, `route/region.rs` and `route.rs` before A3), so a `Rect::intersect` would hold it once;
+  2. a segment's bounding box is built twice (`sense.rs`, `tap.rs`);
+  3. `sense::rects` returns a cloned branch that `pour.rs` discards, and `rects`/`areas` could be one function, but that changes `pour`'s input from boxes to strips;
+  4. outside the diff: the two `gap2`s and the footprint keep-out parser that `read.rs` could share with `sense_keepout`.
+
+  All are left for a gate-sized pass.
+
+**The disk rule.** /scratch is 13 % used (60 of 469 GiB).
+- The mutants' working copy (`aet-4423-cache/mut-repo`, 8.1 GiB, no `.git`) is mine and is removed once this PR merges, in case a CI finding needs a mutant rerun.
+- `target/img` (8.1 GiB) and `target/prepush` (32 GiB) are read by the image runs and the pre-push.
+- The kit under `aet-4423-cache/m` (177 MiB) is the evidence above. Three files in it are over 1 MiB, all logs: the stopped A4 probe's 56 MB emit log and two `twin_tier2` outputs (1.7 MB each).
