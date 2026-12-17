@@ -1235,11 +1235,16 @@ mod tests {
     /// The run's rows and the file's, each a list of fields.
     type Rows = Vec<Vec<String>>;
 
-    const EXPECT: &str = include_str!("../../../ci/expect/s03-bound-fill.tsv");
-
-    /// The committed file's rows, each with its board.
+    /// The committed file's rows, each with its board. Read at run time, not
+    /// included: the file is the repository's, outside this crate's package
+    /// (the `gates` job refuses an include target the package lacks).
     fn lines() -> Vec<Vec<String>> {
-        EXPECT
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../ci/expect/s03-bound-fill.tsv"
+        );
+        std::fs::read_to_string(path)
+            .unwrap_or_else(|e| panic!("{path}: {e}"))
             .lines()
             .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
             .map(|l| l.split('\t').map(str::to_owned).collect())
