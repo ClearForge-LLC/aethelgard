@@ -523,6 +523,7 @@ mod tests {
                 "extract",
                 "check_drc",
                 "check_erc",
+                "check_fill",
                 "check_support",
                 "check_pinout",
                 "check_speeds",
@@ -575,7 +576,7 @@ mod tests {
             Some("A subcommand added by a test")
         );
         assert_eq!(t.input_schema["required"], json!(["thing"]));
-        assert_eq!(all.len(), 22);
+        assert_eq!(all.len(), 23);
     }
 
     #[test]
