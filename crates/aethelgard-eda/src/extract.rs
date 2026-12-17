@@ -711,6 +711,17 @@ fn allowed(parent: &str) -> Option<&'static [(&'static str, Option<usize>, bool)
             ("filled_areas_thickness", Some(1), false),
             ("fill", Some(0), false),
             ("polygon", Some(0), false),
+            // `AET-WO-4423` A3: a sense branch's pour keep-out and its
+            // name, whose form and geometry `route::read` judges exactly.
+            ("keepout", Some(0), false),
+            ("name", Some(1), false),
+        ],
+        "keepout" => &[
+            ("tracks", Some(1), false),
+            ("vias", Some(1), false),
+            ("pads", Some(1), false),
+            ("copperpour", Some(1), false),
+            ("footprints", Some(1), false),
         ],
         "fill" => &[
             ("thermal_gap", Some(1), false),

@@ -114,7 +114,10 @@ tests/pour_ladder_tier1.rs	1125
 # (1,203-1,281 s summed in-shard); in one process it emits once. Its weight is an ESTIMATE until a run measures it: 138.7 s in one
 # process at 4 threads on Furnace (spike/1920/census/ci4.tsv) times 2.33, CI's worst over that pass for the thread-parallel
 # emit binaries (outline_tier1 1752.78/752.9, pour_ladder_tier1 1124.22/484.8, fanout_tier1 630.2/273.7), rounded up.
-tests/readiness_tier1.rs	282
+tests/readiness_tier1.rs	385
 # AET-WO-1920 O2 after #454's first run (46622019035, the same code): the sample set takes that run too, so each block above it passed is
 # raised to its libtest `finished in` there, rounded up: outline_tier1 1820.04, supply_four_layer_tier1 494.32, campaign_tier2 440.14; readiness_tier1's
 # estimate is replaced by its first measurement, 281.05. supply_tier1 was killed there (a runner with no swap) and keeps main's 1856.20.
+# AET-WO-4423 A3: readiness_tier1 emits a second board (Sentinel-03 with U30 bound, for the sense keep-out's read-back tests). Its
+# weight is an ESTIMATE until a run measures it: 281.05 times its in-image `finished in` with the new tests over without (67.81 s over
+# 49.57 s, Furnace, 6 threads), rounded up.

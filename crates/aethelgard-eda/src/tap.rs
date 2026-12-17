@@ -30,6 +30,14 @@
 //! of the net on an outer layer joins every item of the net on that layer,
 //! its outline and keep-outs unread. Each choice can only join more, so the
 //! test can refuse a true tap, and never pass a false one.
+//!
+//! **Its own net's clearance** (`AET-WO-4423` F33, ruled
+//! 2026-12-17T02:05Z). Copper that does not meet the piece may still come
+//! nearer than etch keeps apart, and join it upstream of P on the made
+//! board. So no other copper of the net may stand within the board's
+//! clearance of the piece, or the side is refused by name, unless that
+//! copper meets P and the two come that near only within the clearance of
+//! P, where a join is at P.
 
 use std::collections::BTreeSet;
 
@@ -123,6 +131,8 @@ impl On {
 struct Item {
     /// A pad's `(reference, number)`; `None` for a track or a via.
     pad: Option<(String, String)>,
+    /// As a refusal names it.
+    what: String,
     copper: Copper,
     on: On,
 }
@@ -136,7 +146,7 @@ fn find(p: &mut [usize], mut i: usize) -> usize {
 }
 
 /// The pads of `reference`, in board order.
-fn pads_of<'a>(board: &'a Board, reference: &'a str) -> impl Iterator<Item = &'a Pad> {
+pub(crate) fn pads_of<'a>(board: &'a Board, reference: &'a str) -> impl Iterator<Item = &'a Pad> {
     board
         .parts
         .iter()
@@ -162,6 +172,14 @@ struct Piece {
     /// A plane or zone of the net the piece reaches, by layer.
     fills: BTreeSet<String>,
     touches_p: bool,
+    /// The nearest other copper of the net within the board's clearance of
+    /// the piece, away from P: its gap, nm, and what it is.
+    near: Option<(f64, String)>,
+}
+
+/// A point as a refusal names it, in mm, unit unwritten.
+fn at_mm((x, y): (i64, i64)) -> String {
+    format!("({:.3}, {:.3})", x as f64 / 1e6, y as f64 / 1e6)
 }
 
 fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Binding) -> Piece {
@@ -174,6 +192,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
             }
             items.push(Item {
                 pad: Some((part.reference.clone(), pad.number.clone())),
+                what: format!("{}.{}", part.reference, pad.number),
                 copper: Copper {
                     rect: pad.rect,
                     r: 0,
@@ -185,6 +204,12 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     for s in routed.segments.iter().filter(|s| s.net == net) {
         items.push(Item {
             pad: None,
+            what: format!(
+                "the track {}-{} mm on {}",
+                at_mm(s.start),
+                at_mm(s.end),
+                s.layer.name()
+            ),
             copper: Copper {
                 rect: Rect {
                     x0: s.start.0.min(s.end.0),
@@ -200,6 +225,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     for v in routed.vias.iter().filter(|v| v.net == net) {
         items.push(Item {
             pad: None,
+            what: format!("the via at {} mm", at_mm(v.at)),
             copper: Copper {
                 rect: Rect::point(v.at.0, v.at.1),
                 r: rule.via_nm / 2,
@@ -213,6 +239,12 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         for &at in &a.at {
             items.push(Item {
                 pad: None,
+                what: format!(
+                    "{}.{}'s thermal via at {} mm",
+                    a.reference,
+                    a.pad,
+                    at_mm(at)
+                ),
                 copper: Copper {
                     rect: Rect::point(at.0, at.1),
                     r: a.via_nm / 2,
@@ -290,6 +322,7 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         foreign: BTreeSet::new(),
         fills: BTreeSet::new(),
         touches_p: false,
+        near: None,
     };
     let Some(mi) = mi else {
         return out;
@@ -313,6 +346,41 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     for (f, layer) in fills.iter().enumerate() {
         if find(&mut parent, first_fill + f) == root {
             out.fills.insert(layer.clone());
+        }
+    }
+    // F33: the net's other copper within the clearance of the piece. Where
+    // that copper meets P and the two come near only within the clearance
+    // of P's copper, an etch that joins them joins them at P.
+    let c = board.stack.clearance_nm;
+    let at_p = p.rect.grow(c);
+    let roots: Vec<usize> = (0..first_fill).map(|i| find(&mut parent, i)).collect();
+    for (_, a) in items.iter().enumerate().filter(|&(i, _)| roots[i] == root) {
+        for (j, o) in items.iter().enumerate() {
+            if roots[j] == root || !a.on.shares(o.on) {
+                continue;
+            }
+            let reach = i128::from(a.copper.r) + i128::from(o.copper.r) + i128::from(c);
+            let g2 = gap2(a.copper.rect, o.copper.rect);
+            if g2 >= reach * reach {
+                continue;
+            }
+            let (ba, bo) = (a.copper.bbox().grow(c), o.copper.bbox());
+            let between = Rect {
+                x0: ba.x0.max(bo.x0),
+                y0: ba.y0.max(bo.y0),
+                x1: ba.x1.min(bo.x1),
+                y1: ba.y1.min(bo.y1),
+            };
+            if o.on.shares(p_on) && o.copper.meets(p_copper) && at_p.contains(between) {
+                continue;
+            }
+            let gap = (g2 as f64).sqrt() - (a.copper.r + o.copper.r) as f64;
+            if out.near.as_ref().is_none_or(|(g, _)| gap < *g) {
+                out.near = Some((
+                    gap,
+                    format!("{}, within the board's {:.3} mm", o.what, c as f64 / 1e6),
+                ));
+            }
         }
     }
     out
@@ -343,6 +411,12 @@ fn verdict(pc: &Piece, net: &str, m: &str, p: &str) -> Option<String> {
     }
     if !pc.touches_p {
         why.push(format!("does not reach {p}"));
+    }
+    if let Some((gap, what)) = &pc.near {
+        why.push(format!(
+            "comes {:.3} mm from the net's other copper ({what} clearance)",
+            gap / 1e6
+        ));
     }
     (!why.is_empty()).then(|| {
         format!(

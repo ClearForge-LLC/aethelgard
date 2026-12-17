@@ -489,6 +489,17 @@ fn the_router_lays_a_ground_sense_that_joins_the_net_only_at_the_part_s_pad() {
     route::connectivity(&b, &r).unwrap();
     let t = tap::judge(&b, &r, &binding());
     assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    // `AET-WO-4423` A3: the branch keeps the board's clearance to the rest
+    // of its net (F33), or `tap` would refuse it, and its pour keep-out is
+    // one area, on F.Cu, the layer of its copper, named for U32.1
+    assert_eq!(
+        route::sense::areas(&b, &r)
+            .unwrap()
+            .iter()
+            .map(|a| (a.name(), a.layer))
+            .collect::<Vec<_>>(),
+        [("sense U32.1".to_owned(), Layer::F)]
+    );
     assert!(
         why(&t.rail).contains("U32.3's copper on `VDD_3V3_RF`"),
         "{t:?}"
@@ -501,4 +512,223 @@ fn the_router_lays_a_ground_sense_that_joins_the_net_only_at_the_part_s_pad() {
     let (b, r) = laid(true, "GND_X");
     let t = tap::judge(&b, &r, &binding());
     assert_eq!(t.ground.at.as_deref(), Some("19"), "{t:?}");
+}
+
+/// [`board`] with U30 bound to U32, so its ground side is a sense branch.
+fn bound() -> Board {
+    let mut b = board(RF);
+    b.stack = of(true);
+    b
+}
+
+/// `AET-WO-4423` A3, ruled 2026-12-17T02:55Z (1): a sense branch's pour
+/// keep-out stands on each layer the branch has copper on, a via adding both
+/// of its layers, and on no other: [`tapped`]'s branch is all F.Cu; the same
+/// branch hopping to B.Cu between (21.5, 4) and (22.5, 4) has both.
+#[test]
+fn a_sense_keep_out_is_on_the_layers_of_its_branch_s_copper_and_a_via_adds_both() {
+    let b = bound();
+    let layers = |r: &Routed| {
+        route::sense::areas(&b, r)
+            .unwrap()
+            .iter()
+            .map(|a| (a.name(), a.layer))
+            .collect::<Vec<_>>()
+    };
+    let name = || "sense U32.1".to_owned();
+    assert_eq!(layers(&tapped()), [(name(), Layer::F)]);
+    let mut r = base();
+    sense(&mut r, RF);
+    r.segments.push(seg(G, Layer::F, (200, 50), (200, 40)));
+    r.segments.push(seg(G, Layer::F, (200, 40), (215, 40)));
+    r.vias.push(via(G, (215, 40)));
+    r.segments.push(seg(G, Layer::B, (215, 40), (225, 40)));
+    r.vias.push(via(G, (225, 40)));
+    r.segments.push(seg(G, Layer::F, (225, 40), (230, 40)));
+    r.segments.push(seg(G, Layer::F, (230, 40), (230, 30)));
+    r.segments.push(seg(G, Layer::F, (230, 30), (230, 20)));
+    assert_eq!(layers(&r), [(name(), Layer::F), (name(), Layer::B)]);
+}
+
+/// `AET-WO-4423` A3, ruled 2026-12-17T02:55Z (3): the keep-out stops the
+/// board's clearance short of the part's pad, where the tap is, and never
+/// overlaps it, so the fill always reaches the pad; it does reach that
+/// line, along the branch's track into the pad.
+#[test]
+fn a_sense_keep_out_stops_the_board_s_clearance_short_of_the_tap_pad() {
+    let b = bound();
+    let c = b.stack.clearance_nm;
+    let nine = b.parts[1].pads[1].rect;
+    let rects = route::sense::rects(&b, &tapped());
+    assert_eq!(rects.len(), 1);
+    let boxes = &rects[0].2;
+    assert!(boxes.iter().all(|r| !r.overlaps(nine.grow(c))), "{boxes:?}");
+    let gap = |r: &Rect| {
+        (r.x0 - nine.x1)
+            .max(nine.x0 - r.x1)
+            .max(r.y0 - nine.y1)
+            .max(nine.y0 - r.y1)
+    };
+    assert_eq!(boxes.iter().map(gap).min(), Some(c), "{boxes:?}");
+}
+
+/// `AET-WO-4423` F33, ruled 2026-12-17T02:05Z: copper of the net that does
+/// not meet the ground branch, but stands nearer it than the board's
+/// clearance, may join it upstream of the pad on the made board, so the
+/// side is refused, naming that copper. At the clearance it is credited.
+#[test]
+fn a_ground_branch_nearer_its_own_net_than_the_clearance_is_refused_by_name() {
+    let s = stack();
+    let (w, c) = (s.rule(G).width_nm, s.clearance_nm);
+    // a track of the net beside the branch's run along y = 4 mm, `gap` clear
+    let beside = |gap: i64| {
+        let mut r = tapped();
+        let y = 4 * MM + w + gap;
+        r.segments.push(Segment {
+            net: G.into(),
+            layer: Layer::F,
+            start: (21 * MM, y),
+            end: (22 * MM, y),
+            width_nm: w,
+        });
+        judge(RF, &r)
+    };
+    let t = beside(c);
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    let t = beside(c - 1);
+    assert!(t.ground.at.is_none(), "{t:?}");
+    let y = (4 * MM + w + c - 1) as f64 / 1e6;
+    let want = format!(
+        "comes 0.200 mm from the net's other copper (the track (21.000, {y:.3})-(22.000, {y:.3}) mm on F.Cu, within the board's 0.200 mm clearance)"
+    );
+    assert!(why(&t.ground).contains(&want), "{want}\n{t:?}");
+}
+
+/// `AET-WO-4423` A3: a branch is the copper that meets its own pads on their
+/// layer. A `GND` track on B.Cu ending under U32.1, an F.Cu pad, does not
+/// meet it, so it is no part of the branch and gets no keep-out.
+#[test]
+fn a_track_under_a_sense_pin_on_another_layer_is_no_part_of_its_branch() {
+    let mut r = tapped();
+    r.segments.push(seg(G, Layer::B, (230, 30), (260, 30)));
+    let areas = route::sense::areas(&bound(), &r).unwrap();
+    assert_eq!(
+        areas.iter().map(|a| a.layer).collect::<Vec<_>>(),
+        [Layer::F]
+    );
+}
+
+/// `AET-WO-4423` A3: copper from the sense pin that reaches none of the
+/// part's pads is no branch (a board not laid for the binding): it has no
+/// keep-out, and the side is refused by name. U32.1 on its own via, as the
+/// committed Sentinel-03 board has it.
+#[test]
+fn copper_that_never_reaches_the_part_is_no_branch_and_has_no_keep_out() {
+    let mut r = base();
+    sense(&mut r, RF);
+    r.segments.push(seg(G, Layer::F, (230, 30), (240, 30)));
+    r.vias.push(via(G, (240, 30)));
+    assert_eq!(route::sense::areas(&bound(), &r).unwrap(), []);
+    assert!(route::sense::rects(&bound(), &r).is_empty());
+    let t = judge(RF, &r);
+    assert!(t.ground.at.is_none(), "{t:?}");
+}
+
+/// `AET-WO-4423` A3: a drilled own pad is the branch's copper on every
+/// layer, so with U32.1 drilled, [`tapped`]'s all-F.Cu branch gets a
+/// keep-out on B.Cu too, about the pad.
+#[test]
+fn a_drilled_sense_pin_gets_a_keep_out_on_every_layer() {
+    let mut b = bound();
+    b.parts[2].pads[1].drill_nm = Some(300_000);
+    let areas = route::sense::areas(&b, &tapped()).unwrap();
+    assert_eq!(
+        areas.iter().map(|a| a.layer).collect::<Vec<_>>(),
+        [Layer::F, Layer::B]
+    );
+}
+
+/// `AET-WO-4423` F33: the exemption at P ends at P's box grown by the
+/// clearance. A track of the net running into U30.9 beside the branch's stub,
+/// half the clearance from it, is credited when it starts on that box's edge
+/// and refused when it starts one nanometre past it, though it still meets P.
+#[test]
+fn f33_exempts_copper_at_p_only_up_to_the_edge_of_p_s_clearance() {
+    let s = stack();
+    let (w, c) = (s.rule(G).width_nm, s.clearance_nm);
+    // U30.9 spans x 19.6 to 20.4 mm, y 4.7 to 5.3 mm; its stub runs x = 20 mm
+    let x = 20 * MM - w - c / 2;
+    assert!(x + w / 2 >= 19_600_000, "the track must meet U30.9");
+    let edge = 4_700_000 - c;
+    let beside = |y0: i64| {
+        let mut r = tapped();
+        r.segments.push(Segment {
+            net: G.into(),
+            layer: Layer::F,
+            start: (x, y0),
+            end: (x, 5 * MM),
+            width_nm: w,
+        });
+        judge(RF, &r)
+    };
+    let t = beside(edge + w / 2);
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    let t = beside(edge + w / 2 - 1);
+    assert!(t.ground.at.is_none(), "{t:?}");
+    assert!(
+        why(&t.ground).contains("from the net's other copper (the track"),
+        "{t:?}"
+    );
+}
+
+/// `AET-WO-4423` F33: the exemption at P is copper that meets P and comes
+/// near the branch only within the clearance of P. A track of the net from
+/// inside U30.9 up beside the branch's stub, past that line, is refused; so
+/// is a pad of the net that comes near the stub inside that line but does
+/// not meet P.
+#[test]
+fn f33_exempts_only_copper_meeting_p_and_near_only_within_its_clearance() {
+    let s = stack();
+    let (w, c) = (s.rule(G).width_nm, s.clearance_nm);
+    // U30.9's ground stub runs x = 20 mm, y 4 to 5 mm; this track one
+    // nanometre nearer it than the clearance, from y 3 mm into the pad
+    let mut r = tapped();
+    r.segments.push(Segment {
+        net: G.into(),
+        layer: Layer::F,
+        start: (20 * MM - w - (c - 1), 3 * MM),
+        end: (20 * MM - w - (c - 1), 5 * MM),
+        width_nm: w,
+    });
+    let t = judge(RF, &r);
+    assert!(t.ground.at.is_none(), "{t:?}");
+    assert!(
+        why(&t.ground).contains("comes 0.200 mm from the net's other copper (the track"),
+        "{t:?}"
+    );
+    // 0.1 mm beside the stub and 0.05 mm below U30.9, inside P grown by
+    // the clearance, not meeting P
+    let mut b = board(RF);
+    b.parts.push(part(
+        "Z",
+        vec![Pad {
+            number: "1".into(),
+            net: Some(G.into()),
+            rect: Rect {
+                x0: 19_750_000,
+                y0: 4_550_000,
+                x1: 19_800_000,
+                y1: 4_650_000,
+            },
+            corner_nm: 0,
+            drill_nm: None,
+            join: None,
+        }],
+    ));
+    let t = tap::judge(&b, &tapped(), &binding());
+    assert!(t.ground.at.is_none(), "{t:?}");
+    assert!(
+        why(&t.ground).contains("comes 0.100 mm from the net's other copper (Z.1, within"),
+        "{t:?}"
+    );
 }

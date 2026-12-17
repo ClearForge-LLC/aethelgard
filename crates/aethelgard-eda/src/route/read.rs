@@ -340,6 +340,61 @@ fn enters((a, b): Edge, r: Rect) -> bool {
     c.iter().any(|&v| v < 0) && c.iter().any(|&v| v > 0)
 }
 
+/// `AET-WO-4423` A3: a top-level zone that carries `keepout` is a sense
+/// branch's pour keep-out exactly as the emitter writes it, or refused by
+/// name: a layer, F.Cu or B.Cu, a uuid, a name, a hatch, one polygon, and a
+/// keepout that forbids copper pour and nothing else; no net and nothing
+/// more. Its name and geometry are judged against the board's branches by
+/// [`read`] ([`crate::route::sense::areas`]). `None` for a zone with no
+/// `keepout`.
+fn sense_keepout(z: &strict::Node<'_>) -> Result<Option<(Layer, String)>, String> {
+    let Some(k) = one(z, "keepout")? else {
+        return Ok(None);
+    };
+    let what = "a keep-out zone";
+    for child in z.lists() {
+        let head = child.head().unwrap_or("");
+        if !matches!(
+            head,
+            "layer" | "uuid" | "name" | "hatch" | "keepout" | "polygon"
+        ) {
+            return Err(format!(
+                "{what} has `{head}`; only a sense branch's pour keep-out may stand on the board, and it has none"
+            ));
+        }
+    }
+    let kinds: Vec<_> = k.lists().collect();
+    let forbids = crate::route::sense::FORBIDS;
+    let exact = k.texts().count() == 0
+        && kinds.len() == forbids.len()
+        && forbids.iter().all(|&(kind, no)| {
+            let v = if no { "not_allowed" } else { "allowed" };
+            kinds
+                .iter()
+                .any(|c| c.head() == Some(kind) && c.len() == 2 && c.arg(1) == Some(v))
+        });
+    if !exact {
+        return Err(format!(
+            "{what} forbids other than copper pour alone, which is all a sense branch's pour keep-out forbids"
+        ));
+    }
+    let layer = match one(z, "layer")?.and_then(|l| l.arg(1)) {
+        Some("F.Cu") => Layer::F,
+        Some("B.Cu") => Layer::B,
+        other => {
+            return Err(format!(
+                "{what} is on {}, not F.Cu or B.Cu",
+                strict::echo(&other)
+            ));
+        }
+    };
+    let name = one(z, "name")?
+        .filter(|n| n.len() == 2)
+        .and_then(|n| n.arg(1))
+        .ok_or_else(|| format!("{what} on {} names no sense branch", layer.name()))?;
+    Ok(Some((layer, name.to_owned())))
+}
+
 /// A footprint zone, which only a keepout may be: a rectangle on one copper
 /// layer, turned with the footprint, each of its five kinds `allowed` or
 /// `not_allowed`, no net. Anything else is refused by name, never dropped
@@ -681,6 +736,14 @@ pub fn declared(tree: &Tree, stack: &crate::stack::Stack) -> Result<(), Disagree
     }
     let mut zones = Vec::new();
     for z in board.all("zone") {
+        // `AET-WO-4423` A3: a sense branch's pour keep-out is no plane or
+        // pour; its form is judged here, its geometry by `read`.
+        if sense_keepout(&z)
+            .map_err(|m| no("SenseKeepoutDisagrees", m))?
+            .is_some()
+        {
+            continue;
+        }
         let net = one(&z, "net")
             .map_err(|m| no("PlanesDisagree", m))?
             .and_then(|n| n.arg(1))
@@ -1098,7 +1161,18 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
     let outline = span(a, b);
     let split = split_read(&board, stack, outline)?;
     let stack: &crate::stack::Stack = &split;
+    let mut keep_outs: Vec<(String, Layer, Vec<Rect>)> = Vec::new();
     for z in board.all("zone") {
+        if let Some((l, name)) = sense_keepout(&z)? {
+            let region = zone_region(&z, outline)?.ok_or_else(|| {
+                format!(
+                    "a keep-out zone on {}: its outline is not one rectilinear polygon inside the board's",
+                    l.name()
+                )
+            })?;
+            keep_outs.push((name, l, region));
+            continue;
+        }
         let layer = one(&z, "layer")?
             .and_then(|l| l.arg(1))
             .map(str::to_owned)
@@ -1214,12 +1288,44 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
         a.at.sort();
     }
     routed.arrays.sort();
-    Ok((
-        Board {
-            outline,
-            parts,
-            stack: stack.clone(),
-        },
-        routed,
-    ))
+    let board = Board {
+        outline,
+        parts,
+        stack: stack.clone(),
+    };
+    // `AET-WO-4423` A3: the board's pour keep-outs are exactly the ones its
+    // sense branches derive, no more and no fewer, so none is drawn to bless
+    // a fill or left out to hide one.
+    let key = |(n, l, r): &(String, Layer, Vec<Rect>)| {
+        (
+            n.clone(),
+            *l,
+            r.iter()
+                .map(|q| (q.x0, q.y0, q.x1, q.y1))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let mut derived: Vec<(String, Layer, Vec<Rect>)> = crate::route::sense::areas(&board, &routed)?
+        .into_iter()
+        .map(|a| (a.name(), a.layer, a.region))
+        .collect();
+    derived.sort_by_key(key);
+    keep_outs.sort_by_key(key);
+    if keep_outs != derived {
+        let names = |v: &[(String, Layer, Vec<Rect>)]| {
+            let n: Vec<_> = v
+                .iter()
+                .map(|(n, l, _)| format!("{n} on {}", l.name()))
+                .collect();
+            strict::echo(&n)
+        };
+        return Err(format!(
+            "the board's {} pour keep-out(s), {}, are not the {} its sense branches derive, {}",
+            keep_outs.len(),
+            names(&keep_outs),
+            derived.len(),
+            names(&derived),
+        ));
+    }
+    Ok((board, routed))
 }

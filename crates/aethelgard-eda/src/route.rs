@@ -2801,7 +2801,8 @@ impl<'a> Router<'a> {
         out
     }
 
-    /// The nodes where a track or via of `net` would meet `shapes`.
+    /// The nodes where a track or via of `net` would come within the board's
+    /// clearance of `shapes`.
     fn fence_of(&self, net: usize, shapes: &[(Shape, Option<Layer>)]) -> Fence {
         let rule = self.rule(net);
         let n = self.grid.len();
@@ -2817,13 +2818,17 @@ impl<'a> Router<'a> {
                 map[m] |= gap2(s.rect, Rect::point(x, y)) < r * r;
             }
         };
+        // `AET-WO-4423` F33 (ruled 2026-12-17T02:05Z): the board's clearance
+        // to its own net, as to another's, so no etch closes the gap and
+        // joins the branch upstream of the part's pad.
+        let c = self.board.stack.clearance_nm;
         for &(s, on) in shapes {
             for (l, map) in f.track.iter_mut().enumerate() {
                 if on.is_none_or(|o| o.index() == l) {
-                    mark(map, s, rule.width_nm / 2 + EPS_NM);
+                    mark(map, s, rule.width_nm / 2 + c);
                 }
             }
-            mark(&mut f.via, s, rule.via_nm / 2 + EPS_NM);
+            mark(&mut f.via, s, rule.via_nm / 2 + c);
         }
         f
     }
@@ -6100,6 +6105,7 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
 mod read;
 pub use read::*;
 pub mod region;
+pub mod sense;
 
 #[cfg(test)]
 mod tests {
@@ -7717,14 +7723,14 @@ mod tests {
         assert!(router(&off, &[]).junction.iter().all(Option::is_none));
     }
 
-    /// `AET-WO-4423` A4b: a fence's edge, where a tap branch would join the
-    /// rest of its net outside the part's pad. A track or via of the net
-    /// centred at a node is fenced when it would come within [`EPS_NM`] of
-    /// the fenced copper: at exactly that much clear it is open, one
-    /// nanometre nearer it is fenced. A track is fenced on the shape's layer
-    /// alone; a via on both.
+    /// `AET-WO-4423` A4b, A3 (F33): a fence's edge, where a tap branch would
+    /// join the rest of its net outside the part's pad. A track or via of the
+    /// net centred at a node is fenced when it would come within the board's
+    /// clearance of the fenced copper: at exactly that much clear it is open,
+    /// one nanometre nearer it is fenced. A track is fenced on the shape's
+    /// layer alone; a via on both.
     #[test]
-    fn a_fence_holds_a_branch_eps_clear_of_the_copper_it_fences() {
+    fn a_fence_holds_a_branch_the_board_s_clearance_clear_of_the_copper_it_fences() {
         let board = judged(None, Vec::new());
         let r = router(&board, &[]);
         let (x, y) = (10 * MM, 8 * MM);
@@ -7737,12 +7743,13 @@ mod tests {
             };
             r.fence_of(0, &[(s, Some(Layer::F))])
         };
-        let track = r.rule(0).width_nm / 2 + EPS_NM;
+        let c = board.stack.clearance_nm;
+        let track = r.rule(0).width_nm / 2 + c;
         let f = fence(4 * PITCH_NM - track);
         assert!(!f.track[0][far] && f.track[0][near]);
         assert!(!f.track[1][near]);
         assert!(fence(4 * PITCH_NM - track + 1).track[0][far]);
-        let via = r.rule(0).via_nm / 2 + EPS_NM;
+        let via = r.rule(0).via_nm / 2 + c;
         let f = fence(4 * PITCH_NM - via);
         assert!(!f.via[far] && f.via[near]);
         assert!(fence(4 * PITCH_NM - via + 1).via[far]);
