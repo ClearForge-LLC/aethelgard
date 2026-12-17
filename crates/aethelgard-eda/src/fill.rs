@@ -115,6 +115,27 @@ pub fn never(prepared: &str, zones: &[Zone]) -> Result<String, String> {
         return Err("the board has more zones than were read".to_owned());
     }
     out.push_str(&prepared[from..]);
+    // the edit, read back as KiCad reads it: each fill zone, removing
+    // islands before, keeps them now, and nothing else moved
+    let read = self::zones(&strict::board(&out).map_err(refused)?)?;
+    let want: Vec<Zone> = zones
+        .iter()
+        .map(|z| match (&z.net, z.mode.as_deref()) {
+            (Some(_), Some("0")) => Ok(Zone {
+                mode: Some("1".to_owned()),
+                ..z.clone()
+            }),
+            (Some(_), m) => Err(format!(
+                "a {} fill zone on {} has island removal mode {m:?}, not 0",
+                z.net.as_deref().unwrap_or(""),
+                z.layer
+            )),
+            (None, _) => Ok(z.clone()),
+        })
+        .collect::<Result<_, _>>()?;
+    if read != want {
+        return Err(format!("the never copy reads {read:?}, not {want:?}"));
+    }
     Ok(out)
 }
 
@@ -200,24 +221,40 @@ fn side(p: &[P], q: (i128, i128), s: i128) -> Side {
     if inside { Side::In } else { Side::Out }
 }
 
-/// A point strictly inside the polygon, in doubled coordinates: on the row
-/// halfway across its widest gap between vertex rows, the middle of its
-/// widest inside span. `None` for a sliver with no such point.
-fn interior(p: &[P]) -> Option<(i128, i128)> {
+/// The probes' scale: a probe is in coordinates `PROBE` times the polygon's.
+const PROBE: i128 = 16;
+
+/// Points strictly inside the polygon, in [`PROBE`] coordinates, lazily: on
+/// rows across its widest gap between vertex rows (halfway first, then the
+/// quarters, then the eighths), the middle of each inside span, widest
+/// first. None for a sliver with no such point. More than one, so a probe
+/// that lands on another polygon's edge (a fracture slit) can be passed by.
+fn interior(p: &[P]) -> impl Iterator<Item = (i128, i128)> + '_ {
     let mut rows: Vec<i64> = p.iter().map(|q| q.1).collect();
     rows.sort_unstable();
     rows.dedup();
-    let (y0, y1) = rows
+    let gap = rows
         .windows(2)
         .map(|w| (w[0], w[1]))
-        .max_by_key(|&(a, b)| b - a)?;
-    let y = i128::from(y0) + i128::from(y1);
-    // Each crossing of the row as a fraction n / d, d > 0, doubled.
+        .max_by_key(|&(a, b)| b - a);
+    [8, 4, 12, 2, 6, 10, 14]
+        .into_iter()
+        .filter_map(move |j| {
+            let (y0, y1) = gap?;
+            Some(PROBE * i128::from(y0) + j * (i128::from(y1) - i128::from(y0)))
+        })
+        .flat_map(move |y| probes(p, y))
+}
+
+/// The middle of each inside span of row `y` ([`PROBE`] coordinates) that
+/// holds a point strictly inside `p`, widest first.
+fn probes(p: &[P], y: i128) -> Vec<(i128, i128)> {
+    // Each crossing of the row as a fraction n / d, d > 0.
     let mut xs: Vec<(i128, i128)> = edges(p)
-        .filter(|&(a, b)| (2 * i128::from(a.1) > y) != (2 * i128::from(b.1) > y))
+        .filter(|&(a, b)| (PROBE * i128::from(a.1) > y) != (PROBE * i128::from(b.1) > y))
         .map(|(a, b)| {
-            let (ax, ay) = (2 * i128::from(a.0), 2 * i128::from(a.1));
-            let (bx, by) = (2 * i128::from(b.0), 2 * i128::from(b.1));
+            let (ax, ay) = (PROBE * i128::from(a.0), PROBE * i128::from(a.1));
+            let (bx, by) = (PROBE * i128::from(b.0), PROBE * i128::from(b.1));
             let (n, d) = (ax * (by - ay) + (y - ay) * (bx - ax), by - ay);
             if d < 0 { (-n, -d) } else { (n, d) }
         })
@@ -229,10 +266,13 @@ fn interior(p: &[P]) -> Option<(i128, i128)> {
     let width =
         |(a, b): &((i128, i128), (i128, i128))| b.0 as f64 / b.1 as f64 - a.0 as f64 / a.1 as f64;
     spans.sort_by(|s, t| width(t).total_cmp(&width(s)));
-    spans.into_iter().find_map(|((n1, d1), (n2, d2))| {
-        let x = (n1 * d2 + n2 * d1).div_euclid(2 * d1 * d2);
-        (n1 < x * d1 && x * d2 < n2 && side(p, (x, y), 2) == Side::In).then_some((x, y))
-    })
+    spans
+        .into_iter()
+        .filter_map(|((n1, d1), (n2, d2))| {
+            let x = (n1 * d2 + n2 * d1).div_euclid(2 * d1 * d2);
+            (n1 < x * d1 && x * d2 < n2 && side(p, (x, y), PROBE) == Side::In).then_some((x, y))
+        })
+        .collect()
 }
 
 /// A fraction n / d with d > 0.
@@ -359,19 +399,35 @@ pub struct Island {
 /// name, so each island has two witnesses.
 pub fn islands(never: &[saved::Zone], always: &[saved::Zone]) -> Result<Vec<Island>, String> {
     let kept = pieces(always);
+    // the removing fill removed its islands: KiCad marks none there
+    if let Some(((net, layer), f)) = kept
+        .iter()
+        .find_map(|(k, ps)| ps.iter().find(|f| f.island).map(|f| (k, f)))
+    {
+        return Err(format!(
+            "the removing fill keeps a {net} piece on {layer} at {:?} that KiCad marks an island",
+            f.points[0]
+        ));
+    }
     let mut out = Vec::new();
     for ((net, layer), ps) in pieces(never) {
+        let removing = kept
+            .get(&(net.clone(), layer.clone()))
+            .map_or(&[][..], Vec::as_slice);
         for f in ps {
             let p = f.points.as_slice();
-            let q = interior(p).ok_or_else(|| {
-                format!(
-                    "a {net} fill piece on {layer} at {:?} has no interior point",
-                    p[0]
-                )
-            })?;
-            let held = kept
-                .get(&(net.clone(), layer.clone()))
-                .is_some_and(|k| k.iter().any(|a| side(&a.points, q, 2) == Side::In));
+            // a probe on a removing piece's edge (a slit) decides nothing
+            let q = interior(p)
+                .find(|&q| removing.iter().all(|a| side(&a.points, q, PROBE) != Side::On))
+                .ok_or_else(|| {
+                    format!(
+                        "a {net} fill piece on {layer} at {:?} has no interior point off the removing fill's edges",
+                        p[0]
+                    )
+                })?;
+            let held = removing
+                .iter()
+                .any(|a| side(&a.points, q, PROBE) == Side::In);
             if held == f.island {
                 return Err(format!(
                     "a {net} fill piece on {layer} at {:?}: KiCad {} it an island, and the removing fill {} it",
@@ -595,11 +651,15 @@ impl Facts {
         for r in rows {
             let key = |i: usize| (r[i].clone(), r[i + 1].clone(), r[i + 2].clone());
             match (r.first().map(String::as_str), r.len()) {
-                (Some("mode"), 4) => {
-                    f.modes.insert(key(1));
-                }
-                (Some("sense"), 4) => {
-                    f.senses.insert(key(1));
+                (Some(kind @ ("mode" | "sense")), 4) => {
+                    let set = if kind == "mode" {
+                        &mut f.modes
+                    } else {
+                        &mut f.senses
+                    };
+                    if !set.insert(key(1)) {
+                        return Err(format!("{kind} {:?} is stated twice", key(1)));
+                    }
                 }
                 (Some("island"), 6) => {
                     *f.islands.entry((r[1].clone(), r[2].clone())).or_default() += 1
@@ -975,6 +1035,47 @@ mod tests {
         );
     }
 
+    /// A probe that lands on a removing piece's fracture slit decides
+    /// nothing: the piece is held by copper on both sides of the slit
+    /// (adversarial pass D1). A removing fill KiCad marks an island is refused.
+    #[test]
+    fn a_probe_on_a_slit_is_passed_by_and_a_removing_fill_keeps_no_marked_island() {
+        let never = [zone(
+            "GND",
+            "F.Cu",
+            &[(square(0, 0, 10 * MM, 10 * MM), false)],
+        )];
+        // the square with a hole joined to its outline along y = 5 mm, the
+        // row the first probe is on
+        let slit = [
+            (0, 0),
+            (10 * MM, 0),
+            (10 * MM, 10 * MM),
+            (0, 10 * MM),
+            (0, 5 * MM),
+            (6 * MM, 5 * MM),
+            (6 * MM, 6 * MM),
+            (8 * MM, 6 * MM),
+            (8 * MM, 4 * MM),
+            (6 * MM, 4 * MM),
+            (6 * MM, 5 * MM),
+            (0, 5 * MM),
+        ]
+        .to_vec();
+        let always = [zone("GND", "F.Cu", &[(slit, false)])];
+        assert_eq!(islands(&never, &always), Ok(Vec::new()));
+        let marked = [zone(
+            "GND",
+            "F.Cu",
+            &[(square(0, 0, 10 * MM, 10 * MM), true)],
+        )];
+        let e = islands(&never, &marked).unwrap_err();
+        assert!(
+            e.contains("the removing fill keeps a GND piece on F.Cu"),
+            "{e}"
+        );
+    }
+
     #[test]
     fn areas_and_centres_round_half_up() {
         assert_eq!(mm2(2_000_000_000), "0.001");
@@ -1078,6 +1179,22 @@ mod tests {
             never(&ruled, &zones)
                 .unwrap_err()
                 .contains("zone 2 (a rule area on F.Cu) holds 1")
+        );
+        // the text edit is witnessed by the board read back: a decoy the text
+        // matches beside a setting written otherwise is refused, as is a fill
+        // zone the emitted board did not write removing islands
+        let decoy = PREPARED.replace(
+            "(fill (thermal_gap 0.5) (island_removal_mode 0))",
+            "(name \"(island_removal_mode 0)\") (fill (thermal_gap 0.5) (island_removal_mode  0))",
+        );
+        let e = never(&decoy, &zones).unwrap_err();
+        assert!(e.contains("the never copy reads"), "{e}");
+        let mut kept = zones.clone();
+        kept[2].mode = Some("1".to_owned());
+        let e = never(PREPARED, &kept).unwrap_err();
+        assert!(
+            e.contains("GND fill zone on B.Cu has island removal mode Some(\"1\")"),
+            "{e}"
         );
     }
 
@@ -1324,6 +1441,10 @@ mod tests {
                 );
             },
         );
+        fails("a mode stated twice", "is stated twice", &|run, _| {
+            let m = run.iter().find(|f| f[0] == "mode").unwrap().clone();
+            run.push(m);
+        });
         fails("a touch neither yes nor no", "not yes or no", &|run, _| {
             flip(run, &other, "maybe", None)
         });

@@ -1525,6 +1525,7 @@ fn check_kicad(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     let version = kicad::pinned(version(invocation(
         run::args(["version"]),
@@ -1637,6 +1638,7 @@ fn check_support(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     // Pinned as `check drc` and `check erc` are (`AET-WO-1607` (1), `1311` F4).
     let version = kicad::pinned(version(invocation(
@@ -1933,6 +1935,7 @@ fn prove(
         // Cargo starts its own children with stdin from /dev/null, which
         // every tool may read and write (`run::confine`).
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     let version = version(invocation(
         run::args(["kani", "--version"]),
@@ -2678,6 +2681,7 @@ fn simulate_with(
         status: scratch.root.join(status),
         read_only: read_only.clone(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     // The models of our own the loaded platform declares, each the CLI's own
     // copy, hashed again as written, before any tool runs, so the copies are

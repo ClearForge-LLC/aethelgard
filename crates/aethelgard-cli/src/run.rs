@@ -34,10 +34,11 @@ use landlock::{
     ABI, Access, AccessFs, AccessNet, CompatLevel, Compatible, LandlockStatus, Ruleset,
     RulesetAttr, RulesetCreatedAttr, RulesetStatus, Scope, path_beneath_rules,
 };
-use std::os::fd::{AsFd, BorrowedFd};
+use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 
 use rustix::fs::{
-    AtFlags, CWD, Dir, FileType, Mode, OFlags, fchmod, fchown, fstat, openat, statat,
+    AtFlags, CWD, Dir, FileType, Mode, OFlags, ResolveFlags, fchmod, fchown, fstat, openat,
+    openat2, statat,
 };
 use rustix::io::Errno;
 use rustix::process::{
@@ -571,6 +572,10 @@ pub struct Invocation<'a> {
     pub status: PathBuf,
     pub read_only: Vec<PathBuf>,
     pub read_write: Vec<PathBuf>,
+    /// Files the CLI made in `workdir` that the tool must rewrite in place,
+    /// each held by descriptor ([`Writable`]). As root, each is given to the
+    /// tool uid after the hand-over; empty for every tool but `check fill`'s.
+    pub writable: Vec<&'a Writable>,
 }
 
 impl Invocation<'_> {
@@ -611,7 +616,7 @@ impl Invocation<'_> {
             Stop::tool_error(self.tool.name, format!("cannot find this executable: {e}"))
         })?;
         if geteuid().is_root() {
-            hand_over(self.workdir).map_err(|e| {
+            hand_over(self.workdir, &self.writable).map_err(|e| {
                 Stop::sandbox(
                     "uid",
                     format!(
@@ -1018,8 +1023,18 @@ const HANDED_OVER: u32 = 0o1770;
 /// and never following a link; then the directory becomes root's, group
 /// [`TOOL_GID`], mode [`HANDED_OVER`]. A later call on the same directory
 /// finds it handed over and touches nothing in it: the tool uid has had it
-/// since, so root acts there by no path.
-fn hand_over(workdir: &Path) -> Result<(), String> {
+/// since, so root acts there by no path. Then each of `writable` is given
+/// to the tool uid by its descriptor ([`Writable::give`]).
+fn hand_over(workdir: &Path, writable: &[&Writable]) -> Result<(), String> {
+    seal_once(workdir)?;
+    for w in writable {
+        w.give()?;
+    }
+    Ok(())
+}
+
+/// [`hand_over`]'s first part: the seal and the directory's new owner, once.
+fn seal_once(workdir: &Path) -> Result<(), String> {
     let dir = openat(
         CWD,
         workdir,
@@ -1039,6 +1054,76 @@ fn hand_over(workdir: &Path) -> Result<(), String> {
         (uid, gid, mode) => Err(format!(
             "it is {uid}:{gid} mode {mode:o}, neither the CLI's own nor handed over"
         )),
+    }
+}
+
+/// A file the CLI made in a `workdir` no tool has had yet, which the tool
+/// must rewrite in place (`check fill`'s `--save-board`, `AET-WO-4423` A3b,
+/// ruled 18:33Z). It is held by descriptor from the moment it is opened,
+/// so once the tool uid has the directory, root gives it the file by that
+/// descriptor alone, never by its path.
+#[derive(Debug)]
+pub struct Writable {
+    fd: OwnedFd,
+    shown: String,
+}
+
+impl Writable {
+    /// Opens `rel` beneath `workdir`. Refused, by name, unless `workdir` is
+    /// the CLI's own and not yet handed over (its user's, mode 0700), and
+    /// `rel` is a regular file of the CLI's user with one link, reached with
+    /// no `..`, no symlink at any component and no magic link.
+    pub fn open(workdir: &Path, rel: &Path) -> Result<Writable, String> {
+        let shown = rel.display().to_string();
+        let refuse = |why: String| format!("{shown} is not a file the CLI made in this run: {why}");
+        let me = geteuid().as_raw();
+        let dir = openat(
+            CWD,
+            workdir,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|e| refuse(errno("open its directory", e)))?;
+        let d = fstat(&dir).map_err(|e| refuse(errno("stat its directory", e)))?;
+        if (d.st_uid, d.st_mode & 0o7777) != (me, 0o700) {
+            return Err(refuse(format!(
+                "its directory is {}:{} mode {:o}, not the CLI's own before any tool ran",
+                d.st_uid,
+                d.st_gid,
+                d.st_mode & 0o7777
+            )));
+        }
+        let fd = openat2(
+            &dir,
+            rel,
+            OFlags::RDONLY | OFlags::NONBLOCK | OFlags::NOCTTY | OFlags::CLOEXEC,
+            Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS,
+        )
+        .map_err(|e| refuse(errno("open it beneath its directory, following no link", e)))?;
+        let st = fstat(&fd).map_err(|e| refuse(errno("stat it", e)))?;
+        if FileType::from_raw_mode(st.st_mode) != FileType::RegularFile {
+            return Err(refuse("not a regular file".to_owned()));
+        }
+        if (st.st_uid, st.st_nlink) != (me, 1) {
+            return Err(refuse(format!(
+                "uid {} with {} link(s), not the CLI's with one",
+                st.st_uid, st.st_nlink
+            )));
+        }
+        Ok(Writable { fd, shown })
+    }
+
+    /// As root, gives the file to the tool uid by its descriptor:
+    /// [`TOOL_UID`]:[`TOOL_GID`], mode 0600.
+    fn give(&self) -> Result<(), String> {
+        fchown(
+            &self.fd,
+            Some(Uid::from_raw(TOOL_UID)),
+            Some(Gid::from_raw(TOOL_GID)),
+        )
+        .and_then(|()| fchmod(&self.fd, Mode::from_raw_mode(0o600)))
+        .map_err(|e| errno(&format!("give the tool {}", self.shown), e))
     }
 }
 
@@ -2478,7 +2563,7 @@ mod tests {
         };
         let mode = |p: &Path| fs::symlink_metadata(p).unwrap().mode() & 0o7777;
         let ok = make("ok");
-        hand_over(&ok).unwrap();
+        hand_over(&ok, &[]).unwrap();
         let meta = fs::metadata(&ok).unwrap();
         assert_eq!(
             (meta.uid(), meta.gid(), mode(&ok)),
@@ -2488,12 +2573,12 @@ mod tests {
         assert_eq!(mode(&ok.join("crate/lib.rs")), 0o444);
         // A second call finds it handed over and seals nothing new.
         fs::write(ok.join("later"), b"y").unwrap();
-        hand_over(&ok).unwrap();
+        hand_over(&ok, &[]).unwrap();
         assert_eq!(mode(&ok.join("later")), 0o644);
         // A directory the CLI made add-only keeps its mode; its files are sealed.
         let marked = make("marked");
         add_only(&marked.join("crate")).unwrap();
-        hand_over(&marked).unwrap();
+        hand_over(&marked, &[]).unwrap();
         let crate_dir = fs::metadata(marked.join("crate")).unwrap();
         assert_eq!(
             (
@@ -2508,14 +2593,77 @@ mod tests {
         let linked = make("linked");
         std::os::unix::fs::symlink("/etc/passwd", linked.join("crate/link")).unwrap();
         assert!(
-            hand_over(&linked)
+            hand_over(&linked, &[])
                 .unwrap_err()
                 .contains("not a file or a directory")
         );
         let theirs = make("theirs");
         std::os::unix::fs::chown(theirs.join("crate/lib.rs"), Some(4242), None).unwrap();
-        assert!(hand_over(&theirs).unwrap_err().contains("not root's"));
+        assert!(hand_over(&theirs, &[]).unwrap_err().contains("not root's"));
         assert_eq!(mode(&theirs), 0o700, "a refused directory was handed over");
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// `AET-WO-4423` A3b, ruled 18:33Z: as root, a file the CLI made and
+    /// listed is given to the tool uid by its descriptor after the hand-over,
+    /// and nothing else is; a name that is not such a file is refused by name.
+    #[test]
+    fn only_a_listed_file_the_cli_made_is_given_to_the_tool_uid() {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt, symlink};
+        if !geteuid().is_root() {
+            return;
+        }
+        let base = env::temp_dir().join(format!("aet-4423-writable-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let make = |name: &str| {
+            let d = base.join(name);
+            fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(d.join("run"))
+                .unwrap();
+            fs::set_permissions(&d, fs::Permissions::from_mode(0o700)).unwrap();
+            fs::write(d.join("run/board"), b"x").unwrap();
+            fs::write(d.join("run/rules"), b"y").unwrap();
+            d
+        };
+        let owner = |p: &Path| {
+            let m = fs::symlink_metadata(p).unwrap();
+            (m.uid(), m.gid(), m.mode() & 0o7777)
+        };
+        let open = |d: &Path, rel: &str| Writable::open(d, Path::new(rel));
+        let ok = make("ok");
+        let w = open(&ok, "run/board").unwrap();
+        hand_over(&ok, &[&w]).unwrap();
+        assert_eq!(owner(&ok.join("run/board")), (TOOL_UID, TOOL_GID, 0o600));
+        assert_eq!(owner(&ok.join("run/rules")), (0, 0, 0o444), "unlisted");
+        // handed over, the directory is the tool's too: nothing more is opened there
+        let late = open(&ok, "run/rules").unwrap_err();
+        assert!(
+            late.contains("not the CLI's own before any tool ran"),
+            "{late}"
+        );
+        // a symlink planted in place of a listed name, or on the way to it
+        let bad = make("bad");
+        fs::rename(bad.join("run/board"), bad.join("run/real")).unwrap();
+        symlink("real", bad.join("run/board")).unwrap();
+        symlink("run", bad.join("via")).unwrap();
+        fs::hard_link(bad.join("run/rules"), bad.join("run/twin")).unwrap();
+        for (rel, why) in [
+            ("run/board", "following no link"),
+            ("via/real", "following no link"),
+            ("../ok/run/board", "following no link"),
+            ("run", "not a regular file"),
+            ("run/rules", "with 2 link(s)"),
+        ] {
+            let e = open(&bad, rel).err().unwrap_or_default();
+            assert!(
+                e.starts_with(&format!("{rel} is not a file the CLI made in this run"))
+                    && e.contains(why),
+                "{rel}: {e}"
+            );
+        }
+        assert!(open(&bad, "run/real").is_ok());
         fs::remove_dir_all(&base).unwrap();
     }
 

@@ -308,6 +308,7 @@ fn invocation<'a>(
         status: scratch.root.join(status),
         read_only,
         read_write: Vec::new(),
+        writable: Vec::new(),
     }
 }
 

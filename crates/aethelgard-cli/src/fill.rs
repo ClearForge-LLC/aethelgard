@@ -28,7 +28,7 @@ use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-use rustix::fs::{Gid, Mode, OFlags, Uid, fchmod, fchown};
+use rustix::fs::OFlags;
 
 use aethelgard_eda::{fill, saved};
 
@@ -142,8 +142,8 @@ pub fn check(
     fs::write(&copies[1], never).map_err(scratch_error)?;
     kicad::project(&dirs[1], &rules)?;
     // As root, the tool uid may add files to each run's directory, and is
-    // given its board copy, which `--save-board` rewrites, by descriptor
-    // after the hand-over: root acts there by no path (`run::hand_over`).
+    // given its board copy, which `--save-board` rewrites: `run.rs` gives it
+    // by the descriptor held here, after the hand-over (ruled 18:33Z).
     let root = rustix::process::geteuid().is_root();
     let mut held = Vec::new();
     for (d, c) in dirs.iter().zip(&copies) {
@@ -155,17 +155,12 @@ pub fn check(
                 )
             })?;
         }
-        held.push(
-            fs::OpenOptions::new()
-                .read(true)
-                .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
-                .open(c)
-                .map_err(scratch_error)?,
-        );
+        let rel = c.strip_prefix(&scratch.tool).unwrap_or(c);
+        held.push(run::Writable::open(&scratch.tool, rel).map_err(|e| Stop::sandbox("uid", e))?);
     }
 
     let tool = run::Tool::find("kicad-cli")?;
-    let invocation = |args: Vec<OsString>, cwd: &Path, status: &str| run::Invocation {
+    let invocation = |args: Vec<OsString>, cwd: &Path, status: &str, writable| run::Invocation {
         tool: &tool,
         args,
         env: Vec::new(),
@@ -174,25 +169,14 @@ pub fn check(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable,
     };
     let version = kicad::pinned(version(invocation(
         run::args(["version"]),
         &scratch.tool,
         "status-version",
+        Vec::new(),
     ))?)?;
-    if root {
-        for f in &held {
-            fchown(
-                f,
-                Some(Uid::from_raw(run::TOOL_UID)),
-                Some(Gid::from_raw(run::TOOL_GID)),
-            )
-            .and_then(|()| fchmod(f, Mode::from_raw_mode(0o600)))
-            .map_err(|e| {
-                Stop::sandbox("uid", format!("cannot give the tool its board copy: {e}"))
-            })?;
-        }
-    }
     // One refill of a run's copy, saved over it: its exit code, sandbox,
     // findings, and the re-save's zones, which must be the emitted board's.
     let refill = |i: usize, name: &str| -> Result<_, Stop> {
@@ -209,7 +193,7 @@ pub fn check(
         ]);
         args.push(report.clone().into_os_string());
         args.push(copies[i].clone().into_os_string());
-        let out = invocation(args, &dirs[i], &format!("status-{name}")).run()?;
+        let out = invocation(args, &dirs[i], &format!("status-{name}"), vec![&held[i]]).run()?;
         let code = out.code("kicad-cli")?;
         let findings = kicad::judge(Check::Drc, code, &report, &version)?;
         let bytes = kicad::tool_file(&copies[i], "saved board", input::MAX_INPUT_BYTES as usize)?;
