@@ -904,6 +904,37 @@ pub struct Fanout {
     pub order: Vec<(String, String, bool)>,
 }
 
+/// A bound monitor's tap side, as the router lays it (`AET-WO-4423` A4,
+/// `spike/4423/STOP.md` row (c)): a branch from the monitor's pin, by its
+/// bypass's pad on the same net, to the first of the part's pads it can end
+/// in, which the rest of the net then joins only there. [`crate::tap`]
+/// judges what is laid; a side laid as any pad is refused there by name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sense {
+    pub monitor: String,
+    pub pin: String,
+    pub bypass: String,
+    pub part: String,
+    pub at: Vec<String>,
+}
+
+/// A tap side on the board ([`Sense`]): the monitor's pin, its bypass's pad
+/// on the net, and the part's pad the branch ends in.
+#[derive(Clone, Copy, Debug)]
+struct Branch {
+    pin: PadRef,
+    with: Option<PadRef>,
+    at: PadRef,
+}
+
+/// The nodes one net may not use while it routes (`AET-WO-4423` A4): no
+/// track of it centred at a `track` node, no via of it at a `via` node.
+struct Fence {
+    net: usize,
+    track: [Vec<bool>; 2],
+    via: Vec<bool>,
+}
+
 /// A held fan-out's second via row: the via stands at least this far from
 /// its pad's centre, leaving the pad's first-row site to its neighbour.
 /// Probe P measured it on Sentinel-03's U1 (0.5 mm pitch, 1.475 mm pads):
@@ -1031,6 +1062,10 @@ struct Router<'a> {
     /// listed courtyard for its width ([`in_yard`]), on both layers, as its
     /// reader judges a track on either; `None` for every other net.
     yard: Vec<Option<Vec<bool>>>,
+    /// Per net, its bound monitors' tap sides ([`Sense`]), and the fence
+    /// one of them keeps while it routes (`AET-WO-4423` A4).
+    senses: Vec<Vec<Branch>>,
+    fence: Option<Fence>,
     /// The first run of pads that has no escape, if any: the board is refused.
     exhausted: Option<(String, Vec<String>)>,
     /// Per net the supply gate judges, its junction regions
@@ -1798,6 +1833,8 @@ impl<'a> Router<'a> {
             escapes,
             exhausted,
             yard,
+            senses: vec![Vec::new(); count],
+            fence: None,
             junction,
             work: 0,
             limit: WORK,
@@ -1851,6 +1888,11 @@ impl<'a> Router<'a> {
             self.hard_track[self.kind[net]][layer.index()][node],
             owner(net),
         ) && !self.yarded(net, node)
+            && !self.fenced(net, |f| f.track[layer.index()][node])
+    }
+
+    fn fenced(&self, net: usize, at: impl Fn(&Fence) -> bool) -> bool {
+        self.fence.as_ref().is_some_and(|f| f.net == net && at(f))
     }
 
     /// Whether `node` is too near a courtyard `net`'s neck lists.
@@ -1859,13 +1901,14 @@ impl<'a> Router<'a> {
     }
 
     fn via_open(&self, node: usize, net: usize) -> bool {
-        (opens(self.via[self.kind[net]][node], owner(net))
+        ((opens(self.via[self.kind[net]][node], owner(net))
             && !self.junction[net].as_ref().is_some_and(|j| j.near[node]))
-            || self.vias.get(&node) == Some(&net)
+            || self.vias.get(&node) == Some(&net))
+            && !self.fenced(net, |f| f.via[node])
     }
 
     fn hard_via_open(&self, node: usize, net: usize) -> bool {
-        opens(self.hard_via[self.kind[net]][node], owner(net))
+        opens(self.hard_via[self.kind[net]][node], owner(net)) && !self.fenced(net, |f| f.via[node])
     }
 
     /// The first pair of `path`'s own new vias closer than the hole gap,
@@ -2666,6 +2709,123 @@ impl<'a> Router<'a> {
             "{} pad {}",
             self.board.parts[part].reference, self.board.parts[part].pads[i].number
         )
+    }
+
+    /// `AET-WO-4423` A4: the pads of `net` but its tap branches' own (each
+    /// side's monitor pin and bypass pad, [`Sense`]), fenced off them while
+    /// the rest of the net routes.
+    fn fence_off(&mut self, net: usize, pads: &[PadRef]) -> Vec<PadRef> {
+        let own: Vec<PadRef> = self.senses[net]
+            .iter()
+            .flat_map(|b| [b.pin].into_iter().chain(b.with))
+            .collect();
+        if !own.is_empty() {
+            let shapes = self.copper(net, |p| own.contains(&p), false);
+            self.fence = Some(self.fence_of(net, &shapes));
+        }
+        pads.iter().copied().filter(|p| !own.contains(p)).collect()
+    }
+
+    /// Lays `net`'s tap branches after the rest of it: each a tree of its
+    /// own pads ending in the part's, kept off the net's other copper, which
+    /// it then meets only in that pad; with no via when `vias` is false (a
+    /// via of a filled net meets its plane).
+    fn branches(&mut self, net: usize, vias: bool) -> Result<(), Stuck> {
+        for b in self.senses[net].clone() {
+            let mine: Vec<PadRef> = [b.pin].into_iter().chain(b.with).chain([b.at]).collect();
+            let rest = self.copper(net, |p| !mine.contains(&p), true);
+            self.fence = Some(self.fence_of(net, &rest));
+            let no_vias = self.no_vias;
+            self.no_vias |= !vias;
+            let done = self.route_net(net, &mine);
+            self.no_vias = no_vias;
+            done?;
+        }
+        Ok(())
+    }
+
+    /// `net`'s copper as shapes, each on one layer or (`None`) both: the
+    /// pads `pad` keeps with their escapes, and, when `laid`, its edges and
+    /// vias.
+    fn copper(
+        &self,
+        net: usize,
+        pad: impl Fn(PadRef) -> bool,
+        laid: bool,
+    ) -> Vec<(Shape, Option<Layer>)> {
+        let rule = self.rule(net);
+        let mut out = Vec::new();
+        for (k, part) in self.board.parts.iter().enumerate() {
+            for (i, q) in part.pads.iter().enumerate() {
+                if q.net.as_deref() != Some(self.nets[net].as_str()) || !pad((k, i)) {
+                    continue;
+                }
+                out.push((
+                    copper(q),
+                    if q.drill_nm.is_some() {
+                        None
+                    } else {
+                        Some(Layer::F)
+                    },
+                ));
+                if let Some(e) = self.escapes.get(&key(q.rect)).filter(|e| e.net == net) {
+                    out.extend(legs(e).map(|s| (s, Some(Layer::F))));
+                }
+            }
+        }
+        if !laid {
+            return out;
+        }
+        for (l, layer) in [Layer::F, Layer::B].into_iter().enumerate() {
+            for &(a, b) in &self.edges[net][l] {
+                let rect = span(self.grid.at(a), self.grid.at(b));
+                out.push((
+                    Shape {
+                        rect,
+                        r: rule.width_nm / 2,
+                    },
+                    Some(layer),
+                ));
+            }
+        }
+        for (&v, _) in self.vias.iter().filter(|&(_, &n)| n == net) {
+            let (x, y) = self.grid.at(v);
+            out.push((
+                Shape {
+                    rect: Rect::point(x, y),
+                    r: rule.via_nm / 2,
+                },
+                None,
+            ));
+        }
+        out
+    }
+
+    /// The nodes where a track or via of `net` would meet `shapes`.
+    fn fence_of(&self, net: usize, shapes: &[(Shape, Option<Layer>)]) -> Fence {
+        let rule = self.rule(net);
+        let n = self.grid.len();
+        let mut f = Fence {
+            net,
+            track: [vec![false; n], vec![false; n]],
+            via: vec![false; n],
+        };
+        let mark = |map: &mut Vec<bool>, s: Shape, reach: i64| {
+            let r = s.r + reach;
+            for m in self.grid.nodes(s.rect.grow(r)) {
+                let (x, y) = self.grid.at(m);
+                map[m] |= gap2(s.rect, Rect::point(x, y)) < r * r;
+            }
+        };
+        for &(s, on) in shapes {
+            for (l, map) in f.track.iter_mut().enumerate() {
+                if on.is_none_or(|o| o.index() == l) {
+                    mark(map, s, rule.width_nm / 2 + EPS_NM);
+                }
+            }
+            mark(&mut f.via, s, rule.via_nm / 2 + EPS_NM);
+        }
+        f
     }
 
     /// A signal net: a tree grown from its first pad.
@@ -3603,24 +3763,27 @@ fn route_run(
     // net is queued, in the order [`assign`] chose; searched here where none
     // was chosen. With no pad covered, nothing is held: today's router.
     let fan = &board.stack.fanout;
+    // a part's pad by number, with its routed net
+    let pad = |reference: &str, number: &str| {
+        board
+            .parts
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.reference == reference)
+            .find_map(|(k, p)| {
+                let i = p.pads.iter().position(|q| q.number == number)?;
+                let net = index(p.pads[i].net.as_deref()?)?;
+                Some((net, (k, i)))
+            })
+    };
     if !fan.covered.is_empty() {
         let at = |reference: &str, number: &str| {
-            board
-                .parts
-                .iter()
-                .enumerate()
-                .filter(|(_, p)| p.reference == reference)
-                .find_map(|(k, p)| {
-                    let i = p.pads.iter().position(|q| q.number == number)?;
-                    let net = index(p.pads[i].net.as_deref()?)?;
-                    Some((net, (k, i)))
-                })
-                .ok_or_else(|| {
-                    fail(
-                        "",
-                        format!("{reference}.{number}, a covered pin, is no pad of a routed net"),
-                    )
-                })
+            pad(reference, number).ok_or_else(|| {
+                fail(
+                    "",
+                    format!("{reference}.{number}, a covered pin, is no pad of a routed net"),
+                )
+            })
         };
         let order = if fan.order.is_empty() {
             let mut covered = Vec::new();
@@ -3659,17 +3822,49 @@ fn route_run(
             ));
         }
     }
+    // `AET-WO-4423` A4: each tap side, by its net, ending in the first of
+    // the part's pads on that net. A side with no such pad is laid as any
+    // pad, and `tap` refuses it by name.
+    for s in &board.stack.senses {
+        let Some((net, pin)) = pad(&s.monitor, &s.pin) else {
+            continue;
+        };
+        let with = board
+            .parts
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.reference == s.bypass)
+            .find_map(|(k, p)| {
+                let i = p
+                    .pads
+                    .iter()
+                    .position(|q| q.net.as_ref() == Some(&nets[net]))?;
+                Some((k, i))
+            });
+        let at =
+            s.at.iter()
+                .filter_map(|n| pad(&s.part, n))
+                .find(|&(n, _)| n == net);
+        if let Some((_, at)) = at {
+            r.senses[net].push(Branch { pin, with, at });
+        }
+    }
     let mut ripups = 0;
     let zones = loop {
         while let Some(net) = queue.pop_front() {
             r.release(net, true);
             loop {
                 let p = &pads[net];
-                let result = if stitched.contains(&net) {
-                    r.route_ground(net, p)
+                // `AET-WO-4423` A4: the rest of it, then its tap branches
+                let stitch = stitched.contains(&net);
+                let rest = r.fence_off(net, p);
+                let result = if stitch {
+                    r.route_ground(net, &rest)
                 } else {
-                    r.route_net(net, p)
-                };
+                    r.route_net(net, &rest)
+                }
+                .and_then(|()| r.branches(net, !stitch));
+                r.fence = None;
                 let by = match result {
                     Ok(()) => break,
                     Err(Stuck::Unroutable(why)) => return Err(fail(&nets[net], why)),
@@ -7036,6 +7231,7 @@ mod tests {
     fn two_layer_stack() -> crate::stack::Stack {
         crate::stack::Stack {
             fanout: crate::route::Fanout::default(),
+            senses: vec![],
             via_nm: crate::route::VIA_NM,
             drill_nm: crate::route::DRILL_NM,
             bounded: vec![],
@@ -7519,6 +7715,117 @@ mod tests {
         assert!(r.junction[1].is_none());
         let off = judged(None, Vec::new());
         assert!(router(&off, &[]).junction.iter().all(Option::is_none));
+    }
+
+    /// `AET-WO-4423` A4b: a fence's edge, where a tap branch would join the
+    /// rest of its net outside the part's pad. A track or via of the net
+    /// centred at a node is fenced when it would come within [`EPS_NM`] of
+    /// the fenced copper: at exactly that much clear it is open, one
+    /// nanometre nearer it is fenced. A track is fenced on the shape's layer
+    /// alone; a via on both.
+    #[test]
+    fn a_fence_holds_a_branch_eps_clear_of_the_copper_it_fences() {
+        let board = judged(None, Vec::new());
+        let r = router(&board, &[]);
+        let (x, y) = (10 * MM, 8 * MM);
+        let far = node_at(&r, x + 4 * PITCH_NM, y);
+        let near = node_at(&r, x + 3 * PITCH_NM, y);
+        let fence = |r_nm: i64| {
+            let s = Shape {
+                rect: Rect::point(x, y),
+                r: r_nm,
+            };
+            r.fence_of(0, &[(s, Some(Layer::F))])
+        };
+        let track = r.rule(0).width_nm / 2 + EPS_NM;
+        let f = fence(4 * PITCH_NM - track);
+        assert!(!f.track[0][far] && f.track[0][near]);
+        assert!(!f.track[1][near]);
+        assert!(fence(4 * PITCH_NM - track + 1).track[0][far]);
+        let via = r.rule(0).via_nm / 2 + EPS_NM;
+        let f = fence(4 * PITCH_NM - via);
+        assert!(!f.via[far] && f.via[near]);
+        assert!(fence(4 * PITCH_NM - via + 1).via[far]);
+    }
+
+    /// `AET-WO-4423` A4b: a fence closes its nodes to its own net's tracks
+    /// (on its shape's layer) and vias, by every test the router asks, and
+    /// to no other net.
+    #[test]
+    fn a_fence_closes_its_nodes_to_its_own_net_alone() {
+        let board = judged(None, Vec::new());
+        let mut r = router(&board, &[]);
+        let n = node_at(&r, 10 * MM, 8 * MM);
+        let open = |r: &Router<'_>, net: usize| {
+            [
+                r.hard_open(Layer::F, n, net),
+                r.via_open(n, net),
+                r.hard_via_open(n, net),
+                r.hard_open(Layer::B, n, net),
+            ]
+        };
+        assert_eq!([open(&r, 0), open(&r, 1)], [[true; 4]; 2]);
+        let s = Shape {
+            rect: Rect::point(10 * MM, 8 * MM),
+            r: 0,
+        };
+        r.fence = Some(r.fence_of(0, &[(s, Some(Layer::F))]));
+        assert_eq!(open(&r, 0), [false, false, false, true]);
+        assert_eq!(open(&r, 1), [true; 4]);
+    }
+
+    /// `AET-WO-4423` A4b: the rest of a net routes without its tap branch's
+    /// own pads, fenced off them; with no branch, as it always has.
+    #[test]
+    fn the_rest_of_a_net_routes_fenced_off_its_branch_s_own_pads() {
+        let board = judged(None, Vec::new());
+        let mut r = router(&board, &[]);
+        // R1.1 and R2.2, both on `/S`
+        let pads = [(0, 0), (1, 1)];
+        assert_eq!(r.fence_off(0, &pads), pads);
+        assert!(r.fence.is_none());
+        r.senses[0] = vec![Branch {
+            pin: (0, 0),
+            with: None,
+            at: (1, 1),
+        }];
+        assert_eq!(r.fence_off(0, &pads), [(1, 1)]);
+        let inside = |part: usize, pad: usize| {
+            r.grid
+                .nodes(board.parts[part].pads[pad].rect)
+                .collect::<Vec<_>>()
+        };
+        let own = inside(0, 0);
+        assert!(!own.is_empty());
+        assert!(
+            own.iter()
+                .all(|&n| !r.hard_open(Layer::F, n, 0) && !r.via_open(n, 0))
+        );
+        assert!(inside(1, 1).iter().any(|&n| r.hard_open(Layer::F, n, 0)));
+    }
+
+    /// `AET-WO-4423` A4b: a branch of a filled net lays no via (one would
+    /// meet its plane). Across a wall of `/T` on F.Cu, R1.1 reaches R2.2 only
+    /// through B.Cu: refused with no via, laid with them.
+    #[test]
+    fn a_branch_with_no_via_does_not_cross_to_b_cu() {
+        let board = judged(None, Vec::new());
+        let laid = |vias: bool| {
+            let mut r = router(&board, &[]);
+            let wall: Vec<Node> = (0..=160)
+                .filter_map(|k| grid_node(&r.grid, 10 * MM, k * PITCH_NM))
+                .map(|n| (Layer::F, n))
+                .collect();
+            r.commit(1, &wall);
+            r.senses[0] = vec![Branch {
+                pin: (0, 0),
+                with: None,
+                at: (1, 1),
+            }];
+            r.branches(0, vias).is_ok()
+        };
+        assert!(!laid(false));
+        assert!(laid(true));
     }
 
     /// A judged net's via keeps its laid vias' regions: at (4, 4) pitches

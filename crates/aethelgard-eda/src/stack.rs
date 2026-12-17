@@ -243,6 +243,11 @@ pub struct Stack {
     pub exits: Vec<(String, String, i64)>,
     /// The held fan-outs (`AET-WO-4415b`, [`crate::route::Fanout`]).
     pub fanout: crate::route::Fanout,
+    /// Each bound monitor's ground tap side ([`crate::route::Sense`]),
+    /// `AET-WO-4423` A4b. The rail side waits for A4a (ruled 2026-12-16T20:25Z):
+    /// it is laid as any pad, and `tap` refuses it by name. Empty with no
+    /// `monitor_bound`, whose board is then today's.
+    pub senses: Vec<crate::route::Sense>,
     /// The supply gate's junction rule, where the gate runs.
     pub junction: Option<JunctionRule>,
     /// Each zone whose region is not the whole board: a split ground's
@@ -416,6 +421,17 @@ impl Stack {
             via_nm: crate::route::VIA_NM,
             drill_nm: crate::route::DRILL_NM,
             notes: Vec::new(),
+            senses: aethelgard_ir::supervisor::bindings(spec)
+                .map_err(|_| "power.rail_monitors: a bound monitor's pins")?
+                .into_iter()
+                .map(|b| crate::route::Sense {
+                    monitor: b.monitor,
+                    pin: b.monitor_gnd,
+                    bypass: b.bypass,
+                    part: b.part,
+                    at: b.part_ground,
+                })
+                .collect(),
             bounded: spec
                 .i2c_buses
                 .iter()
@@ -781,6 +797,7 @@ pub(crate) fn reference() -> Stack {
     let thickness_source = "AET-WO-1305 conditions: 1.6 mm declared; 0.34 mm = 2 x 70 um + 0.2 mm; 2.0 mm = 1.6 mm + 25 %";
     Stack {
         fanout: crate::route::Fanout::default(),
+        senses: vec![],
         via_nm: crate::route::VIA_NM,
         drill_nm: crate::route::DRILL_NM,
         bounded: vec![],

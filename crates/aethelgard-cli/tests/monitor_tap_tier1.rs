@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use aethelgard_eda::pcb::Rect;
-use aethelgard_eda::route::{Board, Layer, Pad, Part, Routed, Segment, Via};
+use aethelgard_eda::route::{self, Board, Layer, Pad, Part, Routed, Segment, Sense, Via};
 use aethelgard_eda::stack::Stack;
 use aethelgard_eda::tap::{self, Tap};
 use aethelgard_ir::Specification;
@@ -23,10 +23,19 @@ const G: &str = "GND";
 /// eight of these cases fail (`spike/4423/RESULTS.md` T1); which of its
 /// inputs moves them is not measured.
 fn stack() -> Stack {
+    of(false)
+}
+
+/// [`stack`], with U30 declared bound to U32 (`monitor_bound`) when `bound`.
+fn of(bound: bool) -> Stack {
     let path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sentinel-03-unsplit.json");
-    let spec: Specification =
+    let mut v: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    if bound {
+        v["radio_modules"][0]["enable"]["monitor_bound"] = true.into();
+    }
+    let spec: Specification = serde_json::from_value(v).unwrap();
     Stack::of(&spec).unwrap()
 }
 
@@ -406,4 +415,90 @@ fn a_supply_pin_on_another_net_is_refused_by_name() {
         why(&t.rail),
         "U30.1, its supply pin, is on `VDD_3V3`, not `VDD_3V3_RF`"
     );
+}
+
+/// `AET-WO-4423` A4b: a bound monitor's stack carries its ground side alone.
+/// The rail side waits for A4a (ruled 2026-12-16T20:25Z): until then U32.3
+/// is laid as any pad of `VDD_3V3_RF`, not as a branch, and `tap` refuses it
+/// by name.
+#[test]
+fn a_bound_monitor_s_ground_side_is_a_sense_and_its_rail_side_is_not_yet() {
+    assert_eq!(stack().senses, vec![]);
+    assert_eq!(
+        of(true).senses,
+        vec![Sense {
+            monitor: "U32".into(),
+            pin: "1".into(),
+            bypass: "C95".into(),
+            part: "U30".into(),
+            at: vec!["9".into(), "19".into()],
+        }]
+    );
+}
+
+/// [`board`]'s parts and nets apart, for the router: their pad fields (the
+/// box about each part's pads, closed to F.Cu but in them) would overlap.
+/// In tenths of a mm: L3.2 at (0,0); X at (100,-30) and (100,30); U32.3 at
+/// (300,-40) and U32.1 at (300,40); C95 at (330,-40) and (330,40); U30.1 at
+/// (400,0), its ground pads 9 at (400,60) and 19 at (440,60); Y.1 at (500,0).
+fn spaced() -> Board {
+    let mut b = board(RF);
+    let p = pad;
+    b.parts = vec![
+        part("L3", vec![p("2", RF, 0, 0)]),
+        part(
+            "U30",
+            vec![p("1", RF, 400, 0), p("9", G, 400, 60), p("19", G, 440, 60)],
+        ),
+        part("U32", vec![p("3", RF, 300, -40), p("1", G, 300, 40)]),
+        part("C95", vec![p("1", RF, 330, -40), p("2", G, 330, 40)]),
+        part("X", vec![p("1", RF, 100, -30), p("2", G, 100, 30)]),
+        part("Y", vec![p("1", RF, 500, 0)]),
+    ];
+    b
+}
+
+/// `AET-WO-4423` A4b, `spike/4423/STOP.md` row (c): the router lays the
+/// ground side of [`spaced`] as a branch of its own, U32.1 by C95.2 to
+/// U30.9 on F.Cu with no via (a via of `GND` meets its plane), kept off the
+/// rest of `GND`
+/// (U30.9's, U30.19's and X.2's plane vias), which joins it only in U30.9's
+/// pad. `check` and `connectivity` accept the net so joined, and `tap`
+/// credits the side at U30.9. Without the sense, the same board's ground
+/// side is laid as any pad and refused; with U30.9 on another net, the
+/// branch ends in U30.19.
+#[test]
+fn the_router_lays_a_ground_sense_that_joins_the_net_only_at_the_part_s_pad() {
+    let laid = |bound: bool, nine: &str| {
+        let mut b = spaced();
+        b.parts[1].pads[1].net = Some(nine.into());
+        b.stack = of(bound);
+        // what names Sentinel-03's other parts and nets (`VDD_3V3`'s plane
+        // among them), and its outer pours, which `tap` reads as joining
+        // every item on their layer
+        let s = &mut b.stack;
+        (s.thermal, s.oscillator, s.imus, s.pairs) = (vec![], vec![], vec![], vec![]);
+        (s.exits, s.joins, s.bounded, s.regions) = (vec![], vec![], vec![], vec![]);
+        (s.pours, s.power_ground) = (vec![], None);
+        s.planes.retain(|(_, net)| net == G);
+        let r = route::route(&b).unwrap();
+        (b, r)
+    };
+    let (b, r) = laid(true, G);
+    route::check(&b, &r).unwrap();
+    route::connectivity(&b, &r).unwrap();
+    let t = tap::judge(&b, &r, &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    assert!(
+        why(&t.rail).contains("U32.3's copper on `VDD_3V3_RF`"),
+        "{t:?}"
+    );
+    let (b, r) = laid(false, G);
+    let t = tap::judge(&b, &r, &binding());
+    assert!(t.ground.at.is_none(), "{t:?}");
+    // U30.9 on another net: the branch ends in the next of the part's
+    // ground pins on the monitor's net
+    let (b, r) = laid(true, "GND_X");
+    let t = tap::judge(&b, &r, &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("19"), "{t:?}");
 }
