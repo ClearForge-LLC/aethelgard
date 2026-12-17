@@ -266,8 +266,9 @@ fn meets_box(a: P, b: P, r: Rect) -> bool {
 
 /// Whether the segment `a`-`b` meets the open disk of centre `c`, radius `r`.
 fn meets_disk(a: P, b: P, c: P, r: i64) -> bool {
-    let (wx, wy) = (i128::from(a.0 - c.0), i128::from(a.1 - c.1));
-    let (dx, dy) = (i128::from(b.0 - a.0), i128::from(b.1 - a.1));
+    let w = |p: i64, q: i64| i128::from(p) - i128::from(q);
+    let (wx, wy) = (w(a.0, c.0), w(a.1, c.1));
+    let (dx, dy) = (w(b.0, a.0), w(b.1, a.1));
     let (r2, dd, wd) = (
         i128::from(r) * i128::from(r),
         dx * dx + dy * dy,
@@ -280,7 +281,7 @@ fn meets_disk(a: P, b: P, c: P, r: i64) -> bool {
         return wx * wx + wy * wy < r2;
     }
     if -wd >= dd {
-        let (ex, ey) = (i128::from(b.0 - c.0), i128::from(b.1 - c.1));
+        let (ex, ey) = (w(b.0, c.0), w(b.1, c.1));
         return ex * ex + ey * ey < r2;
     }
     let cross = wx * dy - wy * dx;
@@ -432,6 +433,20 @@ pub fn contacts(
                     net.unwrap_or("")
                 ));
             }
+        }
+        // the contact test's arithmetic is exact within the saved fill's
+        // bound, which a pad must keep too
+        if let Some(pad) = part.pads.iter().find(|p| {
+            [p.rect.x0, p.rect.y0, p.rect.x1, p.rect.y1]
+                .iter()
+                .any(|v| v.abs() > saved::MAX_NM)
+        }) {
+            return Err(format!(
+                "{}.{} lies beyond {} nm, which the contact test does not model",
+                strict::shown(&part.reference),
+                strict::shown(&pad.number),
+                saved::MAX_NM
+            ));
         }
         parts.push(part);
     }
@@ -809,6 +824,18 @@ mod tests {
         let on = (250_000 - 150_000, 250_000 - 200_000);
         assert!(!touches(&p, &wedge(on)));
         assert!(touches(&p, &wedge((on.0 + 1, on.1 + 1))));
+        // an edge exactly tangent to the arc at `on`, on 3x + 4y = 0.5 mm, its
+        // foot inside the edge: the copper is open, so no contact; the same
+        // edge 7/5 nm nearer meets it
+        let tangent = |k: i64| {
+            vec![
+                (-300_000 + k, 350_000 + k),
+                (-MM, -MM),
+                (500_000 + k, -250_000 + k),
+            ]
+        };
+        assert!(!touches(&p, &tangent(0)));
+        assert!(touches(&p, &tangent(1)));
         // a square pad would be touched there
         assert!(touches(&pad(0, 0, MM, MM, 0), &wedge(on)));
         // a circle of 1 mm: (0.06, 0.06) mm is in its box, 0.622 mm from its
@@ -973,6 +1000,39 @@ mod tests {
             z(None, "F.Cu"),
             z(Some("GND"), "B.Cu"),
         ]
+    }
+
+    /// A footprint at (`x`, 10) mm with one front SMD pad of `shape`.
+    fn board_with(shape: &str, net: &str, x: &str) -> strict::Tree {
+        strict::board(&format!(
+            "(kicad_pcb (footprint \"R\" (layer \"F.Cu\") (at {x} 10) \
+             (property \"Reference\" \"R1\") \
+             (fp_rect (start -1 -1) (end 1 1) (layer \"F.CrtYd\")) \
+             (pad \"1\" smd {shape} (at 0 0) (size 1 1) (layers \"F.Cu\") (net \"{net}\"))))"
+        ))
+        .unwrap()
+    }
+
+    /// Contact is judged only on the pads it models: an oval pad on a filled
+    /// net, and a pad beyond the saved fill's bound, are refused by name.
+    #[test]
+    fn contacts_refuse_by_name_a_pad_the_contact_test_does_not_model() {
+        let zones = emitted_zones();
+        let fill = zone(
+            "GND",
+            "F.Cu",
+            &[(square(9 * MM, 9 * MM, 11 * MM, 11 * MM), false)],
+        );
+        let at = |t: &strict::Tree| contacts(t, &zones, std::slice::from_ref(&fill));
+        let yes = at(&board_with("rect", "GND", "10")).unwrap();
+        assert_eq!(yes.len(), 1);
+        assert!(yes[0].yes && yes[0].pad == "R1.1", "{yes:?}");
+        assert!(at(&board_with("oval", "VBAT", "10")).unwrap().is_empty());
+        let oval = at(&board_with("oval", "GND", "10")).unwrap_err();
+        assert!(oval.contains("R1.1 is an oval pad on GND"), "{oval}");
+        let far = at(&board_with("rect", "GND", "1000.5")).unwrap_err();
+        assert!(far.contains("R1.1 lies beyond 1000000000 nm"), "{far}");
+        assert!(at(&board_with("rect", "GND", "999.4")).is_ok());
     }
 
     /// The never copy changes exactly the top-level fill zones' setting: a
@@ -1245,6 +1305,25 @@ mod tests {
             file.retain(|f| !(f[0] == "a3" && f[1] == "mode"));
             run.retain(|f| f[0] != "mode");
         });
+        // drift only the file's own equality sees: a fill zone gone (its
+        // net and layer keep their other rows), and a keep-out on a layer
+        // where the base's fill never touched the pin, so no contact is lost
+        fails(
+            "a fill zone the file does not state",
+            "modes: the board is not",
+            &|run, _| run.retain(|f| !(f[0] == "mode" && f[1] == "VDD_3V3")),
+        );
+        fails(
+            "a sense keep-out the file does not state",
+            "senses: the board is not",
+            &|run, _| {
+                run.push(
+                    ["sense", sense.as_str(), "GND", "B.Cu"]
+                        .map(str::to_owned)
+                        .to_vec(),
+                );
+            },
+        );
         fails("a touch neither yes nor no", "not yes or no", &|run, _| {
             flip(run, &other, "maybe", None)
         });
