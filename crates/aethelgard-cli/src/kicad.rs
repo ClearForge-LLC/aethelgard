@@ -84,10 +84,13 @@ pub fn prepare(
     dir: &Path,
     rules: &aethelgard_eda::rules::Rules,
 ) -> Result<Option<aethelgard_eda::strict::Tree>, Stop> {
-    let write = |name: &str, bytes: &[u8]| write_in(dir, name, bytes);
     match check {
         Check::Erc => {
-            write(&format!("{STEM}.kicad_pro"), rules.project(STEM).as_bytes())?;
+            write_in(
+                dir,
+                &format!("{STEM}.kicad_pro"),
+                rules.project(STEM).as_bytes(),
+            )?;
             Ok(None)
         }
         Check::Drc => {
@@ -279,8 +282,6 @@ pub fn judge(check: Check, code: i32, report: &Path, version: &str) -> Result<Ve
     }
 }
 
-/// The tool wrote the report where it could also have put a symlink or a
-/// FIFO; neither is followed or waited on, so only a regular file is read.
 /// A file the tool wrote, in a directory it may change: opened without
 /// following a link or blocking, a regular file of at most `limit` bytes.
 pub fn tool_file(path: &Path, what: &str, limit: usize) -> Result<Vec<u8>, Stop> {

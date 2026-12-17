@@ -705,14 +705,17 @@ pub fn expect(text: &str) -> Result<BTreeMap<String, Facts>, String> {
 /// What the judge found on a board it passed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Judged {
-    pub zones: usize,
-    pub islands: usize,
     /// The pads whose fill contact is gone: the sense pins the board derives.
     pub lost: Vec<Key>,
     /// Sense pins the base's fill never touched (a keep-out on a layer its
     /// pin is not on): nothing to lose.
     pub untouched: Vec<Key>,
     pub gained: Vec<Key>,
+}
+
+/// A map's entries as a set, so [`diff`] can name what differs.
+fn pairs<K: Ord + Clone, V: Ord + Clone>(m: &BTreeMap<K, V>) -> BTreeSet<(K, V)> {
+    m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
 }
 
 fn diff<T: Ord + Clone + std::fmt::Debug>(run: &BTreeSet<T>, file: &BTreeSet<T>) -> String {
@@ -738,16 +741,6 @@ pub fn judge(now: &Facts, a3: &Facts, base: &Facts) -> Result<Judged, Vec<String
     if now.senses.is_empty() {
         fail.push("the board's sense branches derive no keep-out".to_owned());
     }
-    let set = |m: &BTreeMap<Key, bool>| {
-        m.iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect::<BTreeSet<_>>()
-    };
-    let counts = |m: &BTreeMap<(String, String), usize>| {
-        m.iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect::<BTreeSet<_>>()
-    };
     for (what, same, d) in [
         ("modes", now.modes == a3.modes, diff(&now.modes, &a3.modes)),
         (
@@ -758,12 +751,12 @@ pub fn judge(now: &Facts, a3: &Facts, base: &Facts) -> Result<Judged, Vec<String
         (
             "touches",
             now.touches == a3.touches,
-            diff(&set(&now.touches), &set(&a3.touches)),
+            diff(&pairs(&now.touches), &pairs(&a3.touches)),
         ),
         (
             "islands",
             now.islands == a3.islands,
-            diff(&counts(&now.islands), &counts(&a3.islands)),
+            diff(&pairs(&now.islands), &pairs(&a3.islands)),
         ),
     ] {
         if !same {
@@ -803,8 +796,6 @@ pub fn judge(now: &Facts, a3: &Facts, base: &Facts) -> Result<Judged, Vec<String
         return Err(fail);
     }
     Ok(Judged {
-        zones: now.modes.len(),
-        islands: now.islands.values().sum(),
         lost: lost.into_iter().collect(),
         untouched: now.senses.difference(&named).cloned().collect(),
         gained: now
@@ -1239,7 +1230,7 @@ mod tests {
         }
     }
 
-    // ---- the judge: ci/test-s03-fill.sh's planted cases ----
+    // ---- the judge: the planted cases `ci/test-s03-fill.sh` held until A3b ----
 
     /// The run's rows and the file's, each a list of fields.
     type Rows = Vec<Vec<String>>;
@@ -1299,7 +1290,6 @@ mod tests {
     #[test]
     fn the_board_the_file_states_passes_and_its_areas_are_reported_not_gated() {
         let j = judged(|_, _| {}).unwrap();
-        assert_eq!((j.zones, j.islands), (7, 142));
         let pads: Vec<_> = j.lost.iter().map(|k| k.0.as_str()).collect();
         assert_eq!(pads, ["U32.1", "U33.1"]);
         assert!(j.gained.is_empty() && j.untouched.is_empty());

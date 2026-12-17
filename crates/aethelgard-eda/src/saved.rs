@@ -149,11 +149,7 @@ fn polygon(item: &Sx, layer: &str, what: &str) -> Result<Fill, String> {
     let (on, island, pts) = match item.items() {
         [_, on, pts] => (on, false, pts),
         [_, on, mark, pts] if *mark == island => (on, true, pts),
-        _ => {
-            return Err(format!(
-                "{what} is not `(layer)`, `(island yes)` or none, then `(pts)`"
-            ));
-        }
+        _ => (item, false, item),
     };
     if on.head() != Some("layer") || pts.head() != Some("pts") {
         return Err(format!(

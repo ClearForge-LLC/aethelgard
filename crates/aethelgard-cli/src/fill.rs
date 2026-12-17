@@ -41,12 +41,7 @@ use crate::{EXIT_UNREADABLE, Scratch, input, read_spec, undeclared, version};
 const NEVER_RUN: &str = "its isolated_copper warnings are the islands kept on purpose: report and exit code checked, findings not judged";
 
 fn unreadable(kind: &'static str) -> impl Fn(String) -> Stop {
-    move |message| Stop {
-        code: EXIT_UNREADABLE,
-        kind,
-        id: None,
-        message,
-    }
+    move |message| Stop::refused(kind, message)
 }
 
 /// A file this gate reads whole, bounded as every input is.
@@ -115,12 +110,7 @@ pub fn check(
     let input = input::file(&original, &copies[0])?;
     let tree = kicad::prepare(Check::Drc, &input.copy, &dirs[0], &rules)?
         .ok_or_else(|| Stop::tool_error("aethelgard", "the DRC copy was not read".to_owned()))?;
-    aethelgard_eda::route::declared(&tree, &stack).map_err(|d| Stop {
-        code: EXIT_UNREADABLE,
-        kind: d.kind,
-        id: None,
-        message: d.message,
-    })?;
+    aethelgard_eda::route::declared(&tree, &stack).map_err(|d| Stop::refused(d.kind, d.message))?;
     let zones = fill::zones(&tree).map_err(unreadable("BoardUnreadable"))?;
     let senses = match &expected {
         Some(_) => {
@@ -204,7 +194,7 @@ pub fn check(
         fill::matched(&zones, &saved, name).map_err(unreadable("SavedBoardUnmatched"))?;
         Ok((code, out.sandbox, findings, saved))
     };
-    let (code, sandbox, findings, always) = refill(0, "always")?;
+    let (code, sandbox, mut findings, always) = refill(0, "always")?;
     // Its findings are the islands kept on purpose (`isolated_copper`): not judged.
     let (_, _, _, kept) = refill(1, "never")?;
 
@@ -220,15 +210,14 @@ pub fn check(
             .custom_flags(OFlags::NOFOLLOW.bits() as i32)
             .open(path)
             .and_then(|mut f| f.write_all(tsv.as_bytes()))
-            .map_err(|e| Stop {
-                code: EXIT_UNREADABLE,
-                kind: "UnwritableOutput",
-                id: None,
-                message: format!("cannot create {}: {e}", path.display()),
+            .map_err(|e| {
+                Stop::refused(
+                    "UnwritableOutput",
+                    format!("cannot create {}: {e}", path.display()),
+                )
             })?;
     }
     let now = fill::Facts::of(&rows).map_err(unreadable("BoardUnreadable"))?;
-    let mut findings = findings;
     let mut record = FillRecord {
         expect: None,
         zones: now.modes.len(),
