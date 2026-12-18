@@ -210,6 +210,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     // Reported, not compared: `strip_clock` refuses a Gerber from any other
     // version, which KiCad writes into line 1 and the creator line.

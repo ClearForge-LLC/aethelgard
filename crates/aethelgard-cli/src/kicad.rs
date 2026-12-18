@@ -84,16 +84,13 @@ pub fn prepare(
     dir: &Path,
     rules: &aethelgard_eda::rules::Rules,
 ) -> Result<Option<aethelgard_eda::strict::Tree>, Stop> {
-    let write = |name: &str, bytes: &[u8]| {
-        let path = dir.join(name);
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| scratch_error(&path, e))?;
-        }
-        std::fs::write(&path, bytes).map_err(|e| scratch_error(&path, e))
-    };
     match check {
         Check::Erc => {
-            write(&format!("{STEM}.kicad_pro"), rules.project(STEM).as_bytes())?;
+            write_in(
+                dir,
+                &format!("{STEM}.kicad_pro"),
+                rules.project(STEM).as_bytes(),
+            )?;
             Ok(None)
         }
         Check::Drc => {
@@ -118,33 +115,52 @@ pub fn prepare(
                 aethelgard_eda::board::prepare_read(&tree, &text, aethelgard_eda::rules::SETUP)
                     .map_err(refused)?;
             std::fs::write(copy, board).map_err(|e| scratch_error(copy, e))?;
-            write(&format!("{STEM}.kicad_pro"), rules.project(STEM).as_bytes())?;
-            write(
-                &format!("{STEM}.kicad_dru"),
-                rules.custom_rules().as_bytes(),
-            )?;
-            let library = |e: aethelgard_eda::library::LibraryError| {
-                Stop::tool_error(
-                    "aethelgard",
-                    format!("the vendored library is unusable: {e}"),
-                )
-            };
-            for (path, bytes) in aethelgard_eda::library::files().map_err(library)? {
-                write(&format!("lib/{path}"), bytes)?;
-            }
-            let lib_dir = dir.join("lib");
-            let lib_dir = lib_dir.to_str().ok_or_else(|| {
-                Stop::tool_error(
-                    "aethelgard",
-                    "the temporary directory is not UTF-8".to_owned(),
-                )
-            })?;
-            let (sym, fp) = aethelgard_eda::library::tables(lib_dir).map_err(library)?;
-            write("sym-lib-table", sym.as_bytes())?;
-            write("fp-lib-table", fp.as_bytes())?;
+            project(dir, rules)?;
             Ok(Some(tree))
         }
     }
+}
+
+/// Writes `name` under `dir`, making its directories.
+fn write_in(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), Stop> {
+    let path = dir.join(name);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| scratch_error(&path, e))?;
+    }
+    std::fs::write(&path, bytes).map_err(|e| scratch_error(&path, e))
+}
+
+/// The files KiCad reads beside a DRC copy, all written by the gate
+/// (`RUL-03`): `input.kicad_pro` and `input.kicad_dru` from `rules`, the
+/// vendored libraries under `lib/`, and project-local `sym-lib-table` and
+/// `fp-lib-table` naming them (ruled D3 on PR #40).
+pub fn project(dir: &Path, rules: &aethelgard_eda::rules::Rules) -> Result<(), Stop> {
+    let write = |name: &str, bytes: &[u8]| write_in(dir, name, bytes);
+    write(&format!("{STEM}.kicad_pro"), rules.project(STEM).as_bytes())?;
+    write(
+        &format!("{STEM}.kicad_dru"),
+        rules.custom_rules().as_bytes(),
+    )?;
+    let library = |e: aethelgard_eda::library::LibraryError| {
+        Stop::tool_error(
+            "aethelgard",
+            format!("the vendored library is unusable: {e}"),
+        )
+    };
+    for (path, bytes) in aethelgard_eda::library::files().map_err(library)? {
+        write(&format!("lib/{path}"), bytes)?;
+    }
+    let lib_dir = dir.join("lib");
+    let lib_dir = lib_dir.to_str().ok_or_else(|| {
+        Stop::tool_error(
+            "aethelgard",
+            "the temporary directory is not UTF-8".to_owned(),
+        )
+    })?;
+    let (sym, fp) = aethelgard_eda::library::tables(lib_dir).map_err(library)?;
+    write("sym-lib-table", sym.as_bytes())?;
+    write("fp-lib-table", fp.as_bytes())?;
+    Ok(())
 }
 
 /// Refuses, exit 3, a schematic copied in for parity that is not one flat
@@ -266,31 +282,36 @@ pub fn judge(check: Check, code: i32, report: &Path, version: &str) -> Result<Ve
     }
 }
 
-/// The tool wrote the report where it could also have put a symlink or a
-/// FIFO; neither is followed or waited on, so only a regular file is read.
-fn read_report(path: &Path) -> Result<Value, Stop> {
-    let no_report = |e: std::io::Error| Stop::tool_error(TOOL, format!("no report: {e}"));
+/// A file the tool wrote, in a directory it may change: opened without
+/// following a link or blocking, a regular file of at most `limit` bytes.
+pub fn tool_file(path: &Path, what: &str, limit: usize) -> Result<Vec<u8>, Stop> {
+    let none = |e: std::io::Error| Stop::tool_error(TOOL, format!("no {what}: {e}"));
     let file = OpenOptions::new()
         .read(true)
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
         .open(path)
-        .map_err(no_report)?;
-    if !file.metadata().map_err(no_report)?.is_file() {
+        .map_err(none)?;
+    if !file.metadata().map_err(none)?.is_file() {
         return Err(Stop::tool_error(
             TOOL,
-            "the report is not a regular file".to_owned(),
+            format!("the {what} is not a regular file"),
         ));
     }
     let mut bytes = Vec::new();
-    file.take(MAX_CAPTURE as u64 + 1)
+    file.take(limit as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(no_report)?;
-    if bytes.len() > MAX_CAPTURE {
+        .map_err(none)?;
+    if bytes.len() > limit {
         return Err(Stop::tool_error(
             TOOL,
-            format!("the report exceeds {MAX_CAPTURE} bytes"),
+            format!("the {what} exceeds {limit} bytes"),
         ));
     }
+    Ok(bytes)
+}
+
+fn read_report(path: &Path) -> Result<Value, Stop> {
+    let bytes = tool_file(path, "report", MAX_CAPTURE)?;
     serde_json::from_slice(&bytes)
         .map_err(|e| Stop::tool_error(TOOL, format!("the report is not JSON: {e}")))
 }

@@ -109,6 +109,13 @@ enum Role {
     /// Reads vendored data (hashes pinned by `aethelgard-kicad-lib`) or the
     /// generator's own trees: may look and parse.
     Vendored,
+    /// Reads KiCad's own re-save of a board the engine emitted (`check fill`,
+    /// `AET-WO-4423` A3b, ruled 2026-12-17T15:30Z (2)): parses it and looks
+    /// into the raw tree, for the top-level zones' net, layer and filled
+    /// polygons alone, refusing a repeat and skipping the rest by name. The
+    /// file is the tool's output, not input under judgement: the board judged
+    /// is the emitted one, read through `strict`.
+    Saved,
     /// Reads caller input: only through `strict`.
     Gate,
     /// Reads no KiCad file.
@@ -127,7 +134,9 @@ const MODULES: &[(&str, Role)] = &[
     ("aethelgard-eda/src/schematic_arms.rs", Role::Other),
     ("aethelgard-eda/src/schematic_radio.rs", Role::Other),
     ("aethelgard-eda/src/pcb.rs", Role::Vendored),
+    ("aethelgard-eda/src/saved.rs", Role::Saved),
     ("aethelgard-eda/src/board.rs", Role::Gate),
+    ("aethelgard-eda/src/fill.rs", Role::Gate),
     ("aethelgard-eda/src/parity.rs", Role::Gate),
     ("aethelgard-eda/src/route.rs", Role::Gate),
     ("aethelgard-eda/src/route/read.rs", Role::Gate),
@@ -151,6 +160,7 @@ const MODULES: &[(&str, Role)] = &[
     ("aethelgard-cli/src/verify.rs", Role::Gate),
     ("aethelgard-cli/src/fab.rs", Role::Gate),
     ("aethelgard-cli/src/main.rs", Role::Gate),
+    ("aethelgard-cli/src/fill.rs", Role::Gate),
     ("aethelgard-cli/src/analog.rs", Role::Other),
     ("aethelgard-cli/src/anchor.rs", Role::Other),
     ("aethelgard-cli/src/campaign.rs", Role::Other),
@@ -284,7 +294,7 @@ fn every_module_is_known_and_reads_kicad_files_only_as_its_role_allows() {
             );
         }
         match role {
-            Role::Sexpr | Role::Vendored | Role::Strict => {}
+            Role::Sexpr | Role::Vendored | Role::Strict | Role::Saved => {}
             Role::Gate | Role::Other => {
                 assert!(
                     looks.is_empty(),

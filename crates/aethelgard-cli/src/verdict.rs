@@ -46,6 +46,9 @@ pub struct Verdict {
     /// the schematic's netlist and the board's pads show it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub support: Option<SupportRecord>,
+    /// `check fill` only (`AET-WO-4423` A3b): KiCad's fill under the board's rules.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<FillRecord>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub harness: Option<String>,
     /// `prove` only (`AET-WO-3301` §1.4): `generated` when the crate copied is
@@ -990,6 +993,28 @@ pub struct Finding {
     pub location: Vec<Where>,
 }
 
+/// KiCad's fill of a board under its own rules (`check fill`, `AET-WO-4423` A3b).
+#[derive(Serialize)]
+pub struct FillRecord {
+    /// The expectation file judged against; absent without `--expect`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expect: Option<InputReport>,
+    /// Fill zones, one per net and layer.
+    pub zones: usize,
+    /// Pieces the fill removes as islands, and their exact area, mm².
+    pub islands: usize,
+    pub island_mm2: String,
+    /// Islands by `NET LAYER`.
+    pub islands_by_layer: std::collections::BTreeMap<String, usize>,
+    /// The sense pins the board's branches derive, `REF.PAD LAYER` (with `--expect`).
+    pub sense_pins: Vec<String>,
+    /// Pads whose fill contact the base had and this board has not, and the reverse (on a pass).
+    pub contact_lost: Vec<String>,
+    pub contact_gained: Vec<String>,
+    /// Why the never run's findings are not judged.
+    pub never_run: &'static str,
+}
+
 /// The MCU's support network on a judged schematic (`AET-WO-4300g`).
 #[derive(Serialize)]
 pub struct SupportRecord {
@@ -1184,6 +1209,7 @@ impl Verdict {
             pairs: None,
             power: None,
             support: None,
+            fill: None,
             harness: None,
             harness_provenance: None,
             cover_count: None,

@@ -8,6 +8,9 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["kicad","schematic","bom","hardware"]
 categories = ["development-tools","embedded"]
+# The fill judge's cases read the repository's ci/expect at run time; a published crate
+# carries no CI file, nor a test that needs one (AET-WO-4423 A3b, ruled 2026-12-17T22:46Z).
+exclude = ["tests/fill_judge.rs"]
 
 [dependencies]
 aethelgard-ir.workspace = true

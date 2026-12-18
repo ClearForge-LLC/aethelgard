@@ -246,6 +246,36 @@
     "name": "check_erc"
   },
   {
+    "description": "KiCad's fill of a board under its own rules (AET-WO-4423 A3b): the board prepared as check drc prepares it, refilled and saved by kicad-cli twice (islands removed, and kept), each fill read back and measured exactly: the islands removed, and each filled pad's contact. The removing run is the DRC witness",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "board": {
+          "description": "The .kicad_pcb file the engine emitted",
+          "type": "string"
+        },
+        "expect": {
+          "description": "Judge the measured fill against this file (ci/expect/s03-bound-fill.tsv): its `a3` board's facts, the `base` board's pad contacts, and the sense pins the board derives",
+          "type": "string"
+        },
+        "rows": {
+          "description": "Also write the measured rows to this new file (never overwritten), tab-separated: how the expectation file is written",
+          "type": "string"
+        },
+        "spec": {
+          "description": "The specification whose rules the board is filled and judged under",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "name": "check_fill"
+  },
+  {
     "description": "The MCU's support network (AET-WO-4300g): KiCad's netlist of the schematic (kicad-cli sch export netlist) judged against the MCU's row and the specification, each bounded capacitor measured on the board. Never reads the emitter's choices",
     "inputSchema": {
       "additionalProperties": false,

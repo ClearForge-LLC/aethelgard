@@ -722,6 +722,7 @@ pub fn build(crate_dir: &Path, out: &Path) -> Result<verdict::Verdict, Stop> {
         // Cargo starts its own children with stdin from /dev/null, which
         // every tool may read and write (`run::confine`).
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     let version = crate::version(invocation(run::args(["--version"]), "status-version"))?;
     let ran = invocation(cargo_args(), "status-run").run()?;

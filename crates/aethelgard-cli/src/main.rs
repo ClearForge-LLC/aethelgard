@@ -11,6 +11,7 @@ mod doctor;
 mod elf;
 mod extract;
 mod fab;
+mod fill;
 mod firmware;
 mod hwdef;
 mod init;
@@ -305,6 +306,21 @@ enum CheckCommand {
         #[arg(long)]
         schematic: PathBuf,
     },
+    /// KiCad's fill of a board under its own rules (AET-WO-4423 A3b): the board prepared as check drc prepares it, refilled and saved by kicad-cli twice (islands removed, and kept), each fill read back and measured exactly: the islands removed, and each filled pad's contact. The removing run is the DRC witness.
+    Fill {
+        /// The .kicad_pcb file the engine emitted.
+        #[arg(long)]
+        board: PathBuf,
+        /// The specification whose rules the board is filled and judged under.
+        #[arg(long)]
+        spec: PathBuf,
+        /// Judge the measured fill against this file (ci/expect/s03-bound-fill.tsv): its `a3` board's facts, the `base` board's pad contacts, and the sense pins the board derives.
+        #[arg(long)]
+        expect: Option<PathBuf>,
+        /// Also write the measured rows to this new file (never overwritten), tab-separated: how the expectation file is written.
+        #[arg(long)]
+        rows: Option<PathBuf>,
+    },
     /// The MCU's support network (AET-WO-4300g): KiCad's netlist of the schematic (kicad-cli sch export netlist) judged against the MCU's row and the specification, each bounded capacitor measured on the board. Never reads the emitter's choices.
     Support {
         /// The .kicad_sch file, whose netlist KiCad exports.
@@ -598,6 +614,15 @@ fn main() -> ExitCode {
         Command::Check {
             check: CheckCommand::Erc { schematic },
         } => check_kicad(kicad::Check::Erc, &schematic, None, None),
+        Command::Check {
+            check:
+                CheckCommand::Fill {
+                    board,
+                    spec,
+                    expect,
+                    rows,
+                },
+        } => fill::check(&board, &spec, expect.as_deref(), rows.as_deref()),
         Command::Check {
             check:
                 CheckCommand::Support {
@@ -1500,6 +1525,7 @@ fn check_kicad(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     let version = kicad::pinned(version(invocation(
         run::args(["version"]),
@@ -1612,6 +1638,7 @@ fn check_support(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     // Pinned as `check drc` and `check erc` are (`AET-WO-1607` (1), `1311` F4).
     let version = kicad::pinned(version(invocation(
@@ -1908,6 +1935,7 @@ fn prove(
         // Cargo starts its own children with stdin from /dev/null, which
         // every tool may read and write (`run::confine`).
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     let version = version(invocation(
         run::args(["kani", "--version"]),
@@ -2653,6 +2681,7 @@ fn simulate_with(
         status: scratch.root.join(status),
         read_only: read_only.clone(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     };
     // The models of our own the loaded platform declares, each the CLI's own
     // copy, hashed again as written, before any tool runs, so the copies are

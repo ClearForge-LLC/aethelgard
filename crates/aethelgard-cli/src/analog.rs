@@ -371,6 +371,7 @@ fn measure(
         status: status.to_path_buf(),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     }
     .run_bounded(BRIDGE_BOUNDS)?;
     let code = out.code(BRIDGE)?;
@@ -460,6 +461,7 @@ pub fn rail(rail: &Rail, span_ns: u64, dir: &Path, status: &Path) -> Result<Solv
         status: status.to_path_buf(),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     }
     .run_bounded(BRIDGE_BOUNDS)?;
     let code = out.code(BRIDGE)?;
@@ -573,6 +575,7 @@ pub fn chain(
         status: status.to_path_buf(),
         read_only: tool.dirs(),
         read_write: Vec::new(),
+        writable: Vec::new(),
     }
     .run_bounded(BRIDGE_BOUNDS)?;
     let code = out.code(BRIDGE)?;
@@ -763,6 +766,7 @@ pub fn boot(
         status: inv.status.clone(),
         read_only,
         read_write: inv.read_write.clone(),
+        writable: Vec::new(),
     }
     .run_bounded_filtered(bounds, filter)?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();

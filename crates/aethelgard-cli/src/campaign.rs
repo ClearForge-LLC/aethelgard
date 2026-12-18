@@ -1741,6 +1741,7 @@ fn toolchain_entry(scratch: &Scratch) -> Result<(String, Option<[u8; 32]>), run:
             status: scratch.root.join(status),
             read_only: read_only.clone(),
             read_write: Vec::new(),
+            writable: Vec::new(),
         }
         .run()?;
         if out.code("rustc")? != 0 {
