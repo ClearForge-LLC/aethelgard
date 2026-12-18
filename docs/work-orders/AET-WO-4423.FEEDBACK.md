@@ -746,7 +746,7 @@ Over 2,000 pad and track gaps sit between 0.200 and 0.202 mm.
   - the island-mark cross-check;
   - the CLI's record.
 - **Time:** one `check fill` is about 4.9 s in the image (two refills of 2.1–2.4 s each, plus preparation).
-- **CI:** `bench-package-s03-bound` took 44:28 on #498 (run 50052715267), its fill step 9:30 (13:02:56–13:12:26Z), and the deleted self-test in `tools` 1 s. After: not measurable before this PR's own run. I post it on the bus when that run lands.
+- **CI:** `bench-package-s03-bound` took 44:28 on #498 (run 50052715267), its fill step 9:30 (13:02:56–13:12:26Z), and the deleted self-test in `tools` 1 s. After, on #500 (run 50168078139): 41:48, its fill step 3:16 (22:40:08–22:43:24Z), which is `emit` and `check fill --expect`. The step is 6:14 shorter; the job less so, since `verify` dominates it.
 
 **The writable hand-over, in `run.rs` (ruled 18:33Z).** `Invocation` gains `writable: Vec<&Writable>`.
 - **`run::Writable::open(workdir, rel)`** opens a file the CLI made, while the workdir is still the CLI's own (its user's, 0700, no tool run yet). It refuses by name:
@@ -778,7 +778,7 @@ Over 2,000 pad and track gaps sit between 0.200 and 0.202 mm.
   - **D7, finding:** an odd-nm circle pad becomes a stadium 1 nm wide in `route::part`'s rect. `route::part` floors a roundrect's radius where KiCad may round. Both are at most 1 nm, are in `route/read.rs` (outside the diff), and every pad on this board is even.
 
 **Tests:**
-- **`aethelgard-eda` `fill::` and `saved::` (14):**
+- **`aethelgard-eda`: `fill::` and `saved::` (11), and `tests/fill_judge.rs` (3, the judge; moved there by F44):**
   - **contact:** near-misses at 0.499, 3.9 and 26.7 µm and 0 nm, against 1 nm in; a pad wholly inside the fill, and a fill wholly inside a pad; the corner arc, exactly on and 1 nm in, with an exact slanted tangent (3-4-5) and 7/5 nm in; a circle's tangents;
   - **the fracture slit;**
   - **islands:** the grown neighbour; the mark disagreeing both ways; a sliver; a probe on a removing piece's slit; a removing fill marked as an island;
@@ -818,6 +818,19 @@ Over 2,000 pad and track gaps sit between 0.200 and 0.202 mm.
 
 **F43. Caught by the pre-push: two `mcp.rs` unit tests pin the tool list.** `the_tools_come_from_the_tree` and `a_throwaway_subcommand_appears_in_the_list`, both in the binary's own tests, list every tool and count them. I updated `mcp_tier1` and the snapshot, but not these. Both now name `check_fill` and count 23, and the binary's 303 tests pass.
 - **The lesson,** as F40's: a new subcommand is pinned in four places (`doctor`, `mcp_tier1`, the snapshot, and `mcp.rs`'s own tests). The build's own runs should have included `--bins`.
+
+**F44. Caught by CI, not the pre-push: a published crate included a CI file.** On #500 (run 50168078139, job 154708671323), `gates`' packaging step refused `aethelgard-eda`: `include target ../../../ci/expect/s03-bound-fill.tsv (from src/fill.rs) is missing from the package`. Every other job passed.
+- **The cause.** The judge's unit tests in `src/fill.rs` held the committed expectation file by `include_str!`. That file is the repository's and outside the crate. A published crate carries no CI file, which is also the cold-start rule (ruled 22:46Z).
+- **The fix,** in three new commits after READY:
+  - `ae3d3319`: the judge's tests read the file at run time;
+  - `548c3d36`: they move out of `src/` into `crates/aethelgard-eda/tests/fill_judge.rs`. The reader, island and contact tests stay in `src/`;
+  - `62295646`: the eda manifest excludes `tests/fill_judge.rs`, since `tests/` ships in a package. Cargo then drops the target from the packaged manifest ("ignoring test `fill_judge`"), and the package has 44 files, not 45.
+- **Checked the same way:** no `include_str!` or `include_bytes!` that A3b added, in either crate, reaches outside its crate.
+- **The packaging step, run as CI runs it:** the step's script, taken verbatim from `ci.yml`, on Furnace's host, as `gates` runs on a plain runner (the pinned toolchain, jq, the network); the image lacks jq. One change: `target/package` points to a scratch target directory. Every crate is `ok`, and the CLI built offline from the unpacked packages validates `sentinel-01-minimal`.
+- **The mutants:** all 46 rerun after the move, and all 46 killed (`m/a3b-mut-moved.log`). The judge's 11 (its equality, modes, senses, touches, islands, base pads, and the two "stated twice" refusals) now run against `--test fill_judge` alone, and each is killed there.
+- **Why the pre-push did not catch it.** `ci/prepush.sh` runs `ci/gates.sh run`, which is the `gates` job's test targets. The packaging step is inline YAML in `ci.yml`, with nothing on Furnace that runs it, and it needs jq, the network and the runner's toolchain. One line cannot close that, so `ci/prepush.sh` is unchanged. **Backlog:** move the step into a script (`ci/package.sh`) that both `ci.yml` and the pre-push's host step run.
+- **For your ruling:** cli tests read repository files at run time, and cli's `tests/` ships in its package. `fab_tier1` reads `ci/s03-expect.py`; it is the pattern your note names. Four others read `ci/` (`image_workflow_paths`, `tier2_re`, `via_ring_tier1`, and A3b's new `readiness_tier1` case, which reads `ci/expect/s03-bound-fill.tsv`). `readiness_tier1` also reads `examples/`. I left the cli's package as it is. If the rule is "no test that needs a CI file in any package", the cli needs the same exclusion for those targets.
+- **Reduction pass (diff, F44):** nothing to remove. The move is the same lines in a new file, with one comment fewer.
 
 **Tier 2, with tools,** on `49cf69cb` (Furnace, the pinned image, the bridge built; A3's list of every target that emits, generates, verifies, writes a fab package or routes), all passing:
 
