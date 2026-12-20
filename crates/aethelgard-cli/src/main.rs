@@ -314,8 +314,13 @@ enum CheckCommand {
         /// The specification whose rules the board is filled and judged under.
         #[arg(long)]
         spec: PathBuf,
-        /// Judge the measured fill against this file (ci/expect/s03-bound-fill.tsv): its `a3` board's facts, the `base` board's pad contacts, and the sense pins the board derives.
-        #[arg(long)]
+        /// CI's (`AET-WO-4423` B, ruled (i)): judge the measured fill against
+        /// ci/expect/s03-bound-fill.tsv, its `a3` board's facts, the `base`
+        /// board's pad contacts, and the sense pins the board derives. The
+        /// file is Sentinel-03's expectation, no general format, so the flag
+        /// is hidden, as `simulate --wall-bound-ms` is: `--help` and the MCP
+        /// tools do not offer it.
+        #[arg(long, hide = true)]
         expect: Option<PathBuf>,
         /// Also write the measured rows to this new file (never overwritten), tab-separated: how the expectation file is written.
         #[arg(long)]

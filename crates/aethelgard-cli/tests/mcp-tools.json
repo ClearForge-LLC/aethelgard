@@ -254,10 +254,6 @@
           "description": "The .kicad_pcb file the engine emitted",
           "type": "string"
         },
-        "expect": {
-          "description": "Judge the measured fill against this file (ci/expect/s03-bound-fill.tsv): its `a3` board's facts, the `base` board's pad contacts, and the sense pins the board derives",
-          "type": "string"
-        },
         "rows": {
           "description": "Also write the measured rows to this new file (never overwritten), tab-separated: how the expectation file is written",
           "type": "string"
