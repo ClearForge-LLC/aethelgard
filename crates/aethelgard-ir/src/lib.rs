@@ -30,6 +30,7 @@ pub mod orientation;
 pub mod parts;
 pub mod pin_devices;
 pub mod pin_parts;
+pub mod port_budget;
 pub mod power;
 pub mod power_parts;
 pub mod radio;
@@ -186,7 +187,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// names (`SupplyCurrentNotCounted`, a screen before).
 /// Version 37 (`AET-WO-4415e`) adds `power.ground_split`, a power ground
 /// joined to `GND` by one declared tie, which `extract`'s supply gate reads
-/// as the power ground (`spike/4415/DESIGN.md` §1).
+/// as the power ground (`spike/4415/DESIGN.md` §1). `AET-WO-4423` B added
+/// `power.port_budgets` at 37 with no bump, optional and conservative.
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
 pub const SPECIFICATION_SCHEMA_VERSION: u32 = 37;
@@ -3477,6 +3479,8 @@ impl Specification {
         self.fanout_caps()?;
         // 16c (`AET-WO-4415` e): the power ground's block
         ground_split::check(self, checked.as_ref())?;
+        // 16d (`AET-WO-4423` B, A9): each port budget
+        port_budget::check(self, checked.as_ref())?;
         // 16a (`AET-WO-4300k` (9))
         supervisor::check(self, checked.as_ref())?;
         // 17, 18 (`AET-WO-4300g`)
