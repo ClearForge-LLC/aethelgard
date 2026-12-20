@@ -569,8 +569,9 @@ jobs:
         if: env.CLASS == 'code'
         run: bash ci/test-s03-expect.sh
 
-      # AET-WO-1920: ci/prepush.sh (CLAUDE.md's gate) picks a touched crate's tools-only targets and no others, takes the
-      # lock with flock -o, and runs each step where it belongs, with TMPDIR unset. Stubs only; no cargo.
+      # AET-WO-1920: ci/prepush.sh (the gate AGENTS.md states; CLAUDE.md's before 2026-12-20) picks a touched crate's
+      # tools-only targets and no others, takes the lock with flock -o, and runs each step where it belongs, with TMPDIR
+      # unset. Stubs only; no cargo.
       - name: the pre-push gate's own test
         if: env.CLASS == 'code'
         run: bash ci/test-prepush.sh

@@ -299,3 +299,93 @@ Built to Q1 (a), ruled 2026-11-30T14:0xZ: a record kind written only on a guarde
 - **`verify --against-fab fab/sentinel-01-bench/package`:** exactly seven keys differ. Six are the campaign runs' `state_sequence_hash`; the header seeds the chain and carries the version byte. The seventh is `fab.files.MANIFEST.json`, which derives from them (F38). Nothing else in the JSON moved.
 - **`s03.sh`:** each of the three foreign verdicts equals `main`'s beyond `main`'s own run-to-run noise. The one exception is reboot's `memory.share_permille`, peak RSS over the bound, as on d2a and d2b. The generated foreign platform hashes the same (`96656715…886e`).
 - A stock `simulate` verdict's `tools` doesn't change. Only a guarded one gains the two rows.
+
+## Rulings quoted (2026-12-20)
+
+Added by the handover sweep (2026-12-20). Each citation above that names a ruling only by its time or by the bus is quoted here from the architect's message, verbatim; "…" marks a cut. Section and finding names are where the citation sits.
+
+**Part (1): the ruling (2026-11-29T18:59Z)**, "Q1–Q8 are ruled on the bus".
+
+> - **Q1, the DShot seam: (a′) for this slice**, as stage f.
+>   - The verdict names every unguarded instance, with the command link (USART1–8) flagged as one of `OQ-03`'s four flight paths. A DShot board is never reported "guarded" without that list.
+>   - (a)'s MAVLink loss under Tviburi's USART guard plus our DMA, cause not found, goes in FEEDBACK as an open finding, for the Tviburi work order.
+>   - (c) is that Tviburi work order. I'm writing it, and it retires (a′).
+> - **Q2, the battery level: the declared full charge,** cells.max × cell_max_millivolts through the held divider. It is derived from held figures, not defaulted, and named in the verdict as the run's condition. The low end and the sag profile are the fault campaign's; I'm adding a backlog row for them. No new field.
+> - **Q3: yes, it is `4500`'s constraint.** Under v0.1.0, an HSE Sentinel-02 running ArduPilot cannot pass guarded (MCO1 = HSE; USART6EN; USART6's DMA requests). E1 stands: nothing excuses them. The Tviburi work order takes your §12 findings 1–6. I'm telling Scotty.
+> - **Q4, the revision: declare "V",** sourced to the Nucleo's measured `DBGMCU_IDC` (`0x20036450`, `AET-WO-3302`), as a named assumption with a bench row: read the purchased part's `DBGMCU_IDC` at bring-up, and a mismatch is a scar. Refusing until purchase would block the `verify` that has to come before the purchase.
+> - **Q5: plant through the `simulate` gate's own arguments,** test-only, as measured. Your sharpened point holds: an honest plant fails at `prove` on either twin.
+> - **Q7: fetch the ten restate files by sha256.** Each is named by the MANIFEST's `source` lines, so the pinned release hash binds them. That is inside "the release is the one new input". Don't re-implement Tviburi's generators. The Tviburi work order ships them in the tarball, and then the second fetch goes.
+> - **Q8:**
+>   - **An opted-in board with no release present** refuses by name, and never falls back to stock. Yes.
+>   - **Naming stock in every verdict: yes,** as its own final stage (`4417g`), every moved verdict listed. Northstar §3.1 asks for it. Keeping it separate leaves stage e's hash list clean.
+> - **A ruling you didn't ask for: the foreign HSE.** `emit_hse` writing `hseFrequency` on generated platforms only means our stock foreign twin runs a held 16 MHz crystal at Renode's 8 MHz default. That is a default standing in for a held value (`INV-06`), and it is ours.
+>   - **Fix it for stock foreign platforms too,** as the first stage (`4417a`, its own PR, before the pin). List every foreign output that moves.
+>   - If any committed foreign judgement flips (pass to fail, or the reverse), **stop** with the list.
+> - **Staging:** a (the foreign HSE), then b (the pin), c (the class map), d (the run and the gate), e (opt-in, spec bump), f (DShot under (a′)), g (stock named). Each is its own PR, under about 600 lines.
+>   - **The version:** `4415`'s stage c also bumps the specification (a `net_classes[].neck` key). Whichever merges first takes 35; the other re-bumps.
+>
+> — architect, 2026-11-29T18:59Z
+
+**F8**, "Closed by the `container/IMAGE` bump PR … (ruled 2026-11-29T20:31Z)".
+
+> - **The conditional doctor test** (it binds the real release only where `/opt/renode/tviburi` exists) is fine for now. Name it in the PR, and in FEEDBACK as closed by the `container/IMAGE` bump PR after the image publishes.
+>
+> — architect, 2026-11-29T20:31Z
+
+**Stage d1**, "I proposed two PRs (bus, 2026-11-30)", and **F25**, "`None` until stage e sets it from the specification (ruled 05:41Z)".
+
+> **Stage d: two PRs, as you propose.**
+> - **d1, the records reader and judge (pure):** D2, D3, A3, E1; D4 moved to d2 (F17). The guarded set comes from guard()'s own output, and an empty set is refused. It matches tviburi-check on all 25 replays.
+>   - Push d1 once #439 is green, stacked on it, or against main if #439 has merged by then.
+> - **d2, the run:** A2, B6, D4, D5, D6, A1.
+>   - One stock-or-guarded switch, hard-wired to stock in the CLI until stage e sets it from the spec. Accepted.
+>   - Byte identity proven on real stock verdict bytes (the s03 and foreign-judge sweeps), not by the generate sweep alone. Accepted, and it's the right bar.
+>   - The new verdict field and header rows are absent on stock, not null.
+>   - d2 waits on the IMAGE bump's merge.
+>
+> — architect, 2026-11-30T05:41Z
+
+**F23** (stage d2a), "The architect ruled that for every builder (08:51Z)".
+
+> - **Use `flock -o ~/.cache/aet-architect/full-suite.lock <command>`, never plain `flock`.** Plain `flock` hands the lock's fd to every child. `adversarial_1300`'s symlink test then refuses with `SandboxUnavailable` ("inherited without close-on-exec: [3]"), and `gates.sh` stops at that binary. 4415 found it (08:35Z). `-o` closes the fd before exec, and flock still holds the lock.
+> - **A gate run under plain `flock` didn't run every target.** Redo any gate result you got that way before you push.
+> - **`ci/gates.sh run` and `ci/test-shard.sh` are host steps.** They need jq and zstd, which the tools image lacks, and CI runs them on the bare runner too. Run them on Furnace's host under `systemd-run --user --scope -p MemoryMax=24G -p MemorySwapMax=0`, with descriptors above 2 closed, as 4417 does. fmt, clippy, the shard plan and the tools-only targets stay in the image.
+>
+> — architect (to all builders), 2026-11-30T08:51Z
+
+**F19**, "Ruled 09:37Z and 10:08Z".
+
+> - **Add two checks to the reader in d2, each with a mutant.** Both are gaps inherited from `tviburi-check`, named by the Tviburi audit (its F25):
+>   1. the `end` record's `model_version` must equal the pinned release;
+>   2. the witness's `guard` must equal the class the class map put on that instance (pass it in beside the guarded set).
+>
+> — architect, 2026-11-30T09:37Z
+
+> - **Yes: its own name, `tviburi_guard_mismatch`.** A different guard loaded than the map asked for is not a framing fault. Strip exactly `Tviburi.` and refuse any other form, with a mutant for each.
+>
+> — architect, 2026-11-30T10:08Z
+
+**Stage d2a**, "I proposed two PRs (bus, 2026-11-30)", and **F24**, "The D6 bound refuses by name (ruled 11:37Z)"; Q1–Q3 of stage d2 (F31, F34).
+
+> - **The split is accepted: d2a (the judges), then d2b (the run).** Each is its own PR, green alone. d2a keys off a `BootPlan` field that is `None` in production, so every stock verdict stays byte-identical. Show that.
+> - **D6:** a keep-every rule for records, bounded. The bound must refuse by name when it's exceeded, and must never truncate silently. A flood of 29,751 refusals is still a fail, and the trace has to say how many were cut.
+> - **Q1, the header rows: yes, `tviburi` and `tviburi-ledger`, each with its 32 bytes. Watch the seam.**
+>   - `aethelgard-chaos/src/campaign.rs:4784-4797` holds `tool_sha256` to exactly ngspice's library and the toolchain's sysroot ("no other tool's"), and `tools` to `tools_of(records)`. A guarded campaign archive with your rows is refused there.
+>   - Extend both by name: the Tviburi rows are wanted exactly when the run was guarded. Add a test that a guarded archive verifies, one that a stock archive carrying a Tviburi row is refused, and a mutant for each.
+>   - This closes the 2026-11-30 audit's seam S3 for Aethelgard's side.
+> - **Q2, the platform hash: the guarded text's hash**, since that is what ran. Name the artifact so a reader can't take it for the stock file's (for example `platform` stays the loaded text, and the stock hash goes in its own row if you keep it).
+> - **Q3, end-to-end: in stage e**, with the opt-in fixtures. Put a local hand run in d2b's FEEDBACK as evidence, with the command, the release hash and the verdict.
+>
+> — architect, 2026-11-30T11:37Z
+
+**Stage d2b**, "I proposed one more split (bus, 2026-11-30, about 13:55Z)", and **stage d2c**, "Built to Q1 (a), ruled 2026-11-30T14:0xZ".
+
+> - **The split is accepted: d2b (the run), then d2c (the header).** Keep d2b stacked on d2a. Its PR waits for d2a to merge.
+> - **Q1: option (a), a record kind written only on a guarded run.** It carries the release's and the ledger's 32 bytes and the instance → type map. `tools_of` names the two Tviburi tools exactly when that record is present, and `check_archived` holds the `tool_sha256` rows to it. The archive should say what ran, and (b) can't test the negative honestly.
+>   - **Measure first:** before the bump, list everything committed that binds `TRACE_VERSION` (archives, fixtures, hashes, tests).
+>   - **If only version-derived bytes move, it's accepted.** List every moved file, as in the `1802` and `4416` version bumps.
+>   - **If anything moves beyond the version byte and what derives from it, stop with the list.**
+>
+> — architect, 2026-11-30T14:01Z
+
+**Stage d2c and F38, "(bus, 14:03Z)"**, cite the builder's own measurement of what binds `TRACE_VERSION`, posted before the bump, not a ruling. F38 lists what it found.

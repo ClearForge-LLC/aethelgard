@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# AET-WO-1920 (2): CLAUDE.md's tiered gate before a push, as one script, on Furnace. Bash, jq, git and awk (RUL-12).
+# AET-WO-1920 (2): the tiered gate before a push that AGENTS.md states (CLAUDE.md's before 2026-12-20), as one script,
+# on Furnace. Bash, jq, git and awk (RUL-12).
 #
 #   prepush.sh [BASE]                  the gate, from the repository root. BASE (default: the merge base of HEAD and
 #                                      origin/main) is what the change is measured against: a touched file is one the
