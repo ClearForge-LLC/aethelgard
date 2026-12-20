@@ -42,6 +42,8 @@
   },
   "planted_binding": {
     "extract_kinds": ["monitor_untapped", "monitor_untapped"],
-    "untapped": ["U30 binds U32", "U31.B binds U33"]
+    "untapped": ["U30 binds U32", "U31.B binds U33"],
+    "untapped_sides": ["rail"],
+    "why": "AET-WO-4423 B: each ground side is credited at its part's pad through the pour keep-outs (A5), and each monitor's window at its own pins holds (A8), so the planted binding is refused by its two rail sides alone"
   }
 }

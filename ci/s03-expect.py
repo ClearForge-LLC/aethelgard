@@ -71,6 +71,8 @@ def bound(exp, code, v, out):
     assert len(untapped) == len(want["untapped"]), untapped
     for m, part in zip(untapped, sorted(want["untapped"])):
         assert m.startswith(part + " (`monitor_bound`), and the copper does not tap it"), m
+        sides = [s for s in ("rail", "ground") if f"refused: {s}: " in m or f"; {s}: " in m]
+        assert sides == want["untapped_sides"], (sides, m)
     gates_but_extract_pass(v)
     assert v["fab"]["status"] == "not_written", v["fab"]
     assert not os.path.exists(out), "a package was written"

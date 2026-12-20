@@ -67,18 +67,22 @@ check "a refusal naming fewer parts fails" 1 "$E" fab 2 "$t/f-short.json" "$t/no
 mkdir "$t/pkg"
 check "a written package fails" 1 "$E" fab 2 "$t/f.json" "$t/pkg"
 
-# bound: the planted binding's refusal, then one tap credited
-python3 -I - "$E" "$t/b.json" "$t/b-one.json" <<'EOF'
+# bound: the planted binding's refusal, then one tap credited, then a ground side refused too
+python3 -I - "$E" "$t/b.json" "$t/b-one.json" "$t/b-ground.json" <<'EOF'
 import json, sys
 b = json.load(open(sys.argv[1]))["planted_binding"]
-untapped = iter(b["untapped"])
-fs = [{"kind": k, "message": (next(untapped) + " (`monitor_bound`), and the copper does not tap it: x") if k == "monitor_untapped" else "drop"} for k in b["extract_kinds"]]
-for path, findings in [(sys.argv[2], fs), (sys.argv[3], fs[1:])]:
+def refusals(sides):
+    untapped = iter(b["untapped"])
+    why = "; ".join(f"{s}: x" for s in sides)
+    return [{"kind": k, "message": (next(untapped) + f" (`monitor_bound`), and the copper does not tap it at X's pads, so its credit is refused: {why}") if k == "monitor_untapped" else "drop"} for k in b["extract_kinds"]]
+fs = refusals(b["untapped_sides"])
+for path, findings in [(sys.argv[2], fs), (sys.argv[3], fs[1:]), (sys.argv[4], refusals(["rail", "ground"]))]:
     v = {"verdict": "fail", "fab": {"status": "not_written"}, "gates": [{"gate": "drc", "verdict": "pass"}, {"gate": "extract", "verdict": "fail", "findings": findings}]}
     open(path, "w").write(json.dumps(v) + "\n")
 EOF
 check "the planted binding's expected refusal passes" 0 "$E" bound 1 "$t/b.json" "$t/none"
 check "a planted tap gone from the refusal fails" 1 "$E" bound 1 "$t/b-one.json" "$t/none"
+check "a planted ground side refused as well fails" 1 "$E" bound 1 "$t/b-ground.json" "$t/none"
 
 check "an unknown mode is refused" 1 "$E" bless 1 "$t/b.json"
 exit $fail
