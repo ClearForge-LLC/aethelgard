@@ -162,7 +162,7 @@ Writes ArduPilot `Copter-4.7.2`'s board definition for a `SolvedTopology`, from 
 ```
 aethelgard check drc --board <file.kicad_pcb> [--spec <specification.json>] [--schematic <file.kicad_sch>]
 aethelgard check erc --schematic <file.kicad_sch>
-aethelgard check fill --board <file.kicad_pcb> --spec <specification.json> [--expect <file.tsv>] [--rows <out.tsv>]
+aethelgard check fill --board <file.kicad_pcb> --spec <specification.json> [--rows <out.tsv>]
 aethelgard check support --schematic <file.kicad_sch> --board <file.kicad_pcb> --spec <spec.json>
 aethelgard prove --crate <dir> --harness <name> [--spec <specification.json>]
 aethelgard build --crate <board-dir> --out <file.elf>
@@ -272,7 +272,7 @@ Each re-save is read for its fill alone (`aethelgard_eda::saved`): every top-lev
 - **An island** is a piece of the keeping fill that no piece of the removing fill (same net and layer) holds an interior point of. KiCad's own `(island yes)` mark must agree, piece for piece.
 - **A pad touches the fill** when an edge of a piece enters the pad's open copper, or the pad's centre is strictly inside a piece. Pads are axis-aligned rect, roundrect (exact quarter-circle corners) or circle; an oval pad on a filled net is refused by name.
 
-**With `--expect`**, the board is first read as `extract` reads it, before any tool runs, so a board whose keep-outs are not the ones its sense branches derive is refused. The measured facts are then judged against the file's `a3` and `base` boards (ruled 2026-12-17T05:55Z):
+**With CI's hidden `--expect <file.tsv>`** (`AET-WO-4423` B: the file is Sentinel-03's expectation, no general format, so `--help` and the MCP tools do not offer it), the board is first read as `extract` reads it, before any tool runs, so a board whose keep-outs are not the ones its sense branches derive is refused. The measured facts are then judged against the file's `a3` and `base` boards (ruled 2026-12-17T05:55Z):
 - every fill zone removes its islands;
 - the fill zones, the derived sense pins, every pad's contact and the island count per net and layer are the file's;
 - the filled pads are the base's;

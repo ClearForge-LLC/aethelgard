@@ -173,6 +173,10 @@ pub struct Power {
         skip_serializing_if = "Option::is_none"
     )]
     pub ground_split: Option<crate::ground_split::GroundSplit>,
+    /// Ports sharing one domain's current, each capped (`AET-WO-4423` B,
+    /// A9). Absent or empty declares none and is not written back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub port_budgets: Vec<crate::port_budget::PortBudget>,
 }
 
 /// One domain's drop limit: VDD plus VSS, mV, at most, with its source.
@@ -684,6 +688,15 @@ pub enum Refusal {
     GroundSplitTieOverRated,
     GroundSplitPlaneNet,
     GroundSplitTwoLayers,
+    /// `power.port_budgets` (`AET-WO-4423` B, A9): a domain the tree does
+    /// not regulate; a connector unnamed, named twice or undeclared; a part
+    /// holding no contact rating; a cap over the port's contacts; a total
+    /// over the domain's load.
+    PortBudgetDomain,
+    PortBudgetConnector,
+    PortBudgetUnrated,
+    PortBudgetOverContact,
+    PortBudgetOverLoad,
 }
 
 impl Refusal {
@@ -749,6 +762,11 @@ impl Refusal {
             Self::GroundSplitTieOverRated => "GroundSplitTieOverRated",
             Self::GroundSplitPlaneNet => "GroundSplitPlaneNet",
             Self::GroundSplitTwoLayers => "GroundSplitTwoLayers",
+            Self::PortBudgetDomain => "PortBudgetDomain",
+            Self::PortBudgetConnector => "PortBudgetConnector",
+            Self::PortBudgetUnrated => "PortBudgetUnrated",
+            Self::PortBudgetOverContact => "PortBudgetOverContact",
+            Self::PortBudgetOverLoad => "PortBudgetOverLoad",
         }
     }
 }

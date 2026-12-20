@@ -660,6 +660,16 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
     let (code, out) = fill(&board, &no_a3);
     assert_eq!(code, Some(3), "{out}");
     assert!(out.contains("states no `a3` board"), "{out}");
+    // `AET-WO-4423` B, ruled (i): the flag works and `--help` does not offer it
+    let help = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+        .args(["check", "fill", "--help"])
+        .output()
+        .unwrap();
+    let help = String::from_utf8_lossy(&help.stdout);
+    assert!(
+        help.contains("--rows") && !help.contains("--expect"),
+        "{help}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
