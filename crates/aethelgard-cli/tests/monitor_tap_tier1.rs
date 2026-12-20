@@ -732,3 +732,134 @@ fn f33_exempts_only_copper_meeting_p_and_near_only_within_its_clearance() {
         "{t:?}"
     );
 }
+
+/// `AET-WO-4423` A5: an outer `GND` fill over the whole bound board.
+fn flooded(mut r: Routed) -> Routed {
+    r.zones.push(aethelgard_eda::route::Zone {
+        net: G.into(),
+        layer: "F.Cu".into(),
+        region: Vec::new(),
+    });
+    r
+}
+
+/// `AET-WO-4423` A5, ruled 2026-12-20: the fill keeps out of the branch's
+/// pour keep-out, so the ground side under a whole-board `GND` fill on F.Cu
+/// is credited at U30.9. Without the binding there is no keep-out, and the
+/// same fill refuses it, as (n) above.
+#[test]
+fn a_ground_tap_under_a_ground_fill_is_credited_inside_its_keep_out() {
+    let t = tap::judge(&bound(), &flooded(tapped()), &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    assert!(t.ground.why.is_none(), "{t:?}");
+    let t = tap::judge(&board(RF), &flooded(tapped()), &binding());
+    assert!(
+        why(&t.ground).contains("reaches `GND`'s fill on F.Cu"),
+        "{t:?}"
+    );
+}
+
+/// `AET-WO-4423` A5: the keep-out stops one clearance short of P, where the
+/// fill reaches P and a join is at P, but only on P's own layer. On a board
+/// with no plane, a branch drops from U30.9, an F.Cu pad, through a via
+/// beside it to B.Cu and back. Under a `GND` fill on either layer the side
+/// is credited: on B.Cu the keep-out covers the via whole. A B.Cu track
+/// overlapping that via toward U30.9, ending at no end of the branch, is
+/// joined to it by overlap and has no keep-out of its own; its clearance
+/// reaches past the via's into P's box, where the B.Cu fill reaches it, not
+/// at P, so the side is refused.
+#[test]
+fn the_cut_at_p_is_made_only_on_p_s_own_layer() {
+    let mut r = base();
+    sense(&mut r, RF);
+    r.segments.push(seg(G, Layer::F, (200, 50), (200, 44)));
+    r.vias.push(via(G, (200, 44)));
+    r.segments.push(seg(G, Layer::B, (200, 44), (200, 40)));
+    r.vias.push(via(G, (200, 40)));
+    r.segments.push(seg(G, Layer::F, (200, 40), (230, 40)));
+    r.segments.push(seg(G, Layer::F, (230, 40), (230, 30)));
+    r.segments.push(seg(G, Layer::F, (230, 30), (230, 20)));
+    let mut b = bound();
+    b.stack.planes.clear();
+    assert_eq!(
+        route::sense::areas(&b, &r)
+            .unwrap()
+            .iter()
+            .map(|a| a.layer)
+            .collect::<Vec<_>>(),
+        [Layer::F, Layer::B]
+    );
+    let t = tap::judge(&b, &flooded(r.clone()), &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    r.zones.push(aethelgard_eda::route::Zone {
+        net: G.into(),
+        layer: "B.Cu".into(),
+        region: Vec::new(),
+    });
+    let t = tap::judge(&b, &r, &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    r.segments.push(seg(G, Layer::B, (200, 45), (200, 47)));
+    let t = tap::judge(&b, &r, &binding());
+    assert!(
+        why(&t.ground).contains("reaches `GND`'s fill on B.Cu"),
+        "{t:?}"
+    );
+}
+
+/// `AET-WO-4423` A5: a keep-out shields only on its own layer. On a board
+/// with no plane, a `GND` via mid-track on the branch beside U32.1, at no
+/// end of it, is joined to the branch by overlap but is no part of it. On F.Cu it lies
+/// inside the keep-out about U32.1; on B.Cu the all-F.Cu branch has none, so
+/// a `GND` fill there reaches it, and the side is refused.
+#[test]
+fn a_keep_out_shields_only_on_its_own_layer() {
+    let mut b = bound();
+    b.stack.planes.clear();
+    let mut r = tapped();
+    r.vias.push(via(G, (230, 29)));
+    let t = tap::judge(&b, &flooded(r.clone()), &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+    r.zones.push(aethelgard_eda::route::Zone {
+        net: G.into(),
+        layer: "B.Cu".into(),
+        region: Vec::new(),
+    });
+    let t = tap::judge(&b, &r, &binding());
+    assert!(
+        why(&t.ground).contains("reaches `GND`'s fill on B.Cu"),
+        "{t:?}"
+    );
+}
+
+/// `AET-WO-4423` A5: an item is shielded only with its clearance. A `GND`
+/// track overlapping the branch mid-body, half a clearance off its centre,
+/// is joined to the piece by overlap but is no branch (no shared end), so
+/// no keep-out is drawn for it: its copper lies inside the branch's
+/// keep-out, its clearance does not, and the side is refused.
+#[test]
+fn an_item_whose_clearance_leaves_the_keep_out_is_flooded() {
+    let s = stack();
+    let (w, c) = (s.rule(G).width_nm, s.clearance_nm);
+    let mut r = tapped();
+    // the branch runs (20, 4) to (23, 4) mm
+    let y = 4 * MM + c / 2;
+    assert!(c / 2 < w, "the track must overlap the branch");
+    r.segments.push(Segment {
+        net: G.into(),
+        layer: Layer::F,
+        start: (21 * MM, y),
+        end: (22 * MM, y),
+        width_nm: w,
+    });
+    let t = tap::judge(&bound(), &flooded(r.clone()), &binding());
+    assert!(t.ground.at.is_none(), "{t:?}");
+    assert!(
+        why(&t.ground).contains("reaches `GND`'s fill on F.Cu"),
+        "{t:?}"
+    );
+    // the same track on the branch's centre line is shielded
+    r.segments.last_mut().unwrap().start.1 = 4 * MM;
+    r.segments.last_mut().unwrap().end.1 = 4 * MM;
+    let t = tap::judge(&bound(), &flooded(r), &binding());
+    assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+}

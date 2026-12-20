@@ -535,7 +535,9 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
 /// layers poured), so `extract` refuses the binding by name, both sides
 /// (its drop limits held since `AET-WO-4423` A1, `spike/4423/RESULTS.md`
 /// M3). Without the key the report has no tap row at
-/// all (`a_specification_without_a_drop_limit_has_no_supplies`).
+/// all (`a_specification_without_a_drop_limit_has_no_supplies`). The ground
+/// clause stands under `AET-WO-4423` A5: the board, emitted unbound, has no
+/// sense branch, so no pour keep-out shields U32.1 from the fill.
 #[test]
 fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
     let mut v = s03();

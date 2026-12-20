@@ -28,8 +28,22 @@
 //! unless the box of the two items' boxes' intersection lies inside P's sure
 //! copper. A plane of the net joins every via and drilled pad of it; a zone
 //! of the net on an outer layer joins every item of the net on that layer,
-//! its outline and keep-outs unread. Each choice can only join more, so the
-//! test can refuse a true tap, and never pass a false one.
+//! its outline unread, save what its keep-outs shield (below). Each choice
+//! can only join more, so the test can refuse a true tap, and never pass a
+//! false one.
+//!
+//! **The pour keep-outs** (`AET-WO-4423` A5, ruled 2026-12-20). The read
+//! board's pour keep-outs are exactly the ones its sense branches derive
+//! ([`crate::route::sense::areas`]; the reader refuses any other), and an
+//! outer fill keeps out of them. So the fill does not flood an item whose
+//! copper, grown by the board's clearance, lies inside that layer's
+//! keep-outs, save within the clearance of P on P's own layer, where the
+//! keep-out stops short of P so that the fill reaches it. Fill there is
+//! fill that meets P, so a join there is a join at P, F33's case below:
+//! relieved, every zone's relief gap is [`crate::route::THERMAL_GAP_NM`]
+//! (the reader refuses any other), wider than the clearance, so fill within
+//! the clearance of P is P's own spokes; solid, the fill runs into P with no
+//! gap. On a layer P is not on, nothing meets P, and the cut is not made.
 //!
 //! **Its own net's clearance** (`AET-WO-4423` F33, ruled
 //! 2026-12-17T02:05Z). Copper that does not meet the piece may still come
@@ -268,6 +282,29 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
             fills.push(z.layer.clone());
         }
     }
+    // A5: what the pour keep-outs shield from an outer fill (the module
+    // comment). Keep-outs the derivation cannot draw shield nothing, which
+    // only joins more; the reader has refused such a board already.
+    let c = board.stack.clearance_nm;
+    let keep_outs = crate::route::sense::areas(board, routed).unwrap_or_default();
+    let shielded = |it: &Item, layer: Layer| -> bool {
+        let mut cuts: Vec<Rect> = keep_outs
+            .iter()
+            .filter(|a| a.layer == layer)
+            .flat_map(|a| a.region.iter().copied())
+            .collect();
+        if On::of_pad(p).shares(On::of(layer)) {
+            cuts.push(p.rect.grow(c));
+        }
+        let mut rest = vec![it.copper.bbox().grow(c)];
+        for q in &cuts {
+            rest = rest
+                .into_iter()
+                .flat_map(|r| crate::route::sense::minus(r, *q))
+                .collect();
+        }
+        rest.is_empty()
+    };
     let first_fill = items.len();
     let mut parent: Vec<usize> = (0..first_fill + fills.len()).collect();
     let union = |parent: &mut Vec<usize>, a: usize, b: usize| {
@@ -296,14 +333,15 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     for (f, layer) in fills.iter().enumerate() {
         let node = first_fill + f;
         let on = match layer.as_str() {
-            "F.Cu" => Some(On::Front),
-            "B.Cu" => Some(On::Back),
+            "F.Cu" => Some(Layer::F),
+            "B.Cu" => Some(Layer::B),
             _ => None,
         };
         for (i, it) in items.iter().enumerate() {
             let joined = match on {
                 // an outer zone floods every item of the net on its layer
-                Some(o) => it.on.shares(o),
+                // that its keep-outs do not shield
+                Some(l) => it.on.shares(On::of(l)) && !shielded(it, l),
                 // a plane meets what spans every layer
                 None => it.on == On::All,
             };
@@ -351,7 +389,6 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
     // F33: the net's other copper within the clearance of the piece. Where
     // that copper meets P and the two come near only within the clearance
     // of P's copper, an etch that joins them joins them at P.
-    let c = board.stack.clearance_nm;
     let at_p = p.rect.grow(c);
     let roots: Vec<usize> = (0..first_fill).map(|i| find(&mut parent, i)).collect();
     for (_, a) in items.iter().enumerate().filter(|&(i, _)| roots[i] == root) {
