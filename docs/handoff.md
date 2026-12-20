@@ -43,10 +43,10 @@ In order:
 - **Every board other than the one a change targets stays byte-identical** (`INV-08`). Every stage proves it with a hash list, with `check drc` on each.
 - **Emit is slow on Sentinel-03:** about 48 s per emit, and `extract` on the planted bound board about 15 minutes. Budget CI and local runs accordingly. `ci/tools-only.tsv` keeps the heaviest targets out of `gates`.
 - **CI's expectations for Sentinel-03 come from one file** (`ci/expect/sentinel-03.json`, `RUL-22`). The fill's come from `ci/expect/s03-bound-fill.tsv`, written by `check fill --rows`. Update them deliberately, never to make a run pass.
-- **Two comments still say "CLAUDE.md's gate"** (`ci/prepush.sh` line 2, `.github/workflows/ci.yml`). They mean the gate `AGENTS.md` now states.
 
 ## Evidence and where it lives
 
+- **Rulings a live document cites by time:** quoted in that work order's FEEDBACK, under `## Rulings quoted (2026-12-20)` (the handover sweep, #506). Rulings the owner gave outside the builders' message files are stated in the line that cites them, not quoted.
 - **Measurements a ruling relied on:** `spike/<work order>/` (predictions, results, stops), committed with each stop.
 - **Held vendor documents** (datasheets, the fab's answers) are pinned by sha256 in the repository. The files themselves are held outside it, on the build host, and are never committed when their licence forbids it.
 - **How CI ran:** the PR's checks, and the timings each FEEDBACK section reports.
