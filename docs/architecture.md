@@ -701,6 +701,13 @@ Each names a decider and what it blocks. None is a placeholder.
   - **Each candidate trades against another bound,** which is why the objective is the smallest margin: a wider trace adds capacitance, and spreading parts lengthens nets. A separation between parts (a switching regulator from the IMU, an aggressor from a victim) is spent on only once it is a declared, cited rule the judge checks; until then it is not a margin.
   - **Scotty agreed with the proposed rule** (2026-11-28: "A measurable increase to the worst stats on the board … They need to have a purpose and a result"). The ruling stays open for its mechanics.
   - **Decider:** Scotty and the architect, after the envelope work order. **Blocks:** the slack work order only.
+- **`OQ-09` Do Sentinel-03's GH ports J6–J8 get a per-port current limit, or is the 7 A battery fuse the only protection?** Opened 2026-12-20 (Scotty: "leave the fuse only question as an open question in the steering docs for this exact question to be answered before working on the next WO in Aet").
+  - **Today:** `validate` judges each port against a declared cap: 1,000 mA each (the JST GH contact rating, eGH p. 1) and 2,000 mA together, the `VDD_5V` budget (`power.port_budgets`, `AET-WO-4423` A9, #503). But nothing on the board limits a port's current. A short at one port is stopped only by F1, 7 A at the battery.
+  - **The two answers:**
+    - **(a) A current-limited load switch per port,** sized under the contact rating. It changes the schematic, the BOM, the placement and the `VDD_5V` budget, so Sentinel-03's board moves (every other board stays byte-identical, `INV-08`).
+    - **(b) Accept the risk:** the fuse alone, with the cap stated as a condition the fabrication package names, as it does today.
+  - **What informs it:** `4423` FEEDBACK §B (F49: U10's headroom; a `VDD_5V` drop limit refused at U10 by `GroundSplitGateReturn`), and roadmap §7.1's row for the GH ports.
+  - **Decider:** Scotty. **Blocks:** every new Aethelgard work order, `AET-WO-4424` first, until it is answered. Answer (a) is a work order of its own, ordered before or with `4424`.
 
 ## 9. What this document does not cover
 
@@ -767,6 +774,7 @@ Work-order-level implementation detail, and sequence. Sequence lives in `roadmap
 | 2026-12-02 | §3, `RUL-12`; `RUL-01` and `RUL-16`'s citations | The 2026-11-30 audit's D9 and T6. The layer diagram no longer draws parasitics into a lock-stepped twin (`RUL-05`, `RUL-19`). `RUL-12`'s 2026-11-12 correction ("no Python is generated anywhere") was false: the emitted PWR `Python.PythonPeripheral` and four tracked helper scripts are admitted as named exceptions, each with its exit. The shared-types rule cites `RUL-01` and `RUL-16`, which serve `INV-01` | The audit (`docs/reviews/2026-11-30-fable-audit.md`), response: "Docs (D5–D10): the architect's docs PRs" |
 | 2026-12-14 | §4, `RUL-22` | `RUL-22` ruled: a decision is described from one source, a checker derives it independently, and a test compares the two at their boundary | The 2026-12-14 audit (#484) and its fix (#485); Scotty accepted the rule and the audit's mined items the same day |
 | 2026-12-15 | `RUL-12` | The CI and container Python helpers are kept, not ported, on four terms: only in `ci/` or `container/`, never invoked by a crate, standard library only, and named in the row. `ci/s03-expect.py` is admitted; tracked `.pyc` files are removed and ignored | Scotty, 2026-12-15 |
+| 2026-12-20 | §8 | `OQ-09` opened: a per-port current limit on Sentinel-03's GH ports, or the battery fuse alone. It blocks the next Aethelgard work order until Scotty answers | Scotty, 2026-12-20 |
 
 New sections continue the sequence and never reuse a number.
 
