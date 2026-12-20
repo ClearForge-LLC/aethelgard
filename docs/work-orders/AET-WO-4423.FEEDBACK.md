@@ -720,7 +720,7 @@ The F.Cu overshoot F36 measured was the default fill's 0.5 mm clearance (below).
 | a via | 0.200498 mm, `GND` F.Cu to the `VBAT` via at (71.250, 86.750) | 0.500499 mm |
 
 Over 2,000 pad and track gaps sit between 0.200 and 0.202 mm.
-- The zones carry `(clearance 0.5)` (`GND`, `GND_PWR`, `VDD_3V3`). The prepared `.kicad_dru`'s unconditioned `specification_clearance` (min 0.2 mm) is what KiCad fills to, so in the plotted copper the emitter's 0.5 mm is dead.
+- The zones carry `(clearance 0.5)` (`GND`, `GND_PWR`, `VDD_3V3`). The prepared `.kicad_dru`'s unconditioned `specification_clearance` (min 0.2 mm) is what KiCad fills to, so in the plotted copper the emitter's 0.5 mm is dead. **Corrected in §B (F48):** the emitter writes no zone clearance (the 0.5 mm is KiCad's default, written on re-save), and it is not dead: it governs 66.4 mm² of F.Cu fill.
 - **What the engine assumes:** `pour.rs` keeps each counted cell `max(stack.clearance_nm, supply::FILL_CLEARANCE_NM)` = max(0.2, 0.2025) mm off foreign copper. `supply.rs`'s plane model states the same 0.2025 mm, "measured on the gate-prepared board". So the engine models the rules fill, not the zones' 0.5 mm.
 - The 2 µm between the engine's 0.2025 and today's 0.2005 errs low (the engine assumes the larger gap). I have not traced it; `AET-WO-1303` P4.7 measured it another way.
 - **Which clearance is intended is the architect's ruling (17:31Z).** `check drc`'s rules are unchanged.
@@ -866,3 +866,227 @@ Over 2,000 pad and track gaps sit between 0.200 and 0.202 mm.
 - **Kept:** the kit (`m`, 322 MiB) is the evidence above. That includes `m/a3b/spike3`'s twelve saved fills and `f36/`'s probes.
 - **Removed:** `m/a3b/measure-user/home`, which an unprivileged container run left, owned by the image's uid 1000 (host 166535). The rest of `measure-user` is that uid's too, and comes out through the image, not by `forge`.
 - **`mut-repo` (8.6 GiB, no `.git`)** is mine and is removed at merge, in case a CI finding needs a mutant rerun.
+
+
+## B: the keep-outs read, the supervisor window, the port budget (ordered 2026-12-18T05:27Z; B0 ruled 2026-12-20T05:39Z, A9 07:11Z)
+
+**For a reader new to this work order.** Stage B is the regrouped remainder of `AET-WO-4423` (the WO's own note 3, 2026-12-17; `docs/roadmap.md`, "Running from 2026-12-17: `4423` stage B"): A5, A8, A9, the `check fill --expect` surface fix, and F42 measured. It opened with a measure-first stop, B0: predictions committed before any measurement (`spike/4423/PREDICTIONS-3.md`, `47146ac1`), then measured. The architect's rulings on B0 reached the builder on a private channel. Every one this section relies on is quoted here in full, so that the repository holds them:
+
+> 1. **A5: as measured.** Both ground sides are credited, and both rails stay refused. `verify --fab-out` gives exactly `monitor_untapped` × 2, rail only. Rebase `supply_tier1`'s pin.
+> 2. **A8 stays in B.** Build the rail half as measured. **The ground half:** bound G(U32.1) from `GND`'s extracted copper by the same maximum-principle argument. Every domain's return counts as injection. Where the extracted copper cannot bound it (the committed board, with no tap), **A8 refuses that half by name.** It never assumes G = 0. **No stop for this.** State the argument in FEEDBACK and the doc comment, with a test on each side (bounded on the planted board, refused on the committed one). Stop only if the bound needs a quantity `extract` does not produce.
+> 3. **A9: a new key, not a split.** A split of values would be a guess at peripheral draw, which R3 refused. The 1,000 mA contact rating lives in the GH parts row, citing eGH p. 1. Add a shared connector budget: an optional key that names connectors and a total in mA, with its source. **Absent, nothing new is judged and nothing relaxes** (RUL-14's 2026-11-17 terms), so it is additive under the epoch's rules. Bump as the repo does for an additive key. Sentinel-03 states J6–J8 ≤ 1,000 each, with 2,000 total from `VDD_5V`, sourced to R3's default. Copy eGH into `aet-held`, as R3 asked.
+> 4. **`check fill --expect`: (i), hidden.**
+> 5. **F42: (c).** Leave it, and correct FEEDBACK as you wrote it: the 0.5 is KiCad's default and governs 66.4 mm² of F.Cu fill the engine doesn't model, which errs safe. Record (a) and (b) with their measurements, and (a)'s refusal of `VDD_3V3` as the reason it's rejected.
+>
+> — architect, 2026-12-20T05:39Z
+
+> **(b).** This is what "bump as the repo does for an additive key" meant. The repo's practice is the precedent you cite: optional, conservative keys added with no bump (the README's version-16 record), under RUL-14's 2026-11-17 terms. Cite that precedent, and the README line, in FEEDBACK §B. Add one line on the cost: an engine older than this PR refuses a document that uses the key, by name, as an unknown key. `fab/` stays as it is. **A5's solid-join cut and A8's monitor current at its declared 1 mA are both accepted.** Each is conservative and argued. State both in FEEDBACK as you wrote them here.
+>
+> — architect, 2026-12-20T07:11Z
+
+The rulings they rest on are in the repository: R3, the port values (`docs/roadmap.md`, the A9 line under stage B, and the backlog row "Per-port current limiting on Sentinel-03's GH ports", "`4423` R3, Scotty 2026-12-15; #492"); `RUL-14` as amended 2026-11-17 (`docs/architecture.md`); F33 and the A3 keep-outs (§A3 above); the planted bound board (`ci/plant-s03-bound.py`, §A3).
+
+**Evidence paths.** A path written `m/…` is under `/scratch/forge/aet-4423-cache/m/` on Furnace: the builder's kit of scripts, logs and boards. It is scratch disk and not backed up, so the numbers each log holds are quoted here.
+
+**Commits, one per item:** `47146ac1` B0's predictions · `e4a11e87` A5 · `03e6b53f` A8 · `cc0612f8` the surface · `21282ad8` A9 · `4e4596bf` the adversarial and reduction passes · `23aea842` the test renamers carry the budget (F51) · this FEEDBACK, the READY commit.
+
+### B0: what the predictions got wrong
+
+`spike/4423/PREDICTIONS-3.md` holds the predictions as committed. Two failed, and both changed the build:
+- **A8's rail half.** B0 predicted the window's rail drop as "no lower than the load pin's". That held only if every sink on the rail was among the gate's `pins`; U31.14 and U33.3 are not. The rail half is now built from the copper (F46).
+- **F42 (b).** Predicted: zones at the specification's 0.2 mm change nothing. Measured: unchanged where it is judged, but F.Cu gains 66.4 mm² (F48).
+
+### F45. A5: `tap.rs` reads the pour keep-outs
+
+**What it does.** An outer-layer fill does not flood an item when the item's copper bounding box, grown by the clearance c (0.2 mm), is wholly inside that layer's pour keep-outs (`sense::areas`, the A3 keep-outs), after one more cut: the tap pad P's own rectangle grown by c, on P's layers only. The module doc (`crates/aethelgard-eda/src/tap.rs`, "The pour keep-outs") states the argument; `route::sense::minus` is now `pub(crate)` for it.
+
+**Why the cut at P is safe, for each way P joins the fill** (as accepted 07:11Z):
+- **relieved:** the reader enforces the 0.5 mm relief gap (`read.rs`), which exceeds the 0.2 mm clearance, so any fill within c of P is P's own spokes;
+- **solid:** the fill runs into P, so it is copper that meets P, which is F33's case (§A3) and refused there.
+
+The cut is made only on P's own layer: a keep-out on F.Cu says nothing about B.Cu. U30.9 is a solid join (`zone_connect 2`) on the planted board; a first build that cut P only for a relieved join refused it, which is not what was ruled, and was corrected before commit.
+
+**Measured** (the planted board, `ci/plant-s03-bound.py`): both ground sides are credited, at U30.9 and U31.7, and both rails stay refused; `extract` exits 1 with exactly two `monitor_untapped` findings, rail only. CI pins "rail only": `ci/expect/sentinel-03.json`'s `planted_binding` gains `untapped_sides: ["rail"]`, checked by `ci/s03-expect.py` and a new case in `ci/test-s03-expect.sh`.
+
+**`supply_tier1`'s pin, "rebased": a no-op.** That board is emitted unbound and has no keep-out, so its ground clause stands under A5; a doc comment on the test says so.
+
+**Tests** (`monitor_tap_tier1`, 4 new; 32 pass): a ground tap under a whole-board `GND` fill credited inside its keep-out; the cut at P made only on P's layer (a via hop, a B.Cu fill credited, then refused when a B.Cu track enters it); a keep-out shields only its own layer; an item whose clearance leaves the keep-out is flooded.
+
+### F46. A8: the supervisor window at a bound monitor's own pins
+
+**What it judges.** For each `rail_monitors` binding (a monitor, U32 or U33, holding a device in reset while its rail is low), the lowest voltage the monitor's own pins can see must stay strictly above its release. A device can only run when the rail is above the monitor's release; the question is whether the rail at the device can then be lower than at the monitor:
+
+`bottom = solved minimum − rail half − ground half`, passing iff `bottom > release`; release = the falling threshold's maximum plus typical hysteresis (TPS3839G33: 3,126 + 31 = 3,157 mV).
+
+**The argument: the maximum principle, as the supply gate bounds its load** (stated in `Window`'s doc, `crates/aethelgard-eda/src/supply.rs`). A current entering the copper at `k` raises (or drops) a point `x` by at most that current times the lesser of the bounds from the terminal to `k` and to `x`. So:
+- **Rail half:** the load's own current (the load rows naming the gated device, plus a radio module's `supply_current_min_ma` when the device is that module) at min(its pins' bound, the monitor's bound); the rest of the domain's load at the monitor's own bound (`run(domain, source pad, [monitor VDD pad])`).
+- **Ground half:** every domain's return counts as injection into `GND`. The load's own current at min(the branch bound, the bound to P), the rest at the bound to P (`run(GND, return pad, [P])`), the monitor's own current over the credited branch (`run(GND, P, [monitor GND pad])`), and every other domain's charge at P.
+- **Where the copper cannot bound it, A8 refuses that half by name**, never assuming 0: no tap credited at the monitor's ground (`… is not tapped at …'s ground: …`), or no `GND` plane.
+
+**The monitor's own current is its declared load, 1 mA** (as accepted 07:11Z). U32's row in `examples/sentinel-03.json` reads: "TI SBVS193D p. 7, 7.5: IDD at most 500 nA, output not connected; its RESET drives U30's EN and U31's OE, two inputs; 1 mA rounded up (U32, AET-WO-4413)". 1 mA covers the 500 nA, plus U30's EN at 100 × its 50 nA (held at 25 °C only, so taken with that margin), plus TXU0304's OE at its 2 µA maximum (SCES935A p. 8, §7.5, −40 to 125 °C): 7.5 µA in all. No new parts field was needed.
+
+**Measured on the planted board** (`m/b/a8/planted.json`):
+
+| Monitor | Rail half | Ground half | Bounds (µΩ): rail · tap · branch | Bottom | Margin over 3,157 mV |
+|---|---|---|---|---|---|
+| U32 | 46,733 µV | 44,106 µV | 131,853 · 27,374 · 521,704 | 3,212,346 µV | 55.3 mV |
+| U33 | 47,182 µV | 45,472 µV | 206,829 · 29,021 · 71,757 | 3,210,531 µV | 53.5 mV |
+
+The gate's load is U30 at 506 mA. U32's branch bound, 521.704 mΩ, is large but carries only the monitor's 1 mA (0.52 mV). The planted findings are unchanged.
+
+**On the committed board with the binding** (`supply_tier1`): the rail half is bounded, and the ground half is refused by name, so `extract` reports exactly one `supervisor_window_unbounded`, starting "U30 binds U32 on `VDD_3V3_RF`: the window at U32's own pins has no bound on its ground side: U32 is not tapped".
+
+**Output.** `extract`'s supply JSON gains a `windows` array, only when a gate has one: each half's bound or refusal, the bounds, the bottom and the verdict. Findings `supervisor_window_unbounded` and `supervisor_window_under_release`.
+
+**Cost.** The planted `extract` takes 926 s against under 600 s before, from the extra `GND` solves; CI's `bench-package-s03-bound` has a 90-minute limit and ran 44.6 min on #429. `supply_tier1` ran 639 s (595 before).
+
+### F47. The surface: `check fill --expect` is CI's, hidden
+
+Ruled (i). The file it reads is Sentinel-03's expectation, with no general format, so it is hidden as `simulate --wall-bound-ms` is: `--help` and the MCP tool list no longer offer it, and the MCP server refuses it as an unknown argument (`mcp.rs` drops hidden arguments from the schema). The committed tool snapshot loses the property, and the CLI README's usage line drops it. `readiness_tier1` pins that the flag still works and `--help` omits it; `mcp_tier1` pins the refusal.
+
+### F48. F42 corrected: the 0.5 mm is KiCad's default, and it is not dead
+
+**§A3b's F42 was wrong in two places.** It said the zones "carry `(clearance 0.5)`" and that "in the plotted copper the emitter's 0.5 mm is dead".
+- **The emitter writes no zone clearance.** The 0.5 mm is KiCad's default, written into the board when KiCad re-saves it.
+- **It is not dead.** Under the board's rules it still governs 66.4 mm² of F.Cu fill in 295 patches, the largest about 1.0–1.4 mm² at pads (`m/b0/zz2.log`). Which ones the engine models is not traced; the engine's pour estimate stays below KiCad's actual fill on every gated pour (U10 F.Cu: 1,532 mm² against 2,229.3), so for the pour and drop gates it errs safe. The island and contact sets are judged on KiCad's actual fill by `check fill`.
+
+**Ruled (c): leave it.** The two alternatives, as measured in B0 on the A3b planted board:
+- **(a) make the engine's fill clearance 0.5 mm, consistent with the zones.** With the rules plus a zone rule at 0.5 mm, the fill polygons are identical to the no-rules fill (gap 0.500498 mm; pours U10 F/B/In1 2,069.3 / 2,236.2 / 2,414.5, U11 F 1,608.5, U13 F 1,172.6 mm²). With the engine at 0.5 mm, `emit` succeeds but the board's bytes move, and **`extract` refuses `VDD_3V3`: "no copper the gate reads joins U1.31 to U11.1"**, and the same for U1.38. **That refusal is why (a) is rejected.**
+- **(b) zones carry the specification's 0.2 mm.** The fill is the same with or without the rules, and against today's rules fill F.Cu gains the 66.4 mm² above (U10 F 2,237.0 against 2,229.3; U11 F 1,753.6 against 1,746.7; U13 F 1,293.5 against 1,288.0; B.Cu and In1 unchanged). Islands 134 / 674.621 mm² against 142 / 685.053. Every touch and mode row is identical. Its cost: `board.rs`'s refusal of a zone clearance is relaxed, and every emitted board's zone bytes change (`INV-08`).
+
+Condition 4's smallest gated ratio (U10 F.Cu): (c) 1.486, (a) 1.380, (b) 1.491.
+
+### F49. A9: the GH contact rating, `power.port_budgets`, Sentinel-03's share
+
+**What it adds.**
+- **`connectors::Part::contact`**: a cited rating. JST GH: 1,000 mA, eGH p. 1, "Current rating: 1.0 A AC/DC (AWG #26)", the catalogue whose sha256 is `JST_GH_SHA256`. The SH row holds none. The catalogue is held at `~/.cache/aet-held/jst-eGH.pdf` on Furnace (with `jst-eGH.txt`, decoded, since the PDF's fonts are offset by one character, and `jst-eGH.NOTE`).
+- **`power.port_budgets`**: ports sharing one domain's current, each capped. `{domain, connectors, port_milliamps, milliamps, source}`.
+- **Step 16d of `validate`** judges each budget by name. The domain is regulated (`PortBudgetDomain`); both caps are above 0 (`PowerValueInvalid`); the total is at most the domain's load, at which its regulator is judged (`PortBudgetOverLoad`); the connectors are named, once each, and declared (`PortBudgetConnector`); each part holds a rating (`PortBudgetUnrated`); and each port's cap is at most the rating times its contacts on the domain, and times its contacts on `GND` or the power ground. A mounting pad is no signal pin and carries nothing (`PortBudgetOverContact`).
+- **Sentinel-03** states J6–J8 at 1,000 mA each and 2,000 mA together from `VDD_5V`, sourced to R3. Each port has one contact on `VDD_5V` and one on `GND_PWR`, so each cap is exactly one contact's rating, and the total is exactly the domain's 2,000 mA load.
+
+**Why no bump (ruled (b), 07:11Z).** The key is optional and its absence is the conservative case: absent or empty, nothing is judged and nothing relaxes, and it is not written back. That is `RUL-14` as amended 2026-11-17 (`docs/architecture.md`): "a key may be optional only when its absence is the conservative case … The schema epoch's additive fields after the P4 baseline take the same shape." The precedent is the IR README's version history (`crates/aethelgard-ir/README.md`), which records eight keys added "at version 16 with no bump"; the same line now records `power.port_budgets`. Bumping would also move `fab/sentinel-01-bench/package/`'s manifest, which this WO leaves as it is.
+- **The cost:** an engine older than this PR refuses a specification that uses the key, by name, as an unknown key.
+
+**What moved.** Sentinel-03's specification bytes, so its sha256 is now `b33b8dfa…`; the three `aethelgard-hwdef` fixtures that pin it follow. Its emitted board does not: the specification's sha is in no board file, and the hash list below is identical. `readiness_4300k`'s "one milliamp is a load" case now meets the budget first (`PortBudgetOverLoad`); the test asserts that and then drops the budget.
+
+**Tests** (`crates/aethelgard-ir/tests/port_budget_a9.rs`, 7): Sentinel-03 clean and round-tripped; absent or empty judges nothing and is not written back, and `null` is refused; a cap over one contact; the return judged as the supply is (on the unsplit board, so that a moved return crosses no tie), with `GND` counted as a ground; two contacts on each side carry twice one; the total held to the load; every other refusal by name.
+
+**A9's reports, from B0** (`docs/roadmap.md` asks A9 for them):
+- **U10's headroom (F18):** the engine's U10 F/B/In1 pour estimate is 1,532 / 1,707 / 1,848 mm² against 1,500 needed on the planted board, a margin of 32 mm² on F.Cu. F18's unbounded outline is 23 mm² short (1,477). It is the same fragility: U10's F.Cu is the binding pour in both. A9 moves no copper.
+- **A `VDD_5V` drop limit is refused at U10:** `GroundSplitGateReturn: U10: sources VDD_5V, which a drop limit judges at its return pin: that pin cannot leave GND`. Unchanged by A9; Sentinel-03 states `drop_not_judged:VDD_5V`.
+- **Per-port current limiting** stays the roadmap's backlog row for Scotty: the board still has no per-port limit, and F1 (7 A) at the battery is the only fuse.
+
+### F50. The adversarial pass
+
+Two independent reviews, each by a fresh agent that did not write the code: a read-only security change review (`clearforge-security-audit`) and an adversarial correctness review. Fixed in `4e4596bf`:
+1. **A bound monitor on a rail no drop limit names had no window** (change review, medium; adversarial 4). `supplies` builds windows only inside a domain's gate, and a rail with no limit has no gate, so the binding was judged nowhere. `extract` now refuses each such binding by name (`supervisor_window_unbounded`: "… is not judged: no drop limit names `…`, so the supply gate reads no copper for it"), and refuses if the bindings cannot be read. Sentinel-03's planted bindings are both on `VDD_3V3_RF`, which has a limit, so nothing it reports moves.
+2. **The cut at P assumed a clearance below the 0.5 mm relief gap** (adversarial 1). The board's clearance is bounded only to 0.2–10 mm. `tap.rs` now cuts at P only while the clearance is below `THERMAL_GAP_NM`; at a wider one nothing is cut, which can only refuse more. **Its mutant survives:** every fixture's keep-outs are drawn at 0.2 mm, and at any wider clearance the side is refused for other reasons first, with or without the guard. A fixture routed at 0.5 mm was out of proportion for a guard that only refuses. **Backlog:** F33's exemption (`tap.rs`, "unless that copper meets P") rests on the same assumption. One refusal at the specification, a clearance at or above the relief gap, would close both.
+3. **A window did not state the conditions its charges rest on** (adversarial 2). The ground half charges every other domain's return at P through `others_at`, and a power-ground credit (`Other::condition`, "no off-board path joins `GND_PWR` to `GND`") can lower a charge. The window now carries them (`Window::conditions`, and `conditions` in the JSON), as the gate states its own. On the planted board each window now states two: U10's input current at PGND and `VDD_5V`'s load at J6–J8's ground pads, both entering on `GND_PWR`, the gate's own two. **Not pinned by a test:** `verify`'s JSON does not carry the windows, so CI cannot see them without widening that output; the planted `extract` (`m/b-p-final/x.json`) shows them. Its mutant is not counted below. **Backlog.**
+4. **Budgets were checked one at a time** (adversarial 3): two budgets on one domain could each pass while together exceeding its load. A domain named by two budgets, or a connector in two, is now refused by name. Tested.
+5. **Hardening** (change review; adversarial 6): `half_microvolts` and the window's charged sum saturate, so a half too large to hold fails the window and never wraps. Unit-tested at `u64::MAX`.
+
+**Recorded, not changed:**
+- **Ground injections the gate does not count** (adversarial 5). The `VBAT` sense divider R50/R51 (at most about 0.16 mA), the D1/R60 gate bias (about 0.12 mA) and Q1's gate return to `GND` but are no regulator's current. A battery-fed regulator whose row names no ground pin is skipped (`continue`). This code predates B and A8 reuses it. About 10 µV on Sentinel-03's windows against margins of 53 mV, but it falls short of "every domain's return counts". **Backlog.**
+- **A credit within c of P is slightly adverse** (adversarial 7). Fill that meets the branch within c of P, but not at P, puts the monitor's ground between P and the zone, so it reads slightly *more* than the part. This is F33's ruled approximation, extended to fills by A5.
+- **The GH rating is "1.0 A AC/DC (AWG #26)"** (adversarial 8). The wire gauge is the catalogue's condition and is carried in the cited section, not judged.
+- **A mounting pad cannot be declared** (`connectors.rs` admits pins 1 to N only), so "a mounting pad carries none" holds by construction. The test that claimed to exercise it is renamed.
+
+**Change review: 1 finding (0 blocking), 1 hardening, 4 threat-model updates.** The finding was medium and is fixed; nothing was critical or high, so no second check ran. Threat-model updates: the new optional key and its step 16d; the window's output and findings; `--expect` CLI-only and refused over MCP; `tap.rs` trusting the keep-outs, with the reader's exact match as the control.
+
+### F51. What tier 2 caught: the test renamers did not carry the budget
+
+`board_tier2`'s `each_size_sample_passes_every_gate_or_is_refused_by_name` failed: `validate` refused size sample 2 with `PortBudgetConnector: J6 is no declared connector`. The samples come from `common::rename::sized`, which prefixes every connector's reference and carries the new name into `power.loads` and the MCU's supply source. It did not carry it into `power.port_budgets`, which A9 added. The engine was right to refuse; the helper was wrong. The same gap was in `outline_tier1`'s `removing_one_declared_part_never_stops_a_bounded_board_fitting`, which takes each connector out with its load rows but left it in the budget, so `validate` would have refused the J6–J8 removals and the test's placement count would have fallen. That is read from the code, not measured: the fix landed before that test ran.
+
+**Fixed in `23aea842`:** `carry_loads` in `common/rename.rs` also renames each budget's connectors, and the removal test drops a removed connector from any budget that names it. The host `gates` run (`ci/gates.sh run`, every target but the tools-only ones, `m/b-gates/run.log`) then passed all 184 targets. `outline_tier1` is a tools-only row, so the prepush ran it in the image: 13 passed, the removal test, the order-only renamings and the size samples among them. The prepush does not run `board_tier2` (it is a tools-job target, not one of the prepush's tools-only rows), so the failed test was rerun alone in the pinned image: passed in 1,296 s (`m/b-t2/board_tier2-size-rerun.out`). Its answers are the earlier stage's to the digit (`m/a1b-t2/size.out`): sizes 1-forward and 2-forward pass at 97.20 × 99.65 and 98.65 × 99.55 mm (least extract slack 10.3 and 7.9 pF), and sizes 2, 6 and 8 are refused `OutlineUnreachable`. The other 29 `board_tier2` tests passed in the tier-2 run, and the fix touches only the renamer, which no other test in that target calls.
+
+**Why it got this far:** after A9 I ran only the suites I expected the key to touch (`port_budget_a9`, `readiness_4300k`, the IR suites, `hwdef_tier1`, `mcp_*`), not every tier-1 target. The lesson for the next builder: a new key on Sentinel-03 reaches every helper that renames or removes the references it names, so run the whole `gates` set before the long tier-2 run, not after it. The with-tools targets were then enumerated, not chosen: `grep -rlE 'feature *= *"with-tools"' crates` names 14 files (the bridge has none). Tier 2 above ran 12; the other two, `tier2_re` (3 passed) and `models_tier2` (15 passed), were run after it in the image (`m/b-t2-rest.log`). Neither reads a specification. So every with-tools target has run since A9.
+
+### §B's findings, in `docs/process.md` §6's terms
+
+`docs/process.md` reached `main` (#502) while this stage was building. Each finding above, in its terms:
+
+| F | finding | where | type | recommendation | decision, and whose |
+|---|---|---|---|---|---|
+| F45 | A5: an outer fill does not flood an item the layer's keep-outs hold clear; both ground sides credited, both rails refused | `crates/aethelgard-eda/src/tap.rs` | built (ruled) | — | none: ruled 05:39Z, the solid-join cut accepted 07:11Z |
+| F46 | A8: the supervisor window, both halves bounded from the copper or refused by name; the monitor's current at its declared 1 mA | `supply.rs`, `extract.rs` | built (ruled) | — | none: ruled 05:39Z, the 1 mA accepted 07:11Z |
+| F47 | `check fill --expect` offered as a general flag | `main.rs`, `mcp.rs` | defect, fixed | — | none: ruled (i) |
+| F48 | §A3b's F42 wrong twice: the 0.5 mm is KiCad's default, and it governs 66.4 mm² of F.Cu fill | §A3b, `board.rs`'s zones | correction of the builder's record | leave it (it errs safe) | none: ruled (c) |
+| F49 | A9: the GH contact rating and `power.port_budgets`, no bump | `connectors.rs`, `port_budget.rs`, `power.rs`, `examples/sentinel-03.json` | built (ruled) | — | none: ruled 05:39Z and (b) 07:11Z |
+| F49 | per-port current limiting: still no limit on the board | roadmap §7.1, the GH ports row | backlog | load switches per port, or the risk accepted, with A9's numbers in hand | **the owner (Scotty), now due** |
+| F50 1, 3–5 | an unjudged window; unstated conditions; budgets checked one at a time; a half that could wrap | `extract.rs`, `supply.rs`, `port_budget.rs` | defects, fixed | — | none |
+| F50 2 | the cut at P assumes a clearance below the 0.5 mm relief gap; guarded, its mutant survives; F33's exemption shares the assumption | `tap.rs` | limit | one refusal at the specification, a clearance at or above the relief gap, closing both | the architect: whether to order it |
+| F50 3 | the window's conditions are not pinned by a test (`verify`'s JSON does not carry windows) | `supply.rs` | backlog | carry the windows into `verify`'s JSON, or pin them in an `extract` test | the architect |
+| F50, recorded | ground injections the gate does not count (about 10 µV here) | `supply.rs`, predating B | limit, backlog | count the battery-side returns | the architect |
+| F50, recorded | a credit within c of P is slightly adverse | `tap.rs` (F33's approximation) | limit | — | none: F33 ruled |
+| F51 | the test renamers did not carry the budget; tier 2 caught it | `tests/common/rename.rs`, `outline_tier1.rs` | defect, fixed; process | run every `gates` target before tier 2 when a key reaches Sentinel-03 | none |
+| reduction 5 | `tap.rs`'s `unwrap_or_default` on `sense::areas` is unreachable, unlabelled | `tap.rs` | dead path, reported | label it or remove it | the architect |
+
+**What the stage cost.**
+- **Lines:** +1,544/−119 over 30 files, of which +1,268/−118 is outside this FEEDBACK and the spike. That is under the 2,500-line ceiling, so A9 stayed in this PR.
+- **Local time** (Furnace, under the suite lock):
+  - the prepush ran 66 min;
+  - tier 2 with tools, 4,123 s in all (`board_tier2` 1,712 s);
+  - the failed size test's rerun, 1,296 s;
+  - the planted `verify`, 1,097 s.
+  - CI's own times are the PR's checks.
+- **Disk:** below.
+
+### Close-out
+
+**Mutants: one per guard B adds or changes, each against the suite it lives in. 33 of 35 killed, each by a failing test and none by a compile error; 2 survive, both recorded.**
+
+| item | mutants | killed by | survived |
+|---|---|---|---|
+| A5 (`tap.rs`) | no shield; no cut at P; the cut on every layer; no clearance grow; a keep-out on any layer | `monitor_tap_tier1` | — |
+| A8 (`supply.rs`, `extract.rs`) | the minimum dropped; the extra term dropped; the other charges dropped; `holds` at ≥; no unbounded finding; no under-release finding; an untapped ground taken as 0; the whole load at the pins' bound; the rest at the pins' bound; the no-plane guard | the A8 unit tests, `supply_tier1` | **the no-plane guard:** every board with a binding has a `GND` plane, and the committed board is refused for no tap first |
+| A9 (`port_budget.rs`, `connectors.rs`, `power.rs`, `lib.rs`) | zero caps; the total over the load; no connectors; a connector twice; an undeclared one; an SH part rated; the domain side dropped; the ground side dropped; `GND` not a ground; the cap at the rating (≥); no source; any domain; no step 16d; written back when empty | `port_budget_a9`, `readiness_4300k` | — |
+| the surface | `--expect` shown | `mcp_snapshot_tier1` | — |
+| the adversarial fixes | an unjudged window passed; two budgets on a domain; a connector in two budgets; a half that wraps; the cut at P at a clearance ≥ the relief gap | the A8 and A9 tests | **the clearance guard** (F50 2) |
+
+Logs: `m/b/mut/` (A5), `m/b/mut8/run.log` (A8), `m/b/mut9/run.log` and `run2.log` (A9, the surface, the fixes).
+
+**Hash list (the A0b rule), A3b's final source (`m/a3b-h-final`) against B's (`4e4596bf`):** every committed example's 15 output files are byte-identical, Sentinel-03's included, and `check drc` passes on each (`m/b-h-final.log`). `invalid-zero-domain` and `sentinel-02-bench-hse8` are refused as before. `INV-08` holds.
+
+**`verify` on the bound package** (the planted board, `ci/plant-s03-bound.py`, from Sentinel-03 as committed here; `m/b-p-final`):
+- `emit` 0 (55 s), then `check drc` 0;
+- `extract` 1, with exactly two `monitor_untapped` findings, rail only: each is A3b's message with its ground clause gone; both windows pass (above);
+- `verify` 1 (1,097 s, against A3b's 1,034 s), finding kinds `identity_not_witnessable` and `monitor_untapped`, as A3b's;
+- `s03-expect.py bound` 0, as CI runs it;
+- `check fill --expect` 0 (5 s).
+
+**The `gates` packaging step, run as CI runs it** (F44's lesson): `m/a3b/pkg/step.sh`, the step taken verbatim from `ci.yml` with its one recorded change, on Furnace's host. Every crate is `ok`; `aethelgard-ir`'s 88 files include `src/port_budget.rs`, and the CLI built offline from the unpacked packages validates `sentinel-01-minimal` (`m/b/pkg.log`).
+
+**Tier 2 with tools** (`m/b-t2.sh`, in the pinned image under the suite lock, on `4e4596bf`; per-target output in `m/b-t2/`): every with-tools target that reaches the router, in full, plus `aethelgard-eda`'s library tests.
+
+| target | result | s |
+|---|---|---|
+| `aethelgard-eda` lib | 296 passed | 75 |
+| `adversarial_1301_tools` | 6 passed | 40 |
+| `adversarial_1302_tools` | 2 passed | 2 |
+| `against_fab_tier2` | 4 passed | 361 |
+| `doctor_tier1` | 17 passed | 122 |
+| `four_layer_fab_tier2` | 2 passed | 324 |
+| `verify_2k2_tier2` | 2 passed | 274 |
+| `verify_47k_tier2` | 2 passed | 117 |
+| `with_tools` | 34 passed | 97 |
+| `attribute_seeded` | 11 passed | 259 |
+| `twin_tier2` | 97 passed | 630 |
+| `campaign_tier2` | 12 passed | 110 |
+| `board_tier2` | **29 passed, 1 failed** (F51) | 1,712 |
+
+**Prepush** (`bash ci/prepush.sh`, which takes the suite lock with `flock -o` itself; `m/b-prepush.log`): every step passed at `23aea842` (base `ce2cef21`): the host fixture tests, fmt, clippy `-D warnings` with and without `with-tools`, the shard plan, the 15 tools-only rows the change touches (`battery_sag_tier1`, `emit_tier1`, `escape_tier1`, `fanout_tier1`, `hot_plug_tier1`, `neck_tier1`, `outline_tier1`, `pin_device_refusals`, `pour_ladder_tier1`, `power_board_tier1`, `radio_tier1`, `readiness_tier1`, `supply_four_layer_tier1`, `supply_tier1`, `via_ring_tier1`), then `ci/gates.sh run`. **Route guard:** `ci/route.sh check ci/docs-tests.tsv` ok (10 rows) and `ci/test-route.sh` all passed. `cargo fmt --check` clean.
+
+**Reduction pass (diff): −11 net · 4 duplicates removed · 0 dead paths removed · 0 protected kept · 6 findings below.** A fresh agent proposed it, read-only. I checked each proposal against the code and applied two, and the suites they touch pass.
+- **Removed:** `monitor_tap_tier1`'s four whole-board fill pushes (one predating B) are one `fill` helper; `port_budget.rs`'s module doc no longer repeats the no-bump note that `lib.rs` and the README hold.
+- **Findings, not applied:**
+  1. Both A8 unit tests assert the 46,184 / 46,185 µV boundary, once on `holds` and once through `window_findings`. Marginal; kept.
+  2. `port_budget.rs`'s ground predicate is `power.rs`'s (`GND` or the power ground). A shared helper would save nothing.
+  3. The release (VIT− maximum plus typical hysteresis) is computed three times: `supply.rs` and `supervisor.rs` twice. A helper is net zero.
+  4. A8's radio sum filters `radio::table()` by reference, `radio::load_ma` by domain; not one mechanism.
+  5. `tap.rs`'s `unwrap_or_default` on `sense::areas` is a branch the reader makes unreachable. Unlabelled, so reported, not removed.
+  6. Outside the diff: the "load rows of this domain naming this reference" idiom appears five times (`power.rs` twice, `supply.rs` three times). A helper would save about 8 lines in code B does not own.
+
+**The disk rule.** /scratch is 21 % used (96 of 469 GiB) at the READY commit.
+- **Pruned nothing a gate reads:** `m/a3-p-*`, `m/a3b-p-final`, `m/a3b-h-final`, `m/b-p-final` and `m/b-h-final` stay.
+- **Removed after the PR:** my host build directories (`host-target`, 7.0 GiB; `host-target-mut9`, 3.5 GiB) and `mut9-repo`.
+- **`mut-repo` (3.2 GiB)** is removed at merge, in case a CI finding needs a mutant rerun.
