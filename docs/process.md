@@ -60,6 +60,8 @@ The architect reviews every PR against its work order and the rulings, reading t
 
 **Merge body:** the builder's PR body, then a section `## Architect's review (<date>)` saying what was checked, what is accepted, anything corrected, and anything owed to a later stage. Merges are squash merges, and each needs the owner's out-of-band approval.
 
+**A ruling made in a review is written into the repository.** The merge body lives on GitHub, not in the squash commit. So any ruling a review makes (an item ordered into a later work order, a finding sent to the backlog, an answer to a builder's question) also goes into the work order, its FEEDBACK or the roadmap, in the same PR or in the docs PR right after it. The same holds for a ruling given on any channel outside the repository (§3).
+
 ## 8. CI rules
 
 - Never skip, disable or quarantine a test to get green. Never push an empty commit or close and reopen a PR to restart CI.
