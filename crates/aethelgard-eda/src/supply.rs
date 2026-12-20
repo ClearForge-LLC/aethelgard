@@ -1405,6 +1405,9 @@ pub struct Window {
     /// monitor's `VDD` pin; `tap`, the regulator's return to P; `branch`, P
     /// to the monitor's `GND` pin.
     pub bounds: Vec<(&'static str, u64)>,
+    /// What the ground half's charges rest on, each once: a power ground's
+    /// credit (`Other::condition`), stated as the gate states it.
+    pub conditions: Vec<String>,
 }
 
 impl Window {
@@ -2240,6 +2243,7 @@ pub fn supplies(
                 })?;
             let unpadded = |r: &str, n: &str, net: &str| format!("{r}.{n} is no pad on `{net}`");
             let mut bounds = Vec::new();
+            let mut window_conditions = Vec::new();
             let rail = match pad_on(&bd.monitor, &bd.monitor_vdd, d) {
                 None => Err(unpadded(&bd.monitor, &bd.monitor_vdd, d)),
                 Some(m) => one(d, source_pad, m)?.map(|r| {
@@ -2263,10 +2267,15 @@ pub fn supplies(
                         (Err(e), _) | (_, Err(e)) => Err(e),
                         (Ok(r_p), Ok(r_m)) => {
                             bounds.extend([("tap", r_p), ("branch", r_m)]);
-                            let charged = others_at(Some(r_p))?
-                                .iter()
-                                .map(|o| o.charge_microvolts)
-                                .sum::<Option<u64>>();
+                            let others = others_at(Some(r_p))?;
+                            window_conditions
+                                .extend(others.iter().filter_map(|o| o.condition.clone()));
+                            window_conditions.sort();
+                            window_conditions.dedup();
+                            // saturating: too large to hold fails, never wraps
+                            let charged = others.iter().try_fold(0_u64, |s, o| {
+                                o.charge_microvolts.map(|c| s.saturating_add(c))
+                            });
                             match charged {
                                 None => Err(format!(
                                     "another current on `{gnd}` is unbounded at {}.{at}",
@@ -2294,6 +2303,7 @@ pub fn supplies(
                 rail,
                 ground,
                 bounds,
+                conditions: window_conditions,
             });
         }
         out.push(Gate {
@@ -2332,10 +2342,14 @@ fn half_microvolts(
     extra_nv: u128,
     charged_uv: u64,
 ) -> u64 {
-    let nv = u128::from(own) * u128::from(at.map_or(r, |a| a.min(r)))
-        + u128::from(rest) * u128::from(r)
-        + extra_nv;
-    nv.div_ceil(1000) as u64 + charged_uv
+    let nv = (u128::from(own) * u128::from(at.map_or(r, |a| a.min(r))))
+        .saturating_add(u128::from(rest) * u128::from(r))
+        .saturating_add(extra_nv);
+    // Saturating: a half too large for u64 is the largest, so the window
+    // fails rather than wraps (the change review's hardening).
+    u64::try_from(nv.div_ceil(1000))
+        .unwrap_or(u64::MAX)
+        .saturating_add(charged_uv)
 }
 
 /// (the largest supply bound + the largest return bound) × the load, µV,
@@ -3006,6 +3020,12 @@ mod tests {
         let all = (506 * 131_853_u64).div_ceil(1000);
         assert_eq!(half_microvolts(500, 6, Some(200_000), 131_853, 0, 0), all);
         assert_eq!(half_microvolts(500, 6, None, 131_853, 0, 0), all);
+        // too large to hold: the largest, never wrapped
+        assert_eq!(
+            half_microvolts(u64::MAX, u64::MAX, None, u64::MAX, 0, 0),
+            u64::MAX
+        );
+        assert_eq!(half_microvolts(0, 0, None, 0, 1_000, u64::MAX), u64::MAX);
     }
 
     /// `AET-WO-4423` A8: a window holds only strictly above its release, and
@@ -3021,6 +3041,7 @@ mod tests {
             rail,
             ground,
             bounds: Vec::new(),
+            conditions: Vec::new(),
         };
         let at = w(Ok(100_000), Ok(46_185));
         assert_eq!(at.bottom_microvolts(), Some(3_157_000));

@@ -316,13 +316,7 @@ fn a_load_track_crossing_the_sense_trace_mid_body_is_refused_by_name() {
 #[test]
 fn a_ground_tap_under_an_outer_ground_zone_is_refused_by_name() {
     // (n): the zone floods every item of the net on its layer.
-    let mut r = tapped();
-    // tap reads a fill over the whole board, its region aside
-    r.zones.push(aethelgard_eda::route::Zone {
-        net: G.into(),
-        layer: "F.Cu".into(),
-        region: Vec::new(),
-    });
+    let r = flooded(tapped());
     let t = judge(RF, &r);
     assert!(t.rail.at.is_some());
     assert!(why(&t.ground).contains("F.Cu"), "{t:?}");
@@ -733,14 +727,19 @@ fn f33_exempts_only_copper_meeting_p_and_near_only_within_its_clearance() {
     );
 }
 
-/// `AET-WO-4423` A5: an outer `GND` fill over the whole bound board.
-fn flooded(mut r: Routed) -> Routed {
+/// A `GND` fill over the whole board on `layer` (tap reads its region aside).
+fn fill(mut r: Routed, layer: &str) -> Routed {
     r.zones.push(aethelgard_eda::route::Zone {
         net: G.into(),
-        layer: "F.Cu".into(),
+        layer: layer.into(),
         region: Vec::new(),
     });
     r
+}
+
+/// `AET-WO-4423` A5: an outer `GND` fill over the whole bound board.
+fn flooded(r: Routed) -> Routed {
+    fill(r, "F.Cu")
 }
 
 /// `AET-WO-4423` A5, ruled 2026-12-20: the fill keeps out of the branch's
@@ -791,11 +790,7 @@ fn the_cut_at_p_is_made_only_on_p_s_own_layer() {
     );
     let t = tap::judge(&b, &flooded(r.clone()), &binding());
     assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
-    r.zones.push(aethelgard_eda::route::Zone {
-        net: G.into(),
-        layer: "B.Cu".into(),
-        region: Vec::new(),
-    });
+    r = fill(r, "B.Cu");
     let t = tap::judge(&b, &r, &binding());
     assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
     r.segments.push(seg(G, Layer::B, (200, 45), (200, 47)));
@@ -819,11 +814,7 @@ fn a_keep_out_shields_only_on_its_own_layer() {
     r.vias.push(via(G, (230, 29)));
     let t = tap::judge(&b, &flooded(r.clone()), &binding());
     assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
-    r.zones.push(aethelgard_eda::route::Zone {
-        net: G.into(),
-        layer: "B.Cu".into(),
-        region: Vec::new(),
-    });
+    r = fill(r, "B.Cu");
     let t = tap::judge(&b, &r, &binding());
     assert!(
         why(&t.ground).contains("reaches `GND`'s fill on B.Cu"),

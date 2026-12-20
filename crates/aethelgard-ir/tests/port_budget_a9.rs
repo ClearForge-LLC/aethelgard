@@ -90,7 +90,7 @@ fn a_cap_over_one_contact_is_refused_at_the_port() {
 }
 
 #[test]
-fn the_return_is_judged_as_the_supply_is_and_a_mounting_pad_carries_none() {
+fn the_return_is_judged_as_the_supply_is() {
     // The board before the power ground (J6–J8 return on `GND`), so that a
     // return moved off it crosses no tie, with Sentinel-03's budget.
     let unsplit = || {
@@ -133,6 +133,28 @@ fn two_contacts_on_each_side_carry_twice_one() {
     );
 }
 
+/// One budget per domain, and a connector in one budget: otherwise each
+/// total would pass alone while together they exceed the load (the
+/// adversarial pass).
+#[test]
+fn a_domain_or_a_connector_in_two_budgets_is_refused() {
+    let two = |second: Value| {
+        let mut v = budget(|b| b["connectors"] = json!(["J6"]));
+        v["power"]["port_budgets"]
+            .as_array_mut()
+            .unwrap()
+            .push(second);
+        v
+    };
+    let e = refused(&two(json!({"domain": "VDD_5V", "connectors": ["J7"],
+        "port_milliamps": 1000, "milliamps": 2000, "source": "planted"})));
+    assert_power(&e, Refusal::PortBudgetDomain, "VDD_5V");
+    assert!(e.to_string().contains("named by two budgets"), "{e}");
+    let e = refused(&two(json!({"domain": "VDD_3V3", "connectors": ["J6"],
+        "port_milliamps": 1, "milliamps": 1, "source": "planted"})));
+    assert_power(&e, Refusal::PortBudgetConnector, "J6");
+}
+
 #[test]
 fn the_total_is_held_to_the_domain_s_load() {
     let e = refused(&budget(|b| b["milliamps"] = json!(2001)));
@@ -146,7 +168,8 @@ fn the_total_is_held_to_the_domain_s_load() {
 
 #[test]
 fn each_other_refusal_by_name() {
-    let cases: [(fn(&mut Value), Refusal, &str); 7] = [
+    type Edit = fn(&mut Value);
+    let cases: [(Edit, Refusal, &str); 7] = [
         (
             |b| b["domain"] = json!("VDD_9V"),
             Refusal::PortBudgetDomain,

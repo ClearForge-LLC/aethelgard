@@ -12,9 +12,7 @@
 //! regulator is judged at.
 //!
 //! Optional: absent or empty declares none, judges nothing and relaxes
-//! nothing (`RUL-14` as amended 2026-11-17), and is not written back. It was
-//! added at version 37 with no bump, as the README records the version-16
-//! keys.
+//! nothing (`RUL-14` as amended 2026-11-17).
 
 use std::fmt;
 
@@ -59,6 +57,15 @@ pub(crate) fn check(
         let path = |f: &str| format!("power.port_budgets[{i}].{f}");
         let no = |kind, id: &str, detail: String| Err(refuse(kind, id, detail, CITE));
         crate::board::source(&b.source, &path("source"))?;
+        let earlier = &power.port_budgets[..i];
+        if earlier.iter().any(|e| e.domain == b.domain) {
+            // one budget per domain, so its total is the domain's whole
+            return no(
+                Refusal::PortBudgetDomain,
+                &b.domain,
+                format!("`{}` is named by two budgets", b.domain),
+            );
+        }
         let Some(load) = checked.domains.get(&b.domain).map(|d| d.load_milliamps) else {
             return no(
                 Refusal::PortBudgetDomain,
@@ -95,11 +102,11 @@ pub(crate) fn check(
             );
         }
         for (k, r) in b.connectors.iter().enumerate() {
-            if b.connectors[..k].contains(r) {
+            if b.connectors[..k].contains(r) || earlier.iter().any(|e| e.connectors.contains(r)) {
                 return no(
                     Refusal::PortBudgetConnector,
                     r,
-                    format!("{r} is named twice in {}", path("connectors")),
+                    format!("{r} is named twice in `power.port_budgets`"),
                 );
             }
             let Some(c) = spec.connectors.iter().find(|c| &c.reference == r) else {

@@ -43,7 +43,8 @@
 //! relieved, every zone's relief gap is [`crate::route::THERMAL_GAP_NM`]
 //! (the reader refuses any other), wider than the clearance, so fill within
 //! the clearance of P is P's own spokes; solid, the fill runs into P with no
-//! gap. On a layer P is not on, nothing meets P, and the cut is not made.
+//! gap. On a layer P is not on, nothing meets P, and the cut is not made;
+//! nor at a clearance as wide as the relief gap, where the argument fails.
 //!
 //! **Its own net's clearance** (`AET-WO-4423` F33, ruled
 //! 2026-12-17T02:05Z). Copper that does not meet the piece may still come
@@ -293,7 +294,9 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
             .filter(|a| a.layer == layer)
             .flat_map(|a| a.region.iter().copied())
             .collect();
-        if On::of_pad(p).shares(On::of(layer)) {
+        // The cut rests on the relief gap exceeding the clearance (the
+        // module comment); at a clearance as wide, nothing is cut at P.
+        if c < crate::route::THERMAL_GAP_NM && On::of_pad(p).shares(On::of(layer)) {
             cuts.push(p.rect.grow(c));
         }
         let mut rest = vec![it.copper.bbox().grow(c)];
