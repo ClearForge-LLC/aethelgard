@@ -724,8 +724,9 @@ fn fits(v: &Value) -> Option<bool> {
 
 /// `AET-WO-1317` §1.3, the sweep's slice: from each bounded variant that
 /// places, remove each declared I2C or SPI device, connector and test point in
-/// turn (with its load rows), as a specification would. Every removal that
-/// `validate` and the solver accept still places inside the bound. On `main`'s
+/// turn (with its load rows and its place in a port budget), as a
+/// specification would. Every removal that `validate` and the solver accept
+/// still places inside the bound. On `main`'s
 /// placer the forward turn and sizes 2 and 6 do not place whole; of the rest,
 /// four removals stop fitting: U2, TP14 and TP24 from the forward turn with U2,
 /// and Q_TP2 from size sample 1 (FEEDBACK §4.4). The variants are the fixture,
@@ -755,6 +756,14 @@ fn removing_one_declared_part_never_stops_a_bounded_board_fitting() {
                 let reference = gone["reference"].clone();
                 if let Some(loads) = r["power"]["loads"].as_array_mut() {
                     loads.retain(|l| l["reference"] != reference);
+                }
+                // and from any port budget that names it (`AET-WO-4423` B, A9)
+                if let Some(budgets) = r["power"]["port_budgets"].as_array_mut() {
+                    for b in budgets {
+                        if let Some(c) = b["connectors"].as_array_mut() {
+                            c.retain(|c| *c != reference);
+                        }
+                    }
                 }
                 cases.push((format!("{name} less {reference}"), r));
             }

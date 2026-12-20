@@ -94,6 +94,10 @@ fn a_regulated_domain_nothing_loads_is_refused() {
             l["milliamps"] = json!(1);
         }
     }
+    // Sentinel-03's port budget (`AET-WO-4423` B, A9) holds the rail's load
+    // to its ports' 2,000 mA; without the budget, nothing does.
+    assert_power(&refused(&v), Refusal::PortBudgetOverLoad, "VDD_5V");
+    v["power"].as_object_mut().unwrap().remove("port_budgets");
     assert_eq!(spec(&v).validate(), Ok(()));
 }
 

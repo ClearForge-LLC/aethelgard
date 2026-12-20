@@ -137,6 +137,65 @@ fn parts(
 /// the difference between them.
 const PAIR_MISMATCH: &str = "unverified: the conductors' capacitance mismatch is a stated condition of the router's symmetric pair routing (AET-WO-1303 D2), not bounded";
 
+/// `AET-WO-4423` A8: a bound monitor's window the copper does not bound,
+/// half by half, or whose bottom does not clear its release.
+fn window_findings(domain: &str, w: &aethelgard_eda::supply::Window) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let what = format!(
+        "{} binds {} on `{}`: the window at {}'s own pins",
+        w.device, w.monitor, domain, w.monitor
+    );
+    for (side, h) in [("rail", &w.rail), ("ground", &w.ground)] {
+        if let Err(why) = h {
+            out.push(Finding {
+                kind: "supervisor_window_unbounded",
+                severity: "error",
+                message: format!("{what} has no bound on its {side} side: {why}"),
+                cause: None,
+            });
+        }
+    }
+    if let Some(b) = w.bottom_microvolts()
+        && w.holds() != Some(true)
+    {
+        out.push(Finding {
+            kind: "supervisor_window_under_release",
+            severity: "error",
+            message: format!(
+                "{what} falls to {b} uV ({} uV less {} uV on the rail and {} uV on the ground), not above its release, {} mV",
+                w.minimum_microvolts,
+                w.rail.as_ref().map_or(0, |u| *u),
+                w.ground.as_ref().map_or(0, |u| *u),
+                w.release_millivolts
+            ),
+            cause: None,
+        });
+    }
+    out
+}
+
+/// A bound monitor on a rail no supply gate reads (no drop limit names it)
+/// has no window judged: refused by name, never passed (`AET-WO-4423` B,
+/// the change review). `bindings` are (device, monitor, rail); `judged`, the
+/// gates' domains.
+fn unjudged_windows<'a>(
+    bindings: impl IntoIterator<Item = (&'a str, &'a str, &'a str)>,
+    judged: &[&str],
+) -> Vec<Finding> {
+    bindings
+        .into_iter()
+        .filter(|(_, _, rail)| !judged.contains(rail))
+        .map(|(device, monitor, rail)| Finding {
+            kind: "supervisor_window_unbounded",
+            severity: "error",
+            message: format!(
+                "{device} binds {monitor} on `{rail}`: the window at {monitor}'s own pins is not judged: no drop limit names `{rail}`, so the supply gate reads no copper for it"
+            ),
+            cause: None,
+        })
+        .collect()
+}
+
 /// One supply domain's verdict object.
 fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
     use aethelgard_eda::supply::PinResult;
@@ -175,6 +234,38 @@ fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
             "return_bound_microohms": m.return_bound_microohms,
             "charge": "on the copper it shares with the load's path: its current at the lesser of the load's largest bound and its own, each side; a side with no bound of its own (null) at the load's (maximum principle; AET-WO-4411, ruled 1 (a'))",
         });
+    }
+    // `AET-WO-4423` A8: each bound monitor's window at its own pins; absent
+    // with none, so a specification that binds no monitor reads as before.
+    if !g.windows.is_empty() {
+        let half = |h: &Result<u64, String>| match h {
+            Ok(uv) => json!({"bound_microvolts": uv}),
+            Err(why) => json!({"refused": why}),
+        };
+        v["windows"] = g
+            .windows
+            .iter()
+            .map(|w| {
+                json!({
+                    "device": w.device,
+                    "monitor": w.monitor,
+                    "minimum_microvolts": w.minimum_microvolts,
+                    "rail": half(&w.rail),
+                    "ground": half(&w.ground),
+                    "monitor_milliamps": w.monitor_milliamps,
+                    "bounds_microohms": w
+                        .bounds
+                        .iter()
+                        .map(|(k, r)| (k.to_string(), json!(r)))
+                        .collect::<serde_json::Map<_, _>>(),
+                    "bottom_microvolts": w.bottom_microvolts().map(|b| b.to_string()),
+                    "release_millivolts": w.release_millivolts,
+                    "verdict": if w.holds() == Some(true) { "pass" } else { "fail" },
+                    "conditions": w.conditions,
+                })
+            })
+            .collect::<Vec<_>>()
+            .into();
     }
     // `AET-WO-4310` (3), ruled D5: every other current in the ground copper,
     // each with its charge; absent on a board with one regulated domain.
@@ -525,6 +616,19 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
             cause: (!laddered).then_some(bound::LADDER_NOT_RUN),
         })
         .collect();
+    match aethelgard_ir::supervisor::bindings(&spec) {
+        Ok(b) => findings.extend(unjudged_windows(
+            b.iter()
+                .map(|b| (b.device.as_str(), b.monitor.as_str(), b.rail.as_str())),
+            &gates.iter().map(|g| g.domain.as_str()).collect::<Vec<_>>(),
+        )),
+        Err(e) => findings.push(Finding {
+            kind: "supervisor_window_unbounded",
+            severity: "error",
+            message: format!("the bound monitors cannot be read: {e}"),
+            cause: None,
+        }),
+    }
     for g in &gates {
         for (side, pins) in [("supply", &g.pins), ("return", &g.returns)] {
             for r in pins.iter() {
@@ -555,6 +659,10 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
                 message: format!("`{}`: no drop bound", g.domain),
                 cause: None,
             });
+        }
+        // `AET-WO-4423` A8: each bound monitor's window
+        for w in &g.windows {
+            findings.extend(window_findings(&g.domain, w));
         }
         if let Some(d) = g.drop_bound_microvolts
             && d > u64::from(g.limit_millivolts) * 1000
@@ -758,6 +866,67 @@ mod tests {
 
     fn row(rows: &[Ran], gate: &str) -> Ran {
         rows.iter().find(|r| r.gate == gate).unwrap().clone()
+    }
+
+    /// `AET-WO-4423` A8: a window is refused by name, half by half, when the
+    /// copper bounds a half nowhere, and fails when its bottom does not
+    /// clear the release; a window that holds adds nothing.
+    #[test]
+    fn a8_a_window_is_refused_by_half_and_fails_at_its_release() {
+        let w = |rail: Result<u64, String>, ground: Result<u64, String>| {
+            aethelgard_eda::supply::Window {
+                device: "U30".into(),
+                monitor: "U32".into(),
+                minimum_microvolts: 3_303_185,
+                release_millivolts: 3157,
+                monitor_milliamps: 1,
+                rail,
+                ground,
+                bounds: Vec::new(),
+                conditions: Vec::new(),
+            }
+        };
+        let kinds = |w| {
+            window_findings("VDD_3V3_RF", &w)
+                .into_iter()
+                .map(|f| (f.kind, f.message))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(kinds(w(Ok(100_000), Ok(46_184))), []);
+        let at = kinds(w(Ok(100_000), Ok(46_185)));
+        assert_eq!(at.len(), 1);
+        assert_eq!(at[0].0, "supervisor_window_under_release");
+        assert_eq!(
+            at[0].1,
+            "U30 binds U32 on `VDD_3V3_RF`: the window at U32's own pins falls to 3157000 uV (3303185 uV less 100000 uV on the rail and 46185 uV on the ground), not above its release, 3157 mV"
+        );
+        let refused = kinds(w(Ok(0), Err("no tap".into())));
+        assert_eq!(
+            refused,
+            [(
+                "supervisor_window_unbounded",
+                "U30 binds U32 on `VDD_3V3_RF`: the window at U32's own pins has no bound on its ground side: no tap".to_owned()
+            )]
+        );
+        assert_eq!(kinds(w(Err("a".into()), Err("b".into()))).len(), 2);
+    }
+
+    /// A binding on a rail no gate reads is refused by name, never passed
+    /// (`AET-WO-4423` B, the change review).
+    #[test]
+    fn a8_a_binding_on_a_rail_no_gate_reads_is_refused() {
+        let b = [("U30", "U32", "VDD_3V3_RF"), ("U31.B", "U33", "VDD_5V")];
+        assert!(unjudged_windows(b, &["VDD_3V3", "VDD_3V3_RF", "VDD_5V"]).is_empty());
+        let f = unjudged_windows(b, &["VDD_3V3", "VDD_3V3_RF"]);
+        assert_eq!(
+            f.iter()
+                .map(|f| (f.kind, f.message.as_str()))
+                .collect::<Vec<_>>(),
+            [(
+                "supervisor_window_unbounded",
+                "U31.B binds U33 on `VDD_5V`: the window at U33's own pins is not judged: no drop limit names `VDD_5V`, so the supply gate reads no copper for it"
+            )]
+        );
     }
 
     /// Every part has its row, every time, in this order: none is omitted,

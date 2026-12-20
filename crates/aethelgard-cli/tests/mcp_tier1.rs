@@ -152,6 +152,11 @@ fn refusals_spawn_no_child_and_are_invalid_params() {
         ("check_drc", json!({"board": board, "extra": "x"})),
         ("check_drc", json!({"board": board, "help": "x"})),
         ("check_drc", json!({"board": board, "version": "x"})),
+        // `AET-WO-4423` B, ruled (i): CI's hidden `check fill --expect`
+        (
+            "check_fill",
+            json!({"board": board, "spec": board, "expect": board}),
+        ),
         ("check.drc", json!({"board": board})),
         ("check/drc", json!({"board": board})),
         ("check drc", json!({"board": board})),

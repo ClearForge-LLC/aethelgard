@@ -535,7 +535,9 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
 /// layers poured), so `extract` refuses the binding by name, both sides
 /// (its drop limits held since `AET-WO-4423` A1, `spike/4423/RESULTS.md`
 /// M3). Without the key the report has no tap row at
-/// all (`a_specification_without_a_drop_limit_has_no_supplies`).
+/// all (`a_specification_without_a_drop_limit_has_no_supplies`). The ground
+/// clause stands under `AET-WO-4423` A5: the board, emitted unbound, has no
+/// sense branch, so no pour keep-out shields U32.1 from the fill.
 #[test]
 fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
     let mut v = s03();
@@ -566,5 +568,52 @@ fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
     assert_eq!(taps[0]["rail"]["net"], "VDD_3V3_RF");
     assert_eq!(taps[0]["ground"]["net"], "GND");
     assert_eq!(part(&r, "extract.taps")["judged"], 1);
+    // `AET-WO-4423` A8, ruled 2026-12-20: with no tap, the copper bounds
+    // nothing at U32.1, so the window's ground half is refused by name, never
+    // zero; its rail half is bounded from L3.2 to U32.3 all the same.
+    let rf = r["supplies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["domain"] == "VDD_3V3_RF")
+        .unwrap();
+    let w = &rf["windows"].as_array().unwrap()[..];
+    assert_eq!(w.len(), 1, "{rf}");
+    assert_eq!(
+        (&w[0]["device"], &w[0]["monitor"]),
+        (&json!("U30"), &json!("U32"))
+    );
+    // the rail half: U30's own 500 mA (its radio row) at the lesser of
+    // U30.1's bound and U32.3's, the rest of the domain's load at U32.3's
+    let (a, at_m) = (
+        rf["pins"][0]["r_bound_microohms"].as_u64().unwrap(),
+        w[0]["bounds_microohms"]["rail"].as_u64().unwrap(),
+    );
+    let rest = rf["load_milliamps"].as_u64().unwrap() - 500;
+    assert_eq!(
+        w[0]["rail"]["bound_microvolts"].as_u64(),
+        Some((500 * a.min(at_m) + rest * at_m).div_ceil(1000)),
+        "{rf}"
+    );
+    assert!(
+        w[0]["ground"]["refused"].as_str().unwrap().starts_with(
+            "U32 is not tapped at U30's ground: U32.1's copper on `GND`, apart from U30.9,"
+        ),
+        "{rf}"
+    );
+    assert_eq!(w[0]["verdict"], "fail");
+    let unbounded: Vec<&str> = r["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["kind"] == "supervisor_window_unbounded")
+        .map(|f| f["message"].as_str().unwrap())
+        .collect();
+    assert_eq!(unbounded.len(), 1, "{r}");
+    assert!(
+        unbounded[0].starts_with("U30 binds U32 on `VDD_3V3_RF`: the window at U32's own pins has no bound on its ground side: U32 is not tapped"),
+        "{}",
+        unbounded[0]
+    );
     fs::remove_file(&spec).unwrap();
 }

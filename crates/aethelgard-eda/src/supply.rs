@@ -1355,6 +1355,75 @@ pub struct Gate {
     pub conditions: Vec<String>,
     /// What the copper model left out or admitted, per net, for the record.
     pub notes: Vec<String>,
+    /// Each bound monitor on the domain, its window at its own pins
+    /// (`AET-WO-4423` A8); empty with none.
+    pub windows: Vec<Window>,
+}
+
+/// A bound monitor's window at its own pins (`AET-WO-4423` A8, ruled
+/// 2026-12-20; `AET-WO-4416` F4, F6): the rail's solved minimum, less the
+/// most the rail can fall from the regulator's source to the monitor's `VDD`
+/// pin, less the most `GND` can rise from the regulator's return to its
+/// `GND` pin, stays above its release.
+///
+/// Both halves are bounded by the maximum principle, as the gate bounds its
+/// load: a current entering the copper at `k` raises (or drops) `x` by at
+/// most its current times the lesser of the bounds from the terminal to `k`
+/// and to `x`. On the rail, the load's own current is drawn at its pins
+/// (bounded at most `a`) and every other current on the domain is charged at
+/// the monitor's own bound. On `GND`, every domain's return is an injection:
+/// the load's, every other current on the domain's, and each other domain's
+/// and battery-fed regulator's, charged as [`Other`] up to the bound at the
+/// part's pad P where A5 credits the tap. That credit says U32's ground
+/// branch reaches `GND` only at P, so it carries only the monitor's own
+/// current, which adds its current times the bound from P to the monitor's
+/// `GND` pin. Where the tap is not credited, the copper bounds nothing at the
+/// monitor's `GND` pin, and that half is refused by name: never zero.
+///
+/// The monitor's own current is its declared load (`power.loads`), which
+/// names what it covers (for U32: IDD at most 500 nA, SBVS193D p. 7, and the
+/// inputs its output drives, U30's EN held at 25 °C only, rounded up to
+/// 1 mA). The release is VIT− maximum plus the typical hysteresis, the IR's
+/// own figure (`supervisor_hysteresis_typical`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Window {
+    pub device: String,
+    pub monitor: String,
+    /// The rail's solved minimum at the regulator, µV.
+    pub minimum_microvolts: u64,
+    /// VIT− maximum plus the typical hysteresis, mV.
+    pub release_millivolts: u64,
+    /// The monitor's declared load, mA.
+    pub monitor_milliamps: u64,
+    /// The most the rail falls to the monitor's `VDD` pin, µV (rounded up),
+    /// or why the copper bounds none.
+    pub rail: Result<u64, String>,
+    /// The most `GND` rises to the monitor's `GND` pin, µV (rounded up), or
+    /// why the copper bounds none.
+    pub ground: Result<u64, String>,
+    /// The bounds the halves rest on, µΩ: `rail`, the source to the
+    /// monitor's `VDD` pin; `tap`, the regulator's return to P; `branch`, P
+    /// to the monitor's `GND` pin.
+    pub bounds: Vec<(&'static str, u64)>,
+    /// What the ground half's charges rest on, each once: a power ground's
+    /// credit (`Other::condition`), stated as the gate states it.
+    pub conditions: Vec<String>,
+}
+
+impl Window {
+    /// The least the monitor's pins can see, µV, with both halves bounded.
+    pub fn bottom_microvolts(&self) -> Option<i128> {
+        Some(
+            i128::from(self.minimum_microvolts)
+                - i128::from(*self.rail.as_ref().ok()?)
+                - i128::from(*self.ground.as_ref().ok()?),
+        )
+    }
+    /// Whether the window holds: its bottom strictly above the release.
+    pub fn holds(&self) -> Option<bool> {
+        self.bottom_microvolts()
+            .map(|v| v > i128::from(self.release_millivolts) * 1000)
+    }
 }
 
 /// A radio module's current on the domain and the bounds that charge it
@@ -1881,6 +1950,10 @@ pub fn supplies(
     for limit in limits {
         check(&limit.domain)?;
     }
+    // `AET-WO-4423` A8: each bound monitor's window, on its rail's gate
+    let bindings =
+        aethelgard_ir::supervisor::bindings(spec).map_err(|e| refusal(e.kind(), e.to_string()))?;
+    let radio_rows = aethelgard_ir::radio::table().map_err(|e| refusal(e.kind(), e.to_string()))?;
     for limit in limits {
         let d = &limit.domain;
         let (mcu, load, reg, source, ret, source_pad, ret_pad) = check(d)?;
@@ -1903,7 +1976,7 @@ pub fn supplies(
                                 "SupplyViaPadTooSmall",
                                 format!(
                                     "no copper the gate reads joins {}.{} to {}.{}: {}",
-                                    mcu,
+                                    from_ref(board, p),
                                     p.number,
                                     from_ref(board, from),
                                     from.number,
@@ -1923,7 +1996,7 @@ pub fn supplies(
                                 "SupplyPinUnbounded",
                                 format!(
                                     "no copper the gate reads joins {}.{} to {}.{}",
-                                    mcu,
+                                    from_ref(board, p),
                                     p.number,
                                     from_ref(board, from),
                                     from.number
@@ -2004,90 +2077,96 @@ pub fn supplies(
         // `AET-WO-4310` (3), ruled D5: every other current on this load's
         // ground copper, charged by the maximum principle ([`Other`]).
         let r11 = largest_bound(&returns);
-        let mut others = Vec::new();
-        if gnd_plane {
-            // Each other regulated domain's load, at its consumers' pads.
-            for r in power.regulators.iter().filter(|r| &r.output != d) {
-                let k = &r.output;
-                let ma = checked.domains.get(k).map_or(0, |c| c.load_milliamps);
-                let rail_k = crate::schematic::Conn::Rail(k.clone());
-                let mut names = Vec::new();
-                let mut entry: Vec<&Pad> = Vec::new();
-                for part in &parts {
-                    let on = part.conns.values().any(|c| *c == rail_k)
-                        && !part.lib_id.starts_with("Device:C")
-                        && part.lib_id != "Device:L"
-                        && part.lib_id != crate::schematic::TEST_POINT
-                        && part.reference != r.reference
-                        && !power
-                            .regulators
-                            .iter()
-                            .any(|q| &q.input == k && q.reference == part.reference);
-                    if !on {
-                        continue;
+        // charged up to a ground pin bounded at `r11`: the load's return
+        // pins here, a monitor's tap pad for `AET-WO-4423` A8 below
+        let others_at = |r11: Option<u64>| -> Result<Vec<Other>, crate::extract::Refused> {
+            let mut others = Vec::new();
+            if gnd_plane {
+                // Each other regulated domain's load, at its consumers' pads.
+                for r in power.regulators.iter().filter(|r| &r.output != d) {
+                    let k = &r.output;
+                    let ma = checked.domains.get(k).map_or(0, |c| c.load_milliamps);
+                    let rail_k = crate::schematic::Conn::Rail(k.clone());
+                    let mut names = Vec::new();
+                    let mut entry: Vec<&Pad> = Vec::new();
+                    for part in &parts {
+                        let on = part.conns.values().any(|c| *c == rail_k)
+                            && !part.lib_id.starts_with("Device:C")
+                            && part.lib_id != "Device:L"
+                            && part.lib_id != crate::schematic::TEST_POINT
+                            && part.reference != r.reference
+                            && !power
+                                .regulators
+                                .iter()
+                                .any(|q| &q.input == k && q.reference == part.reference);
+                        if !on {
+                            continue;
+                        }
+                        let g = grounds(board, &part.reference, n1);
+                        if !g.is_empty() {
+                            names.push(part.reference.clone());
+                            entry.extend(g);
+                        }
                     }
-                    let g = grounds(board, &part.reference, n1);
-                    if !g.is_empty() {
-                        names.push(part.reference.clone());
-                        entry.extend(g);
+                    let mut exit = Vec::new();
+                    if let Some(n1) = n1 {
+                        let (children, pads, out) =
+                            split_ends(&power.regulators, pp, board, n1, &reg.reference, r)?;
+                        names.extend(children);
+                        entry.extend(pads);
+                        exit = out;
                     }
-                }
-                let mut exit = Vec::new();
-                if let Some(n1) = n1 {
-                    let (children, pads, out) =
-                        split_ends(&power.regulators, pp, board, n1, &reg.reference, r)?;
-                    names.extend(children);
-                    entry.extend(pads);
-                    exit = out;
-                }
-                let what = if names.is_empty() {
-                    format!(
-                        "`{k}`'s load ({}), which enters the ground copper off the board",
-                        r.reference
-                    )
-                } else {
-                    format!(
-                        "`{k}`'s load ({}), entering at {}'s ground pads",
-                        r.reference,
-                        names.join(", ")
-                    )
-                };
-                others.push(charge_either(
-                    what, ma, &entry, &exit, ret_pad, r11, &split, &solve,
-                )?);
-            }
-            // Each other battery-fed regulator's input current, at its own
-            // ground pin, on its way to the battery.
-            if let Some(side) = aethelgard_ir::power::battery_side(spec)
-                .map_err(|e| refusal(e.kind(), e.to_string()))?
-            {
-                for sink in &side.sinks {
-                    if sink.reference == reg.reference {
-                        continue;
-                    }
-                    let Some(q) = power
-                        .regulators
-                        .iter()
-                        .find(|q| q.reference == sink.reference)
-                    else {
-                        continue;
+                    let what = if names.is_empty() {
+                        format!(
+                            "`{k}`'s load ({}), which enters the ground copper off the board",
+                            r.reference
+                        )
+                    } else {
+                        format!(
+                            "`{k}`'s load ({}), entering at {}'s ground pads",
+                            r.reference,
+                            names.join(", ")
+                        )
                     };
-                    let Some((gname, gpin)) = ground_pin(pp, &q.part) else {
-                        continue;
-                    };
-                    let (entry, exit) =
-                        battery_ends(board, n1, &q.reference, gpin, &power.input.reference);
-                    let (v_mv, ma) = side.input_milliamps(sink, checked.input_drop_millivolts);
-                    let what = format!(
-                        "{}'s input current at the pack's minimum less the input path's drop ({v_mv} mV), entering at its {gname} pin",
-                        q.reference
-                    );
                     others.push(charge_either(
                         what, ma, &entry, &exit, ret_pad, r11, &split, &solve,
                     )?);
                 }
+                // Each other battery-fed regulator's input current, at its own
+                // ground pin, on its way to the battery.
+                if let Some(side) = aethelgard_ir::power::battery_side(spec)
+                    .map_err(|e| refusal(e.kind(), e.to_string()))?
+                {
+                    for sink in &side.sinks {
+                        if sink.reference == reg.reference {
+                            continue;
+                        }
+                        let Some(q) = power
+                            .regulators
+                            .iter()
+                            .find(|q| q.reference == sink.reference)
+                        else {
+                            continue;
+                        };
+                        let Some((gname, gpin)) = ground_pin(pp, &q.part) else {
+                            continue;
+                        };
+                        let (entry, exit) =
+                            battery_ends(board, n1, &q.reference, gpin, &power.input.reference);
+                        let (v_mv, ma) = side.input_milliamps(sink, checked.input_drop_millivolts);
+                        let what = format!(
+                            "{}'s input current at the pack's minimum less the input path's drop ({v_mv} mV), entering at its {gname} pin",
+                            q.reference
+                        );
+                        others.push(charge_either(
+                            what, ma, &entry, &exit, ret_pad, r11, &split, &solve,
+                        )?);
+                    }
+                }
             }
-        }
+            Ok(others)
+        };
+        let others = others_at(r11)?;
         // The own bound plus every charge; `None` when any is.
         let drop = own.and_then(|own| {
             others
@@ -2095,6 +2174,138 @@ pub fn supplies(
                 .try_fold(own, |acc, o| Some(acc + o.charge_microvolts?))
         });
         let note = pitch_note(drop, limit.max_millivolts);
+        // `AET-WO-4423` A8: each bound monitor on the domain ([`Window`]).
+        // The load's own current is drawn at its pins, bounded `a` and `b`;
+        // every other current on the domain is charged at the monitor's own
+        // bound.
+        let own: u64 = power
+            .loads
+            .iter()
+            .filter(|l| &l.domain == d && l.reference.as_deref() == Some(mcu.as_str()))
+            .map(|l| u64::from(l.milliamps))
+            .sum::<u64>()
+            + spec
+                .declared_radio_modules()
+                .iter()
+                .filter(|m| &m.supply == d && m.reference == mcu)
+                .filter_map(|m| radio_rows.get(&m.part))
+                .map(|row| u64::from(row.supply_current_min_ma.value))
+                .sum::<u64>();
+        let own = own.min(load);
+        let rest = load - own;
+        let (a, b) = (largest_bound(&pins), largest_bound(&returns));
+        let pad_on = |part: &str, number: &str, net: &str| {
+            board
+                .parts
+                .iter()
+                .filter(|q| q.reference == part)
+                .flat_map(|q| &q.pads)
+                .find(|q| q.number == number && q.net.as_deref() == Some(net))
+        };
+        // one bound, `from` to `to` on `net`, or why none
+        let one = |net: &str,
+                   from: &Pad,
+                   to: &Pad|
+         -> Result<Result<u64, String>, crate::extract::Refused> {
+            Ok(match run(net, from, &[to])?.0.pop() {
+                Some(PinResult::Bounded {
+                    r_bound_microohms, ..
+                }) => Ok(r_bound_microohms),
+                Some(PinResult::Refused { kind, message, .. }) => Err(format!("{kind}: {message}")),
+                None => Err("no bound".to_owned()),
+            })
+        };
+        let mut windows = Vec::new();
+        for bd in bindings.iter().filter(|bd| &bd.rail == d) {
+            let monitor_ma: u64 = power
+                .loads
+                .iter()
+                .filter(|l| &l.domain == d && l.reference.as_deref() == Some(bd.monitor.as_str()))
+                .map(|l| u64::from(l.milliamps))
+                .sum();
+            let release = power
+                .rail_monitors
+                .iter()
+                .find(|m| m.reference == bd.monitor)
+                .and_then(|m| pp.get(&m.part))
+                .and_then(|row| match &row.kind {
+                    aethelgard_ir::power_parts::Kind::Supervisor(v) => {
+                        Some(v.falling_millivolts.range.max + v.hysteresis_typ_millivolts.value)
+                    }
+                    _ => None,
+                })
+                .and_then(|mv| u64::try_from(mv).ok())
+                .ok_or_else(|| {
+                    refusal(
+                        "PowerPartUnknown",
+                        format!("{} is no supervisor row's rail monitor", bd.monitor),
+                    )
+                })?;
+            let unpadded = |r: &str, n: &str, net: &str| format!("{r}.{n} is no pad on `{net}`");
+            let mut bounds = Vec::new();
+            let mut window_conditions = Vec::new();
+            let rail = match pad_on(&bd.monitor, &bd.monitor_vdd, d) {
+                None => Err(unpadded(&bd.monitor, &bd.monitor_vdd, d)),
+                Some(m) => one(d, source_pad, m)?.map(|r| {
+                    bounds.push(("rail", r));
+                    half_microvolts(own, rest, a, r, 0, 0)
+                }),
+            };
+            let tap = crate::tap::judge(board, &read.routed, bd);
+            let ground = match (&tap.ground.at, pad_on(&bd.monitor, &bd.monitor_gnd, gnd)) {
+                _ if !gnd_plane => Err(format!("the gate reads no plane for `{gnd}`")),
+                (_, None) => Err(unpadded(&bd.monitor, &bd.monitor_gnd, gnd)),
+                (None, _) => Err(format!(
+                    "{} is not tapped at {}'s ground: {}",
+                    bd.monitor,
+                    bd.part,
+                    tap.ground.why.as_deref().unwrap_or("no reason given")
+                )),
+                (Some(at), Some(m)) => match pad_on(&bd.part, at, gnd) {
+                    None => Err(unpadded(&bd.part, at, gnd)),
+                    Some(tp) => match (one(gnd, ret_pad, tp)?, one(gnd, tp, m)?) {
+                        (Err(e), _) | (_, Err(e)) => Err(e),
+                        (Ok(r_p), Ok(r_m)) => {
+                            bounds.extend([("tap", r_p), ("branch", r_m)]);
+                            let others = others_at(Some(r_p))?;
+                            window_conditions
+                                .extend(others.iter().filter_map(|o| o.condition.clone()));
+                            window_conditions.sort();
+                            window_conditions.dedup();
+                            // saturating: too large to hold fails, never wraps
+                            let charged = others.iter().try_fold(0_u64, |s, o| {
+                                o.charge_microvolts.map(|c| s.saturating_add(c))
+                            });
+                            match charged {
+                                None => Err(format!(
+                                    "another current on `{gnd}` is unbounded at {}.{at}",
+                                    bd.part
+                                )),
+                                Some(c) => Ok(half_microvolts(
+                                    own,
+                                    rest,
+                                    b,
+                                    r_p,
+                                    u128::from(monitor_ma) * u128::from(r_m),
+                                    c,
+                                )),
+                            }
+                        }
+                    },
+                },
+            };
+            windows.push(Window {
+                device: bd.device.clone(),
+                monitor: bd.monitor.clone(),
+                minimum_microvolts: checked.domains.get(d).map_or(0, |c| c.vout_min_microvolts),
+                release_millivolts: release,
+                monitor_milliamps: monitor_ma,
+                rail,
+                ground,
+                bounds,
+                conditions: window_conditions,
+            });
+        }
         out.push(Gate {
             domain: d.clone(),
             limit_millivolts: limit.max_millivolts,
@@ -2112,9 +2323,33 @@ pub fn supplies(
             note,
             conditions: conditions.clone(),
             notes,
+            windows,
         });
     }
     Ok(out)
+}
+
+/// `AET-WO-4423` A8, one half of a window, µV: the maximum principle at a
+/// monitor's pin bounded `r`. `own` mA drawn at pins bounded at most `at`
+/// moves it by at most `own × min(at, r)`, and `rest` mA drawn anywhere else
+/// by `rest × r` (mA × µΩ = nV; with `at` unknown, `own` at `r`); `extra_nv`
+/// on top, rounded up, then `charged_uv`, already in µV.
+fn half_microvolts(
+    own: u64,
+    rest: u64,
+    at: Option<u64>,
+    r: u64,
+    extra_nv: u128,
+    charged_uv: u64,
+) -> u64 {
+    let nv = (u128::from(own) * u128::from(at.map_or(r, |a| a.min(r))))
+        .saturating_add(u128::from(rest) * u128::from(r))
+        .saturating_add(extra_nv);
+    // Saturating: a half too large for u64 is the largest, so the window
+    // fails rather than wraps (the change review's hardening).
+    u64::try_from(nv.div_ceil(1000))
+        .unwrap_or(u64::MAX)
+        .saturating_add(charged_uv)
 }
 
 /// (the largest supply bound + the largest return bound) × the load, µV,
@@ -2768,6 +3003,53 @@ mod tests {
     use super::*;
     use crate::pcb::Rect;
     use crate::route::{Part, Segment, Via};
+
+    /// `AET-WO-4423` A8: the load's own current at the lesser of its pins'
+    /// bound and the monitor's, every other at the monitor's. The planted
+    /// board's U32 as `extract` reports it: the rail half, 500 mA at
+    /// 91.882 mΩ and 6 mA at 131.853 mΩ; the ground half, 500 mA at
+    /// 26.505 mΩ, 6 mA at P's 27.374 mΩ, 1 mA over the 521.704 mΩ branch,
+    /// and the other domains' 30,167 µV charged at P.
+    #[test]
+    fn a8_charges_the_load_at_the_lesser_bound_and_the_rest_at_the_monitor_s() {
+        assert_eq!(half_microvolts(500, 6, Some(91_882), 131_853, 0, 0), 46_733);
+        assert_eq!(
+            half_microvolts(500, 6, Some(26_505), 27_374, 521_704, 30_167),
+            44_106
+        );
+        let all = (506 * 131_853_u64).div_ceil(1000);
+        assert_eq!(half_microvolts(500, 6, Some(200_000), 131_853, 0, 0), all);
+        assert_eq!(half_microvolts(500, 6, None, 131_853, 0, 0), all);
+        // too large to hold: the largest, never wrapped
+        assert_eq!(
+            half_microvolts(u64::MAX, u64::MAX, None, u64::MAX, 0, 0),
+            u64::MAX
+        );
+        assert_eq!(half_microvolts(0, 0, None, 0, 1_000, u64::MAX), u64::MAX);
+    }
+
+    /// `AET-WO-4423` A8: a window holds only strictly above its release, and
+    /// not at all with a half refused.
+    #[test]
+    fn a8_a_window_holds_strictly_above_its_release_with_both_halves_bounded() {
+        let w = |rail: Result<u64, String>, ground: Result<u64, String>| Window {
+            device: "U30".into(),
+            monitor: "U32".into(),
+            minimum_microvolts: 3_303_185,
+            release_millivolts: 3157,
+            monitor_milliamps: 1,
+            rail,
+            ground,
+            bounds: Vec::new(),
+            conditions: Vec::new(),
+        };
+        let at = w(Ok(100_000), Ok(46_185));
+        assert_eq!(at.bottom_microvolts(), Some(3_157_000));
+        assert_eq!(at.holds(), Some(false));
+        assert_eq!(w(Ok(100_000), Ok(46_184)).holds(), Some(true));
+        assert_eq!(w(Ok(0), Err("no tap".into())).holds(), None);
+        assert_eq!(w(Err("no pad".into()), Ok(0)).bottom_microvolts(), None);
+    }
 
     fn pad(number: &str, net: &str, x0: i64, y0: i64, x1: i64, y1: i64) -> Pad {
         Pad {

@@ -186,7 +186,7 @@ pub fn branches(board: &Board, routed: &Routed) -> Vec<Branch> {
 }
 
 /// `r` less `cut`: at most four boxes, none meeting `cut`'s interior.
-fn minus(r: Rect, cut: Rect) -> Vec<Rect> {
+pub(crate) fn minus(r: Rect, cut: Rect) -> Vec<Rect> {
     if !r.overlaps(cut) {
         return vec![r];
     }

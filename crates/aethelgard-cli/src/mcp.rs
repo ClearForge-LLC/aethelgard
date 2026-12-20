@@ -113,8 +113,9 @@ fn leaf(cmd: &Command, path: &[String]) -> Leaf {
     );
     let mut args = Vec::new();
     for arg in cmd.get_arguments() {
-        // A hidden argument is a test's (`simulate --wall-bound-ms`,
-        // `AET-WO-1918` (2)): no tool offers it.
+        // A hidden argument is a test's or CI's (`simulate --wall-bound-ms`,
+        // `AET-WO-1918` (2); `check fill --expect`, `AET-WO-4423` B): no tool
+        // offers it.
         if arg.is_hide_set()
             || matches!(
                 arg.get_action(),

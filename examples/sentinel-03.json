@@ -2515,7 +2515,20 @@
         "part": "CRCW0402_Z_0"
       },
       "source": "AET-WO-4415 h2 probe: DESIGN 1.1, untrimmed"
-    }
+    },
+    "port_budgets": [
+      {
+        "domain": "VDD_5V",
+        "connectors": [
+          "J6",
+          "J7",
+          "J8"
+        ],
+        "port_milliamps": 1000,
+        "milliamps": 2000,
+        "source": "AET-WO-4423 R3 (Scotty 2026-12-15, #492; docs/roadmap.md): each of J6-J8 capped at the GH contact's 1,000 mA, the three together at the 2,000 mA VDD_5V budget"
+      }
+    ]
   },
   "serial_ports": [
     {

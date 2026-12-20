@@ -63,7 +63,28 @@ pub struct Part {
     /// Where the mating opening faces in the KiCad footprint's own frame
     /// (`AET-WO-4300k` (4), A1), cited by the drawing's page.
     pub opening: Opening,
+    /// The current one contact is rated for, mA (`AET-WO-4423` B, A9):
+    /// what `power.port_budgets` judges a port against. `None`: not held.
+    pub contact: Option<Rating>,
 }
+
+/// A rating with its citation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rating {
+    pub milliamps: u32,
+    pub cited: Cited,
+}
+
+/// A GH contact's rating: eGH p. 1, "Current rating: 1.0 A AC/DC (AWG
+/// #26)", the series' one figure.
+const JST_GH_CONTACT: Option<Rating> = Some(Rating {
+    milliamps: 1000,
+    cited: Cited {
+        document: JST_GH,
+        sha256: JST_GH_SHA256,
+        section: "p. 1, Specifications: Current rating 1.0 A AC/DC (AWG #26)",
+    },
+});
 
 /// The side of a footprint, in its own frame at rotation 0 (KiCad: +y down
 /// the page), its mating opening faces (`AET-WO-4300k` (4)). Placement puts
@@ -111,6 +132,7 @@ pub const PARTS: [Part; 4] = [
             section: "p. 3, Header, side entry type (SM04B-GHS-TB, 4 circuits)",
         },
         opening: JST_GH_OPENING,
+        contact: JST_GH_CONTACT,
     },
     Part {
         name: "SM06B-GHS-TB",
@@ -122,6 +144,7 @@ pub const PARTS: [Part; 4] = [
             section: "p. 3, Header, side entry type (SM06B-GHS-TB, 6 circuits)",
         },
         opening: JST_GH_OPENING,
+        contact: JST_GH_CONTACT,
     },
     Part {
         name: "SM10B-GHS-TB",
@@ -133,6 +156,7 @@ pub const PARTS: [Part; 4] = [
             section: "p. 3, Header, side entry type (SM10B-GHS-TB, 10 circuits)",
         },
         opening: JST_GH_OPENING,
+        contact: JST_GH_CONTACT,
     },
     Part {
         name: "SM06B-SRSS-TB",
@@ -151,6 +175,7 @@ pub const PARTS: [Part; 4] = [
                 section: "p. 3, Header, side entry type, the profile drawing: the solder tails leave the rear wall and the cavity opens at the other end; in the footprint the tails are at y -2.0 and the body runs to +2.575, so the opening faces +y",
             },
         },
+        contact: None,
     },
 ];
 
