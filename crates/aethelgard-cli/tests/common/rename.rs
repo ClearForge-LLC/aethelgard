@@ -60,7 +60,9 @@ fn rename_refs(v: &mut Value, keys: &[&str], map: &BTreeMap<String, String>) {
     }
 }
 
-/// Each `power.loads` reference `to` renames, renamed (`AET-WO-1209` D4).
+/// Each `power.loads` reference (`AET-WO-1209` D4) and each connector a
+/// `power.port_budgets` entry names (`AET-WO-4423` B, A9) that `to`
+/// renames, renamed.
 fn carry_loads(v: &mut Value, to: impl Fn(&str) -> Option<String>) {
     let Some(power) = v.get_mut("power") else {
         return;
@@ -68,6 +70,13 @@ fn carry_loads(v: &mut Value, to: impl Fn(&str) -> Option<String>) {
     for l in each(power, "loads") {
         if let Some(r) = l["reference"].as_str().and_then(&to) {
             l["reference"] = Value::String(r);
+        }
+    }
+    for b in each(power, "port_budgets") {
+        for c in each(b, "connectors") {
+            if let Some(r) = c.as_str().and_then(&to) {
+                *c = Value::String(r);
+            }
         }
     }
 }
