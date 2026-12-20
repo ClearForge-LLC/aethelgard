@@ -9,13 +9,15 @@ Written 2026-12-20 by the outgoing architect (Claude), for whoever drives this r
 
 ## What is in flight
 
-**`AET-WO-4423`, the Sentinel-03 board follow-up.** Stages A0, A0b, A0c, A1, A1b, A4b, A3 and A3b have merged (#487–#500). Their record is in roadmap §5 and `docs/work-orders/AET-WO-4423.FEEDBACK.md`.
-- **Stage B is building:** A5 (`tap.rs` reads the pour keep-outs), A8 (the supervisor window at a bound monitor's pins, rail and ground halves), A9 (the GH contact rating, and an optional shared connector-budget key), `check fill --expect` hidden, and F42 left as is (option (c)).
-  - The rulings it builds to are quoted in FEEDBACK §B.
-  - Its measure-first table is `spike/4423/PREDICTIONS-3.md` and FEEDBACK §B.
-- **A2 is dropped.** A6 and A7 moved to `AET-WO-4424` (roadmap §5, 2026-12-17).
+**Nothing is building.** The builder is parked.
 
-**When stage B merges, `4423` is complete except for what moved to `4424`.**
+**`AET-WO-4423`, the Sentinel-03 board follow-up, is complete** except for what moved to `AET-WO-4424`. Its stages A0 through A3b merged as #487–#500, and stage B as #503 (2026-12-20):
+- A5 (`tap.rs` reads the pour keep-outs);
+- A8 (the supervisor window at a bound monitor's own pins, both halves bounded from the copper or refused by name);
+- A9 (the GH contact rating and the optional `power.port_budgets` key);
+- `check fill --expect` hidden, and F42 left as is (option (c)).
+
+The record is in roadmap §5 and `docs/work-orders/AET-WO-4423.FEEDBACK.md`. FEEDBACK §B quotes every ruling stage B relied on. A2 was dropped. A6 and A7 moved to `AET-WO-4424`, and so did three items stage B left (its §1 item 3).
 
 ## What is next
 
@@ -23,13 +25,13 @@ In order:
 1. **`AET-WO-4424`, U30's rail side, tapped by its own sense net.**
    - It is a sense net joined to `VDD_3V3_RF` by a net tie at U30.1, plus 4423's A6 (Sentinel-03 binds U30) and A7 (U31.B's drop-bounded credit).
    - Until it lands, `verify --fab-out` on the bound board refuses by `monitor_untapped` (rail side), and that is correct.
-   - The work order is `docs/work-orders/AET-WO-4424.md`.
+   - The work order is `docs/work-orders/AET-WO-4424.md`. Its base is `main` now.
 2. **`4419`, `4420`;** `4417`'s e–g after Tviburi's next stage (roadmap §5, "Next").
-3. **A decision for the owner, now due:** per-port current limiting on Sentinel-03's GH ports (roadmap §7.1). A9 gives him the judged numbers.
+3. **A decision for the owner, now due:** per-port current limiting on Sentinel-03's GH ports (roadmap §7.1). A9 (#503) gives him the judged numbers.
 
 ## What is open
 
-- **Roadmap §7.1 has 78 rows, each with an owner.** Start with the ones that name `4423`, `4424`, the GH ports, the fill the keep-outs give up, the `RUL-12` guard, and OSH Park's core.
+- **Roadmap §7.1 has 79 rows, each with an owner.** Start with the ones that name `4423`, `4424`, the GH ports, the fill the keep-outs give up, the `RUL-12` guard, and OSH Park's core.
 - **Architecture's open questions** (`OQ-…`) are listed in `docs/architecture.md`.
 - **External audits** and the project's responses are in `docs/reviews/`. The latest are `2026-11-30-fable-audit` and `2026-12-14-cx`.
 
