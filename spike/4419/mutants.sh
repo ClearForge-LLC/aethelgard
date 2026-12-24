@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # AET-WO-4419: one mutant per guard this work order adds, each run against the tests it lives in. Line numbers are
-# those of the commit the run names; each mutant is applied to the clean file and the file is restored by
-# `git checkout` (a fresh mtime, so cargo rebuilds). Prints `MUTANT <id> killed|SURVIVED <wall s> <tests>`.
+# those of the commit the run names (HEAD, passed in: the worktree's git directory is not in the container); each
+# mutant is applied to the clean file, which is copied back after (a fresh mtime, so cargo rebuilds). Prints `MUTANT <id> killed|SURVIVED <wall s> <tests>`.
 # Run in the pinned image only, inside a capped container: M1, M2 and M9 fork a chain a thousand deep.
-#   mutants.sh
+#   mutants.sh HEAD
 set -uo pipefail
 [ -e /run/.containerenv ] || { echo "mutants.sh: not in a container; refusing" >&2; exit 2; }
 cd /repo
-git diff --quiet -- crates || { echo "mutants.sh: crates/ has uncommitted changes; refusing" >&2; exit 2; }
-echo "MUTANTS at $(git rev-parse --short=8 HEAD)"
+echo "MUTANTS at ${1:?the commit}"
 R=crates/aethelgard-cli/src/run.rs
 T="cargo test --offline --locked -p aethelgard-cli"
 # id | file | line | perl substitution | test command
@@ -27,11 +26,12 @@ mutants=(
 )
 for m in "${mutants[@]}"; do
   IFS='|' read -r id file lines sub cmd <<<"$m"
+  cp "$file" /tmp/clean
   if [ "$lines" = 0 ]; then perl -i -pe "$sub" "$file"; else
     lo=${lines%-*} hi=${lines#*-}
     perl -i -pe "$sub if \$. >= $lo && \$. <= $hi" "$file"
   fi
-  if git diff --quiet -- "$file"; then echo "MUTANT $id NOT-APPLIED"; continue; fi
+  if cmp -s "$file" /tmp/clean; then echo "MUTANT $id NOT-APPLIED"; continue; fi
   t0=$(date +%s)
   timeout 900 bash -c "$cmd" >/tmp/mutant.log 2>&1
   rc=$?
@@ -39,5 +39,5 @@ for m in "${mutants[@]}"; do
   if grep -q '^error' /tmp/mutant.log && ! grep -q 'test result' /tmp/mutant.log; then verdict=NOT-COMPILED; elif [ $rc -eq 0 ]; then verdict=SURVIVED; else verdict=killed; fi
   echo "MUTANT $id $verdict $((t1 - t0))s rc=$rc load=$(cut -d' ' -f1-3 /proc/loadavg) :: $cmd"
   grep -E '^test .*FAILED|panicked at|^error' /tmp/mutant.log | head -3 | sed 's/^/    /'
-  git checkout -q -- "$file"
+  cp /tmp/clean "$file"
 done
