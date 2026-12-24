@@ -50,3 +50,16 @@ MUTANT M4 FIFO: no O_NONBLOCK killed 62s rc=101 load=9.43 9.97 9.13 :: cargo tes
     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 60.02s
 MUTANT M9 pin: signal without the below check SURVIVED 3s rc=0 load=9.43 9.97 9.13 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
 end 09:30:38Z rc=0 load=9.43 9.97 9.13
+start 09:43:00Z mem=38G load=11.59 11.70 10.51
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p867738-i63784983.scope memory.max=10737418240 memory.swap.max=0 pids.max=8192
+MUTANTS at c6723ac7
+MUTANT M1 depth: the walk down holds one generation killed 63s rc=101 load=12.29 12.08 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1
+    test the_memory_bound_counts_a_process_a_hundred_generations_down ... FAILED
+    thread 'the_memory_bound_counts_a_process_a_hundred_generations_down' (302) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:191:5:
+    test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.23s
+MUTANT M2 N1: waitpid(None) for wait killed 3s rc=101 load=12.11 12.04 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+    test a_thousand_deep_chain_is_reaped_before_the_reaper_exits ... FAILED
+    thread 'a_thousand_deep_chain_is_reaped_before_the_reaper_exits' (1734) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:153:5:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.97s
+MUTANT M9 pin: a kept parent not re-checked alive after the child's read SURVIVED 3s rc=0 load=12.11 12.04 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+end 09:44:09Z rc=0 load=12.11 12.04 10.73

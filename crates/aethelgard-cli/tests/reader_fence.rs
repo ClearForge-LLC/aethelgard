@@ -18,6 +18,8 @@ const OPENS: &[&str] = &[
     "read_dir(",
     "openat(",
     "openat2(",
+    // `rustix::fs::open` (change review: a spelling the list first missed).
+    "fs::open(",
 ];
 
 /// The role of each direct open or read, by file and trimmed line. A tool reaches none of
@@ -244,7 +246,17 @@ const ROLES: &[(&str, &str, &str)] = &[
         "let entries = match fs::read_dir(dir) {",
         "read_capture: a listing; each entry through run::tool_file",
     ),
+    (
+        "campaign.rs",
+        "let file = rustix::fs::open(&resolved, flags, Mode::empty())",
+        "a scenario's base, the caller's input",
+    ),
     // Writes, never reads.
+    (
+        "tree.rs",
+        "let root = rustix::fs::open(",
+        "the caller's --out directory, to write into",
+    ),
     (
         "fill.rs",
         "fs::OpenOptions::new()",
