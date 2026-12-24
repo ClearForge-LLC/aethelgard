@@ -22,6 +22,9 @@ cd "$root"
 # The sheet's ELF (AET-WO-3304.bench.md §1) and main's reference ELF (spike/3310/build-elfs.sh).
 E3304=sentinel-02-bench.elf
 EREF=sentinel-01-minimal.elf
+# The TXTF fix's ELF, built from this branch (ruled 2026-12-24T21:30Z), and its predictions.
+E3310=sentinel-02-bench-txtfc.elf
+S3310=spike/3310/TXTFC-PREDICTIONS.md
 
 # line N of FILE that is the first after the line matching START to match PAT; dies if absent.
 line_of() { # line_of FILE START PAT
@@ -108,3 +111,17 @@ awk -F'|' -v f="$ref" -v e="$EREF" -v c120="$c120" '
     printf "REF-%03d\t%s\t%s:%d\t%s\t%s\t%s\t%s\tjudge\t%s\t%s\t%s\n", ++n, e, f, FNR, reg, addr, mask, ex, pre,
       (k in in120) ? "yes" : "no", why
   }' "$c120" "$ref"
+
+# --- The TXTF fix's rows (TXTFC-PREDICTIONS.md, its one table), after every other row so none of theirs moves.
+first=$(line_of "$S3310" '## The rows' '|---')
+i=$((first + 1))
+while sed -n "${i}p" "$S3310" | grep -q '^| '; do
+  id=$(cell "$S3310" "$i" 1); reg=$(cell "$S3310" "$i" 2); addr=$(cell "$S3310" "$i" 3 | hex)
+  mask=- exp=- kind=record
+  if [ "$(cell "$S3310" "$i" 4)" != - ]; then
+    mask=$(cell "$S3310" "$i" 4 | hex); exp=$(cell "$S3310" "$i" 5 | hex); kind=judge
+  fi
+  printf '3310-T-%s\t%s\t%s:%d\t%s\t%s\t%s\t%s\t%s\tnone\t-\t%s\n' \
+    "$id" "$E3310" "$S3310" "$i" "$reg" "$addr" "$mask" "$exp" "$kind" "$(cell "$S3310" "$i" 6)"
+  i=$((i + 1))
+done

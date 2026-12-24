@@ -201,3 +201,15 @@ REF-150	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:152	RCC.D2CCIP2
 REF-151	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:153	RCC.CR (D2CKRDY)	0x58024400	0x00008000	0x00008000	judge	none	no	the model stores or acts on none of it
 REF-152	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:154	FLASH.OPTSR_CUR (BOR_LEV)	0x5200201c	0x0000000c	0x0000000c	judge	bor-programmed	yes	no model: the twin presents the declared value
 REF-153	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:155	SPI1.SR (MODF)	0x40013014	0x00000200	0x00000000	judge	none	yes	the model stores or acts on none of it
+3310-T-U5I.S	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:30	U5 ICM identity: status	0x20000018	0xffffffff	0x22020000	judge	none	-	the first transfer, OK before and after the fix
+3310-T-U5I.V	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:31	U5 ICM identity: value (silicon not predicted)	0x2000001c	-	-	record	none	-	PA6 floating: recorded
+3310-T-U5C1.S	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:32	U5 configure 1: status	0x20000020	0xffffffff	0x22020000	judge	none	-	starts with TXTF clear (RXP on the held ELF)
+3310-T-U5C1.V	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:33	U5 configure 1: value	0x20000024	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-T-U5C2.S	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:34	U5 configure 2: status	0x20000028	0xffffffff	0x22020000	judge	none	-	starts with TXTF clear (RXP on the held ELF)
+3310-T-U5C2.V	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:35	U5 configure 2: value	0x2000002c	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-T-U5C3.S	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:36	U5 configure 3: status	0x20000030	0xffffffff	0x22020000	judge	none	-	starts with TXTF clear (RXP on the held ELF)
+3310-T-U5C3.V	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:37	U5 configure 3: value	0x20000034	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-T-U5D.S	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:38	U5 data: status	0x20000044	0xffffffff	0x22020000	judge	none	-	starts with TXTF clear (RXP on the held ELF)
+3310-T-U5D.V1	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:39	U5 data: value, word 1 (silicon not predicted)	0x20000048	-	-	record	none	-	PA6 floating: recorded
+3310-T-U5D.V2	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:40	U5 data: value, word 2 (silicon not predicted)	0x2000004c	-	-	record	none	-	PA6 floating: recorded
+3310-T-SR	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:41	SPI1.SR (TXTF, bit 4) at halt	0x40013014	0x00000010	0x00000000	judge	none	-	TXTFC written after the last transfer (held: `0x00070012`, set)
