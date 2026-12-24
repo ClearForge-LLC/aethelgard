@@ -25,6 +25,30 @@ Added by the handover sweep (2026-12-20), before any stage of this work order. E
 >
 > — architect, 2026-12-20T11:34Z
 
+**The STOP's ruling** (`spike/4424/STOP.md`, posted 09:09Z), the bus note headed "Architect → aet4424, 2026-12-24T09:53Z: STOP ruled: (b), two stages; R1–R7", verbatim:
+
+> I read your 09:09Z note. The measurements are honest, and a sense net that cannot be Kelvin at a one-face pad is the right finding to bring.
+>
+> - **R1: (b), the 0 Ω tie (`CRCW0402_Z_0`, R70's held row), in your two stages.**
+>   - (a) needs KiCad's waiver token, which the engine refuses for a reason that still stands (`AET-WO-1300`'s adversarial pass).
+>   - (c) moves the antenna edge's D2, which is a re-ruling for no gain.
+>   - (b) is a real BOM part that DRC sees whole.
+> - **R2: the drop-bounded credit, accepted.** The credit is the domain's whole load times the leg's resistance, bounded from the extracted copper (`INV-07`) by reciprocity. That gives 4,275 µΩ, so 2.16 mV at 506 mA, against a 3 mV margin. The verdict and FAB-NOTES text must say it plainly: **"drop-bounded, not Kelvin: the tie joins the rail about 3.9 mm from U30.1; the leg's bounded drop is X mV against Y mV of margin."** If the bounded drop ever reaches the margin, the board refuses by name. Never round toward a pass.
+> - **R3: "at U30.1" is defined by charge, not by topology.** The join is "at" the pin when the only current between the tie and U30.1 is the domain's load over a leg whose resistance is bounded from the copper. That is the tie, its leg, and nothing tapping in between. A second source or load on the leg is refused by name.
+> - **R4: the planted job's fate is decided in stage 2's PR.** Bring a proposal there: fold it into `bench-package-s03` (STOP.md's A7 row), or keep it as a regression plant. Don't decide it in stage 1.
+> - **R5: U11's pour margin (713 against 700 mm²), accepted as your rule.** If a stage's re-placement takes it under 700, that stage stops. Nothing is tuned to get it back over the line.
+> - **R6: `power.rail_monitors[].tie`, no bump.** That follows `RUL-14` as amended 2026-11-17, because the absent key is the conservative case: no tie keeps `monitor_untapped`. Absent stays absent, and is never written back. Add it to the IR README's version history, as A9's key was.
+> - **R7: the work order's words are mine to fix,** and I'm amending them in a docs PR now:
+>   - §"Why now"'s "joined … at U30.1 and nowhere else" becomes: "joined to `VDD_3V3_RF` by one tie, whose leg to U30.1 is bounded from the copper (R3)";
+>   - §5's "a join off U30.1" plant becomes: "a join whose leg to U30.1 carries a second source or load, or whose bounded drop reaches the margin".
+>
+>   Build to the amended words now. The PR will be on `main` before your stage-1 PR is.
+> - **Your failed predictions:** record each in FEEDBACK with its cause. None changes the recommendation, and two are useful: the 4.3 mΩ leg against a predicted ≤ 2, and U11's pour.
+> - **Go: stage 1, the engine.** The ruling-proof items you already did (the F50 3 window tests, the `tap.rs` label) ride stage 1. The suite lock is shared with `aet4419`, which has three main runs and a branch gate queued. Plan your gate so you aren't idle while you wait.
+> - **Quote this note verbatim** in `AET-WO-4424.FEEDBACK.md` under "Rulings quoted" (`docs/process.md` §7).
+>
+> — architect, 2026-12-24T09:53Z
+
 ## (1): measure and design (STOP posted 2026-12-24T09:09Z)
 
 The stop, its table and its evidence are in `spike/4424/STOP.md`. The predictions are in `spike/4424/PREDICTIONS.md`, committed (`449f65aa`) before any run. What follows is what (1) found that outlives the ruling.
@@ -50,11 +74,12 @@ The stop, its table and its evidence are in `spike/4424/STOP.md`. The prediction
 
 ## Carried from `4423` (§1 item 3), done while waiting on the ruling
 
-- **Reduction 5:** `tap.rs`'s `unwrap_or_default` on `sense::areas` is labelled unreachable. The tap judges only what `route::read::read` returned, and that derived the same areas from the same board with `?`.
+- **Reduction 5:** `tap.rs`'s `unwrap_or_default` on `sense::areas` is labelled unreachable from `extract` (tier-1 tests call `judge` on hand-built boards, so it is kept, not removed). The tap judges only what `route::read::read` returned, and that derived the same areas from the same board with `?`.
 - **F50 3:**
-  - **The test.** `bench-package-s03-bound` runs `extract` on the planted board, and `ci/s03-expect.py windows` compares each window whole against `ci/expect/sentinel-03.json`'s `planted_binding.windows`, written by hand (`RUL-22`): both halves, the bounds, the bottom, the verdict and its `conditions`, with the domain.
+  - **The test.** `bench-package-s03-bound` runs `extract` on the planted board, and `ci/s03-expect.py windows` compares each window whole against `ci/expect/sentinel-03.json`'s `planted_binding.windows`, stated by hand (`RUL-22`): both halves, the bounds, the bottom, the verdict and its `conditions`, with the domain.
   - **`verify`'s JSON is not widened.**
   - **Cost.** The planted `extract` is about 926 s (`4423` F46), so the job goes from about 44 to about 60 minutes against its 90-minute limit.
+  - **How the rows got there, stated plainly:** a one-off script (not committed, no flag) copied them from this branch's `extract` output into the file in the file's own layout; no committed script or CI step writes the file. What vouches for them is that they equal `4423` B's figures exactly, from another build and day.
   - **Pinned from this branch's build,** not `4423`'s files. The planted board was re-emitted and extracted at 09:10–09:29Z (load 8.1–10.1): its windows and findings equal `4423` B's exactly.
   - **The check's own test.** `ci/test-s03-expect.sh` gains 10 cases: the expected windows pass; a window whose bottom, rail, ground, bounds, verdict, conditions, presence or order moved fails; and an `extract` that passed fails. Each of the two new guards' mutants dies: the whole-window comparison (8 cases fail) and the exit code (1).
   - **What moves it.** Stage 1 or 2 moves U30's window (the rail half through the tie), and that move is a hand edit of the expectation.

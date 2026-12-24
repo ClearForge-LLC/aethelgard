@@ -284,10 +284,12 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         }
     }
     // A5: what the pour keep-outs shield from an outer fill (the module
-    // comment). Unreachable default (`AET-WO-4424` §1 item 3): the tap judges
-    // only what `route::read::read` returned, and that derived these areas
-    // from the same board with `?`, so a board they fail on never gets here.
-    // Were it reached, no keep-out shields nothing, which only joins more.
+    // comment). A default unreachable from `extract` (`AET-WO-4424` §1 item
+    // 3): there the tap judges only what `route::read::read` returned, and
+    // that derived these areas from the same board with `?`, so a board they
+    // fail on never gets here. Tests call `judge` on hand-built boards; for
+    // them and anywhere else, no keep-out shields nothing, which only joins
+    // more.
     let c = board.stack.clearance_nm;
     let keep_outs = crate::route::sense::areas(board, routed).unwrap_or_default();
     let shielded = |it: &Item, layer: Layer| -> bool {
