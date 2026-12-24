@@ -29,6 +29,8 @@ fn a_tied_binding_is_credited_drop_bounded_on_the_margin_its_rows_give() {
     let b = supervisor::bindings(&s).unwrap();
     assert_eq!(b.len(), 1);
     assert_eq!(b[0].tie.as_deref(), Some("R92"));
+    // U32's VIT− minimum of 3,003 mV less U30's 3,000 mV, from the rows
+    assert_eq!(b[0].margin_mv, Some(3));
     assert_eq!(supervisor::sense_net("U32"), "U32_SENSE");
     let j = supervisor::judged(&s).unwrap();
     let (_, u30) = j.iter().find(|(p, _)| p.device == "U30").unwrap();

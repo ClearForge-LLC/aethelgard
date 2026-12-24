@@ -2273,8 +2273,6 @@ pub fn supplies(
             })
         };
         let mut windows = Vec::new();
-        let powered = aethelgard_ir::supervisor::powered(spec)
-            .map_err(|e| refusal(e.kind(), e.to_string()))?;
         for bd in bindings.iter().filter(|bd| &bd.rail == d) {
             let monitor_ma: u64 = power
                 .loads
@@ -2282,20 +2280,18 @@ pub fn supplies(
                 .filter(|l| &l.domain == d && l.reference.as_deref() == Some(bd.monitor.as_str()))
                 .map(|l| u64::from(l.milliamps))
                 .sum();
-            // (release: VIT− maximum plus the typical hysteresis; VIT− minimum)
-            let (release, monitor_min_mv) = power
+            let release = power
                 .rail_monitors
                 .iter()
                 .find(|m| m.reference == bd.monitor)
                 .and_then(|m| pp.get(&m.part))
                 .and_then(|row| match &row.kind {
-                    aethelgard_ir::power_parts::Kind::Supervisor(v) => Some((
-                        v.falling_millivolts.range.max + v.hysteresis_typ_millivolts.value,
-                        v.falling_millivolts.range.min,
-                    )),
+                    aethelgard_ir::power_parts::Kind::Supervisor(v) => {
+                        Some(v.falling_millivolts.range.max + v.hysteresis_typ_millivolts.value)
+                    }
                     _ => None,
                 })
-                .and_then(|(mv, min)| Some((u64::try_from(mv).ok()?, min)))
+                .and_then(|mv| u64::try_from(mv).ok())
                 .ok_or_else(|| {
                     refusal(
                         "PowerPartUnknown",
@@ -2303,6 +2299,7 @@ pub fn supplies(
                     )
                 })?;
             let unpadded = |r: &str, n: &str, net: &str| format!("{r}.{n} is no pad on `{net}`");
+            let off_rail = |t: &str| format!("{t}, {}'s tie, has no pad on `{d}`", bd.monitor);
             let mut bounds = Vec::new();
             let mut window_conditions = Vec::new();
             // `AET-WO-4424`: a tied monitor's tie, its pads on the rail and
@@ -2311,14 +2308,7 @@ pub fn supplies(
                 None => None,
                 Some(t) => {
                     let sense = aethelgard_ir::supervisor::sense_net(&bd.monitor);
-                    let tie_on = |net: &str| {
-                        board
-                            .parts
-                            .iter()
-                            .filter(|q| &q.reference == t)
-                            .flat_map(|q| &q.pads)
-                            .find(|q| q.net.as_deref() == Some(net))
-                    };
+                    let tie_on = |net: &str| crate::tap::pads_on(board, t, net).first().copied();
                     let max_uohm = power
                         .rail_monitors
                         .iter()
@@ -2331,6 +2321,9 @@ pub fn supplies(
                             }
                             _ => None,
                         })
+                        // belt-and-suspenders: `validate` refuses a tie that is no
+                        // held jumper row (`RailMonitorTieInvalid`); this keeps
+                        // the gate from charging a tie it cannot bound
                         .ok_or_else(|| {
                             refusal("PowerPartUnknown", format!("{t} is no jumper row's tie"))
                         })?;
@@ -2350,9 +2343,7 @@ pub fn supplies(
                 // copper to its `VDD` pin
                 Some((t, jr, js, sense, max_uohm)) => {
                     match (jr, js, pad_on(&bd.monitor, &bd.monitor_vdd, sense)) {
-                        (None, _, _) => {
-                            Err(format!("{t}, {}'s tie, has no pad on `{d}`", bd.monitor))
-                        }
+                        (None, _, _) => Err(off_rail(t)),
                         (_, None, _) => Err(format!(
                             "{t}, {}'s tie, has no pad on `{sense}`",
                             bd.monitor
@@ -2387,11 +2378,6 @@ pub fn supplies(
             let leg = match &tied {
                 None => None,
                 Some((t, jr, _, _, _)) => {
-                    let device_min = powered
-                        .iter()
-                        .find(|x| x.device == bd.device)
-                        .and_then(|x| x.min.as_ref())
-                        .map(|(mv, _)| i64::from(*mv) * 1000);
                     let p = pad_on(&bd.part, &bd.part_supply, d);
                     let centre = |q: &Pad| (q.rect.x0 + q.rect.x1, q.rect.y0 + q.rect.y1);
                     let distance_um = match (jr, p) {
@@ -2402,11 +2388,9 @@ pub fn supplies(
                         }
                         _ => 0,
                     };
-                    let drop = match (jr, p, device_min) {
+                    let drop = match (jr, p, bd.margin_mv) {
                         (_, _, None) => Err(format!("{} holds no supply minimum", bd.device)),
-                        (None, _, _) => {
-                            Err(format!("{t}, {}'s tie, has no pad on `{d}`", bd.monitor))
-                        }
+                        (None, _, _) => Err(off_rail(t)),
                         (_, None, _) => Err(unpadded(&bd.part, &bd.part_supply, d)),
                         (Some(jr), Some(p), Some(_)) => one(d, jr, p)?.map(|r| {
                             let nv = u128::from(load) * u128::from(r);
@@ -2422,7 +2406,7 @@ pub fn supplies(
                         at: format!("{}.{}", bd.part, bd.part_supply),
                         distance_um,
                         load_milliamps: load,
-                        margin_microvolts: device_min.map_or(0, |m| monitor_min_mv * 1000 - m),
+                        margin_microvolts: bd.margin_mv.map_or(0, |m| m * 1000),
                         drop,
                     })
                 }

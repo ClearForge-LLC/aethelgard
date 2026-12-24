@@ -180,7 +180,7 @@ fn pad_of<'a>(board: &'a Board, reference: &'a str, number: &str) -> Option<&'a 
 }
 
 /// The pads of `reference` on `net`, in board order.
-fn pads_on<'a>(board: &'a Board, reference: &'a str, net: &str) -> Vec<&'a Pad> {
+pub(crate) fn pads_on<'a>(board: &'a Board, reference: &'a str, net: &str) -> Vec<&'a Pad> {
     pads_of(board, reference)
         .filter(|p| p.net.as_deref() == Some(net))
         .collect()

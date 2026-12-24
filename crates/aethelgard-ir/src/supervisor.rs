@@ -176,6 +176,10 @@ pub struct Binding {
     /// The monitor's tie, by reference (`AET-WO-4424`): its `VDD` pin is then
     /// on [`sense_net`], joined to the rail through this part alone.
     pub tie: Option<String>,
+    /// The monitor's VIT− minimum less the device's held minimum, mV: a
+    /// tied binding's margin (`AET-WO-4424` R2), from the rows alone; `None`
+    /// when no row holds either.
+    pub margin_mv: Option<i64>,
 }
 
 /// Every declared binding, in the order [`held`] finds them, each with its
@@ -183,6 +187,7 @@ pub struct Binding {
 /// `GND` pin is refused, `PowerPartUnknown`).
 pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError> {
     let pp = crate::power_parts::table()?;
+    let held_min = powered(spec)?;
     held(spec)
         .into_iter()
         .filter(|h| h.bound)
@@ -244,6 +249,18 @@ pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError>
                     (row.supply.number.clone(), row.ground_pins.clone())
                 }
             };
+            let margin_mv = match (
+                pp.get(&m.part).map(|r| &r.kind),
+                held_min
+                    .iter()
+                    .find(|x| x.device == h.device)
+                    .and_then(|x| x.min.as_ref()),
+            ) {
+                (Some(Kind::Supervisor(v)), Some((d, _))) => {
+                    Some(v.falling_millivolts.range.min - i64::from(*d))
+                }
+                _ => None,
+            };
             Ok(Binding {
                 device: h.device,
                 part: h.part,
@@ -255,6 +272,7 @@ pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError>
                 part_supply,
                 part_ground,
                 tie: m.tie.as_ref().map(|t| t.reference.clone()),
+                margin_mv,
             })
         })
         .collect()
@@ -1166,30 +1184,14 @@ fn check_rail_monitors(
     }
     // `AET-WO-4416` (2), ruled 2026-11-29T12:52Z: a bound part's credit
     // states its condition, which `extract` judges on the copper.
-    let held_min = powered(spec)?;
     for b in bindings(spec)? {
         // `AET-WO-4424` R2: a tied monitor's credit is drop-bounded, its
         // margin from the rows; the distance and the drop are the board's,
         // which `extract` states and judges.
         if let Some(tie) = &b.tie {
-            let vit_min = p
-                .rail_monitors
-                .iter()
-                .find(|m| m.reference == b.monitor)
-                .and_then(|m| table.get(&m.part))
-                .and_then(|row| match &row.kind {
-                    Kind::Supervisor(v) => Some(v.falling_millivolts.range.min),
-                    _ => None,
-                });
-            let device_min = held_min
-                .iter()
-                .find(|x| x.device == b.device)
-                .and_then(|x| x.min.as_ref())
-                .map(|(mv, _)| i64::from(*mv));
-            let margin = match (vit_min, device_min) {
-                (Some(v), Some(d)) => format!("{} mV", v - d),
-                _ => "no".to_owned(),
-            };
+            let margin = b
+                .margin_mv
+                .map_or_else(|| "no".to_owned(), |m| format!("{m} mV"));
             out.push((
                 tap_condition(&b.device),
                 format!(

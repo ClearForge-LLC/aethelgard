@@ -146,3 +146,31 @@ The ruling (10:43Z): every figure recomputed on the built board, never copied fr
 | a sense net with no join | "R92, U32's tie, is not one pad on … and one on …" | `monitor_tap_tier1` |
 | a 0 Ω part removed from the specification but left on the board | the untied rail side: "U32.3 is on `U32_SENSE`, not `VDD_3V3_RF`" | `monitor_tap_tier1` |
 | a net-tie footprint trying KiCad's waiver token | `BoardWaiver`, as before | `board::prepare` (`AET-WO-1300`'s tests) |
+
+### F7. The expectations, moved by hand (`RUL-22`)
+
+- **`ci/expect/sentinel-03.json`, `planted_binding`:**
+  - `extract_kinds` and `untapped` are now U31.B's alone.
+  - Its `why` is restated.
+  - The two `windows` are copied from `extract` on the built board (`m/p-s1c`, 11:07Z). U30's window now carries its `leg`, and its bounds carry `sense` and `tie`.
+  - Sentinel-03's own rows do not move.
+- **`ci/expect/s03-bound-fill.tsv`, the `a3` block:**
+  - It is replaced with `check fill --rows` on the built board, with the two `sense` rows kept: U32.1 and U33.1, the ground branches `--expect` derives.
+  - Islands: 158 and 729.634 mm², against 4423's 142 and 685.059. By layer: GND F.Cu 122 (104), GND B.Cu 29 (24), GND In1.Cu 0 (1), GND_PWR F.Cu 5 (4), GND_PWR B.Cu 2 (9).
+  - Contacts are lost exactly at U32.1 and U33.1, as at 4423, and none is gained.
+  - `check fill --expect` passes on the built board.
+- **A finding outside this work order:** `check fill --rows` alone writes no `sense` rows, because only `--expect` reads the board as `extract` does. So "`--rows` writes the measured rows, the one way the file is written" (`aethelgard-cli/src/fill.rs`'s module doc) is short by those rows. This is for the architect: either `--rows` derives them too, or the doc says they are kept by hand.
+
+### F8. The reduction pass (diff), by a fresh subagent
+
+`Reduction pass (diff): −7 net · 3 duplicates removed · 0 dead paths removed · 1 protected kept · 2 findings below`.
+- **The three duplicates removed:**
+  - **The margin.** The monitor's VIT− minimum less the device's minimum was computed in `supervisor.rs` and again in `supply.rs`. It is now `Binding::margin_mv`, computed once from the rows.
+  - **The tie's pads.** They were found twice. `supply.rs` now uses `tap::pads_on`.
+  - **One refusal string,** built twice, is now built once.
+- **Kept:** the labelled guard at P.
+- **Labelled `belt-and-suspenders:`** two branches that `validate` makes unreachable: a tie with no jumper row in the supply gate, and a tie on a monitor that binds nothing in the schematic.
+- **The two findings:**
+  - With no held minimum, `Leg` shows a 0 margin and a 0 distance beside an `Err` drop. Nothing is credited, but the zeros are sentinels.
+  - Proposal 4, folding `window_findings`' guard into `Leg::holds`, saves at most 2 lines: not taken.
+- **The proof:** after the reduction, the suites are green and all eight mutants are killed in their own suites.

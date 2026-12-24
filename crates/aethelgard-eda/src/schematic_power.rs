@@ -588,6 +588,9 @@ fn rail_monitor(
             .map_err(|e| refuse(&t.reference, e.to_string()))?
             .into_iter()
             .find(|x| x.monitor == m.reference)
+            // belt-and-suspenders: `validate` refuses a tie on a monitor that
+            // binds no part (`RailMonitorTieInvalid`); a tie is never drawn
+            // unanchored
             .ok_or_else(|| refuse(&t.reference, format!("{} binds no part", m.reference)))?;
         let (rail, s) = (b.rail(&m.rail), b.rail(sense));
         two_pin(

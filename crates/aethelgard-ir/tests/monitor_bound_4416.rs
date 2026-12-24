@@ -89,6 +89,7 @@ fn a_module_bound_to_its_monitor_is_judged_by_its_falling_minimum_at_its_pins() 
             part_supply: "1".into(),
             part_ground: vec!["9".into(), "19".into()],
             tie: None,
+            margin_mv: Some(3),
         }]
     );
     let line = &aethelgard_ir::radio::not_judged(&s)[0];
