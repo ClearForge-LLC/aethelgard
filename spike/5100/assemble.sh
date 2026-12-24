@@ -9,11 +9,13 @@
 #   lens2/l2-recall-in.tsv the recall finds' ids and places
 #   decisions.tsv          the builder's ruling on every lens disagreement, then on the sample (id class reason);
 #                          a later row for the same id overrides an earlier one
+#   seams.tsv              the builder's seam for an S or A row a lens left at text (id seam reason)
 #   inv08.tsv              the builder's ruling on an inv08 cell read at source (id inv08 reason)
 #
 # A row's class: the builder's decision when the lenses disagree; else the lenses' common class; else lens 1's
 # (an N or V row lens 1 did not flag, checked by the seeded sample, CLASSES amendment 3 (ii)). The answer cells of
 # an S, A or D row come from its seam and HELD.md, never from a worker.
+# The count column (leaf places only) is added by count.awk: bash assemble.sh > p0; awk -f count.awk p0 p0 > places.tsv
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
@@ -64,6 +66,7 @@ awk -F'\t' -v OFS='\t' '
   FILENAME ~ /l2out-/ && FNR > 1 { L2[$1] = $2; F2[$1] = $3; B2[$1] = $4; S2[$1] = $5; W2[$1] = $7; I2[$1] = $8; next }
   FILENAME ~ /decisions/ && FNR > 1 { D[$1] = $2; DR[$1] = $3; next }
   FILENAME ~ /inv08/ && FNR > 1 { IV[$1] = $2; next }
+  FILENAME ~ /seams/ && FNR > 1 { SM[$1] = $2; next }
   END {
     print "id", "area", "path:line", "span", "kind", "name", "class", "src", "flag", "seam", "what", "rp2350", "second", "lines", "crate", "inv08", "bug"
     for (i = 1; i <= n; i++) {
@@ -74,6 +77,7 @@ awk -F'\t' -v OFS='\t' '
       else { c = L1[id]; src = "lens1" }
       if (A[id] !~ /^A([0-9]|1[01])$/) A[id] = area(P[id])
       seam = (id in S2) ? S2[id] : ""
+      if (id in SM) seam = SM[id]
       if (c == "N" || c == "V") seam = "text"
       what = (id in W2) ? W2[id] : W1[id]
       flag = (id in L2) ? F2[id] : F1[id]
@@ -82,4 +86,4 @@ awk -F'\t' -v OFS='\t' '
       ans = (c == "S" || c == "A" || c == "D") ? answer(seam, what " " TK[id] " " N[id]) : "\t"
       print id, A[id], P[id], SP[id], K[id], N[id], c, src, flag, seam, what, ans, span_lines(SP[id]), crate(P[id]), inv, bug
     }
-  }' lens1/candidates.tsv lens2/l2-recall-in.tsv lens1/out-*.tsv lens2/l2out-r.tsv lens2/l2out-[abc].tsv decisions.tsv inv08.tsv
+  }' lens1/candidates.tsv lens2/l2-recall-in.tsv lens1/out-*.tsv lens2/l2out-r.tsv lens2/l2out-[abc].tsv decisions.tsv inv08.tsv seams.tsv

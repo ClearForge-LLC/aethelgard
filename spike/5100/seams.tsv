@@ -1,0 +1,5 @@
+id	seam	reason
+R-A2-13	periph	builder: the register-facts reader (cmsis)
+P612	fwgen	builder: emitted firmware template
+P614	fwgen	builder: as P612
+X-A9-2	twin	builder: the smoke loads the H7 Renode board
