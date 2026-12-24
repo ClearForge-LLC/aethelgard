@@ -1,0 +1,38 @@
+ok   list prints every row
+ok   no argument is a usage error
+ok   an unknown row is refused
+ok   --all-unattended takes nothing else
+ok   the full run exits 1 (the twin cannot tell every row)
+ok   every row printed exactly once
+ok   the header names download --verify
+ok   3304's ELF flashed, then the reference's
+ok   the boot word agrees in the twin
+ok   the brown-out word is judged before bor.sh
+ok   the reference's BOR_LEV row waits for bor.sh
+ok   record rows are never judged
+ok   every verdict follows from its raw word
+ok   one row runs alone, on its own ELF
+ok   no --verify flag: download, then verify
+ok   no verify at all is said, not hidden
+ok   an ELF off its sha is refused, never flashed
+ok   a read printing garbage is unclear
+ok   a read printing wrong-address is unclear
+ok   a read printing two-lines is unclear
+ok   a failed download is unclear
+ok   no boot word: the boot row disagrees and the rest are not judged
+ok   T1-T8: bor.sh programs BOR_LEV and exits 0
+ok   T5: OPTSR_PRG got the word as read, with bits 3:2 set
+ok   T7: OPTCR reads locked after OPTLOCK
+ok   G1: a second run is refused
+ok   G2: --again at 11 writes nothing
+ok   after bor.sh the reference's BOR_LEV row is judged
+ok   after bor.sh the as-delivered row is not
+ok   G3: RDP 0xBB is refused, nothing written
+ok   G4: OPTCR unlocked at the start is refused
+ok   G5: a _PRG off its _CUR is refused
+ok   G6: an unreadable OPTSR_CUR is refused
+ok   a failed key write stops before OPTSTART
+ok   keys the part holds locked until reset: refused before any option write
+ok   a failed OPTSTART write still leaves bor.done, and a rerun is refused
+ok   bor.sh refuses an unknown argument
+selftest: 37 ok, 0 FAIL
