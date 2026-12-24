@@ -1193,7 +1193,7 @@ fn check_rail_monitors(
             out.push((
                 tap_condition(&b.device),
                 format!(
-                    "{}: credited drop-bounded, not Kelvin, by {}'s falling minimum less the leg's drop, conditional on `extract`'s judgement on the routed board: {} senses on `{}`, which its tie {tie} alone joins to the rail, beside {}.{} (`monitor_untapped` refuses it otherwise); `extract` bounds the leg from {tie}'s rail pad to {}.{} from the copper, charged with the domain's whole load, and refuses the credit when the drop reaches the {margin} margin ({}'s falling minimum less {}'s) (`monitor_leg_over_margin`); its ground at one of {}'s ground pins ({}), with no current-carrying copper between (`AET-WO-4424` R2, R3)",
+                    "{}: credited drop-bounded, not Kelvin, by {}'s falling minimum less the leg's drop, conditional on `extract`'s judgement on the routed board: {} senses on `{}`, which its tie {tie} alone joins to the rail, beside {}.{} (`monitor_untapped` refuses it otherwise); `extract` bounds the leg from {tie}'s rail pad to {}.{} from the copper, that pad taken as an equipotential as each terminal pad is, charged with the domain's whole load, and refuses the credit when the drop reaches the {margin} margin ({}'s falling minimum less {}'s) (`monitor_leg_over_margin`); its ground at one of {}'s ground pins ({}), with no current-carrying copper between (`AET-WO-4424` R2, R3)",
                     b.device,
                     b.monitor,
                     b.monitor,

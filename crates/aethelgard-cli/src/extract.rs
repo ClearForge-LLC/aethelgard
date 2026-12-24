@@ -923,6 +923,66 @@ mod tests {
         rows.iter().find(|r| r.gate == gate).unwrap().clone()
     }
 
+    /// `AET-WO-4424` R2, R3: a tied monitor's leg credits only strictly under
+    /// its margin, never rounded toward a pass; one the copper does not bound
+    /// is refused by name; the credit states the drop rounded up, the margin
+    /// down.
+    #[test]
+    fn a_tied_monitor_s_leg_is_refused_at_its_margin_and_when_unbounded() {
+        use aethelgard_eda::supply::{Leg, Window};
+        let w = |drop: Result<(u64, u64), String>| Window {
+            device: "U30".into(),
+            monitor: "U32".into(),
+            minimum_microvolts: 3_303_185,
+            release_millivolts: 3157,
+            monitor_milliamps: 1,
+            rail: Ok(100_000),
+            ground: Ok(40_000),
+            bounds: Vec::new(),
+            conditions: Vec::new(),
+            leg: Some(Leg {
+                tie: "R92".into(),
+                at: "U30.1".into(),
+                distance_um: 3_874,
+                load_milliamps: 507,
+                margin_microvolts: 3_000,
+                drop,
+            }),
+        };
+        let kinds = |w: &Window| {
+            window_findings("VDD_3V3_RF", w)
+                .into_iter()
+                .map(|f| (f.kind, f.message))
+                .collect::<Vec<_>>()
+        };
+        let under = w(Ok((5_911, 2_999)));
+        assert_eq!(kinds(&under), []);
+        assert_eq!(
+            under.leg.as_ref().unwrap().credit().unwrap(),
+            "drop-bounded, not Kelvin: the tie R92 joins the rail about 3.9 mm from U30.1; the leg's bounded drop is 2.999 mV against 3.000 mV of margin, the tie's rail pad taken as an equipotential"
+        );
+        let at = kinds(&w(Ok((5_918, 3_000))));
+        assert_eq!(
+            at,
+            [(
+                "monitor_leg_over_margin",
+                "U30 binds U32 through its tie R92: the leg to U30.1 bounds 5918 uOhm, so 3000 uV at the domain's 507 mA, not under its 3000 uV margin (U32's falling minimum less U30's), so its credit is refused".to_owned()
+            )]
+        );
+        let none = kinds(&w(Err("no copper".into())));
+        assert_eq!(
+            none,
+            [(
+                "monitor_leg_unbounded",
+                "U30 binds U32 through its tie R92: the leg to U30.1 has no bound, so its credit is refused: no copper".to_owned()
+            )]
+        );
+        // a margin at or under zero credits nothing
+        let mut neg = w(Ok((0, 0)));
+        neg.leg.as_mut().unwrap().margin_microvolts = 0;
+        assert_eq!(kinds(&neg)[0].0, "monitor_leg_over_margin");
+    }
+
     /// `AET-WO-4423` A8: a window is refused by name, half by half, when the
     /// copper bounds a half nowhere, and fails when its bottom does not
     /// clear the release; a window that holds adds nothing.

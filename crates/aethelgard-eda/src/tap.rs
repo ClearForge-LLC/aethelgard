@@ -573,7 +573,41 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
                         .collect()
                 };
                 let sensed = on(&sense);
+                // The whole sense net, not only the piece at the tie's pad:
+                // copper meeting inside that pad is at the tie, not at the
+                // part, so a second join or a load there would reach the
+                // monitor unseen (`AET-WO-4424` §5). Its pads are the
+                // monitor's, its bypass's and the tie's; it has no zone.
+                let mut others: Vec<String> = board
+                    .parts
+                    .iter()
+                    .filter(|q| {
+                        q.reference != b.monitor && q.reference != b.bypass && &q.reference != tie
+                    })
+                    .flat_map(|q| {
+                        q.pads
+                            .iter()
+                            .filter(|x| x.net.as_deref() == Some(sense.as_str()))
+                            .map(|x| format!("{}.{}", q.reference, x.number))
+                    })
+                    .collect();
+                others.extend(
+                    routed
+                        .zones
+                        .iter()
+                        .filter(|z| z.net == sense)
+                        .map(|z| format!("a zone on {}", z.layer)),
+                );
                 match (pads.len(), on(&b.rail).len(), sensed.as_slice()) {
+                    _ if !others.is_empty() => refused(
+                        &sense,
+                        format!(
+                            "`{sense}` holds {}, beside {}, its bypass {} and its tie {tie}: the tie is its one join to the rail",
+                            others.join(", "),
+                            b.monitor,
+                            b.bypass
+                        ),
+                    ),
                     (2, 1, [s]) => side(&b.monitor_vdd, Some(&sense), tie, vec![s]),
                     _ => refused(
                         &sense,

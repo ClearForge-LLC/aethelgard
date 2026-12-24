@@ -1443,16 +1443,21 @@ impl Leg {
             .ok()
             .map(|(_, uv)| i128::from(*uv) < i128::from(self.margin_microvolts))
     }
-    /// The credit as R2 states it: the drop rounded up, the margin down.
+    /// The credit as R2 states it, the drop (already rounded up to the µV)
+    /// and the margin exact, in mV to the µV: nothing rounds toward a pass.
     pub fn credit(&self) -> Option<String> {
         let (_, uv) = self.drop.as_ref().ok()?;
+        let mv = |v: i128| {
+            let sign = if v < 0 { "-" } else { "" };
+            format!("{sign}{}.{:03}", v.abs() / 1000, v.abs() % 1000)
+        };
         Some(format!(
-            "drop-bounded, not Kelvin: the tie {} joins the rail about {:.1} mm from {}; the leg's bounded drop is {:.2} mV against {:.2} mV of margin",
+            "drop-bounded, not Kelvin: the tie {} joins the rail about {:.1} mm from {}; the leg's bounded drop is {} mV against {} mV of margin, the tie's rail pad taken as an equipotential",
             self.tie,
             self.distance_um as f64 / 1000.0,
             self.at,
-            uv.div_ceil(10) as f64 / 100.0,
-            self.margin_microvolts.div_euclid(10) as f64 / 100.0
+            mv(i128::from(*uv)),
+            mv(i128::from(self.margin_microvolts))
         ))
     }
 }
