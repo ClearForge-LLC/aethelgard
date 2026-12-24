@@ -300,13 +300,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     aethelgard_eda::fab::holes(&drill, &drills)
         .map_err(|m| Stop::tool_error(TOOL, format!("the drill file: {m}")))?;
     files.insert(format!("{}.drl", b.project), drill);
-    let placement = run::tool_output(
-        TOOL,
-        &format!("{STEM}-pos.csv"),
-        &scratch.tool,
-        &pos,
-        MAX_CAPTURE as u64,
-    )?;
+    let placement = output(&scratch.tool, &format!("{STEM}-pos.csv"))?;
     // Reads the placement file row by row (`aethelgard_eda::fab::placement`),
     // refusing one KiCad's unescaped quotes would shift.
     let (jlcpcb_bom, jlcpcb_cpl) = jlcpcb(b.bom, &placement)?;

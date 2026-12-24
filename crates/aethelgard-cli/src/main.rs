@@ -2463,9 +2463,6 @@ fn read_capture(dir: &Path) -> renode::Captured {
             continue;
         };
         match run::tool_file(dir, &dir.join(text), renode::CAPTURE_MAX_BYTES) {
-            Err(run::Unread::OverCap(cap)) => {
-                c.problems.push(format!("`{shown}` is past {cap} bytes"))
-            }
             Ok(bytes) => c.files.push((text.to_owned(), bytes)),
             Err(e) => c.problems.push(format!("`{shown}` {e}")),
         }
@@ -3034,13 +3031,6 @@ fn simulate_with(
         let path = capture.join(format!("{}.bin", d.renode));
         let (captured, whole) = match run::tool_file(capture, &path, max) {
             Ok(bytes) => (bytes, true),
-            Err(run::Unread::OverCap(_)) => {
-                findings.push(verdict::Finding::plain(
-                    renode::foreign::CAPTURE_UNREADABLE,
-                    format!("{}'s transmission is past {max} bytes", d.peripheral),
-                ));
-                (Vec::new(), false)
-            }
             Err(e) => {
                 findings.push(verdict::Finding::plain(
                     renode::foreign::CAPTURE_UNREADABLE,
