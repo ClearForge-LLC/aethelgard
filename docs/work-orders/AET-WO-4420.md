@@ -14,6 +14,11 @@
   - `container/check-tviburi.sh:40` expects exactly four members, and reads the restatements from `DIR/model` (`:68-72`). It refuses v0.2.0 as written.
   - Pinning v0.2.0 waits on this work order, which reads format 3: the members from the tarball, bound by their `file` lines, in their load order.
 
+**Amended 2026-12-24 (ordered that day):** Tviburi v0.3.0 is published (tag on `ddeaad6e`, release hash `sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7`, tarball `sha256:672842c2e08e06e79061c047bf308ca5a718ddbf84c572e7dee5e24e850d4c1d`).
+- **Pin v0.3.0, not v0.2.0.** Its MANIFEST is still format 3, as v0.2.0's.
+- **Its `LEDGER.jsonl` is schema 3** (Tviburi 1309-F33): `container/check-tviburi.sh` and `aethelgard-twin`'s `tviburi.rs` match `"schema":2` exactly today, and both must take 3.
+- **`AET-WO-4424` builds beside this work order.** It moves Sentinel-03's board and its committed outputs, so (1) lists every committed file that both would move, and the stop proposes the order.
+
 **Grounds.** `INV-03` and the identity rule (`RUL-10`'s pattern: a hash, never a name or a path); northstar §3.1 (the stock twin is "a declaration the verdict names").
 
 > **What this is.**
