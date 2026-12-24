@@ -22,9 +22,12 @@ cd "$root"
 # The sheet's ELF (AET-WO-3304.bench.md §1) and main's reference ELF (spike/3310/build-elfs.sh).
 E3304=sentinel-02-bench.elf
 EREF=sentinel-01-minimal.elf
-# The TXTF fix's ELF, built from this branch (ruled 2026-12-24T21:30Z), and its predictions.
+# The TXTF fix's ELF, built from this branch (ruled 2026-12-24T21:30Z), and main's pre-fix build as its control (ruled
+# 22:09Z), each with its predictions.
 E3310=sentinel-02-bench-txtfc.elf
 S3310=spike/3310/TXTFC-PREDICTIONS.md
+ECTL=sentinel-02-bench-main.elf
+SCTL=spike/3310/CONTROL-PREDICTIONS.md
 
 # line N of FILE that is the first after the line matching START to match PAT; dies if absent.
 line_of() { # line_of FILE START PAT
@@ -112,16 +115,21 @@ awk -F'|' -v f="$ref" -v e="$EREF" -v c120="$c120" '
       (k in in120) ? "yes" : "no", why
   }' "$c120" "$ref"
 
-# --- The TXTF fix's rows (TXTFC-PREDICTIONS.md, its one table), after every other row so none of theirs moves.
-first=$(line_of "$S3310" '## The rows' '|---')
-i=$((first + 1))
-while sed -n "${i}p" "$S3310" | grep -q '^| '; do
-  id=$(cell "$S3310" "$i" 1); reg=$(cell "$S3310" "$i" 2); addr=$(cell "$S3310" "$i" 3 | hex)
-  mask=- exp=- kind=record
-  if [ "$(cell "$S3310" "$i" 4)" != - ]; then
-    mask=$(cell "$S3310" "$i" 4 | hex); exp=$(cell "$S3310" "$i" 5 | hex); kind=judge
-  fi
-  printf '3310-T-%s\t%s\t%s:%d\t%s\t%s\t%s\t%s\t%s\tnone\t-\t%s\n' \
-    "$id" "$E3310" "$S3310" "$i" "$reg" "$addr" "$mask" "$exp" "$kind" "$(cell "$S3310" "$i" 6)"
-  i=$((i + 1))
-done
+# --- The TXTF fix's rows, then its control's (each sheet's one table), after every other row so none of theirs moves.
+sheet() { # sheet PREFIX ELF FILE
+  local first i id reg addr mask exp kind
+  first=$(line_of "$3" '## The rows' '|---')
+  i=$((first + 1))
+  while sed -n "${i}p" "$3" | grep -q '^| '; do
+    id=$(cell "$3" "$i" 1); reg=$(cell "$3" "$i" 2); addr=$(cell "$3" "$i" 3 | hex)
+    mask=- exp=- kind=record
+    if [ "$(cell "$3" "$i" 4)" != - ]; then
+      mask=$(cell "$3" "$i" 4 | hex); exp=$(cell "$3" "$i" 5 | hex); kind=judge
+    fi
+    printf '%s-%s\t%s\t%s:%d\t%s\t%s\t%s\t%s\t%s\tnone\t-\t%s\n' \
+      "$1" "$id" "$2" "$3" "$i" "$reg" "$addr" "$mask" "$exp" "$kind" "$(cell "$3" "$i" 6)"
+    i=$((i + 1))
+  done
+}
+sheet 3310-T "$E3310" "$S3310"
+sheet 3310-C "$ECTL" "$SCTL"

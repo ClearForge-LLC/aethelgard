@@ -213,3 +213,15 @@ REF-153	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:155	SPI1.SR (MO
 3310-T-U5D.V1	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:39	U5 data: value, word 1 (silicon not predicted)	0x20000048	-	-	record	none	-	PA6 floating: recorded
 3310-T-U5D.V2	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:40	U5 data: value, word 2 (silicon not predicted)	0x2000004c	-	-	record	none	-	PA6 floating: recorded
 3310-T-SR	sentinel-02-bench-txtfc.elf	spike/3310/TXTFC-PREDICTIONS.md:41	SPI1.SR (TXTF, bit 4) at halt	0x40013014	0x00000010	0x00000000	judge	none	-	TXTFC written after the last transfer (held: `0x00070012`, set)
+3310-C-U5I.S	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:34	U5 ICM identity: status	0x20000018	0xffffffff	0x22020000	judge	none	-	the first transfer starts with TXTF clear
+3310-C-U5I.V	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:35	U5 ICM identity: value (silicon not predicted)	0x2000001c	-	-	record	none	-	PA6 floating: recorded
+3310-C-U5C1.S	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:36	U5 configure 1: status	0x20000020	0xffffffff	0x22020005	judge	none	-	TXTF still set: no frame moves, RXP
+3310-C-U5C1.V	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:37	U5 configure 1: value	0x20000024	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-C-U5C2.S	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:38	U5 configure 2: status	0x20000028	0xffffffff	0x22020005	judge	none	-	TXTF still set: RXP
+3310-C-U5C2.V	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:39	U5 configure 2: value	0x2000002c	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-C-U5C3.S	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:40	U5 configure 3: status	0x20000030	0xffffffff	0x22020005	judge	none	-	TXTF still set: RXP
+3310-C-U5C3.V	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:41	U5 configure 3: value	0x20000034	0xffffffff	0x00000000	judge	none	-	empty read buffer
+3310-C-U5D.S	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:42	U5 data: status	0x20000044	0xffffffff	0x22020005	judge	none	-	TXTF still set: RXP
+3310-C-U5D.V1	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:43	U5 data: value, word 1 (silicon not predicted)	0x20000048	-	-	record	none	-	PA6 floating: recorded
+3310-C-U5D.V2	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:44	U5 data: value, word 2 (silicon not predicted)	0x2000004c	-	-	record	none	-	PA6 floating: recorded
+3310-C-SR	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:45	SPI1.SR (TXTF, bit 4) at halt	0x40013014	0x00000010	0x00000010	judge	none	-	never cleared (held: `0x00070012`, set)
