@@ -444,7 +444,7 @@ pub fn with_guards<T>(
             findings(&mut t).extend(guards);
             Ok(t)
         }
-        Err(stop) => {
+        Err(mut stop) => {
             let guards: Vec<_> = guards
                 .into_iter()
                 .filter(|f| f.severity != "info")
@@ -452,7 +452,6 @@ pub fn with_guards<T>(
             if guards.is_empty() {
                 return Err(stop);
             }
-            let mut stop = stop;
             let refused = guards
                 .iter()
                 .filter(|f| f.kind == aethelgard_cli::records::REFUSAL)

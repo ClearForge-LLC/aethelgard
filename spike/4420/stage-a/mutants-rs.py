@@ -22,7 +22,7 @@ M = [
     ("acknowledged class held", RC, 'Some(class @ ("stock-wrong" | "acknowledged"))', "Some(class)", [REC]),
     ("acknowledged release held", RC, '                if text(&record, "model_version") != Some(release) {\n                    fail(\n                        RELEASE_MISMATCH,\n                        format!(\n                            "{source}: an acknowledged',
      '                if false {\n                    fail(\n                        RELEASE_MISMATCH,\n                        format!(\n                            "{source}: an acknowledged', [REC]),
-    ("acknowledged counted", RC, "Some(a) => a.1 += 1,", "Some(_) => {}", [REC]),
+    ("acknowledged counted", RC, ".0 += 1;", ".0 += 0;", [REC]),
     ("a stop's message keeps infos out", RN, 'let guards: Vec<_> = guards\n                .into_iter()\n                .filter(|f| f.severity != "info")',
      'let guards: Vec<_> = guards\n                .into_iter()\n                .filter(|_| true)', [BIN]),
 ]

@@ -182,8 +182,10 @@ pub fn judge<'l>(
     let mut refusals = Vec::new();
     let mut faults = Vec::new();
     // Each acknowledged field, by instance, class, register and field: its
-    // count and its first record's value, PC and citation.
-    let mut acknowledged: Vec<(String, u64, String)> = Vec::new();
+    // count and its first record's value, PC and citation. A map, so a run of
+    // many distinct fields costs log time per record, not linear (change
+    // review F2).
+    let mut acknowledged: BTreeMap<String, (u64, String)> = BTreeMap::new();
     let mut channels: BTreeMap<&str, Channel> = BTreeMap::new();
     for (instance, ty) in guarded {
         let guard = guard_name(ty);
@@ -323,13 +325,10 @@ pub fn judge<'l>(
                     );
                 }
                 let key = format!("{source}: {class} {register} {field}");
-                match acknowledged.iter_mut().find(|a| a.0 == key) {
-                    Some(a) => a.1 += 1,
-                    None => {
-                        let first = acknowledged_first(&record);
-                        acknowledged.push((key, 1, first));
-                    }
-                }
+                acknowledged
+                    .entry(key)
+                    .or_insert_with(|| (0, acknowledged_first(&record)))
+                    .0 += 1;
             }
             "end" => {
                 if text(&record, "model_version") != Some(release) {
@@ -368,7 +367,7 @@ pub fn judge<'l>(
         }
     }
     refusals.extend(faults);
-    refusals.extend(acknowledged.into_iter().map(|(key, n, first)| Fault {
+    refusals.extend(acknowledged.into_iter().map(|(key, (n, first))| Fault {
         kind: ACKNOWLEDGED,
         message: format!("{key}, recorded {n} time(s), the first {first}"),
     }));
@@ -397,7 +396,7 @@ fn acknowledged_first(r: &serde_json::Map<String, Value>) -> String {
 mod tests {
     use super::*;
 
-    const V: &str = "sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7";
+    use aethelgard_twin::tviburi::RELEASE_SHA256 as V;
 
     fn rec(level: &str, src: &str, body: &str) -> String {
         format!("[00:00:00.000016880] [{level}] {src}: {body}")
@@ -483,13 +482,13 @@ mod tests {
         ];
         let f = run(&log, &["rcc"]);
         assert_eq!(kinds(&f), [ACKNOWLEDGED, ACKNOWLEDGED]);
-        assert_eq!(
-            f[0].message,
-            "rcc: stock-wrong RCC_CFGR MCO1, recorded 2 time(s), the first 010 at pc 0x081088B8: behaves as stored (RM0433 8.7.7)"
-        );
         assert!(
-            f[1].message
+            f[0].message
                 .starts_with("rcc: acknowledged RCC_CFGR MCO2, recorded 1 time(s)")
+        );
+        assert_eq!(
+            f[1].message,
+            "rcc: stock-wrong RCC_CFGR MCO1, recorded 2 time(s), the first 010 at pc 0x081088B8: behaves as stored (RM0433 8.7.7)"
         );
         // Another release, another class, or a field absent: each fails by name.
         let other = "sha256:".to_owned() + &"0".repeat(64);
