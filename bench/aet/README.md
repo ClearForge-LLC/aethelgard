@@ -33,8 +33,9 @@ cd ~/aet-bench-kit && (cd elf && sha256sum -c ../SHA256SUMS)
 `run.sh` checks the ELF's sha256, then flashes. It uses `download --verify` if this `probe-rs`'s help offers it, else `download` then `verify`; the header says which. It then resets, waits 3 s (`BENCH_SETTLE`), and reads each address once.
 
 **How rows are gated:**
-- An ELF's rows are judged only once its boot-word row agrees (3304's `0x2100b007`). Otherwise they are `unclear`, with the raw word still printed.
-- The reference's rows have no boot word on their sheet, so they are not gated.
+- An ELF's rows are judged only once its boot word, at `0x20000000`, reads `BOOT_MAGIC` `0x2100b007`. Otherwise they are `unclear`, with the raw word still printed.
+- Both ELFs are gated this way, the reference's included, though no row of its own names the boot word (`run.sh`'s `BOOT`). Kits before `KIT-COMMIT` of this fix judged the reference's rows ungated.
+- 3304's own boot-word row (B2-01) is judged whatever it reads.
 
 **Environment:**
 - `PROBE_RS`: the binary. If it is not on `PATH`, the scripts fall back to `~/.local/bin/probe-rs`.

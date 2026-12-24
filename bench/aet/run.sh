@@ -17,8 +17,9 @@
 #   Every row is then judged from its address's word: agree only when a whole 32-bit word was parsed and
 #   (word & mask) equals the expected value; disagree when it was parsed and differs; unclear when no word was parsed,
 #   the ELF was refused, the flash or reset failed, or the row's precondition is not met. Two preconditions:
-#   - `boot word`: an ELF's rows are judged only when its boot-word row agrees; otherwise each is `unclear`, its raw
-#     word still printed (the firmware did not reach the state the sheet predicts);
+#   - the boot word: an ELF's rows are judged only when its boot word (BOOT below) reads BOOT_MAGIC; otherwise each
+#     is `unclear`, its raw word still printed (the firmware did not reach the state the sheet predicts). An ELF with no
+#     BOOT entry is never judged. A row at the boot word's own address is judged whatever it reads;
 #   - BOR_LEV: a row marked bor-programmed is judged only after bor.sh has programmed this part (bor.done beside this
 #     script); one marked bor-unprogrammed, only before.
 #
@@ -34,6 +35,10 @@ SUMS=$here/SHA256SUMS
 ELFDIR=${BENCH_ELF:-$here/elf}
 OUT=${BENCH_RESULTS:-$here}
 SETTLE=${BENCH_SETTLE:-3}
+# Each ELF's boot word: address and BOOT_MAGIC. Both firmwares link `.aethelgard_boot` first in RAM, at 0x20000000
+# (the generated firmware/link.x), and write 0x2100B007 there last (aethelgard-svd-hal board/firmware.rs:62); 3304's
+# B2-01 predicts the same word.
+declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007")
 . "$here/probe.sh"
 die() { echo "run.sh: $*" >&2; exit 2; }
 
@@ -82,13 +87,15 @@ bad=0
 
 # group ELF: flash, reset, settle, read, judge every picked row of that ELF (and its boot-word row, as the gate).
 group() {
-  local elf=$1 path=$ELFDIR/$1 want have note= gate=agree r f addr ex
+  local elf=$1 path=$ELFDIR/$1 want have note= gate r f addr ex baddr= magic=
+  read -r baddr magic <<< "${BOOT[$elf]:-}"
+  [ -n "$baddr" ] && gate=agree || gate="no boot word known for $elf"
   local -A word
   local -a rows=()
   for r in "${ALL[@]}"; do
     IFS=$'\t' read -r -a f <<< "$r"
     [ "${f[1]}" = "$elf" ] || continue
-    if [ -n "${PICKED[${f[0]}]+x}" ] || [ "${f[3]}" = "boot word" ]; then rows+=("$r"); fi
+    [ -n "${PICKED[${f[0]}]+x}" ] && rows+=("$r")
   done
   want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
   if [ -z "$want" ]; then note="no sha256 for $elf in SHA256SUMS"
@@ -105,16 +112,14 @@ group() {
       IFS=$'\t' read -r -a f <<< "$r"; addr=${f[4]}
       [ -n "${word[$addr]+x}" ] || word[$addr]=$(read_word "$addr") || word[$addr]="unread: $(err)"
     done
-    for r in "${rows[@]}"; do
-      IFS=$'\t' read -r -a f <<< "$r"
-      [ "${f[3]}" = "boot word" ] || continue
-      ex=${word[${f[4]}]}
-      [[ $ex =~ ^0x[0-9a-f]{8}$ ]] && [ $((ex & f[5])) -eq $((f[6])) ] || gate="boot word ${ex} is not ${f[6]}"
-    done
+    if [ -n "$baddr" ]; then
+      [ -n "${word[$baddr]+x}" ] || word[$baddr]=$(read_word "$baddr") || word[$baddr]="unread: $(err)"
+      ex=${word[$baddr]}
+      [[ $ex =~ ^0x[0-9a-f]{8}$ ]] && [ $((ex)) -eq $((magic)) ] || gate="boot word ${ex} is not ${magic}"
+    fi
   fi
   for r in "${rows[@]}"; do
     IFS=$'\t' read -r -a f <<< "$r"
-    [ -n "${PICKED[${f[0]}]+x}" ] || continue
     judge "$note" "$gate" "${word[${f[4]}]:-}" "${f[@]}"
   done
 }
@@ -126,7 +131,7 @@ judge() {
   else
     [ "$kind" = judge ] && masked=$(printf '0x%08x' $((raw & mask)))
     if [ "$kind" = record ]; then v=record; note="not predicted on silicon; recorded"
-    elif [ "$gate" != agree ] && [ "$reg" != "boot word" ]; then v=unclear; note="not judged: $gate"
+    elif [ "$gate" != agree ] && [ "$addr" != "$baddr" ]; then v=unclear; note="not judged: $gate"
     elif [ "$pre" = bor-programmed ] && [ "$BOR" != programmed ]; then v=unclear; note="not judged: needs BOR_LEV programmed by bor.sh first"
     elif [ "$pre" = bor-unprogrammed ] && [ "$BOR" = programmed ]; then v=unclear; note="not judged: predicts the part as delivered, and bor.sh has run"
     elif [ $((raw & mask)) -eq $((ex)) ]; then v=agree; note=
