@@ -1,0 +1,4 @@
+hand-base s02b pass release sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003 {} {}
+hand-base s02b-modf fail release sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003 {'spi_timeout': 5, 'tviburi_refusal': 15} {}
+hand-030 s02b fail release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7 {'tviburi_record_invalid': 18} {'rcc: an unknown record kind "acknowledged"': 5, 'i2c1: an unknown record kind "acknowledged"': 7, 'spi1: an unknown record kind "acknowledged"': 6}
+hand-030 s02b-modf fail release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7 {'spi_timeout': 5, 'tviburi_refusal': 15, 'tviburi_record_invalid': 15} {'rcc: an unknown record kind "acknowledged"': 5, 'i2c1: an unknown record kind "acknowledged"': 7, 'spi1: an unknown record kind "acknowledged"': 3}
