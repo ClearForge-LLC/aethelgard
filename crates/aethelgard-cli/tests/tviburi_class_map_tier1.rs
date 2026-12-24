@@ -1,7 +1,7 @@
 //! `AET-WO-4417c`: the class map (`aethelgard_twin::guard`) on the
-//! platforms Sentinel-02's runs take, against Tviburi v0.1.0's own
-//! `MANIFEST` and restate files (`tests/fixtures/tviburi-0.1.0/`, each held
-//! to the pinned release hash here).
+//! platforms Sentinel-02's runs take, against Tviburi v0.3.0's own
+//! `MANIFEST` and restate files (`tests/fixtures/tviburi-0.3.0/`, each held
+//! to the pinned release hash here; `AET-WO-4420`).
 //!
 //! - Every guard of the `MANIFEST` is declared: less an undeclared `spi2`
 //!   on a board with one SPI, and less a subset where one is asked for.
@@ -21,7 +21,7 @@ use aethelgard_twin::guard::{self, Board, ClassMap, Guarded};
 use sha2::{Digest, Sha256};
 
 fn release() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tviburi-0.1.0")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tviburi-0.3.0")
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -44,7 +44,7 @@ fn class_map() -> (String, Vec<(String, String)>) {
         let name = p.file_name().unwrap().to_str().unwrap().to_owned();
         let text = std::fs::read_to_string(&p).unwrap();
         assert!(
-            manifest.contains(&format!("source {} model/{name}\n", sha(text.as_bytes()))),
+            manifest.contains(&format!("\nfile {} {name}\n", sha(text.as_bytes()))),
             "{name}"
         );
         restates.push((name, text));
@@ -189,6 +189,32 @@ fn sentinel_02_s_generated_platforms_take_the_class_map_whole() {
             "{spec}"
         );
     }
+}
+
+/// `AET-WO-4420` Q13 (ruled 2026-12-24T15:37Z): on v0.3.0 the DMAMUX guard,
+/// a core file, routes to the stock DMAs itself, so a platform that declares
+/// no DMA model of its own composes with the DMA unit left out (refused
+/// under v0.1.0), the stock DMAs unguarded and the core's routes on them.
+#[test]
+fn a_platform_with_no_dma_model_of_its_own_composes_without_the_dma_unit() {
+    let t = solved(&common::example("sentinel-02-bench.json"));
+    let platform =
+        aethelgard_twin::platform::emit(&aethelgard_cli::generate::generated(&t)).unwrap();
+    assert!(!platform.contains("\ndma1: @none") && !platform.contains("DMA.AethelgardSTM32DMA"));
+    let g = guarded(&platform, &t, &board(&[]), &["dma"]).unwrap();
+    assert!(!g.guarded.contains_key("dma1") && !g.guarded.contains_key("dma2"));
+    assert!(g.guarded.contains_key("dmamux1"), "{:?}", g.guarded);
+    assert!(!g.text.contains("tviburiDma1") && !g.text.contains("tviburiDma2"));
+    let dmamux = blocks(&g.text, "tviburiDmamux1");
+    assert!(
+        dmamux.contains("    [0-7] -> dma1@[0-7]\n")
+            && dmamux.contains("    [8-15] -> dma2@[0-7]\n"),
+        "{dmamux}"
+    );
+    assert_eq!(
+        guard::left_on_cancelled(&g.text, &g.own),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -337,13 +363,6 @@ fn the_as_stock_name_trap_and_an_undeclared_property_are_named() {
     match guard::guard(&platform, &t, &map, &board(&[]), &BTreeSet::new()) {
         Err(TwinError::TviburiClassMap { what }) => {
             assert!(what.contains("are not the MANIFEST's"), "{what}")
-        }
-        other => panic!("{other:?}"),
-    }
-    // A DMA subset on a platform with no DMA model of its own.
-    match guarded(&platform, &t, &board(&[]), &["dma"]) {
-        Err(TwinError::TviburiClassMap { what }) => {
-            assert!(what.contains("no DMA model of its own"), "{what}")
         }
         other => panic!("{other:?}"),
     }

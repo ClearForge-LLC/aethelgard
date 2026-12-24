@@ -2,8 +2,9 @@
 //! (`AET-WO-4417b`, ruled 2026-11-29T18:59Z), and the binding check of its
 //! bytes.
 //!
-//! Tviburi v0.1.0's release hash is the sha256 of its `MANIFEST`, and every
-//! guard's witness names it as its `model_version`. The pin is that hash and
+//! Tviburi v0.3.0's release hash (`AET-WO-4420`, ruled 2026-12-24T14:48Z)
+//! is the sha256 of its `MANIFEST`, and every guard's witness names it as its
+//! `model_version`. The pin is that hash and
 //! the ledger's, never a name or a path (Tviburi `RUL-10` (c)).
 //! `container/TVIBURI` holds the same values for the image, and a tier-1
 //! test holds the two equal.
@@ -11,26 +12,28 @@
 //! [`bind`] holds a release's bytes to the pin, from the `MANIFEST`'s own
 //! lines, as Tviburi's `spike/2100/consumer-verify.sh` holds a tarball
 //! (`RUL-10` (f)):
+//! - the `MANIFEST`'s format, 3;
 //! - the template's bytes;
 //! - the overlay's first bytes, and its tail, which is the template filled
 //!   with the `MANIFEST`'s sha256 (`RUL-10` (e));
-//! - the ledger's first line, its rows and its whole sha256;
+//! - the ledger's first line (schema 3), its rows and its whole sha256;
 //! - Renode's two assemblies, by the `build` lines.
 //!
-//! It also holds the ten restate files, each to the `source` line that names
-//! it. The tarball doesn't ship them, so the image fetches them from the
-//! release commit (Q7). It is pure: the caller reads the files.
+//! It also holds the restate files, each to the `file` line that names it:
+//! the tarball ships them, in those lines' order, which is the order a
+//! platform loads them ([`restates`]). It is pure: the caller reads the
+//! files.
 
 use sha2::{Digest, Sha256};
 
 use crate::TwinError;
 
-/// The release hash: the sha256 of Tviburi v0.1.0's `MANIFEST`.
+/// The release hash: the sha256 of Tviburi v0.3.0's `MANIFEST`.
 pub const RELEASE_SHA256: &str =
-    "sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003";
+    "sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7";
 /// The sha256 of its `LEDGER.jsonl`.
 pub const LEDGER_SHA256: &str =
-    "sha256:6275b2c6322f2daeda504e1eaa72c3840fe32425e2e09dd86d92ca1f97188f5b";
+    "sha256:30b0c11fe57e182536eb463e6176ace1817f0b2439ea72935828ea37cfe38d14";
 /// Where the release lives: this directory under Renode's root, beside the
 /// build its `MANIFEST`'s `build` lines name. The restate files are in its
 /// `model/`.
@@ -81,6 +84,26 @@ fn unbound(what: impl Into<String>) -> TwinError {
     TwinError::TviburiUnbound { what: what.into() }
 }
 
+/// The `MANIFEST`'s first line: the format this engine reads.
+pub const FORMAT: &str = "tviburi-release-manifest 3";
+
+/// The restate files a `MANIFEST`'s `file` lines name, each with its sha256,
+/// in those lines' order: the order a platform loads them (its
+/// `restatements` line).
+pub fn restates(manifest: &str) -> Vec<(&str, &str)> {
+    manifest
+        .lines()
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split(' ').collect();
+            (f.len() == 3
+                && f[0] == "file"
+                && f[2].starts_with("stm32h7-")
+                && f[2].ends_with("-restate.repl"))
+            .then(|| (f[2], f[1]))
+        })
+        .collect()
+}
+
 /// Holds `r` to this engine's pin, [`PINS`].
 pub fn bind(r: &Release<'_>) -> Result<Bound, TwinError> {
     bind_with(r, PINS)
@@ -97,6 +120,11 @@ pub fn bind_with(r: &Release<'_>, pins: Pins<'_>) -> Result<Bound, TwinError> {
     }
     let manifest =
         std::str::from_utf8(r.manifest).map_err(|_| unbound("the MANIFEST is not UTF-8"))?;
+    if manifest.lines().next() != Some(FORMAT) {
+        return Err(unbound(format!(
+            "the MANIFEST's format: its first line is not `{FORMAT}`"
+        )));
+    }
     let line = |kind: &str, file: &str| -> Option<Vec<&str>> {
         manifest
             .lines()
@@ -128,7 +156,7 @@ pub fn bind_with(r: &Release<'_>, pins: Pins<'_>) -> Result<Bound, TwinError> {
             "Tviburi.cs's tail is not the template filled with sha256:{m}"
         )));
     }
-    let first = format!("{{\"ledger\":\"tviburi\",\"release\":\"sha256:{m}\",\"schema\":2}}\n");
+    let first = format!("{{\"ledger\":\"tviburi\",\"release\":\"sha256:{m}\",\"schema\":3}}\n");
     let rows = r
         .ledger
         .strip_prefix(first.as_bytes())
@@ -154,18 +182,7 @@ pub fn bind_with(r: &Release<'_>, pins: Pins<'_>) -> Result<Bound, TwinError> {
             )));
         }
     }
-    let mut wanted: Vec<(&str, &str)> = manifest
-        .lines()
-        .filter_map(|l| {
-            let f: Vec<&str> = l.split(' ').collect();
-            let name = f.get(2)?.strip_prefix("model/")?;
-            (f.len() == 3
-                && f[0] == "source"
-                && name.starts_with("stm32h7-")
-                && name.ends_with("-restate.repl"))
-            .then_some((name, f[1]))
-        })
-        .collect();
+    let mut wanted = restates(manifest);
     wanted.sort_unstable();
     let mut held: Vec<(&str, String)> = r
         .restates
@@ -224,9 +241,9 @@ mod tests {
             })
             .collect();
         let assemblies = [b"renode".to_vec(), b"infrastructure".to_vec()];
-        let mut manifest = String::from("tviburi-release-manifest 2\n");
+        let mut manifest = String::from("tviburi-release-manifest 3\n");
         for (n, b) in &restates {
-            manifest += &format!("source {} model/{n}\n", sha(b));
+            manifest += &format!("file {} {n}\n", sha(b));
         }
         manifest += &format!(
             "build renode 1.17.0 {}\nbuild infrastructure 1.0.0 {}\nfile {} TviburiRelease.cs.template\noverlay {} {} Tviburi.cs\nledger-rows {} LEDGER.jsonl\n",
@@ -246,7 +263,7 @@ mod tests {
                 .into_bytes(),
         );
         let mut ledger =
-            format!("{{\"ledger\":\"tviburi\",\"release\":\"sha256:{m}\",\"schema\":2}}\n")
+            format!("{{\"ledger\":\"tviburi\",\"release\":\"sha256:{m}\",\"schema\":3}}\n")
                 .into_bytes();
         ledger.extend(rows);
         let pins = (format!("sha256:{m}"), format!("sha256:{}", sha(&ledger)));
@@ -296,6 +313,15 @@ mod tests {
     fn a_release_of_its_shape_binds_and_each_part_changed_is_named() {
         let m = made();
         assert_eq!(bound(&m).unwrap().restates, 2);
+        // Format 2 (v0.1.0's), its pin its own: refused by its first line.
+        let mut x = made();
+        x.manifest[25] = b'2';
+        x.pins.0 = format!("sha256:{}", sha(&x.manifest));
+        refused(&x, "the MANIFEST's format");
+        let mut x = made();
+        let at = x.ledger.iter().position(|&b| b == b'}').unwrap() - 1;
+        x.ledger[at] = b'2';
+        refused(&x, "LEDGER.jsonl's first line");
         let mut x = made();
         x.manifest[30] ^= 1;
         refused(&x, "the MANIFEST is sha256:");
