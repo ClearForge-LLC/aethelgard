@@ -123,7 +123,7 @@ A proposal for the architect. Nothing here is built.
 
 ## 4. A rule for new work, proposed now, before any module is extracted
 
-1. **A new ST fact lives in a family place, never in a neutral one.** An ST fact is a register, field, encoding, address, instance list, reset value or datasheet figure. A family place is an `…::h7` module, or a held table (D). The 226 S places are where this already went wrong.
+1. **A new ST fact lives in a family place, never in a neutral one.** An ST fact is a register, field, encoding, address, instance list, reset value or datasheet figure. A family place is an `…::h7` module, or a held table (D). The 240 S places are where this already went wrong.
 2. **A neutral signature takes no S type.** A function whose input or output is ST-shaped (`UsartFacts`, `PinPlan`) is S by amendment 12a. Adding one to a neutral module is a review finding.
 3. **No new part-string compare.** A new `== "STM32H753ZITx"` or a new hard-coded `PA13` is a finding. Until M1 exists, route through `pin_table`'s refusal.
 4. **An emitter keeps vendor text in its H7 arm.** Its committed H7 outputs are its `INV-08` test.

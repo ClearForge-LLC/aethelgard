@@ -65,7 +65,7 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
   - **Recommendation:** read the counts as "at least". A refresh, if one is wanted, reads `board.rs`, `renode.rs` and `solve.rs` in full.
   - **Decision:** none.
 - **F7 · The builder's own precedent, reversed.**
-  - **The finding:** settling lens 2b, I ruled 13 header readers and plan methods A against lens 2's S ("header readers are A"). In twin, both blind lenses had independently called the same kind of function S (P713–P718, P172). Amendment 12a reverses my precedent; 16 rows moved.
+  - **The finding:** settling lens 2b, I ruled 13 header readers and plan methods A against lens 2's S ("header readers are A"). In twin, both blind lenses had independently called the same kind of function S (P713–P718, P172). Amendment 12a reverses my precedent: 16 rows moved at first, and the narrowed sweep (60 rulings in all) settled the rest. Its first wording was itself too broad; a review of the documents caught that before the push.
   - **Type:** process. The builder's ruling had drifted from the rule's own input test (amendment 9b).
   - **Recommendation:** none beyond what is done. It is why the sweep in `RESULTS.md` §5 exists.
   - **Decision:** none.
