@@ -1787,6 +1787,7 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | 2026-12-20 | §5, §7.1; `AET-WO-4424` | `4423` stage B merged (#503): A5, A8, A9, `check fill --expect` hidden, F42 ruled (c). `4423` is complete except for what moved to `4424`, which gains three items from B. One row: ground injections the supply gate does not count. The GH ports decision is now due | the merge; the architect's rulings in #503 |
 | 2026-12-20 | §7.1 | The GH ports row becomes `OQ-09` in `docs/architecture.md`, and blocks the next Aethelgard work order (`AET-WO-4424` first) until answered | Scotty, 2026-12-20 |
 | 2026-12-24 | §5, §7.1; `AET-WO-4424` | `OQ-09` answered (b); `4424` ordered; the pace becomes as many builders as the architect can keep reviewed (`docs/process.md` §1) | Scotty, 2026-12-24 |
+| 2026-12-24 | `AET-WO-4424` | (1) ruled at the stop: (b), a 0 Ω tie, in two stages; the credit is drop-bounded, not Kelvin, since U30.1 has one face. The work order's sense-net words and one plant amended to match | the architect, at the stop |
 | 2026-12-20 | §5, §7.1 | The handover sweep (#506): two memory-cap rows record the 2026-12-01 tightening to 1 GiB; §5's "Next" waits on `OQ-09`; `4417` part (1)'s stamp corrected to 18:59Z; `1920`'s record branch named | the sweep's findings, ruled in #506's review |
 
 ## 9. Provenance
