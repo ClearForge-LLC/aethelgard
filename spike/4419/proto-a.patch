@@ -100,7 +100,7 @@
      }
  }
  
-@@ -2982,3 +2999,49 @@
+@@ -2982,3 +2999,59 @@
          }
      }
  }
@@ -116,9 +116,19 @@
 +        let dir = std::env::temp_dir().join(format!("spike-4419-{}", std::process::id()));
 +        fs::create_dir_all(&dir).unwrap();
 +        let chain = dir.join("chain.sh");
++        let holder = dir.join("holder.sh");
++        // The tip: bash holding 256 MiB in a variable while it waits on a sleep.
++        fs::write(
++            &holder,
++            "x=$(head -c 268435456 /dev/zero | tr '\\0' x)\n: >\"$1\"\n/bin/sleep 120\necho \"${#x}\" >/dev/null\n",
++        )
++        .unwrap();
 +        fs::write(
 +            &chain,
-+            "n=$1; r=$2\nif [ \"$n\" -le 1 ]; then exec python3 -c 'import sys,time; b=b\"x\"*(256<<20); open(sys.argv[1],\"w\").close(); time.sleep(120)' \"$r\"; fi\n/bin/sh \"$0\" $((n - 1)) \"$r\" &\nwait\n",
++            format!(
++                "n=$1; r=$2\nif [ \"$n\" -le 1 ]; then exec /bin/bash {} \"$r\"; fi\n/bin/sh \"$0\" $((n - 1)) \"$r\" &\nwait\n",
++                holder.display()
++            ),
 +        )
 +        .unwrap();
 +        for depth in [10u32, 60, 64, 65, 66, 70, 200] {

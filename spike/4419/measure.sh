@@ -4,7 +4,10 @@
 # a marker unique to it, and survivors are counted from /proc inside the container, never by pattern
 # on the host.
 #
-#   measure.sh s1x BIN DEPTH [storm]         check drc with a stand-in kicad-cli that leaves a DEPTH-deep setsid chain; with storm, its tip then forks 2,000 sleeps as fast as it can
+#   measure.sh s1x BIN DEPTH [storm|flea|fastflea]
+#                                      check drc with a stand-in kicad-cli that leaves a DEPTH-deep setsid chain; with storm,
+#                                      its tip then forks 2,000 sleeps as fast as it can; with flea or fastflea, no chain but
+#                                      one process that starts its successor and exits, for ever
 #   measure.sh s2x BIN PLANT [user]    check support with a stand-in that plants input.net as PLANT:
 #                                      symlink | fifo | big | ok | direct (the tool copies the secret itself); "user" runs the CLI as uid 1000, not root
 # Prints one `RESULT` line per run.
@@ -30,12 +33,27 @@ if [ "$n" -le 1 ]; then : >"$TMPDIR/ready-$m"; [ "$3" = storm ] || exec /bin/sle
 /usr/bin/setsid /bin/sh "$0" $((n - 1)) "$m" "$3" &
 wait
 EOF
+  # flea: no chain. One process that starts its successor in a new session and exits at once, for ever.
+  cat >"$tb/flea.sh" <<'EOF'
+: >"$TMPDIR/ready-$1"
+/usr/bin/setsid /bin/sh "$0" "$1" </dev/null >/dev/null 2>&1 &
+EOF
+  # fastflea: the same in bash with no exec: a function that forks itself and exits, so each
+  # generation lives well under a millisecond (and keeps the marker in its cmdline).
+  cat >"$tb/fastflea.sh" <<'EOF'
+f() { f & exit 0; }
+: >"$TMPDIR/ready-$1"
+f
+EOF
+  start="/usr/bin/setsid /bin/sh $tb/chain.sh $depth $id $storm"
+  [ "$storm" = flea ] && start="/usr/bin/setsid /bin/sh $tb/flea.sh $id"
+  [ "$storm" = fastflea ] && start="/usr/bin/setsid /bin/bash $tb/fastflea.sh $id"
   cat >"$tb/kicad-cli" <<EOF
 #!/bin/sh
 if [ "\$1" = version ]; then printf '%s\n' '10.0.7'; exit 0; fi
 out=; prev=
 for a in "\$@"; do [ "\$prev" = -o ] && out=\$a; prev=\$a; done
-/usr/bin/setsid /bin/sh $tb/chain.sh $depth $id $storm </dev/null >/dev/null 2>&1 &
+$start </dev/null >/dev/null 2>&1 &
 i=0; while [ ! -e "\$TMPDIR/ready-$id" ] && [ \$i -lt 1200 ]; do /bin/sleep 0.05; i=\$((i + 1)); done
 [ -e "\$TMPDIR/ready-$id" ] || exit 91
 cat >"\$out" <<'R'
@@ -43,7 +61,7 @@ cat >"\$out" <<'R'
 R
 exit 0
 EOF
-  chmod 755 "$tb/kicad-cli" "$tb/chain.sh"
+  chmod 755 "$tb/kicad-cli" "$tb/chain.sh" "$tb/flea.sh" "$tb/fastflea.sh"
   mkdir -m 700 -p "$(dirname "$board_min")"; mkdir -m 711 /opt/t-$id
   printf '(kicad_pcb (version 20240108))\n' >"$board_min"
   t0=$(ms)
@@ -62,7 +80,7 @@ EOF
     fi
   done
   verdict=$(printf '%s' "$out" | grep -o '"verdict":"[a-z]*"' | head -1 || true)
-  echo "RESULT s1x depth=$depth${storm:+ storm} rc=$rc $verdict ms=$((t1 - t0)) survivors=$n with_ppid_1=$(tr " " "\n" <<<"$ppids" | grep -cx 1 || true) uids=[$(tr ' ' '\n' <<<"$uids" | sort -u | xargs)] load=$(cut -d' ' -f1-3 /proc/loadavg)"
+  echo "RESULT s1x depth=$depth${storm:+ $storm} rc=$rc $verdict ms=$((t1 - t0)) survivors=$n with_ppid_1=$(tr " " "\n" <<<"$ppids" | grep -cx 1 || true) uids=[$(tr ' ' '\n' <<<"$uids" | sort -u | xargs)] load=$(cut -d' ' -f1-3 /proc/loadavg)"
   [ "$rc" = 0 ] || head -c 600 /root/err-$id
   ;;
 s2x)
