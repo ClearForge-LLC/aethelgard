@@ -937,7 +937,7 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
                          k += 1;\n            \
                      }}\n        \
                  }}\n        \
-                 r.write(TOKEN, Block::{t}, {ifcr:#04x}, {ifcr_clear});\n        \
+                 r.write(TOKEN, Block::{t}, {ifcr:#04x}, {ifcr_clear:#010x});\n        \
                  r.write(TOKEN, Block::{t}, {cr1:#04x}, {idle_word:#010x});\n        \
                  r.write(TOKEN, port, {bsrr:#04x}, deselect);\n        \
                  if fail {{\n            \
@@ -958,7 +958,7 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
         start_word = code.cr1_start,
         idle_word = code.cr1_idle,
         ifcr = s.ifcr,
-        ifcr_clear = format!("{:#010x}", s.ifcr_clear()),
+        ifcr_clear = s.ifcr_clear(),
         sr = s.sr,
         eot = bit(s.eot),
     );
@@ -8672,7 +8672,7 @@ fn emit_spi_transfer_proofs(w: &mut String, plan: &Plan, facts: &Facts) {
                          self.cr1 = value;\n        \
                      }} else if block == Block::{t} && offset == {ifcr:#04x} {{\n            \
                          kani::assert(self.stage == 4, \"EOT cleared out of order\");\n            \
-                         kani::assert(value == {ifcr_clear}, \"IFCR cleared other than EOTC and TXTFC\");\n            \
+                         kani::assert(value == {ifcr_clear:#010x}, \"IFCR cleared other than EOTC and TXTFC\");\n            \
                          self.stage = 5;\n        \
                      }} else {{\n            \
                          kani::assert(false, \"a {t} transfer wrote a register it does not own, or another device's chip select\");\n        \
@@ -8709,7 +8709,7 @@ fn emit_spi_transfer_proofs(w: &mut String, plan: &Plan, facts: &Facts) {
             bsrr = facts.gpio.bsrr,
             cr2 = s.cr2,
             ifcr = s.ifcr,
-            ifcr_clear = format!("{:#010x}", s.ifcr_clear()),
+            ifcr_clear = s.ifcr_clear(),
             rxdr = s.rxdr,
             txdr = pf.txdr,
             frames_set = shifted("self.tsize", ">>", s.tsize),
