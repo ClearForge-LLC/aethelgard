@@ -341,3 +341,44 @@ The predictions covered emit, DRC/ERC, U11, U30's leg, the findings, U30's windo
 **The off-BOM plant found a hole, now closed.** `extract`'s reader accepted a footprint's `attr` without reading it. So a tie marked `dnp`, `exclude_from_bom`, `exclude_from_pos_files` or `board_only` (off the BOM, off the placement file, not placed, or not in the schematic) was still credited: the copper is drawn, but the board as built has no tie.
 - **The fix:** the reader records each footprint so marked (`ReadBoard.unfitted`), and `extract` refuses a marked tie as `monitor_untapped`, naming the mark. The tap's verdict fails. There is no new kind. I named the guard on the bus before building it.
 - **Not planted:** the netlist side, R92 marked on its symbol only. KiCad's schematic parity in `check drc` is what holds a symbol's marks to its footprint's, and I did not measure it here (no routed run). The package's BOM is the emitter's, written from the specification, so a mark on the board alone does not remove R92 from it; `extract` refuses the board.
+
+### F17. Stage 2's gates
+
+**Mutants, one per guard this stage adds,** each against its own suite, on a clean baseline (every suite passed unmutated first):
+
+| Guard | Mutant | Killed by |
+|---|---|---|
+| The anchor is the least margin | `min_by_key` → `max_by_key` | `supervisor::tests_4424::a_tied_monitor_is_tapped_at_its_least_margin` |
+| A tied monitor may bind two parts | the `tie.is_none()` clause removed | `a_tied_monitor_binds_two_parts_tapped_at_its_least_margin_anchor`, `sentinel_03_binds_u30_and_u31_b_through_its_tie` |
+| The ground tapped at the anchor | `pads_on(…, &b.tap_part, …)` → `&b.part` | `a_device_off_the_anchor_is_tapped_at_the_anchor_s_ground` |
+| One ground branch per tied monitor | the anchor filter → `true` | `a_tied_monitor_binding_two_parts_has_one_ground_branch_at_its_anchor` |
+| `is_anchor`, stated once | → `true` | `monitor_tap_tier1`, `rail_monitor_tie_4424` |
+| Both legs together | the sum → the rail leg alone | `extract`'s `a7_both_legs_together_against_the_margin` |
+| The ground leg unbounded refuses | an unbounded ground leg → 0 | the same |
+| A tie marked off the board refuses | the lookup → none | `a_tie_marked_off_the_built_board_is_refused_by_name` |
+| The reader reads `attr` | the marks → none | `a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted` |
+| `validate` exempts a tied sense net | the clause removed | three `validate_cli` tests (Sentinel-03 refused `LoadPartOffRail`) |
+
+- **One mutant survived, and the guard is now stated once.** The tie beside the anchor rather than the first binding (`schematic_power`) had no case that could tell them apart. Bindings come in a fixed order, radio modules before crossings, and on every specification the parts tables allow the anchor is also the first binding. The reduction pass found the same rule stated four times (`stack`, `schematic_power`, `supply`, `supervisor`). It is now one `Binding::is_anchor()`, whose mutant is killed above.
+- **Two guards are judged by CI's routed run alone:** the ground leg's trigger in `supply.rs` (`!bd.is_anchor()`), and a holding leg's credit entering the verdict's conditions. No tier-1 test reaches `supply::supplies` for a tied off-anchor binding. `bench-package-s03-bound`'s windows step holds U31.B's ground leg whole and each credit in the conditions, so either mutant turns it red. I did not run those mutants locally, since each costs a routed `extract` (about 1,000 s).
+- **A defect in my own mutant script, found and fixed.** `mut.py --restore` moved the original back with its old mtime, older than the mutant's build, so cargo kept the mutated objects for every later run in that crate. Each verdict after the first could carry earlier mutants. I found it when the `tie-unfitted` mutant failed a test it cannot reach. The restore now stamps the file, and every stage-2 mutant was re-run after a clean baseline; the verdicts were the same. Stage 1's set (F8) was run with the same script, so it was re-run too (20:48Z), the two leg guards at their A7 form. All eight were killed by their own tests, so F8's verdicts stand.
+
+**The head's `verify --fab-out`,** as `bench-package-s03` runs it (`VERIFY_S03` read from `ci.yml`), on `dea1cf21`: exit 0 in 1,295 s at load 5–16. `s03-expect.py verify` and `fab` both pass: every gate passes, the package is written, and both credits are in FAB-NOTES. The hash list (INV-08): every committed example is identical to 4423's final list but Sentinel-03's `bom.csv`, `kicad_pcb` (`1a1bad12…`) and `kicad_sch`.
+
+**What ran on Furnace** (CI's shards are the full gate, ruled 17:21Z and 18:15Z):
+- clippy `-D warnings` on ir, eda and cli, and fmt;
+- the IR suite;
+- the CLI and EDA suites, in full once (17:10–18:37Z); then every failing or touched file again, all green;
+- `ci/test-s03-expect.sh` (the fixtures of `verify`, `fab` and `windows`);
+- `check fill --expect` on the board;
+- the hash list;
+- one head `verify --fab-out` judged by `s03-expect.py`.
+
+`ci/prepush.sh` did not run.
+
+**Reduction pass (diff):** net lines not measured apart (the edits rode commit `0a0aaba1` with the plants; `is_anchor` is its own commit) · 2 duplicates removed (the anchor rule stated four times, now once; the credit's two mV formatters, now one) · 1 dead path removed (the turned-IMU test's refusal branch) · 1 protected kept (`schematic_power`'s `belt-and-suspenders:` unanchored tie) · 3 findings below.
+- **Declined:** merging `window_findings`' two leg branches. The untied branch's text is stage 1's, pinned by its tests.
+- **Findings:**
+  - `docs/architecture.md`'s RUL-12 row still names `ci/plant-s03-bound.py`. It is a steering doc, so it is the architect's.
+  - Two misplaced doc comments from my insertions (fixed).
+  - `ci.yml`'s plant history, condensed.
