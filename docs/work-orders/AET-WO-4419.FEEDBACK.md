@@ -160,3 +160,9 @@ against a threat model written from `docs/architecture.md` §6, `RUL-13` and `IN
   is F14's fix.
 - **Note, acted on:** `reader_fence` missed the spelling `rustix::fs::open(`. It now scans for it, and both sites are
   listed (a scenario's base and `--out`, neither a tool's).
+
+**F15. N3's cap, measured (Q5 (a)).** `spike/4419/verify.sh` polls every capture directory under a `verify` run's
+`TMPDIR` every 20 ms and keeps the most regular files any one held. On `main`'s binary, in the pinned image: **9** for
+sentinel-01-minimal and 9 for sentinel-03 (`target/q7-main.log`, runs 2 and 1–2). That is one file backend per stock
+USART and UART, whatever the board's ports (`renode.rs` `capture_commands`). 10 × 9 = 90, rounded up to a power of two
+is 128, and the floor makes it **256**: `renode::CAPTURE_MAX_FILES`.
