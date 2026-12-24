@@ -22,7 +22,9 @@ and a refusal that names any other acknowledgement, or misses one, is an
 error.
 
 The plant, from examples/sentinel-03.json as committed:
-- U30 binds U32 (`monitor_bound`);
+- U30 binds U32 (`monitor_bound`), and U32 senses through its tie R92
+  (`CRCW0402_Z_0`, R70's held jumper row) beside U30.1 (`AET-WO-4424`,
+  ruled 2026-12-24T09:53Z R1), so U30's rail side is credited drop-bounded;
 - a second monitor, U33 (U32's part and bypass part, bypass C96), drives
   U31's OE in place of U32 and is bound there;
 - U33's load row (U32's, for one input) and U13's loss current 1 mA up, so
@@ -51,6 +53,8 @@ if len(sys.argv) > 2:
 spec = json.load(open("examples/sentinel-03.json"))
 power = spec["power"]
 u32 = power["rail_monitors"][0]
+assert u32["reference"] == "U32" and "tie" not in u32, u32
+u32["tie"] = {"reference": "R92", "part": "CRCW0402_Z_0"}
 power["rail_monitors"].append(
     {
         "reference": "U33",

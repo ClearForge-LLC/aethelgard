@@ -56,6 +56,18 @@ pub struct RailMonitor {
     pub part: String,
     pub rail: String,
     pub bypass: Placed,
+    /// `AET-WO-4424`, ruled 2026-12-24T09:53Z R1, R6: a 0 Ω tie, a held
+    /// jumper row, that joins the monitor's own sense net ([`sense_net`],
+    /// its `VDD` pin and its bypass) to `rail` at the part it binds, so its
+    /// tap is credited drop-bounded (R2). Absent, the `VDD` pin is on `rail`
+    /// and its rail side is judged as before, the conservative case
+    /// (`RUL-14`); absent stays absent and is never written back.
+    #[serde(
+        default,
+        deserialize_with = "crate::board::present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub tie: Option<Placed>,
 }
 
 crate::object_only!(RailMonitor);
@@ -63,6 +75,12 @@ crate::object_only!(RailMonitor);
 /// A rail monitor's reset net, every pin it drives on it.
 pub fn reset_net(reference: &str) -> String {
     format!("{reference}_RESET")
+}
+
+/// A tied rail monitor's sense net (`AET-WO-4424`): its `VDD` pin, its
+/// bypass, and its tie's other pad.
+pub fn sense_net(reference: &str) -> String {
+    format!("{reference}_SENSE")
 }
 
 /// Each part a rail monitor holds, as [`powered`] names it, with the
@@ -155,6 +173,9 @@ pub struct Binding {
     /// at. An input tied to the rail or to ground is not one of them.
     pub part_supply: String,
     pub part_ground: Vec<String>,
+    /// The monitor's tie, by reference (`AET-WO-4424`): its `VDD` pin is then
+    /// on [`sense_net`], joined to the rail through this part alone.
+    pub tie: Option<String>,
 }
 
 /// Every declared binding, in the order [`held`] finds them, each with its
@@ -233,6 +254,7 @@ pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError>
                 rail: m.rail.clone(),
                 part_supply,
                 part_ground,
+                tie: m.tie.as_ref().map(|t| t.reference.clone()),
             })
         })
         .collect()
@@ -922,6 +944,31 @@ fn check_rail_monitors(
             ));
         }
     }
+    // `AET-WO-4424`: a tie is a held jumper row, on a monitor that binds a
+    // part, whose supply pad anchors it (ruled 2026-12-24T09:53Z R1, R3).
+    for m in &p.rail_monitors {
+        let Some(t) = &m.tie else { continue };
+        let tie_invalid = |detail: String| {
+            refuse(
+                Refusal::RailMonitorTieInvalid,
+                &t.reference,
+                detail,
+                "AET-WO-4424 (ruled 2026-12-24T09:53Z R1)".to_owned(),
+            )
+        };
+        if !matches!(table.get(&t.part).map(|r| &r.kind), Some(Kind::Jumper(_))) {
+            return Err(tie_invalid(format!(
+                "{}'s tie: part `{}` is not a jumper row of the power parts table",
+                m.reference, t.part
+            )));
+        }
+        if !bound.iter().any(|h| h.monitor.reference == m.reference) {
+            return Err(tie_invalid(format!(
+                "{}'s tie: {} binds no part, so no part's supply pad anchors its tie",
+                m.reference, m.reference
+            )));
+        }
+    }
     let invalid =
         |id: &str, detail: String| refuse(Refusal::RailMonitorInvalid, id, detail, RULE.to_owned());
     // A monitor drives a module's enable or a translator's OE, nothing else.
@@ -1119,7 +1166,50 @@ fn check_rail_monitors(
     }
     // `AET-WO-4416` (2), ruled 2026-11-29T12:52Z: a bound part's credit
     // states its condition, which `extract` judges on the copper.
+    let held_min = powered(spec)?;
     for b in bindings(spec)? {
+        // `AET-WO-4424` R2: a tied monitor's credit is drop-bounded, its
+        // margin from the rows; the distance and the drop are the board's,
+        // which `extract` states and judges.
+        if let Some(tie) = &b.tie {
+            let vit_min = p
+                .rail_monitors
+                .iter()
+                .find(|m| m.reference == b.monitor)
+                .and_then(|m| table.get(&m.part))
+                .and_then(|row| match &row.kind {
+                    Kind::Supervisor(v) => Some(v.falling_millivolts.range.min),
+                    _ => None,
+                });
+            let device_min = held_min
+                .iter()
+                .find(|x| x.device == b.device)
+                .and_then(|x| x.min.as_ref())
+                .map(|(mv, _)| i64::from(*mv));
+            let margin = match (vit_min, device_min) {
+                (Some(v), Some(d)) => format!("{} mV", v - d),
+                _ => "no".to_owned(),
+            };
+            out.push((
+                tap_condition(&b.device),
+                format!(
+                    "{}: credited drop-bounded, not Kelvin, by {}'s falling minimum less the leg's drop, conditional on `extract`'s judgement on the routed board: {} senses on `{}`, which its tie {tie} alone joins to the rail, beside {}.{} (`monitor_untapped` refuses it otherwise); `extract` bounds the leg from {tie}'s rail pad to {}.{} from the copper, charged with the domain's whole load, and refuses the credit when the drop reaches the {margin} margin ({}'s falling minimum less {}'s) (`monitor_leg_over_margin`); its ground at one of {}'s ground pins ({}), with no current-carrying copper between (`AET-WO-4424` R2, R3)",
+                    b.device,
+                    b.monitor,
+                    b.monitor,
+                    sense_net(&b.monitor),
+                    b.part,
+                    b.part_supply,
+                    b.part,
+                    b.part_supply,
+                    b.monitor,
+                    b.device,
+                    b.part,
+                    b.part_ground.join(", ")
+                ),
+            ));
+            continue;
+        }
         out.push((
             tap_condition(&b.device),
             format!(

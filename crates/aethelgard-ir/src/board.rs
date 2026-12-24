@@ -749,6 +749,13 @@ impl Board {
             }
             bounded(value, MAX_THICKNESS_UM, path.into())?;
         }
+        if r.clearance_um >= crate::thermal::THERMAL_GAP_UM {
+            return Err(E::ClearanceNotBelowReliefGap {
+                path: "board.rules.clearance_um".into(),
+                value: r.clearance_um,
+                gap: crate::thermal::THERMAL_GAP_UM,
+            });
+        }
         for (value, required, path) in [
             (r.via_drill_um, VIA_DRILL_UM, "board.rules.via_drill_um"),
             (

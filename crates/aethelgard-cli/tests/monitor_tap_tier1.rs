@@ -160,6 +160,7 @@ fn binding() -> Binding {
         rail: RF.into(),
         part_supply: "1".into(),
         part_ground: vec!["9".into(), "19".into()],
+        tie: None,
     }
 }
 

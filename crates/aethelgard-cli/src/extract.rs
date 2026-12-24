@@ -155,6 +155,31 @@ fn window_findings(domain: &str, w: &aethelgard_eda::supply::Window) -> Vec<Find
             });
         }
     }
+    // `AET-WO-4424` R2, R3: a tied monitor's leg, bounded and under its
+    // margin, or the credit is refused by name; never rounded toward a pass.
+    if let Some(l) = &w.leg {
+        match &l.drop {
+            Err(why) => out.push(Finding {
+                kind: "monitor_leg_unbounded",
+                severity: "error",
+                message: format!(
+                    "{} binds {} through its tie {}: the leg to {} has no bound, so its credit is refused: {why}",
+                    w.device, w.monitor, l.tie, l.at
+                ),
+                cause: None,
+            }),
+            Ok((r, uv)) if l.holds() != Some(true) => out.push(Finding {
+                kind: "monitor_leg_over_margin",
+                severity: "error",
+                message: format!(
+                    "{} binds {} through its tie {}: the leg to {} bounds {r} uOhm, so {uv} uV at the domain's {} mA, not under its {} uV margin ({}'s falling minimum less {}'s), so its credit is refused",
+                    w.device, w.monitor, l.tie, l.at, l.load_milliamps, l.margin_microvolts, w.monitor, w.device
+                ),
+                cause: None,
+            }),
+            Ok(_) => {}
+        }
+    }
     if let Some(b) = w.bottom_microvolts()
         && w.holds() != Some(true)
     {
@@ -246,7 +271,7 @@ fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
             .windows
             .iter()
             .map(|w| {
-                json!({
+                let mut v = json!({
                     "device": w.device,
                     "monitor": w.monitor,
                     "minimum_microvolts": w.minimum_microvolts,
@@ -262,7 +287,30 @@ fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
                     "release_millivolts": w.release_millivolts,
                     "verdict": if w.holds() == Some(true) { "pass" } else { "fail" },
                     "conditions": w.conditions,
-                })
+                });
+                // `AET-WO-4424`: only on a tied monitor's window
+                if let Some(l) = &w.leg {
+                    let mut leg = json!({
+                        "tie": l.tie,
+                        "at": l.at,
+                        "distance_micrometres": l.distance_um,
+                        "load_milliamps": l.load_milliamps,
+                        "margin_microvolts": l.margin_microvolts,
+                        "verdict": if l.holds() == Some(true) { "pass" } else { "fail" },
+                    });
+                    match &l.drop {
+                        Ok((r, uv)) => {
+                            leg["bound_microohms"] = json!(r);
+                            leg["drop_microvolts"] = json!(uv);
+                        }
+                        Err(why) => leg["refused"] = json!(why),
+                    }
+                    if let Some(c) = l.credit() {
+                        leg["credit"] = json!(c);
+                    }
+                    v["leg"] = leg;
+                }
+                v
             })
             .collect::<Vec<_>>()
             .into();
@@ -782,7 +830,14 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
                 cause: None,
             });
         }
-        let side = |s: &aethelgard_eda::tap::Side| json!({"net": s.net, "at": s.at, "why": s.why});
+        // `via` only on a tied side (`AET-WO-4424`), so no untied report moves
+        let side = |s: &aethelgard_eda::tap::Side| {
+            let mut v = json!({"net": s.net, "at": s.at, "why": s.why});
+            if let Some(via) = &s.via {
+                v["via"] = json!(via);
+            }
+            v
+        };
         taps.push(json!({
             "device": t.device,
             "monitor": t.monitor,
@@ -884,6 +939,7 @@ mod tests {
                 ground,
                 bounds: Vec::new(),
                 conditions: Vec::new(),
+                leg: None,
             }
         };
         let kinds = |w| {
