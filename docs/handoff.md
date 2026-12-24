@@ -23,7 +23,7 @@ The record is in roadmap §5 and `docs/work-orders/AET-WO-4423.FEEDBACK.md`. FEE
 
 In order:
 
-0. **The gate: `OQ-09`, the owner's to answer before any new Aethelgard work order** (`docs/architecture.md` §8). Do Sentinel-03's GH ports J6–J8 get a per-port current limit, or is the 7 A battery fuse the only protection? A9 (#503) gives him the judged numbers. Ask him; do not order `4424` until it is answered.
+0. **`OQ-09` is answered (b)** (2026-12-24, `docs/architecture.md` §8): no per-port limit, so `AET-WO-4424` is ordered.
 1. **`AET-WO-4424`, U30's rail side, tapped by its own sense net.**
    - It is a sense net joined to `VDD_3V3_RF` by a net tie at U30.1, plus 4423's A6 (Sentinel-03 binds U30) and A7 (U31.B's drop-bounded credit).
    - Until it lands, `verify --fab-out` on the bound board refuses by `monitor_untapped` (rail side), and that is correct.
