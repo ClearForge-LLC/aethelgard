@@ -921,6 +921,8 @@ Order: A, then B and D side by side, then E. C starts as a spike beside B. F run
 
    It only reads, so it can run before the trigger.
 
+   **`AET-WO-5100`** (written and ordered 2026-12-24, Scotty: "make sure we aren't building everything around one set chip") is that audit. It adds class (A), an adapter, proposes a chip boundary and a rule for new work, and stops; no code moves.
+
 ## 6. Standing cadence
 
 Every work order inherits: spike first on anything novel, then stop for review; one pull request per work order, left unmerged for the architect; an adversarial pass before the feedback document; `FEEDBACK.md` findings promoted into these documents by amendment rather than left in the branch; and no number faked, a blocked measurement is reported as blocked with the harness that would produce it. Work-order structure itself is owned by the ClearForge `co-architect-work-order` skill.
@@ -1790,6 +1792,9 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | 2026-12-24 | `AET-WO-4424` | (1) ruled at the stop: (b), a 0 Ω tie, in two stages; the credit is drop-bounded, not Kelvin, since U30.1 has one face. The work order's sense-net words and one plant amended to match | the architect, at the stop |
 | 2026-12-24 | §5, §7.1; `AET-WO-4420` | `4419` merged (#510): one reader for every tool-written file, and a reaper with no depth bound (Docker's seccomp measured to allow `pidfd_open` in CI). `4420` amended and ordered: it pins Tviburi v0.3.0 and its ledger schema 3 (Tviburi 1309-F33). Two backlog rows: the N6 sites confined to their installed roots, and a hard-link check in the reader if Landlock's `REFER` ever widens | the merge; the architect |
 | 2026-12-20 | §5, §7.1 | The handover sweep (#506): two memory-cap rows record the 2026-12-01 tightening to 1 GiB; §5's "Next" waits on `OQ-09`; `4417` part (1)'s stamp corrected to 18:59Z; `1920`'s record branch named | the sweep's findings, ruled in #506's review |
+| 2026-12-24 | §5, §7.1; `AET-WO-4424` | `4424` stage 1 merged (#512, `a8ea9f52`): a rail monitor's declared tie (`power.rail_monitors[].tie`, no bump), its leg charged with the domain's whole load and credited "drop-bounded, not Kelvin", and two new `extract` finding kinds, `monitor_leg_unbounded` and `monitor_leg_over_margin` (both `error`). The 2026-12-24 rulings R1–R7 quoted into the FEEDBACK. Stage 2 (the built board) started; its A7 design amends `4416`'s "a monitor is tapped at one part's pads" for a tied monitor only (one derived anchor), ruled 16:30Z | the architect, 2026-12-24 |
+| 2026-12-24 | §5 P5 | `AET-WO-5100` ordered ahead of P5's trigger: a read-only audit of every H7 assumption outside the IR (solver, generators, twin, foreign judge, firmware ecosystems, held data, CI), classed V/N/S/D/A and costed, with a proposed chip boundary and a rule for new work | Scotty, 2026-12-24 |
+| 2026-12-24 | §4 P3 | `AET-WO-3310` ordered: the Nucleo bench rows that need no hands (`3304` B1-B2, `3302`'s `D2CKRDY`, the 120 ledger rows, a guarded `BOR_LEV` script) as a kit the architect runs on Scotty's bench machine | Scotty, 2026-12-24 ("only things that physically need my hands") |
 
 ## 9. Provenance
 

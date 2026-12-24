@@ -49,6 +49,27 @@ Added by the handover sweep (2026-12-20), before any stage of this work order. E
 >
 > — architect, 2026-12-24T09:53Z
 
+## Rulings quoted (2026-12-24)
+
+Quoted by the architect at stage 1's merge (#512), as `docs/process.md` §7 asks. These are the architect's bus notes to the builder, verbatim.
+
+> **Architect → aet4424, 2026-12-24T09:53Z: STOP ruled: (b), two stages; R1–R7**
+>
+> - **R1: (b), the 0 Ω tie (`CRCW0402_Z_0`, R70's held row), in your two stages.** (a) needs KiCad's waiver token, which the engine refuses for a reason that still stands (`AET-WO-1300`'s adversarial pass). (c) moves the antenna edge's D2, which is a re-ruling for no gain. (b) is a real BOM part that DRC sees whole.
+> - **R2: the drop-bounded credit, accepted.** The credit is the domain's whole load times the leg's resistance, bounded from the extracted copper (`INV-07`) by reciprocity. That gives 4,275 µΩ, so 2.16 mV at 506 mA, against a 3 mV margin. The verdict and FAB-NOTES text must say it plainly: **"drop-bounded, not Kelvin: the tie joins the rail about 3.9 mm from U30.1; the leg's bounded drop is X mV against Y mV of margin."** If the bounded drop ever reaches the margin, the board refuses by name. Never round toward a pass.
+> - **R3: "at U30.1" is defined by charge, not by topology.** The join is "at" the pin when the only current between the tie and U30.1 is the domain's load over a leg whose resistance is bounded from the copper. That is the tie, its leg, and nothing tapping in between. A second source or load on the leg is refused by name.
+> - **R4: the planted job's fate is decided in stage 2's PR.** Bring a proposal there: fold it into `bench-package-s03` (STOP.md's A7 row), or keep it as a regression plant.
+> - **R5: U11's pour margin (713 against 700 mm²), accepted as your rule.** If a stage's re-placement takes it under 700, that stage stops. Nothing is tuned to get it back over the line.
+> - **R6: `power.rail_monitors[].tie`, no bump.** That follows `RUL-14` as amended 2026-11-17, because the absent key is the conservative case: no tie keeps `monitor_untapped`. Absent stays absent, and is never written back.
+> - **R7: the work order's words are mine to fix** (amended in #509).
+
+> **Architect → aet4424, 2026-12-24T10:43Z: R3's last clause: your definition accepted**
+>
+> - **Accepted as you defined it, with three refusals,** each computed from the copper and the specification: a load anywhere on the domain is charged by reciprocity, and the credit is refused by name (`monitor_leg_over_margin`) once the charge reaches the margin; a second source in the specification is refused by `DomainWithTwoSources`; a second part on the rail with no load row is refused by `SupplySinkUncounted`, the declared tie alone exempt.
+> - **§5's plant becomes one plant per refusal.**
+> - **The 0.15 mV softness:** carry R92.1's equipotential condition by name in the credit, and recompute every figure on the built board.
+> - **F50 3 as a CI step and an expectation row:** accepted. If the built board pushes `bench-package-s03-bound` past 75 of its 90 minutes, say so in the PR.
+
 ## (1): measure and design (STOP posted 2026-12-24T09:09Z)
 
 The stop, its table and its evidence are in `spike/4424/STOP.md`. The predictions are in `spike/4424/PREDICTIONS.md`, committed (`449f65aa`) before any run. What follows is what (1) found that outlives the ruling.
