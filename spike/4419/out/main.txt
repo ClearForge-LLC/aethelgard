@@ -1,0 +1,18 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2522882-i61238098.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+RESULT s1x depth=1 rc=0 "verdict":"pass" ms=1123 survivors=0 with_ppid_1=0 uids=[] load=6.22 3.91 3.43
+RESULT s1x depth=100 rc=0 "verdict":"pass" ms=1272 survivors=0 with_ppid_1=0 uids=[] load=6.22 3.91 3.43
+RESULT s1x depth=101 rc=0 "verdict":"pass" ms=1327 survivors=1 with_ppid_1=1 uids=[65534] load=6.28 3.96 3.45
+RESULT s1x depth=140 rc=0 "verdict":"pass" ms=1325 survivors=40 with_ppid_1=1 uids=[65534] load=6.28 3.96 3.45
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=2709 survivors=900 with_ppid_1=1 uids=[65534] load=6.34 4.01 3.47
+RESULT s2x plant=ok as=root rc=5 ms=87 secret_in_stdout=no load=6.34 4.01 3.47
+  stdout: {"ok":false,"error":{"kind":"ToolError","id":"kicad-cli","message":"the exported netlist is unreadable"}}
+RESULT s2x plant=symlink as=root rc=3 ms=87 secret_in_stdout=no load=6.39 4.06 3.49
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"the netlist has no `components`"}}
+RESULT s2x plant=fifo as=root rc=124 ms=15008 secret_in_stdout=no load=5.71 4.02 3.48
+  stdout: 
+RESULT s2x plant=big as=root rc=3 ms=149 secret_in_stdout=no load=5.71 4.02 3.48
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"the netlist is not one KiCad S-expression: more than 1000000 tokens"}}
+RESULT s2x plant=ok as=user rc=127 ms=3 secret_in_stdout=no load=5.71 4.02 3.48
+  stdout: 
+RESULT s2x plant=symlink as=user rc=127 ms=3 secret_in_stdout=no load=5.71 4.02 3.48
+  stdout: 

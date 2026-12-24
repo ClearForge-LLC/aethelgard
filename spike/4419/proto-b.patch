@@ -1,0 +1,121 @@
+--- a/crates/aethelgard-cli/src/run.rs
++++ b/crates/aethelgard-cli/src/run.rs
+@@ -1380,7 +1380,9 @@
+             Ok(Some(ended)) => {
+                 // Whatever the tool left running dies with it.
+                 let _ = kill_process_group(tool_group, Signal::KILL);
+-                kill_descendants();
++                if !kill_descendants() {
++                    exit(70);
++                }
+                 let line = match (ended.code(), ended.signal()) {
+                     (Some(code), _) => format!("ended code={code}"),
+                     (None, Some(sig)) => format!("ended signal={sig}"),
+@@ -1406,7 +1408,9 @@
+             // removes the temporary directory.
+             let _ = kill_process_group(tool_group, Signal::KILL);
+             let _ = child.wait();
+-            kill_descendants();
++            if !kill_descendants() {
++                exit(70);
++            }
+             exit(70);
+         }
+         if let Some(b) = internal.bounds {
+@@ -1424,7 +1428,9 @@
+             if let Some(which) = over {
+                 let _ = kill_process_group(tool_group, Signal::KILL);
+                 let _ = child.wait();
+-                kill_descendants();
++                if !kill_descendants() {
++                    exit(70);
++                }
+                 let appended = fs::OpenOptions::new()
+                     .append(true)
+                     .open(&internal.status)
+@@ -1485,32 +1491,61 @@
+         .sum()
+ }
+ 
+-/// Kills every process whose parent is this one, until none is left. As a
+-/// child subreaper, this process inherits every orphan the tool leaves.
+-fn kill_descendants() {
+-    let me = std::process::id().to_string();
+-    for _ in 0..100 {
+-        let children: Vec<Pid> = fs::read_dir("/proc")
+-            .into_iter()
+-            .flatten()
+-            .flatten()
+-            .filter_map(|e| {
+-                let stat = fs::read_to_string(e.path().join("stat")).ok()?;
+-                // `pid (comm) state ppid …`; comm may hold spaces or parens.
+-                let ppid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
+-                (ppid == me)
+-                    .then(|| e.file_name().to_str()?.parse().ok().and_then(Pid::from_raw))
+-                    .flatten()
+-            })
+-            .collect();
+-        if children.is_empty() {
+-            return;
++/// How long the reaper keeps killing before it gives up (prototype).
++const REAP_BOUND: Duration = Duration::from_secs(10);
++
++/// Every process below `me`, from one /proc snapshot, with no depth bound.
++fn below(me: u32) -> Vec<u32> {
++    let mut children: std::collections::BTreeMap<u32, Vec<u32>> = Default::default();
++    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
++        let Some(pid) = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else {
++            continue;
++        };
++        if let Some(ppid) = ppid_of(pid) {
++            children.entry(ppid).or_default().push(pid);
++        }
++    }
++    let mut out = Vec::new();
++    let mut stack = vec![me];
++    while let Some(p) = stack.pop() {
++        for &c in children.get(&p).into_iter().flatten() {
++            out.push(c);
++            stack.push(c);
++        }
++    }
++    out
++}
++
++fn ppid_of(pid: u32) -> Option<u32> {
++    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
++    stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
++}
++
++/// PROTOTYPE B (AET-WO-4419 spike): every process below this one, per pass, to a fixed point.
++/// Each pid is pinned by a pidfd and checked to be still below before it is killed, so a pid
++/// recycled since the snapshot is never signalled. False once REAP_BOUND has passed.
++fn kill_descendants() -> bool {
++    use rustix::process::{PidfdFlags, pidfd_open, pidfd_send_signal};
++    let me = std::process::id();
++    let give_up = Instant::now() + REAP_BOUND;
++    loop {
++        if matches!(rustix::process::wait(WaitOptions::NOHANG), Err(Errno::CHILD)) {
++            return true;
++        }
++        let tree = below(me);
++        let mine: std::collections::BTreeSet<u32> = tree.iter().copied().chain([me]).collect();
++        for pid in tree {
++            let Some(p) = Pid::from_raw(pid as i32) else { continue };
++            let Ok(fd) = pidfd_open(p, PidfdFlags::empty()) else { continue };
++            if ppid_of(pid).is_some_and(|pp| mine.contains(&pp)) {
++                let _ = pidfd_send_signal(&fd, Signal::KILL);
++            }
+         }
+-        for pid in children {
+-            let _ = kill_process(pid, Signal::KILL);
++        while let Ok(Some(_)) = rustix::process::wait(WaitOptions::NOHANG) {}
++        if Instant::now() >= give_up {
++            return false;
+         }
+-        while let Ok(Some(_)) = waitpid(None, WaitOptions::NOHANG) {}
+-        thread::sleep(Duration::from_millis(10));
++        thread::sleep(Duration::from_millis(1));
+     }
+ }
+ 

@@ -1,0 +1,180 @@
+--- a/crates/aethelgard-cli/src/run.rs
++++ b/crates/aethelgard-cli/src/run.rs
+@@ -1380,7 +1380,9 @@
+             Ok(Some(ended)) => {
+                 // Whatever the tool left running dies with it.
+                 let _ = kill_process_group(tool_group, Signal::KILL);
+-                kill_descendants();
++                if !kill_descendants() {
++                    exit(70);
++                }
+                 let line = match (ended.code(), ended.signal()) {
+                     (Some(code), _) => format!("ended code={code}"),
+                     (None, Some(sig)) => format!("ended signal={sig}"),
+@@ -1406,7 +1408,9 @@
+             // removes the temporary directory.
+             let _ = kill_process_group(tool_group, Signal::KILL);
+             let _ = child.wait();
+-            kill_descendants();
++            if !kill_descendants() {
++                exit(70);
++            }
+             exit(70);
+         }
+         if let Some(b) = internal.bounds {
+@@ -1424,7 +1428,9 @@
+             if let Some(which) = over {
+                 let _ = kill_process_group(tool_group, Signal::KILL);
+                 let _ = child.wait();
+-                kill_descendants();
++                if !kill_descendants() {
++                    exit(70);
++                }
+                 let appended = fs::OpenOptions::new()
+                     .append(true)
+                     .open(&internal.status)
+@@ -1485,32 +1491,43 @@
+         .sum()
+ }
+ 
+-/// Kills every process whose parent is this one, until none is left. As a
+-/// child subreaper, this process inherits every orphan the tool leaves.
+-fn kill_descendants() {
+-    let me = std::process::id().to_string();
+-    for _ in 0..100 {
+-        let children: Vec<Pid> = fs::read_dir("/proc")
+-            .into_iter()
+-            .flatten()
+-            .flatten()
+-            .filter_map(|e| {
+-                let stat = fs::read_to_string(e.path().join("stat")).ok()?;
+-                // `pid (comm) state ppid …`; comm may hold spaces or parens.
+-                let ppid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
+-                (ppid == me)
+-                    .then(|| e.file_name().to_str()?.parse().ok().and_then(Pid::from_raw))
+-                    .flatten()
+-            })
+-            .collect();
+-        if children.is_empty() {
+-            return;
++/// How long the reaper keeps killing before it gives up (prototype).
++const REAP_BOUND: Duration = Duration::from_secs(10);
++
++/// This process's direct children, from one /proc scan.
++fn direct_children(me: u32) -> Vec<Pid> {
++    let me = me.to_string();
++    fs::read_dir("/proc")
++        .into_iter()
++        .flatten()
++        .flatten()
++        .filter_map(|e| {
++            let stat = fs::read_to_string(e.path().join("stat")).ok()?;
++            let ppid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
++            (ppid == me)
++                .then(|| e.file_name().to_str()?.parse().ok().and_then(Pid::from_raw))
++                .flatten()
++        })
++        .collect()
++}
++
++/// PROTOTYPE A (AET-WO-4419 spike): one generation per pass, to a fixed point: no child left,
++/// live or zombie (`waitpid` says ECHILD). False once REAP_BOUND has passed.
++fn kill_descendants() -> bool {
++    let me = std::process::id();
++    let give_up = Instant::now() + REAP_BOUND;
++    loop {
++        if matches!(rustix::process::wait(WaitOptions::NOHANG), Err(Errno::CHILD)) {
++            return true;
+         }
+-        for pid in children {
++        for pid in direct_children(me) {
+             let _ = kill_process(pid, Signal::KILL);
+         }
+-        while let Ok(Some(_)) = waitpid(None, WaitOptions::NOHANG) {}
+-        thread::sleep(Duration::from_millis(10));
++        while let Ok(Some(_)) = rustix::process::wait(WaitOptions::NOHANG) {}
++        if Instant::now() >= give_up {
++            return false;
++        }
++        thread::sleep(Duration::from_millis(1));
+     }
+ }
+ 
+@@ -2982,3 +2999,49 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod spike_4419 {
++    use super::*;
++
++    /// P5: does `tree_rss_kib` count a process more than 64 generations down? A chain of `depth`
++    /// shells whose tip holds 256 MiB; the chain is its own process group, killed as one.
++    #[test]
++    fn spike_4419_rss_by_depth() {
++        let dir = std::env::temp_dir().join(format!("spike-4419-{}", std::process::id()));
++        fs::create_dir_all(&dir).unwrap();
++        let chain = dir.join("chain.sh");
++        fs::write(
++            &chain,
++            "n=$1; r=$2\nif [ \"$n\" -le 1 ]; then exec python3 -c 'import sys,time; b=b\"x\"*(256<<20); open(sys.argv[1],\"w\").close(); time.sleep(120)' \"$r\"; fi\n/bin/sh \"$0\" $((n - 1)) \"$r\" &\nwait\n",
++        )
++        .unwrap();
++        for depth in [10u32, 60, 64, 65, 66, 70, 200] {
++            let ready = dir.join(format!("ready-{depth}"));
++            let before = tree_rss_kib();
++            let mut c = Command::new("/bin/sh")
++                .arg(&chain)
++                .arg(depth.to_string())
++                .arg(&ready)
++                .process_group(0)
++                .spawn()
++                .unwrap();
++            let t = Instant::now();
++            while !ready.exists() && t.elapsed() < Duration::from_secs(60) {
++                thread::sleep(Duration::from_millis(20));
++            }
++            thread::sleep(Duration::from_millis(200));
++            let during = tree_rss_kib();
++            eprintln!(
++                "SPIKE P5 depth={depth} tip_generation={} before_kib={before} during_kib={during} counted_tip={}",
++                depth,
++                during.saturating_sub(before) > 200 * 1024
++            );
++            let _ = kill_process_group(Pid::from_child(&c), Signal::KILL);
++            let _ = c.wait();
++            while let Ok(Some(_)) = waitpid(None, WaitOptions::NOHANG) {}
++            thread::sleep(Duration::from_millis(200));
++        }
++        let _ = fs::remove_dir_all(&dir);
++    }
++}
+--- a/crates/aethelgard-cli/src/input.rs
++++ b/crates/aethelgard-cli/src/input.rs
+@@ -219,3 +219,25 @@
+     }
+     Ok(())
+ }
++
++#[cfg(test)]
++mod spike_4419 {
++    /// P16 (S3x): crate A holds `x` and `y`; crate B holds one file named `x\n<sha256(y)>  y` with `x`'s
++    /// bytes. Prints both tree hashes.
++    #[test]
++    fn spike_4419_two_crates_one_hash() {
++        use sha2::{Digest, Sha256};
++        let base = std::env::temp_dir().join(format!("spike-4419-s3x-{}", std::process::id()));
++        let (a, b) = (base.join("a"), base.join("b"));
++        std::fs::create_dir_all(&a).unwrap();
++        std::fs::create_dir_all(&b).unwrap();
++        std::fs::write(a.join("x"), b"X\n").unwrap();
++        std::fs::write(a.join("y"), b"Y\n").unwrap();
++        let sy: String = Sha256::digest(b"Y\n").iter().map(|b| format!("{b:02x}")).collect();
++        std::fs::write(b.join(format!("x\n{sy}  y")), b"X\n").unwrap();
++        let ha = super::crate_dir(&a, &base.join("ca")).unwrap().sha256;
++        let hb = super::crate_dir(&b, &base.join("cb")).unwrap().sha256;
++        eprintln!("SPIKE P16 crate_a={ha} crate_b={hb} equal={}", ha == hb);
++        let _ = std::fs::remove_dir_all(&base);
++    }
++}
