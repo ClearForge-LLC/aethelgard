@@ -20,7 +20,7 @@ mutants=(
   "M6 S3x: no control-character check%crates/aethelgard-cli/src/input.rs%200%s/if rel\.chars\(\)\.any\(char::is_control\)/if false/%$T --bin aethelgard -- input::"
   "M7 N3: no count cap%crates/aethelgard-cli/src/main.rs%2451%s/if names\.len\(\) > renode::CAPTURE_MAX_FILES/if false/%$T --bin aethelgard -- capture_directory"
   "M8 N6: analog opens blocking%crates/aethelgard-cli/src/analog.rs%117%s/rustix::fs::OFlags::NONBLOCK\.bits\(\) as i32/0/%$T --bin aethelgard -- analog::tests::a_library_named"
-  "M9 pin: signal without the below check%$R%1624%s/if ppid_of\(pid\)\.is_some_and\(\|pp\| mine\.contains\(&pp\)\)/if true/%$T --test sandbox_tier1 a_thousand"
+  "M9 pin: a kept parent not re-checked alive after the child's read%$R%1632%s/\.is_some_and\(\|parent\| pidfd_send_signal\(parent, Signal::KILL\)\.is_ok\(\)\)/.is_some()/%$T --test sandbox_tier1 a_thousand"
   "M10 fence: a new direct read%crates/aethelgard-cli/src/kicad.rs%0%s/^(fn read_report\(dir: &Path, path: &Path\) -> Result<Value, Stop> \{)$/\$1\n    let _probe = std::fs::read(path);/%$T --test reader_fence"
   "M11 N6: tree_sha256 without its is_file check%crates/aethelgard-cli/src/campaign.rs%0%s/^(\s+)if !f$/\$1if false \&\& !f/%$T --bin aethelgard -- campaign::"
 )

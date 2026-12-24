@@ -1610,9 +1610,13 @@ fn kill_descendants() -> bool {
         if matches!(wait(WaitOptions::NOHANG), Err(Errno::CHILD)) {
             return true;
         }
-        let tree = below(me);
-        let mine: std::collections::BTreeSet<u32> = tree.iter().copied().chain([me]).collect();
-        for pid in tree {
+        // Parents come before their children in `below`'s order. A pid is
+        // the tool's while its parent is: this process, or a pid this pass has
+        // pinned and kept, signalled again after the child's parent was read.
+        // That signal fails once the parent is reaped, so a parent pid that
+        // passes has not been recycled since the read (adversarial F1).
+        let mut kept: std::collections::BTreeMap<u32, rustix::fd::OwnedFd> = Default::default();
+        for pid in below(me) {
             let Some(p) = Pid::from_raw(pid as i32) else {
                 continue;
             };
@@ -1621,8 +1625,15 @@ fn kill_descendants() -> bool {
                 Err(Errno::SRCH) => continue,
                 Err(_) => return false,
             };
-            if ppid_of(pid).is_some_and(|pp| mine.contains(&pp)) {
+            let ours = ppid_of(pid).is_some_and(|pp| {
+                pp == me
+                    || kept
+                        .get(&pp)
+                        .is_some_and(|parent| pidfd_send_signal(parent, Signal::KILL).is_ok())
+            });
+            if ours {
                 let _ = pidfd_send_signal(&fd, Signal::KILL);
+                kept.insert(pid, fd);
             }
         }
         while let Ok(Some(_)) = wait(WaitOptions::NOHANG) {}
