@@ -32,8 +32,7 @@ PAIRS="0x52002028:0x5200202C 0x52002030:0x52002034 0x52002038:0x5200203C 0x52002
 0x52002128:0x5200212C 0x52002130:0x52002134 0x52002138:0x5200213C"
 
 again=0
-case ${1:-} in --again) again=1 ;; '') ;; *) echo "usage: bor.sh [--again]" >&2; exit 2 ;; esac
-[ $# -le 1 ] || { echo "usage: bor.sh [--again]" >&2; exit 2; }
+case $#:${1:-} in 0:) ;; 1:--again) again=1 ;; *) echo "usage: bor.sh [--again]" >&2; exit 2 ;; esac
 if [ -f "$DONE" ] && [ $again = 0 ]; then
   echo "bor.sh: refused: it ran already ($(head -n 1 "$DONE")); pass --again to run it once more" >&2; exit 2
 fi

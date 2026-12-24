@@ -69,7 +69,7 @@ printf '3304-B2-TI\t%s\t%s:%d\tI2C1.TIMINGR (the solved Fast400k word)\t%s\t0xff
 rec() { # rec ID STEP ADDRESS EXPECTED|- WHAT
   local l kind=judge exp=$4
   l=$(line_of "$S3304" '### The records, nothing wired' "| $2 |")
-  [ "$exp" = - ] && { kind=record; exp=-; }
+  [ "$exp" = - ] && kind=record
   printf '3304-B2-%s\t%s\t%s:%d\t%s\t%s\t%s\t%s\t%s\tnone\t-\t%s\n' "$1" "$E3304" "$S3304" "$l" "$2: $5" "$3" \
     "$([ "$kind" = judge ] && echo 0xffffffff || echo -)" "$exp" "$kind" "$(cell "$S3304" "$l" 4)"
 }
