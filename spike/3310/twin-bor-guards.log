@@ -1,0 +1,116 @@
+== bor2
+bor.sh: refused: it ran already (2026-12-24T19:49Z before 0x0406aaf0 after 0x0406aafc); pass --again to run it once more
+== bor3
+bor.sh: 2026-12-24T19:49:01Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aafc
+bor.sh: BOR_LEV already reads 11 in 0x0406aafc: nothing to change
+== g3
+bor.sh: 2026-12-24T19:49:18Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406bbf0
+bor.sh: refused: RDP reads 0xbb, not 0xAA (level 0)
+== g4
+bor.sh: 2026-12-24T19:49:23Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000000
+bor.sh: refused: FLASH_OPTCR reads 0x00000000, not locked as after reset
+== g5
+bor.sh: 2026-12-24T19:49:33Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000fe
+bor.sh: refused: _PRG 0x5200203C reads 0x000000fe, _CUR 0x52002038 reads 0x000000ff: OPTSTART would program it too
+== g6
+bor.sh: 2026-12-24T19:50:02Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: refused: FLASH_OPTSR_CUR not read
+== g7
+bor.sh: 2026-12-24T19:50:05Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: to write: OPTSR_PRG 0x0406aafc (OPTSR_CUR 0x0406aaf0 with BOR_LEV 11)
+bor.sh: write 0x52002008 <- 0x08192A3B failed: Error: the twin was told to fail write
+bor.sh: write 0x52002018 <- 0x00000001 failed: Error: the twin was told to fail write
+== g9
+bor.sh: 2026-12-24T19:50:59Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: to write: OPTSR_PRG 0x0406aafc (OPTSR_CUR 0x0406aaf0 with BOR_LEV 11)
+bor.sh: write 0x52002008 <- 0x08192A3B
+bor.sh: write 0x52002008 <- 0x4C5D6E7F
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: write 0x52002018 <- 0x00000001
+bor.sh: refused: FLASH_OPTCR reads 0x00000001 after the keys: still locked
+== g10
+bor.sh: 2026-12-24T19:52:09Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: to write: OPTSR_PRG 0x0406aafc (OPTSR_CUR 0x0406aaf0 with BOR_LEV 11)
+bor.sh: write 0x52002008 <- 0x08192A3B
+bor.sh: write 0x52002008 <- 0x4C5D6E7F
+bor.sh: read  0x52002018 = 0x00000000
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: write 0x52002020 <- 0x0406aafc
+bor.sh: read  0x52002020 = 0x0406aafc
+bor.sh: write 0x52002018 <- 0x00000002 failed: Error: the twin was told to fail writes to 0x52002018
+bor.sh: write 0x52002018 <- 0x00000001 failed: Error: the twin was told to fail writes to 0x52002018
+== g10b
+bor.sh: refused: it ran already (2026-12-24T19:54Z OPTSTART issued, before 0x0406aaf0, no read-back yet); pass --again to run it once more

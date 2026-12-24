@@ -1,0 +1,44 @@
+bor.sh: 2026-12-24T19:47:00Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: read  0x5200201C = 0x0406aaf0
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: to write: OPTSR_PRG 0x0406aafc (OPTSR_CUR 0x0406aaf0 with BOR_LEV 11)
+bor.sh: write 0x52002008 <- 0x08192A3B
+bor.sh: write 0x52002008 <- 0x4C5D6E7F
+bor.sh: read  0x52002018 = 0x00000000
+bor.sh: read  0x52002028 = 0x00000000
+bor.sh: read  0x5200202C = 0x00000000
+bor.sh: read  0x52002030 = 0x00000000
+bor.sh: read  0x52002034 = 0x00000000
+bor.sh: read  0x52002038 = 0x000000ff
+bor.sh: read  0x5200203C = 0x000000ff
+bor.sh: read  0x52002040 = 0x00000000
+bor.sh: read  0x52002044 = 0x00000000
+bor.sh: read  0x52002128 = 0x00000000
+bor.sh: read  0x5200212C = 0x00000000
+bor.sh: read  0x52002130 = 0x00000000
+bor.sh: read  0x52002134 = 0x00000000
+bor.sh: read  0x52002138 = 0x000000ff
+bor.sh: read  0x5200213C = 0x000000ff
+bor.sh: write 0x52002020 <- 0x0406aafc
+bor.sh: read  0x52002020 = 0x0406aafc
+bor.sh: write 0x52002018 <- 0x00000002
+bor.sh: read  0x5200201C = 0x0406aafc
+bor.sh: write 0x52002018 <- 0x00000001
+bor.sh: read  0x5200201C = 0x0406aafc
+bor.sh: read  0x52002018 = 0x00000001
+bor.sh: OPTSR_CUR before 0x0406aaf0, after 0x0406aafc
+bor.sh: done: BOR_LEV reads 11
