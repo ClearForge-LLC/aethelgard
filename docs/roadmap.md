@@ -1794,6 +1794,7 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | 2026-12-20 | §5, §7.1 | The handover sweep (#506): two memory-cap rows record the 2026-12-01 tightening to 1 GiB; §5's "Next" waits on `OQ-09`; `4417` part (1)'s stamp corrected to 18:59Z; `1920`'s record branch named | the sweep's findings, ruled in #506's review |
 | 2026-12-24 | §5, §7.1; `AET-WO-4424` | `4424` stage 1 merged (#512, `a8ea9f52`): a rail monitor's declared tie (`power.rail_monitors[].tie`, no bump), its leg charged with the domain's whole load and credited "drop-bounded, not Kelvin", and two new `extract` finding kinds, `monitor_leg_unbounded` and `monitor_leg_over_margin` (both `error`). The 2026-12-24 rulings R1–R7 quoted into the FEEDBACK. Stage 2 (the built board) started; its A7 design amends `4416`'s "a monitor is tapped at one part's pads" for a tied monitor only (one derived anchor), ruled 16:30Z | the architect, 2026-12-24 |
 | 2026-12-24 | §5 P5 | `AET-WO-5100` ordered ahead of P5's trigger: a read-only audit of every H7 assumption outside the IR (solver, generators, twin, foreign judge, firmware ecosystems, held data, CI), classed V/N/S/D/A and costed, with a proposed chip boundary and a rule for new work | Scotty, 2026-12-24 |
+| 2026-12-24 | §4 P3 | `AET-WO-3310` ordered: the Nucleo bench rows that need no hands (`3304` B1-B2, `3302`'s `D2CKRDY`, the 120 ledger rows, a guarded `BOR_LEV` script) as a kit the architect runs on Scotty's bench machine | Scotty, 2026-12-24 ("only things that physically need my hands") |
 
 ## 9. Provenance
 
