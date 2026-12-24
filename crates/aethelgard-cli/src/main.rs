@@ -1553,7 +1553,7 @@ fn check_kicad(
     args.push(input.copy.clone().into_os_string());
     let out = invocation(args, "status-run").run()?;
     let code = out.code("kicad-cli")?;
-    let mut findings = kicad::judge(check, code, &report, &version)?;
+    let mut findings = kicad::judge(check, code, &scratch.tool, &report, &version)?;
     findings.extend(power_findings);
     let mut v = verdict::Verdict::new(
         check.name(),
@@ -1662,12 +1662,17 @@ fn check_support(
             format!("kicad-cli sch export netlist exited {code}"),
         ));
     }
-    let netlist = fs::read(&net)
-        .ok()
-        .and_then(|b| String::from_utf8(b).ok())
-        .ok_or_else(|| {
-            run::Stop::tool_error("kicad-cli", "the exported netlist is unreadable".to_owned())
-        })?;
+    // S2x (`AET-WO-4419`): the tool chose what sits at this name.
+    let netlist = run::tool_output(
+        "kicad-cli",
+        "exported netlist",
+        &scratch.tool,
+        &net,
+        run::MAX_CAPTURE as u64,
+    )?;
+    let netlist = String::from_utf8(netlist).map_err(|_| {
+        run::Stop::tool_error("kicad-cli", "the exported netlist is not UTF-8".to_owned())
+    })?;
     let tree = aethelgard_eda::strict::netlist(&netlist).map_err(|r| run::Stop {
         code: EXIT_UNREADABLE,
         kind: r.kind(),
@@ -2422,9 +2427,10 @@ fn capture_dir(scratch: &Scratch, name: &str) -> Result<PathBuf, run::Stop> {
     Ok(dir)
 }
 
-/// The capture directory after the run, read by the CLI: each entry must be
-/// a regular file beneath it, reached by no link, of at most
-/// [`renode::CAPTURE_MAX_BYTES`]; anything else is named, never read past.
+/// The capture directory after the run, read by the CLI: at most
+/// [`renode::CAPTURE_MAX_FILES`] entries, each a regular file beneath it,
+/// reached by no link, of at most [`renode::CAPTURE_MAX_BYTES`]; anything
+/// else is named, never read past.
 fn read_capture(dir: &Path) -> renode::Captured {
     let mut c = renode::Captured::default();
     let entries = match fs::read_dir(dir) {
@@ -2435,11 +2441,19 @@ fn read_capture(dir: &Path) -> renode::Captured {
         }
     };
     let mut names = Vec::new();
-    for entry in entries {
+    // Listed to one past the cap, so a tool's million names cost nothing.
+    for entry in entries.take(renode::CAPTURE_MAX_FILES + 1) {
         match entry {
             Ok(e) => names.push(e.file_name()),
             Err(e) => c.problems.push(format!("cannot be listed: {e}")),
         }
+    }
+    if names.len() > renode::CAPTURE_MAX_FILES {
+        c.problems.push(format!(
+            "holds more than {} entries, so none is read",
+            renode::CAPTURE_MAX_FILES
+        ));
+        return c;
     }
     names.sort();
     for name in names {
@@ -2448,14 +2462,12 @@ fn read_capture(dir: &Path) -> renode::Captured {
             c.problems.push(format!("`{shown}` is not a UTF-8 name"));
             continue;
         };
-        match firmware::read_beneath(dir, &dir.join(text), renode::CAPTURE_MAX_BYTES) {
-            Ok(bytes) if bytes.len() as u64 > renode::CAPTURE_MAX_BYTES => c.problems.push(
-                format!("`{shown}` is past {} bytes", renode::CAPTURE_MAX_BYTES),
-            ),
+        match run::tool_file(dir, &dir.join(text), renode::CAPTURE_MAX_BYTES) {
+            Err(run::Unread::OverCap(cap)) => {
+                c.problems.push(format!("`{shown}` is past {cap} bytes"))
+            }
             Ok(bytes) => c.files.push((text.to_owned(), bytes)),
-            Err(e) => c
-                .problems
-                .push(format!("`{shown}` is not a regular file beneath it: {e}")),
+            Err(e) => c.problems.push(format!("`{shown}` {e}")),
         }
     }
     c
@@ -3020,9 +3032,9 @@ fn simulate_with(
         // archived, since replay would refuse it.
         let max = aethelgard_chaos::record::MAX_FOREIGN_BYTES as u64;
         let path = capture.join(format!("{}.bin", d.renode));
-        let (captured, whole) = match firmware::read_beneath(capture, &path, max) {
-            Ok(bytes) if bytes.len() as u64 <= max => (bytes, true),
-            Ok(_) => {
+        let (captured, whole) = match run::tool_file(capture, &path, max) {
+            Ok(bytes) => (bytes, true),
+            Err(run::Unread::OverCap(_)) => {
                 findings.push(verdict::Finding::plain(
                     renode::foreign::CAPTURE_UNREADABLE,
                     format!("{}'s transmission is past {max} bytes", d.peripheral),
@@ -3032,7 +3044,7 @@ fn simulate_with(
             Err(e) => {
                 findings.push(verdict::Finding::plain(
                     renode::foreign::CAPTURE_UNREADABLE,
-                    format!("{}'s transmission could not be read: {e}", d.peripheral),
+                    format!("{}'s transmission {e}", d.peripheral),
                 ));
                 (Vec::new(), false)
             }
@@ -3485,8 +3497,14 @@ fn booted_is_emitted(
 ) -> Result<(), run::Stop> {
     let topology = &r.topology;
     let want = booted_text(r, &pass.faulted(), guard)?.0;
-    let have = fs::read(booted)
-        .map_err(|e| run::Stop::unreadable(format!("cannot read the booted platform: {e}")))?;
+    // `platform-booted.repl` in the tool's directory (`analog_pass`), after
+    // `renode --version` ran there: read beneath it (`AET-WO-4419`).
+    let have = run::tool_file(
+        booted.parent().unwrap_or(Path::new("/")),
+        booted,
+        input::MAX_INPUT_BYTES,
+    )
+    .map_err(|e| run::Stop::unreadable(format!("the booted platform {e}")))?;
     if have != want.as_bytes() {
         return Err(run::Stop::refused(
             "PlatformNotEmitted",
@@ -4677,6 +4695,32 @@ mod tests {
 
     /// `AET-WO-4418` T9 (ruled Q8): a model's copy that does not hash to its
     /// pin is refused `ModelPinMismatch`; its pin passes.
+    /// `AET-WO-4419` N3: a capture directory past the cap is named, and
+    /// none of it is read; at the cap, every entry is read.
+    #[test]
+    fn a_capture_directory_past_its_count_cap_is_named_and_not_read() {
+        let dir = std::env::temp_dir().join(format!("aet-4419-n3-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        for k in 0..renode::CAPTURE_MAX_FILES {
+            fs::write(dir.join(format!("u{k}.bin")), b"x").unwrap();
+        }
+        let at = read_capture(&dir);
+        assert_eq!(at.files.len(), renode::CAPTURE_MAX_FILES);
+        assert!(at.problems.is_empty(), "{:?}", at.problems);
+        fs::write(dir.join("one-more.bin"), b"x").unwrap();
+        let past = read_capture(&dir);
+        assert!(past.files.is_empty());
+        assert_eq!(
+            past.problems,
+            [format!(
+                "holds more than {} entries, so none is read",
+                renode::CAPTURE_MAX_FILES
+            )]
+        );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn a_model_copy_off_its_pin_is_refused() {
         let bytes = b"model text";

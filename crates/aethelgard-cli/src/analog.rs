@@ -105,11 +105,18 @@ const MAX_LIBRARY_BYTES: u64 = 256 << 20;
 fn library_sha256(path: &str) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
     let p = Path::new(path);
     if !p.is_absolute() || fs::canonicalize(p).ok().as_deref() != Some(p) {
         return Err(format!("`{path}` is not an absolute, canonical path"));
     }
-    let file = fs::File::open(p).map_err(|e| format!("`{path}`: {e}"))?;
+    // The bridge chose this path: opened without blocking, so a FIFO it names
+    // is refused below rather than waited on (`AET-WO-4419` N6).
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32)
+        .open(p)
+        .map_err(|e| format!("`{path}`: {e}"))?;
     let meta = file.metadata().map_err(|e| format!("`{path}`: {e}"))?;
     if !meta.is_file() || meta.len() > MAX_LIBRARY_BYTES {
         return Err(format!(
@@ -1220,6 +1227,45 @@ mod tests {
     use sha2::{Digest, Sha256};
 
     use super::*;
+
+    /// `AET-WO-4419` N6: a library path the bridge names that is a FIFO is
+    /// refused at once, never waited on. A wait is let go after 3 s, and fails.
+    #[test]
+    fn a_library_named_as_a_fifo_is_refused_not_waited_on() {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("aet-4419-n6-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let dir = fs::canonicalize(&dir).unwrap();
+        let fifo = dir.join("libngspice.so");
+        rustix::fs::mknodat(
+            rustix::fs::CWD,
+            &fifo,
+            rustix::fs::FileType::Fifo,
+            rustix::fs::Mode::from_raw_mode(0o600),
+            0,
+        )
+        .unwrap();
+        let started = std::time::Instant::now();
+        let writer = {
+            let fifo = fifo.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                let _ = fs::OpenOptions::new()
+                    .write(true)
+                    .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32)
+                    .open(fifo);
+            })
+        };
+        let e = library_sha256(fifo.to_str().unwrap()).unwrap_err();
+        assert!(e.contains("is not a regular file"), "{e}");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "the FIFO was waited on"
+        );
+        writer.join().unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     /// `AET-WO-2200` F15: the digest this CLI expects is the one the bridge's
     /// build script computes from the bridge's files as they are now; an edit

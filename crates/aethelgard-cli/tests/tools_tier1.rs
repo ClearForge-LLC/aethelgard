@@ -1756,25 +1756,19 @@ fn the_tool_is_handed_a_copy_whose_bytes_match_the_hash() {
 
 // ---------------------------------------------------------------- adversarial-pass fixes (builder)
 
+/// A FIFO at the report's name: refused at once by the one reader, never waited on (S2x's FIFO
+/// hung `check support` 15 s and more, `AET-WO-4419`).
 #[test]
 fn a_report_that_is_a_fifo_is_tool_error_not_a_hang() {
-    let tb = Dir::new("tb");
-    let mut k = Kicad::new(0, None);
-    k.pre = "/usr/bin/mkfifo \"$out\"".into();
-    k.install(&tb);
-    let b = board();
-    refused_id(&drc(&tb, &b.path), 5, "ToolError", "kicad-cli");
+    planted_report("/usr/bin/mkfifo \"$out\"", "not a regular file");
 }
 
 #[test]
 fn a_report_that_is_a_symlink_is_not_followed() {
-    let tb = Dir::new("tb");
-    let elsewhere = tb.write("elsewhere.json", drc_report(vec![]).to_string().as_bytes());
-    let mut k = Kicad::new(0, None);
-    k.pre = format!("/bin/ln -s '{}' \"$out\"", elsewhere.display());
-    k.install(&tb);
-    let b = board();
-    refused_id(&drc(&tb, &b.path), 5, "ToolError", "kicad-cli");
+    let (dir, text) = secret();
+    let plant = format!("/bin/ln -s '{}' \"$out\"", dir.join("secret").display());
+    let report = planted_report(&plant, "symbolic link");
+    assert!(!report.to_string().contains(&text), "{report}");
 }
 
 #[test]
@@ -1848,6 +1842,126 @@ fn a_non_utf8_input_path_is_unreadable_input() {
     let path = dir.0.join(name);
     fs::write(&path, b"x").unwrap();
     refused(&drc(&tb, &path), 3, "UnreadableInput");
+}
+
+// ------------------------------------------- AET-WO-4419: the one reader of a tool's file
+
+/// `run`, failing if the CLI has not exited within a minute: a reader that waits on a FIFO
+/// fails here rather than hanging the suite.
+fn run_within(args: &[&OsStr], path: &Path) -> Output {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let tmp = common::private_tmp(&format!("t1-4419-{}", N.fetch_add(1, Ordering::Relaxed)));
+    let mut child = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+        .args(args)
+        .env_clear()
+        .env("HOME", std::env::var_os("HOME").unwrap_or_default())
+        .env("TMPDIR", &tmp.0)
+        .env("PATH", path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let t = std::time::Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if t.elapsed() > std::time::Duration::from_secs(60) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the CLI was still running after 60 s: a reader waited on the tool's file");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    child.wait_with_output().unwrap()
+}
+
+/// A secret outside every directory the tool is given, and the stub line that links the
+/// report to it.
+fn secret() -> (Dir, String) {
+    let dir = Dir::new("secret");
+    let text = format!("SECRET{}", std::process::id());
+    dir.write("secret", text.as_bytes());
+    (dir, text)
+}
+
+/// `check drc` whose stub leaves `plant` at the report's name, refused by the reader with a
+/// `ToolError` whose message names the plant.
+fn planted_report(plant: &str, names: &str) -> Value {
+    let tb = Dir::new("tb");
+    let mut k = Kicad::new(0, None);
+    k.pre = plant.into();
+    k.install(&tb);
+    let b = board();
+    let output = run_within(&[o("check"), o("drc"), o("--board"), o(&b.path)], &tb.0);
+    let report = refused(&output, 5, "ToolError");
+    assert_eq!(report["error"]["id"], "kicad-cli", "{report}");
+    let message = report["error"]["message"].as_str().unwrap();
+    assert!(message.contains(names), "{message}");
+    report
+}
+
+/// A report one byte over the cap is refused, never kept whole.
+#[test]
+fn a_report_over_the_cap_is_refused() {
+    planted_report(
+        "/usr/bin/yes | /usr/bin/head -c 16777217 > \"$out\"",
+        "is over 16777216 bytes",
+    );
+}
+
+/// S2x itself (`AET-WO-4419`): `check support`'s netlist, planted as a symlink to a netlist
+/// the tool was never given, whose one net is a secret. On `main` the CLI followed it and
+/// quoted the net in its refusal (`spike/4419/out/main.txt`).
+#[test]
+fn check_supports_netlist_planted_as_a_symlink_is_never_followed() {
+    let out = Dir::new("emitted");
+    let emitted = run(
+        &[
+            o("emit"),
+            o("--file"),
+            o(&common::example("sentinel-01-minimal.json")),
+            o("--out"),
+            o(&out.0),
+        ],
+        Path::new("/nonexistent"),
+        &[],
+    );
+    assert_eq!(emitted.status.code(), Some(0), "{emitted:?}");
+    let (dir, text) = secret();
+    dir.write(
+        "secret",
+        format!(
+            "(export (version \"E\")\n  (components (comp (ref \"R1\") (value \"1k\")))\n  (nets\n    (net (code \"1\") (name \"{text}\") (class \"Default\")\n      (node (ref \"U9\") (pin \"1\")))))\n"
+        )
+        .as_bytes(),
+    );
+    let tb = Dir::new("tb");
+    tb.script(
+        "kicad-cli",
+        &format!(
+            "if [ \"$1\" = version ]; then printf '%s\\n' '10.0.7'; exit 0; fi\nout=; prev=\nfor a in \"$@\"; do [ \"$prev\" = -o ] && out=$a; prev=$a; done\n/bin/ln -s '{}' \"$out\"\nexit 0",
+            dir.join("secret").display()
+        ),
+    );
+    let output = run_within(
+        &[
+            o("check"),
+            o("support"),
+            o("--schematic"),
+            o(&out.join("sentinel-01.kicad_sch")),
+            o("--board"),
+            o(&out.join("sentinel-01.kicad_pcb")),
+            o("--spec"),
+            o(&common::example("sentinel-01-minimal.json")),
+        ],
+        &tb.0,
+    );
+    let report = refused(&output, 5, "ToolError");
+    let message = report["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("exported netlist") && message.contains("symbolic link"),
+        "{message}"
+    );
+    assert!(!report.to_string().contains(&text), "{report}");
 }
 
 #[test]
