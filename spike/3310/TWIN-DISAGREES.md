@@ -1,7 +1,11 @@
-# AET-WO-3310 (4): the 15 rows the twin disagrees with, each one its sheet says the twin cannot tell
+# AET-WO-3310 (4): the 20 rows the twin disagrees with, each one its sheet says the twin cannot tell
 
 `twin-all-unattended.md` is `run.sh --all-unattended` against the twin's stand-in (`bench/aet/twin/probe-rs`), in the
-pinned image. Its counts: 182 agree, 15 disagree, 4 record, 1 unclear.
+pinned image. Its counts: 195 agree, 20 disagree, 10 record, 1 unclear.
+- These are the 15 below, then the TXTF fix's control (`CONTROL-PREDICTIONS.md`), which adds 5.
+- The control's 5 are RXP on configure 1, 2, 3 and data, and TXTF set at halt. On the twin they read OK and TXTF clear, because Renode tags TXTF and TXTFC (`STM32H7_SPI.cs` L232, L258). Its predictions file says so.
+- The fix's 12 rows add no disagreement: on the twin, every U5 transfer ends OK either way.
+- Before the fix's two ELFs, the counts were 182 agree, 15 disagree, 4 record, 1 unclear.
 - The unclear row is REF-152, `BOR_LEV` before `bor.sh`.
 - The twin is the self-test's harness, not a judge. Silicon judges these rows.
 - Each disagreement below is a row its own sheet already marks as one the twin cannot tell. None is a kit fault: each verdict follows from its raw word, a self-test check.

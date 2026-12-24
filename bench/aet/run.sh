@@ -35,10 +35,12 @@ SUMS=$here/SHA256SUMS
 ELFDIR=${BENCH_ELF:-$here/elf}
 OUT=${BENCH_RESULTS:-$here}
 SETTLE=${BENCH_SETTLE:-3}
-# Each ELF's boot word: address and BOOT_MAGIC. Both firmwares link `.aethelgard_boot` first in RAM, at 0x20000000
-# (the generated firmware/link.x), and write 0x2100B007 there last (aethelgard-svd-hal board/firmware.rs:62); 3304's
-# B2-01 predicts the same word.
-declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007")
+# Each ELF's boot word: address and BOOT_MAGIC. Every firmware links `.aethelgard_boot` first in RAM, at 0x20000000
+# (the generated firmware/link.x), and writes 0x2100B007 there last (aethelgard-svd-hal board/firmware.rs:62); 3304's
+# B2-01 predicts the same word, and the TXTF fix's ELF and its control write it too (spike/3310/TXTFC-PREDICTIONS.md,
+# CONTROL-PREDICTIONS.md).
+declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007"
+  [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007")
 . "$here/probe.sh"
 die() { echo "run.sh: $*" >&2; exit 2; }
 

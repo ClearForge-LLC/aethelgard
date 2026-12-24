@@ -500,7 +500,7 @@ fn registers(
                     pf.txdr,
                     Write::Whole { word: 0, known: 0 },
                 );
-                add("SPI", name, "IFCR", "SPI_IFCR", s.ifcr, whole((1 << s.eotc) | (1 << s.txtfc)));
+                add("SPI", name, "IFCR", "SPI_IFCR", s.ifcr, whole(s.ifcr_clear()));
                 add("SPI", name, "CR1", "SPI_CR1", pf.cr1, whole(code.cr1_idle));
             }
         }

@@ -61,3 +61,15 @@ In 3304's "records, nothing wired", U5 configure 1–3 predicts `0x22020000` / `
 - The source is main's generated `sentinel-02-bench` (`firmware/src/main.rs`, the `buf3`–`buf5` transfers). That the held ELF's source has the same shape is inferred from the sheet's twin column (`0` each, S1), not read.
 
 U5 identity's and U5 data's values do read MISO, so they are record rows.
+
+## The TXTF fix's ELF and rows (F19, ruled 2026-12-24T21:30Z)
+
+| File | What | Made by |
+|---|---|---|
+| `TXTFC-PREDICTIONS.md` | the 12 rows for the fix's ELF, and why; committed before the ELF was built | written |
+| `build-txtfc.sh` | this branch's CLI, then `examples/sentinel-02-bench.json` generated and built as `sentinel-02-bench-txtfc.elf` (`39e38946…2268`) | the pinned image, `~/bin/capped-run --mem 12G` |
+| `prove-txtfc.sh`, `prove-txtfc.log` | the SPI transfer harness proved on the fix's crate, and on two mutants of the driver's IFCR word (`0x08`, `0x38`); the fix passes and both fail | the pinned image, `~/bin/capped-run --mem 20G` |
+
+`collect.sh` cuts `TXTFC-PREDICTIONS.md`'s table after every other row, so the 202 rows before it are byte-identical (`head -n 203` of the new `rows.tsv` against the old, by `cmp`).
+
+The fix's generated tree differs from `build-elfs.sh`'s `sentinel-02-bench` (main, pre-fix, `1c1c5f26…`) by the IFCR word and the harness's assertion alone (`diff -r`). It is the held ELF's spec in name only: the held spec, `25597b3d…`, is in none of main's history (F3, FEEDBACK F22).

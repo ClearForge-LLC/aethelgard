@@ -2,16 +2,18 @@
 # AET-WO-3310 (4): every path of run.sh and bor.sh against the twin, with no silicon, inside the pinned image
 # (Renode 1.17.0), through twin/probe-rs. It prints `ok`/`FAIL` per check and exits non-zero on any FAIL.
 #
-#   selftest.sh ELF_DIR HELD_REPL REF_REPL OUT
-# ELF_DIR holds sentinel-02-bench.elf (the held one) and sentinel-01-minimal.elf; HELD_REPL is 3304's platform
-# (051883e2…, with the repository's models/renode/*.cs) and REF_REPL main's sentinel-01.repl. OUT receives every run's
+#   selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT
+# ELF_DIR holds sentinel-02-bench.elf (the held one), sentinel-01-minimal.elf, sentinel-02-bench-txtfc.elf (the TXTF
+# fix's) and sentinel-02-bench-main.elf (its control); HELD_REPL is 3304's platform (051883e2…, with the repository's
+# models/renode/*.cs), REF_REPL main's sentinel-01.repl and FIX_REPL the platform generated beside the fix's ELF
+# (spike/3310/build-txtfc.sh), byte-identical to the control's. OUT receives every run's
 # output, the journals and the twin's logs (the evidence FEEDBACK cites). Bash and coreutils (RUL-12).
 # No pipefail: each check is `... | grep -q`, whose own status must decide (see run.sh on SIGPIPE).
 set -u
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-ELFS=${1:?usage: selftest.sh ELF_DIR HELD_REPL REF_REPL OUT}; HELD=${2:?}; REFP=${3:?}; OUT=${4:?}
+ELFS=${1:?usage: selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT}; HELD=${2:?}; REFP=${3:?}; FIXP=${4:?}; OUT=${5:?}
 mkdir -p "$OUT"
 pass=0 failed=0 skip=0 K=$OUT/none S=$OUT/none
 # ONLY="NAME ..." runs just the cases fresh names so (the adversarial pass runs one mutant against the case that
@@ -24,9 +26,11 @@ fresh() {
   K=$OUT/$1/kit S=$OUT/$1/twin
   rm -rf "$OUT/$1"; mkdir -p "$K/elf" "$S/home"
   cp "$here"/run.sh "$here"/bor.sh "$here"/probe.sh "$here"/rows.tsv "$here"/SHA256SUMS "$K/"
-  cp "$ELFS/sentinel-02-bench.elf" "$ELFS/sentinel-01-minimal.elf" "$K/elf/"
-  printf 'sentinel-02-bench.elf\t%s\t%s %s\nsentinel-01-minimal.elf\t%s\n' "$HELD" \
-    "$root/models/renode/BMP581.cs" "$root/models/renode/ICM42688P.cs" "$REFP" > "$S/map"
+  cp "$ELFS/sentinel-02-bench.elf" "$ELFS/sentinel-01-minimal.elf" "$ELFS/sentinel-02-bench-txtfc.elf" \
+    "$ELFS/sentinel-02-bench-main.elf" "$K/elf/"
+  local models="$root/models/renode/BMP581.cs $root/models/renode/ICM42688P.cs"
+  printf 'sentinel-02-bench.elf\t%s\t%s\nsentinel-01-minimal.elf\t%s\n' "$HELD" "$models" "$REFP" > "$S/map"
+  printf 'sentinel-02-bench-%s.elf\t%s\t%s\n' txtfc "$FIXP" "$models" main "$FIXP" "$models" >> "$S/map"
   { tail -n +2 "$here/rows.tsv" | cut -f5; printf '0x%08x\n' 0x5c001000 0x52002018 0x5200201c 0x52002020 \
       0x52002028 0x5200202c 0x52002030 0x52002034 0x52002038 0x5200203c 0x52002040 0x52002044 \
       0x52002128 0x5200212c 0x52002130 0x5200213c 0x52002134 0x52002138; } | sort -u > "$S/addrs"
@@ -52,8 +56,12 @@ check "the full run exits 1 (the twin cannot tell every row)" '[ $rc -eq 1 ]'
 check "every row printed exactly once" \
   '[ -z "$(tail -n +2 "$here/rows.tsv" | cut -f1 | while read -r i; do [ "$(grep -cF "| $i |" "$OUT/all.md")" -eq 1 ] || echo "$i"; done)" ]'
 check "the header names download --verify" 'grep -q "flash: download --verify" "$OUT/all.md"'
-check "3304's ELF flashed, then the reference's" \
-  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "sentinel-02-bench.elf sentinel-01-minimal.elf " ]'
+check "3304's ELF flashed, then the reference's, then the TXTF fix's, then its control" \
+  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-txtfc.elf sentinel-02-bench-main.elf " ]'
+check "the TXTF fix's rows are judged on its own ELF" \
+  '[ "$(verdict all 3310-T-U5C2.S)" = agree ] && [ "$(verdict all 3310-T-SR)" = agree ] && [ "$(verdict all 3310-T-U5I.V)" = record ]'
+check "the control's rows are judged on its own ELF (RXP and TXTF the twin cannot show)" \
+  '[ "$(verdict all 3310-C-U5I.S)" = agree ] && [ "$(verdict all 3310-C-U5C2.S)" = disagree ] && [ "$(verdict all 3310-C-SR)" = disagree ]'
 check "the boot word agrees in the twin" '[ "$(verdict all 3304-B2-01)" = agree ]'
 check "the brown-out word is judged before bor.sh" '[ "$(verdict all 3304-B2-02)" = agree ]'
 ref_bor=$(awk -F'\t' '$4 ~ /^FLASH\.OPTSR_CUR/ { print $1 }' "$here/rows.tsv")
@@ -61,16 +69,16 @@ check "the reference's BOR_LEV row waits for bor.sh" '[ "$(verdict all "$ref_bor
 check "record rows are never judged" \
   '[ -z "$(awk -F"\t" "\$8 == \"record\" { print \$1 }" "$here/rows.tsv" | while read -r i; do [ "$(verdict all "$i")" = record ] || echo "$i"; done)" ]'
 # Re-judge every printed row from its own raw word, mask and expected value: agree exactly when they match.
-check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF)-/ {
+check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF|3310)-/ {
     v = \$9; gsub(/ /, \"\", v); if (v != \"agree\" && v != \"disagree\") next
     for (i = 4; i <= 7; i++) { x[i] = \$i; gsub(/[ \`]/, \"\", x[i]) }
     print x[7], x[5], x[6], v }" "$OUT/all.md" | while read -r raw mask ex v; do
       [ $((raw & mask)) -eq $((ex)) ] && w=agree || w=disagree; [ "$w" = "$v" ] || echo "$raw $mask $ex $v"; done)" ]'
-[ $skip = 1 ] || grep -E '^\| (3304|REF)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
+[ $skip = 1 ] || grep -E '^\| (3304|REF|3310)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
 
 fresh one; run one REF-001
 check "one row runs alone, on its own ELF" \
-  '[ "$(grep -cE "^\| (3304|REF)-" "$OUT/one.md")" -eq 1 ] && [ "$(grep -c "^E " "$S/journal")" -eq 1 ] && grep -q "sentinel-01-minimal.elf" "$S/journal"'
+  '[ "$(grep -cE "^\| (3304|REF|3310)-" "$OUT/one.md")" -eq 1 ] && [ "$(grep -c "^E " "$S/journal")" -eq 1 ] && grep -q "sentinel-01-minimal.elf" "$S/journal"'
 check "every probe-rs call ran non-interactive" '[ "$(sort -u "$S/env")" = true ]'
 fresh dry; PROBE_RS_DRY_RUN=1 run dry 3304-B2-01
 check "PROBE_RS_DRY_RUN set: refused, no probe-rs call" '[ $rc -eq 2 ] && grep -q "PROBE_RS_DRY_RUN" "$OUT/dry.md" && [ ! -s "$S/log" ]'

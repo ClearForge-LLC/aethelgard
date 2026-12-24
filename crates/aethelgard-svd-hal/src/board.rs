@@ -958,7 +958,7 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
         start_word = code.cr1_start,
         idle_word = code.cr1_idle,
         ifcr = s.ifcr,
-        ifcr_clear = s.ifcr_clear(),
+        ifcr_clear = format!("{:#010x}", s.ifcr_clear()),
         sr = s.sr,
         eot = bit(s.eot),
     );
@@ -2841,8 +2841,8 @@ fn clock_facts(
 
 impl SpiFacts {
     /// The word that closes a transfer: `IFCR.EOTC` and `IFCR.TXTFC`, nothing else.
-    fn ifcr_clear(&self) -> String {
-        format!("{:#010x}", (1u32 << self.eotc) | (1u32 << self.txtfc))
+    fn ifcr_clear(&self) -> u32 {
+        (1 << self.eotc) | (1 << self.txtfc)
     }
 }
 
@@ -8709,7 +8709,7 @@ fn emit_spi_transfer_proofs(w: &mut String, plan: &Plan, facts: &Facts) {
             bsrr = facts.gpio.bsrr,
             cr2 = s.cr2,
             ifcr = s.ifcr,
-            ifcr_clear = s.ifcr_clear(),
+            ifcr_clear = format!("{:#010x}", s.ifcr_clear()),
             rxdr = s.rxdr,
             txdr = pf.txdr,
             frames_set = shifted("self.tsize", ">>", s.tsize),

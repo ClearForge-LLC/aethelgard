@@ -1,8 +1,8 @@
-# AET-WO-3310 bench run, 20261224T205432Z
+# AET-WO-3310 bench run, 20261224T221456Z
 
 - probe-rs: probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin) (<repo>/bench/aet/twin/probe-rs); chip STM32H753ZITx; flash: download --verify
 - DBGMCU_IDC: 0x00000000; FLASH_OPTSR_CUR: 0x0406aaf0; bor.sh: unprogrammed
-- kit: no KIT-COMMIT; rows: d67c3b8bf73fe4c8…; settle 0 s
+- kit: no KIT-COMMIT; rows: bf3f802ba9c72088…; settle 0 s
 
 | Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note |
 |---|---|---|---|---|---|---|---|---|
@@ -208,5 +208,29 @@
 | REF-151 | RCC.CR (D2CKRDY) | `0x58024400` | `0x00008000` | `0x00008000` | `0x00000025` | `0x00000000` | disagree | differs in 0x00008000 |
 | REF-152 | FLASH.OPTSR_CUR (BOR_LEV) | `0x5200201c` | `0x0000000c` | `0x0000000c` | `0x0406aafc` | `0x0000000c` | unclear | not judged: needs BOR_LEV programmed by bor.sh first |
 | REF-153 | SPI1.SR (MODF) | `0x40013014` | `0x00000200` | `0x00000000` | `0x00001002` | `0x00000000` | agree |  |
+| 3310-T-U5I.S | U5 ICM identity: status | `0x20000018` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-T-U5I.V | U5 ICM identity: value (silicon not predicted) | `0x2000001c` | `-` | `-` | `0x00000047` | `-` | record | not predicted on silicon; recorded |
+| 3310-T-U5C1.S | U5 configure 1: status | `0x20000020` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-T-U5C1.V | U5 configure 1: value | `0x20000024` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-T-U5C2.S | U5 configure 2: status | `0x20000028` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-T-U5C2.V | U5 configure 2: value | `0x2000002c` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-T-U5C3.S | U5 configure 3: status | `0x20000030` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-T-U5C3.V | U5 configure 3: value | `0x20000034` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-T-U5D.S | U5 data: status | `0x20000044` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-T-U5D.V1 | U5 data: value, word 1 (silicon not predicted) | `0x20000048` | `-` | `-` | `0x00000000` | `-` | record | not predicted on silicon; recorded |
+| 3310-T-U5D.V2 | U5 data: value, word 2 (silicon not predicted) | `0x2000004c` | `-` | `-` | `0x00000000` | `-` | record | not predicted on silicon; recorded |
+| 3310-T-SR | SPI1.SR (TXTF, bit 4) at halt | `0x40013014` | `0x00000010` | `0x00000000` | `0x00001002` | `0x00000000` | agree |  |
+| 3310-C-U5I.S | U5 ICM identity: status | `0x20000018` | `0xffffffff` | `0x22020000` | `0x22020000` | `0x22020000` | agree |  |
+| 3310-C-U5I.V | U5 ICM identity: value (silicon not predicted) | `0x2000001c` | `-` | `-` | `0x00000047` | `-` | record | not predicted on silicon; recorded |
+| 3310-C-U5C1.S | U5 configure 1: status | `0x20000020` | `0xffffffff` | `0x22020005` | `0x22020000` | `0x22020000` | disagree | differs in 0x00000005 |
+| 3310-C-U5C1.V | U5 configure 1: value | `0x20000024` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-C-U5C2.S | U5 configure 2: status | `0x20000028` | `0xffffffff` | `0x22020005` | `0x22020000` | `0x22020000` | disagree | differs in 0x00000005 |
+| 3310-C-U5C2.V | U5 configure 2: value | `0x2000002c` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-C-U5C3.S | U5 configure 3: status | `0x20000030` | `0xffffffff` | `0x22020005` | `0x22020000` | `0x22020000` | disagree | differs in 0x00000005 |
+| 3310-C-U5C3.V | U5 configure 3: value | `0x20000034` | `0xffffffff` | `0x00000000` | `0x00000000` | `0x00000000` | agree |  |
+| 3310-C-U5D.S | U5 data: status | `0x20000044` | `0xffffffff` | `0x22020005` | `0x22020000` | `0x22020000` | disagree | differs in 0x00000005 |
+| 3310-C-U5D.V1 | U5 data: value, word 1 (silicon not predicted) | `0x20000048` | `-` | `-` | `0x00000000` | `-` | record | not predicted on silicon; recorded |
+| 3310-C-U5D.V2 | U5 data: value, word 2 (silicon not predicted) | `0x2000004c` | `-` | `-` | `0x00000000` | `-` | record | not predicted on silicon; recorded |
+| 3310-C-SR | SPI1.SR (TXTF, bit 4) at halt | `0x40013014` | `0x00000010` | `0x00000010` | `0x00001002` | `0x00000000` | disagree | differs in 0x00000010 |
 
-Results: <selftest>/all/kit/results-20261224T205432Z.md
+Results: <selftest>/all/kit/results-20261224T221456Z.md

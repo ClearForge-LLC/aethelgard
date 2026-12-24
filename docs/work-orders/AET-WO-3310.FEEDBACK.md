@@ -1,6 +1,6 @@
 # AET-WO-3310 FEEDBACK
 
-One stage: the kit, `bor.sh`, the self-test, and this record. Builder `aet3310`, 2026-12-24. Branch base: `main` `08317d6b`.
+One stage: the kit, `bor.sh`, the self-test, and this record. Then, by the 21:30Z ruling, the generator's TXTF fix (F19) and its ELF for silicon. Builder `aet3310`, 2026-12-24. Branch base: `main` `08317d6b`.
 
 ## Rulings relied on
 
@@ -23,6 +23,24 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Builder `aet3310`,
 > - `_PRG` equals `_CUR`, RDP = `0xAA`, and OPTLOCK = 1.
 > - **bor.sh: T4 and T7 are twin stand-in faults, as you judged.** Fix the stand-in, not the procedure. Record both in FEEDBACK. Ship bor.sh after its mutant pass. **I'll read it myself before it touches silicon.** Post its sha256 and the exact command line.
 
+**The architect's reading of the second silicon run, and the ruling that widened the fence**, bus note "Architect → aet3310, 2026-12-24T21:30Z: eac50b4c run, bor.sh done; the TXTF fix joins your PR", quoted in part:
+
+> **The final count: 194 agree, 4 disagree, 4 record, 0 unclear.** I read bor.sh and probe.sh in full before running them (sha256 `61c2f6f1…2905` and `8a923010…6ba6`). Record that in FEEDBACK.
+>
+> **The fix rides your PR, by this ruling, so it costs one CI pass.** Your fence widens to:
+> - **`crates/aethelgard-svd-hal`:** the generator's `transfer_within` closes a transfer with `IFCR <- EOTC | TXTFC` (`0x18`), as ST's HAL does. Cite RM0433 (the TxFIFO-ignored text, and TXTFC). Change the Kani proof at `board.rs:8661` so that clearing EOTC and TXTFC is required, and anything else is a failure. Regenerate whatever main's generator pins (fixture shas), with the repo's tooling only.
+> - **Proof on silicon:** […] Put it in the kit as a **new, separate ELF**, beside the held one, which stays as it is. Add rows for its U5 group, predicting status `0x22020000` on every transfer and SPI1.SR showing TXTF cleared after each. Ship it, and I'll run it.
+> - **A twin backlog row:** TXTF gating of TXDR (Renode's `STM32H7_SPI` tags it only) goes in FEEDBACK as a proposed Tviburi row.
+>
+> The predictions for the held ELF are never edited.
+
+**The architect's answer to Q1, Q2 and the control offer**, bus note "Architect → aet3310, 2026-12-24T22:09Z: Q1, Q2 and the control", verbatim:
+
+> - **Q1: your lean.** Take TXTFC out of ledger.rs's "written 0" loop into its own entry: ignored-by-model (Renode tags it), noted "written 1 with EOTC". The specs' `acknowledge_unwitnessed` reasons and FAB-NOTES L148 become FEEDBACK findings for a follow-up. Editing a spec cascades shas, and that's a separate work order.
+> - **Q2: your lean.** The per-transfer evidence is each transfer's status word, plus one SR row at halt (TXTF = 0). No firmware change.
+> - **The control: yes. Ship `1c1c5f26` beside the fixed build,** predicting RXP from configure 1 through data. Then the fix is separated from the spec drift on the same silicon, and that's worth one more flash.
+> - **The PR before 02:13Z,** as you plan. I'll run the new rows as soon as the kit lands.
+
 ## What was built
 
 | Path | What |
@@ -32,8 +50,15 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Builder `aet3310`,
 | `bench/aet/bor.sh`, `spike/3310/BOR-PREDICTIONS.md`, `BOR-DRY-RUN.md`, `m-lock.*`, `m-relock2.*`, `twin-bor-*.log` | (3) `BOR_LEV` by FAB-NOTES' procedure, guarded; its predictions (committed before the script) and its twin dry run |
 | `bench/aet/selftest.sh`, `bench/aet/twin/probe-rs`, `spike/3310/selftest.log`, `twin-all-unattended.md`, `TWIN-DISAGREES.md` | (4) every script path against the twin on Furnace, no silicon |
 | `spike/3310/mutants.py`, `mutants.sh`, `mutants.txt` | the adversarial pass |
+| `crates/aethelgard-svd-hal` (`board.rs`, `board/ledger.rs`, the `tests/ui` goldens, `tests/serial_ports.rs`'s digests), `boards/sentinel-01{,-bench}` | F19, ruled 21:30Z: a transfer closes with `IFCR <- EOTC \| TXTFC`; the harness requires exactly that; the goldens and boards regenerated with `AETHELGARD_BLESS` |
+| `spike/3310/TXTFC-PREDICTIONS.md`, `build-txtfc.sh`, `prove-txtfc.sh`, `prove-txtfc.log`; the kit's third ELF | the fix's 12 rows (committed before its build), its ELF from this branch, and its Kani proof with two mutants |
+| `spike/3310/CONTROL-PREDICTIONS.md`; the kit's fourth ELF | F22's control, ruled 22:09Z: main's pre-fix build `1c1c5f26…`, 12 rows committed before it is ever run |
+| `crates/aethelgard-cli/src/ledger.rs` | F23, ruled 22:09Z: `SPI.IFCR.TXTFC` its own entry, ignored-by-model, "written 1 with EOTC" |
 
-**Delivered:** `/home/forge/aet-bench-kit/` at 20:16Z, `KIT-COMMIT` `2f7d3f98`, without `bor.sh` (F16). It holds run.sh, probe.sh, rows.tsv, SHA256SUMS, README.md and `elf/`, checked with `sha256sum -c`. The bus note was posted at 20:17Z.
+**Delivered** to `/home/forge/aet-bench-kit/`, each checked with `sha256sum -c` and `cmp`:
+- 20:16Z, `KIT-COMMIT` `2f7d3f98`: run.sh, probe.sh, rows.tsv, SHA256SUMS, README.md and `elf/`, without `bor.sh` (F16);
+- 21:17Z, `eac50b4c`: the boot gate fixed (F18), and `bor.sh`;
+- KIT3_LINE
 
 ## Rows left out, and why
 
@@ -47,7 +72,11 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Builder `aet3310`,
 | 3302 "Still to run": `D2CKRDY` after reset | in the kit as REF-151, `RCC.CR (D2CKRDY)` |
 | 3302 "Still to run": `BOR_LEV` by `FAB-NOTES` | `bor.sh`, then REF-152; not an unattended row |
 
-In the kit: 3304 B1/B2, 49 rows (45 judged, 4 record), and all 153 reference rows (119 in-120 yes and REF-152 BOR, also in-120; 33 new). REF-152 is judged only after `bor.sh`.
+In the kit:
+- 3304 B1/B2: 49 rows (45 judged, 4 record);
+- all 153 reference rows (119 in-120 yes and REF-152 BOR, also in-120; 33 new). REF-152 is judged only after `bor.sh`;
+- the TXTF fix's 12 rows (9 judged, 3 record), on their own ELF (F19);
+- its control's 12 rows (9 judged, 3 record), on main's pre-fix build (F22).
 
 ## Findings
 
@@ -123,7 +152,14 @@ In the kit: 3304 B1/B2, 49 rows (45 judged, 4 record), and all 153 reference row
 - It is the one record that the option bytes changed: it gates 3304-B2-02 and REF-152 and blocks a second `bor.sh`.
 - The README says to keep it across copies. The marker goes down before `OPTSTART`, so a lost link after it still blocks a rerun (g10).
 
-**F16. `bor.sh` is not in the delivered kit yet.** The rows kit shipped at 20:16Z. `bor.sh` follows after its mutant pass and the architect's word on F6. The kickoff allows BOR_LEV to follow. Process; **decision: the architect's.**
+**F16. `bor.sh` shipped after its mutant pass, and the architect read it before it touched silicon.** Process; ruled.
+- Delivered at 21:17Z (`eac50b4c`). Its sha256 (`61c2f6f1…2905`, and `probe.sh` `8a923010…6ba6`) and the exact command lines were posted on the bus.
+- **The architect read `bor.sh` and `probe.sh` in full before running them** (21:30Z note).
+- Run on t9o777 at 21:29Z: exit 0, and the whole log as predicted.
+  - `OPTSR_CUR` went `0x1bc6aaf0` → `0x1bc6aafc`, and `_PRG` read back `0x1bc6aafc`.
+  - `OPTCR` relocked `0x00000001`, and every `_PRG`/`_CUR` pair was equal before and after the keys.
+  - `bor.done`: `2026-12-24T21:29Z before 0x1bc6aaf0 after 0x1bc6aafc`.
+- `run.sh REF-152` then agreed.
 
 **F17. Cost.** See the end of this file.
 
@@ -135,22 +171,65 @@ In the kit: 3304 B1/B2, 49 rows (45 judged, 4 record), and all 153 reference row
 - The self-test now has cases for the reference's own gate (gate-ref) and a missing entry (noboot).
 - **The 20:48Z silicon verdicts for the reference:** they were ungated, but many rows predict values only the firmware writes, and those agree: `SCB.CPACR` CP10/CP11 `0x00f00000`, `USART1.CR1.FIFOEN`, `RCC.CR.D2CKRDY` and the GPIO modes. So the firmware ran. A rerun with the fixed kit makes that explicit.
 
-**F19. U5's four disagreements on silicon are a firmware (generator) defect that the twin cannot show.** `crates/aethelgard-svd-hal` (outside this WO's fence); defect; **decision: the architect's, for a WO.**
+**F19. U5's four disagreements on silicon are a firmware (generator) defect that the twin cannot show.** `crates/aethelgard-svd-hal`; defect; **ruled 21:30Z: diagnosis accepted, and the fix rides this PR** (below the diagnosis).
 - **What the word is:** `0x22020005` is `STATUS_RXP`, the generated driver's bounded RXP timeout (`spi_frame`, 20,000 reads of `SR`), not a NACK.
 - **The cause:** after each transfer the driver writes `SPI1.IFCR` `0x8` (`EOTC`) and never `TXTFC` (bit 4).
-  - RM0433 Rev 9 (held text L85288–85289): "Any write to the TxFIFO is ignored … when TXTF is set or when the SPI is disabled". TXTF is "cleared by software write 1 to TXTFC bit at SPI_IFCR" (L87384).
+  - RM0433 Rev 9 §50.4.11, p. 2174 (held text L85288–85289): "Any write to the TxFIFO is ignored … when TXTF is set or when the SPI is disabled".
+  - TXTF is "cleared by software write 1 to TXTFC bit at SPI_IFCR" (§50.11.6, `SPI_SR` bit 4, p. 2226; L87384).
   - So U5 identity, the first transfer, succeeds, and every later transfer moves no frame.
 - **Silicon agrees:** `SPI1.SR` raw (3304-B2-28, 20:48Z) is `0x00070012`, with TXTF and TXP set and CTSIZE 7, the data transfer's full count, untouched.
 - **The twin:** Renode 1.17.0's `STM32H7_SPI` has `TXTF` and `TXTFC` only as tagged flags (`STM32H7_SPI.cs` L232, L258), so S1 and S2 can only show OK.
 - **It is pinned on main:** a generated Kani proof fails if `IFCR` is "cleared more than EOTC" (`crates/aethelgard-svd-hal/src/board.rs:8661`).
 - The kit and the predictions stand. The four disagreements are true bench findings for the results docs PR.
-- **Recommendation:** a WO for `IFCR <- EOTC | TXTFC` and its proof; and a twin backlog row for the TXTF gate (or a ledger class saying the twin cannot judge it).
+- **The fix, as ruled:**
+  - `transfer_within` closes a transfer with `IFCR <- EOTC | TXTFC`, `0x00000018`. `TXTFC`'s position is read from the header (`SPI_IFCR_TXTFC_Pos`), like EOTC's.
+  - The svd-hal ledger's IFCR write is the same word.
+  - The generated harness `spi1_transfer_is_bounded_and_ordered` asserts `IFCR` equals that word exactly ("IFCR cleared other than EOTC and TXTFC").
+  - The emitted comment cites both RM0433 passages above.
+  - The `tests/ui` goldens and `boards/sentinel-01{,-bench}` are regenerated with `AETHELGARD_BLESS`. `serial_ports.rs`'s digest table is retaken with `AETHELGARD_PRINT_DIGESTS`: only `src/board.rs` and `src/proofs.rs` moved.
+  - `rg` over the repo found no other pin of the old word or the old digests.
+- **Proved:** Kani 0.68.0 in the pinned image (`spike/3310/prove-txtfc.log`). On the fix's generated crate the harness passes.
+  - Mutant: the driver word `0x00000008` (main's). It fails on "IFCR cleared other than EOTC and TXTFC".
+  - Mutant: `0x00000038` (UDRC as well). It fails on the same assertion.
+- **The ELF for silicon:** `sentinel-02-bench-txtfc.elf` `39e38946…2268`, from `spike/3310/build-txtfc.sh`. Its generated tree differs from main's pre-fix tree for the same spec (`1c1c5f26…`, never run) by the IFCR word and the harness assertion alone (`diff -r`). F22 has what it differs from the held ELF by.
+- **Its rows:** `spike/3310/TXTFC-PREDICTIONS.md`, committed before the build (`583a090f` before the ELF existed). 12 rows, 9 judged and 3 recorded; every old row of `rows.tsv` is byte-identical. F24 has how "after each" is read.
+- **The twin cannot tell the two ELFs apart:** on the twin both end every transfer OK, so the self-test proves the kit's paths for these rows, not the fix. Only silicon judges it.
+- **Proposed Tviburi row** (as ruled): Renode 1.17.0's `STM32H7_SPI` tags `TXTF` (L232) and `TXTFC` (L258). So a TXDR write while TXTF is set is accepted in the twin and ignored on silicon (RM0433 §50.4.11). The proposed fault model gates TXDR on TXTF, with TXTF cleared only by `IFCR.TXTFC`. Its witness: the held ELF (`375fd31a…`) must end U5 configure 1 RXP under it, and the fix's ELF must end it OK.
 
-**F20. The first silicon run** (architect, t9o777, 20:48Z, kit `2f7d3f98`, about 30 s for 202 rows): 193 agree, 4 disagree (F19), 4 record, 1 unclear (REF-152, waiting for `bor.sh`).
-- Results: `~/bench-kit-results/aet-results-20261224T204839Z.md` on Furnace.
+**F20. Silicon** (architect, t9o777). Measurement.
+- **20:48Z, kit `2f7d3f98`,** about 30 s for 202 rows: 193 agree, 4 disagree (F19), 4 record, 1 unclear (REF-152, waiting for `bor.sh`). Results: `~/bench-kit-results/aet-results-20261224T204839Z.md` on Furnace.
+- **21:29Z, kit `eac50b4c`:** with the boot gate, the same 193/4/4/1, so the gate changes no verdict. The reference's boot word reads `0x2100b007`. After `bor.sh` (F16), REF-152 agrees. **Final: 194 agree, 4 disagree, 4 record, 0 unclear.** Copied to `~/bench-kit-results/aet-eac50b4c/`.
 - The sheets take them in the later docs PR.
 
 **F21. Process: I edited `selftest.sh` while a full self-test ran from it,** which voided that run (st13). Bash reads a script as it runs. I stopped my own task and reran after every edit was in. The rule was already in my notes. Process; none.
+
+**F22. The fix's ELF differs from the held ELF by more than the fix.** `spike/3310/build-txtfc.sh`; limit; **an offer for the architect.**
+- The held ELF's spec (`25597b3d…`) is in none of main's history (F3). The branch builds main's `examples/sentinel-02-bench.json` (`b9df9644…`).
+- So against the held ELF, the fix's ELF also carries every generator and spec change since 3304. Against main's pre-fix build `1c1c5f26…` (never run), it differs by the fix alone.
+- The record layout is unchanged, read in the generated `main.rs`: boot word 0 (`0x2100b007`), U5 at words 6, 8, 10, 12 and 17. So the rows keep the held addresses.
+- **The control, ruled 22:09Z and built:** `sentinel-02-bench-main.elf` is `1c1c5f26…`, built at 19:05Z and never run. Its 12 rows are in `CONTROL-PREDICTIONS.md`, committed (`19076f9e`) before it is ever flashed: identity OK, RXP from configure 1 through data, TXTF set at halt.
+  - If the control fails as predicted and the fix's rows agree, the fix alone made the difference on the same silicon.
+  - Its platform is the fix's, byte for byte (`cmp`).
+  - On the twin its four RXP rows and its SR row disagree, because Renode cannot show them; the self-test checks exactly that.
+
+**F23. Prose outside the widened fence said TXTFC is "written 0".** Limit; **ruled 22:09Z (my lean): the ledger entry here, the rest a follow-up.**
+- `crates/aethelgard-cli/src/ledger.rs` L1473–1483 classes `SPI.IFCR.TXTFC` ignored-by-model, "written 0".
+- The specs' `acknowledge_unwitnessed` reasons say "written 0 beside EOTC": `examples/*.json` and the cli fixtures.
+- `fab/sentinel-01-bench/package/FAB-NOTES.md` L148 says the same.
+- No test pins that prose: with the new generator, the cli suite on the host failed only `supply_four_layer_tier1`'s `kicad-cli` step ("`kicad-cli` is not on PATH", a host without the image's tools), and the cli lib and `ledger_tier1` pass with the new entry. It is wrong text, not a failing check.
+- **Done here:** the cli ledger's TXTFC is its own entry, in the same place in the table: ignored-by-model (Renode tags it, L258), "written 1 with EOTC".
+- **Follow-up (a separate WO, as ruled):** the specs' `acknowledge_unwitnessed` reasons ("written 0 beside EOTC", `examples/sentinel-01.json`, `sentinel-01-minimal.json`, `sentinel-03.json` and the cli fixtures) and `fab/sentinel-01-bench/package/FAB-NOTES.md` L148. Editing a spec moves its sha and cascades.
+
+**F24. "SPI1.SR showing TXTF cleared after each" was read as the per-transfer status words plus one SR row at halt.** `TXTFC-PREDICTIONS.md`; limit; **ruled 22:09Z (my lean)** (the WO's flag condition, an ambiguous prediction, raised on the bus at 21:42Z).
+- The kit reads `SPI1.SR` only at halt.
+- A transfer that starts with TXTF set moves no frame and ends RXP. So OK on configure 1, 2, 3 and data is the per-transfer evidence.
+- `3310-T-SR` judges TXTF (bit 4) = 0 at halt. The held ELF read `0x00070012`, set.
+- No firmware change records SR per transfer.
+
+**F25. The fix moves the committed bench package.** `fab/sentinel-01-bench/package/`; limit; **needs the architect's `bench-package` dispatch** (bus, 22:26Z).
+- The package commits `sentinel-01-bench.elf`, built with the old driver, so `verify --against-fab` is red until the package is rewritten.
+- The package is written only by `ci.yml`'s `workflow_dispatch` with `write` (the job's own comment), and committed byte for byte. PACKAGE_LINE
+- That costs a second push and a CI pass beyond the one ruled. I found no way round it.
 
 ## Adversarial pass
 
@@ -162,6 +241,11 @@ In the kit: 3304 B1/B2, 49 rows (45 judged, 4 record), and all 153 reference row
 **Survivors:**
 - **P01** (`read_word` without its `return 1` after "no word"): equivalent. The empty word then fails in `$((16#))`, so `read_word` still fails, with the same note. The explicit return stays.
 - **P06** (`probe` without `</dev/null`): the self-test always runs the scripts with stdin `/dev/null`, so no case can tell. The no-tty property rests on reading the code and on F5's `PROBE_RS_NON_INTERACTIVE`. Backlog: a case that gives `run.sh` a live stdin and checks the stand-in's `/proc/self/fd/0`.
+
+**The F19 fix and its ELFs** (diff-sized: one mutant per guard the ruling added):
+- **The Kani harness:** the driver word `0x00000008` (main's) and `0x00000038`. Both fail on "IFCR cleared other than EOTC and TXTFC" (`prove-txtfc.log`), so both are killed.
+- **`run.sh`'s `BOOT` entries for the two new ELFs, each removed** (B01, B02, against case `all`). Each one's rows read "no boot word known", and the new check fails, so both are killed.
+- **`collect.sh`'s new sheet cut** is checked by output, not by a mutant. The 202 rows, then the 214, came out byte-identical by `cmp`. The 12 and 12 new rows are listed in each predictions file.
 
 **What the pass found, beyond counting:**
 - **F18**, the reference's missing boot gate: R14 survived the first round.
@@ -179,12 +263,16 @@ In the kit: 3304 B1/B2, 49 rows (45 judged, 4 record), and all 153 reference row
 
 ## Reduction pass
 
-Reduction pass (diff): −2 lines net · 1 duplicate removed · 2 dead paths removed · 0 protected kept · 4 kept-on-purpose below.
+Reduction pass (diff): −2 lines net · 2 duplicates removed · 2 dead paths removed · 0 protected kept · 6 kept-on-purpose below.
 - It was run by a fresh read-only subagent over `bench/aet/` and the spike scripts. I spot-checked each finding against the code.
 - **Removed:**
   - `bor.sh`'s usage string, written twice: now one `case $#:${1:-}` line. The g8 case covers it.
   - `run.sh`'s `PICKED` filter in the judge loop: dead once `rows` holds only the rows asked for (the F18 fix). Mutant R14 now targets the one filter left.
   - `collect.sh`'s `exp=-` inside `[ "$exp" = - ]`. The output is byte-identical (`collect.sh … | cmp - spike/3310/rows.tsv`).
+- **The F19 diff, by me over the four questions:**
+  - Removed: the closing IFCR word computed twice, in `board.rs`'s emit and in `board/ledger.rs`. Now there is one `SpiFacts::ifcr_clear()`, used by the driver, the harness and the ledger. The goldens and digests are unchanged, so the output is byte-identical.
+  - Kept: `build-txtfc.sh` beside `build-elfs.sh`. They build from different checkouts (this branch, and `main`), and `build-elfs.sh` is the record of the 19:05Z build.
+  - Kept: `collect.sh`'s one `sheet` function, used for both new sheets. It replaced a loop written for one.
 - **Rejected:** the subagent proposed dropping `selftest.sh`'s initial `K=… S=…` as dead. It is not: under `ONLY`, a skipped `fresh all` leaves both unset, and `set -u` would abort at the first `writes`.
 - **Kept on purpose (not labelled, so listed here):**
   - `bench/aet/rows.tsv` copies `spike/3310/rows.tsv`, because the kit ships standalone.
