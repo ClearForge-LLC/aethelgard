@@ -10,7 +10,7 @@
 **Why now.** `AET-WO-4423` gave a bound monitor's ground side its own branch, kept off the fill and credited from the copper (A4b, A3, A5). Its rail side at U30.1 is still refused:
 - `verify --fab-out` on the bound Sentinel-03 refuses with `monitor_untapped`, rail side only, for U30 and for U31.B (`4423` FEEDBACK §B).
 - **A4a measured why:** U30.1's only entry is its 0.9 mm outer face, under the 1 mm `SUPPLY_RF` track. A branch narrower than its class enters only 25 µm from its own rail, and the class-width rule refuses it. With `clearance_um` to its own net (F33), no grid row enters. So the tap is infeasible as placed (ruled 2026-12-17, roadmap §5).
-- **The true Kelvin connection is a separate sense net,** joined to `VDD_3V3_RF` at U30.1 and nowhere else. Its copper can then be routed and fenced like the ground side's.
+- **The sense connection is a separate sense net,** joined to `VDD_3V3_RF` by one tie whose leg to U30.1 is bounded from the copper, and nowhere else. Its copper can then be routed and fenced like the ground side's. (Amended 2026-12-24 at the stop: U30.1 has one face, so no separate net can be Kelvin there. The join is "at U30.1" by charge, not topology: the only current between the tie and U30.1 is the domain's load over a leg bounded from the copper. The credit is drop-bounded, and the verdict says so. Ruled (b), a 0 Ω tie, R1–R7, quoted in the FEEDBACK.)
 
 Until this lands, Sentinel-03 cannot bind U30 (4423's A6), U31.B's credit cannot hang off the tap at U30.1 (4423's A7), and `--fab-out` stays refused by name. That refusal is correct, not a defect.
 
@@ -69,7 +69,7 @@ Until this lands, Sentinel-03 cannot bind U30 (4423's A6), U31.B's credit cannot
 ## 5. Adversarial pass, full
 
 - Plant a sense net joined at two points.
-- Plant a join off U30.1.
+- Plant a join whose leg to U30.1 carries a second source or load, or whose bounded drop reaches the margin (amended 2026-12-24).
 - Plant a sense branch that reaches the rail upstream of the pad.
 - Plant a sense net with no join.
 - Plant a 0 Ω part removed from the BOM but left on the board.
