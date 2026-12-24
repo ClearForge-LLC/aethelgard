@@ -1,0 +1,87 @@
+# AET-WO-5100: the class rule
+
+Written and committed on 2026-12-24, before any place was read. `places.tsv` is classed by this rule and nothing else. Any later change to the rule is an amendment, with its reason, added at the end of this file.
+
+This rule reuses `AET-WO-1219`'s rule (`spike/1219/RULES.md` §2, its tie-breaks a–g, and its amendments 1–4). It adds one class, (A), as the work order orders, and one unit, the place. Where this file is silent, `1219`'s rule governs.
+
+## 1. What a place is
+
+A **place** is one item of the tree whose meaning is specific to the STM32H7 or to ST. **It is never a line.** The kinds:
+
+| Kind | Code | One place is |
+|---|---|---|
+| Function | `fn` | one `fn` (with its body), outside `#[cfg(test)]` and outside `tests/` |
+| Item | `item` | one `const`, `static`, `struct`, `enum` or `type` outside test code |
+| Template | `tpl` | one template file, or one emitted block (one `format!`/`writeln!` group that writes one construct) where a file holds several |
+| Data file | `data` | one held file the engine reads (a table, a `.repl`, a vendored XML or SVD), classed by its schema |
+| Script | `sh` | one shell script, Dockerfile stage, or `RUN` block |
+| CI job | `job` | one workflow job, or one `ci/*.sh` subcommand |
+
+- **Selection:** a place is listed when its body names ST or the H7. That means a part string, an ST register, field or instance, an ST numbering or document, a Renode or ArduPilot H7 file, or an H7 value. The candidates come from the token scan (`places.sh`, §5). A place the scan misses but a reader finds is added and marked `found-by-reading`.
+- **Test code:** `#[cfg(test)]` modules, `tests/` and `fixtures/` are **tallied, not classed**. Their count is given per file. Tests follow the code they test, so they move when it moves.
+- **Committed outputs** (`examples/`, `boards/`, `fab/`, `scenarios/`, `ci/expect/`): **tallied** by directory, never classed line by line. They are what `INV-08` protects, so they are the cost axis, not places.
+- **Already classed by `1219`:** an IR key, refusal kind or held table is not re-classed. An IR **function** is a place (`1219` amendment 2 listed those functions and did not class them).
+
+## 2. The classes, decided in order
+
+As in `1219`, classes are judged **from ST's side alone**. No class may rest on a fact about the RP2350 or any other part. The second-family columns (§4) are separate.
+
+**Rule 1: D, data, not code.** The place is a held data file, or a row or value inside one, and a second family would add a file or rows, not code or columns. A `data` place with an ST-only column is S (`1219` §3). A source `const` holding one ST figure in generic units is D (`1219` amendment 4).
+
+**Rule 2: S, ST-only meaning.** The place's **job** cannot be stated without ST's documents. Examples: an ST register, bit or option byte, an ST numbering (AF, VOS, `OSPEEDR` grade, `BOR_LEV`), or an ST clock-tree mux position. Such a place's job has no counterpart in units or a published standard. A second family brings its own S places beside it. It does not reuse this one.
+
+**Rule 3: A, an adapter (new).** The place's **job** can be stated in units, a published standard, or a generic engine step, but its **body** is one vendor's. A second family needs a **sibling** with the same job, not a rewrite of the caller. Test sentences, one for each side:
+- **Job:** "emit the simulator platform description for the solved board", "list a part's pins and their alternate functions", "pick a pin's output drive for a signal's edge rate", "write the firmware ecosystem's board definition".
+- **Body:** includes `stm32h753.repl`, reads `STM32H753ZITx.xml`, or writes `MCU STM32H7xx`.
+
+A place is A only when **both** hold. If its body is neutral, it is N or V. If its job is ST's, it is S.
+
+**Rule 4: N, neutral meaning, ST name.** Both the job and the body are neutral, and only names are ST's vocabulary: an identifier, a log or error string, an `hse` field, or a `P<port><n>` name only matched against a table (`1219` tie-break b). A rename alone would make it V.
+
+**Rule 5: V, vendor-neutral.** The scan picked it up, but nothing in it is ST's. Examples: a false match, Arm architecture (`1219` tie-break e), a published standard, or another part vendor (tie-break d).
+
+**Tie-breaks.** These are `1219`'s a–g, plus three more:
+- **h. Unsure.** Take the more coupled class, in the order S, A, N, V, and flag it `?` with the doubt in one line.
+- **i. A function that mixes jobs.** It is classed by its most coupled part. The `what` cell names the coupled lines.
+- **j. A dispatcher.** A place that only *selects* a vendor's path (`match part { "STM32H753ZITx" => … }`) is A. It is the seam itself, already written.
+
+## 3. The defect flag
+
+A place where the H7 assumption is **a correctness bug today**, not only a portability cost, is flagged `BUG` with the evidence. Examples: an H753 fact applied to a specification that declares another part and is not refused, or an H743 the engine treats differently from what `RUL-08` rules. A `BUG` is a stop condition of the work order (§ "Flag-and-stop"). It is named on the bus at once.
+
+## 4. The answer columns (S and A places only)
+
+| Column | What a cell holds | Source allowed |
+|---|---|---|
+| `rp2350` | an equivalent, with its document and page; or `none`, with its document and page; or `not held` | the RP2350 datasheet only (not held: PRIOR G1) |
+| `second` | the same three forms, prefixed `nrf52840:` or `f405:` | twin cells: Renode's `nrf52840.repl` and `stm32f4.repl` from the pinned tools image, cited with their sha256. hwdef and ChibiOS cells: the pinned ArduPilot tree. **Never** a KiCad symbol, another chip's port read as this chip's, ArduPilot's tables read as ST's pin data, or memory (PRIOR G3) |
+
+The nRF52840 comes first, as a different vendor (PRIOR R5). The F405 is written only where a held file answers it, as a same-vendor control.
+
+## 5. Costs
+
+For each place:
+- **`lines`:** the place's own line span. That is the most a sibling or a move touches at that site, not counting callers.
+- **`crate`:** the crate, or `ci`, `container`, `models`, `bridge`.
+- **`inv08`:** would a sibling introduced beside this place move any committed verdict or output?
+  - `no`: the H7 path stays byte for byte.
+  - `risk`: the extraction reorders, renames or re-derives something the committed outputs carry, such as an emitted string, a hash input, or a sort order.
+  - `yes`: the outputs must move.
+  - Stated as a reading of the code, never measured: no solver or emit is run (the WO's method).
+
+**The scan** (`places.sh`, bash, `rg` and `awk` only, per `RUL-12`):
+- It lists candidate items: each non-test `fn`, `const`, `static`, `struct` and `enum` whose span holds an ST token, with the item's first line.
+- It also lists the non-Rust files (templates, data, scripts, CI) that hold one.
+- **The token set:** a part string (`STM32`, `H7`, `H753`, `H743`), an ST document (`RM0433`, `DS12117`, `AN`, `ES0392`), an ST register or field (`RCC`, `MODER`, `OSPEEDR`, `PUPDR`, `AFR`, `BSRR`, `IDR`, `ODR`, `DMAMUX`, `EXTI`, `PWR`, `SYSCFG`, `BOR_LEV`, `VOS`, `TIMINGR`, `BRR`), an ST numbering (`AF<n>`, `P[A-K]<n>`), an ST clock name (`HSE`, `HSI`, `CSI`, `LSE`, `PLL`), a Renode or ArduPilot H7 artifact (`.repl`, `nucleo`, `STM32H7xx`, `ChibiOS`, `hwdef`), or `CMSIS`/`SVD`.
+- The token list is fixed here, before the scan runs. A token added later is an amendment.
+
+## 6. Method for the count
+
+- **If the candidate list holds no more than about 400 places,** each is classed by reading it.
+- **If it holds more** (the WO's threshold): places whose class follows mechanically from a pattern are classed by the pattern. The rule is written below as an amendment before it is applied. An example: a `fn` whose only ST token is inside an error or log string is N. A **stated random sample** of each mechanical rule's places is hand-checked: at least 10 % and at least 10 places per rule, with the seed recorded. Every S, A and BUG is read by hand.
+- **Workers:** areas may be classed by worker agents, as `1219` did. A worker's row is a claim. Every S, A and BUG row and every `?` row is checked at source before it is counted. A blind second lens classes a stated sample, and where the two disagree, that is reported, never averaged.
+
+## 7. Amendments
+
+| Date | Change | Reason |
+|---|---|---|
