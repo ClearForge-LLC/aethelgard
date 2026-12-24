@@ -176,8 +176,8 @@ pub fn crate_dir(path: &Path, dest: &Path) -> Result<Input, Stop> {
 }
 
 /// Collects every regular file beneath `dir` as a `/`-separated UTF-8 path
-/// relative to `root`, skipping `root/target`. Refuses symlinks, special files
-/// and names that are not UTF-8.
+/// relative to `root`, skipping `root/target`. Refuses symlinks, special files,
+/// names that are not UTF-8 and names holding a control character.
 pub(crate) fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Stop> {
     let entries = fs::read_dir(dir)
         .map_err(|e| Stop::unreadable(format!("cannot read {}: {e}", dir.display())))?;
@@ -193,6 +193,16 @@ pub(crate) fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(),
                 Stop::unreadable(format!("{} has a name that is not UTF-8", path.display()))
             })?
             .to_owned();
+        // A name with a newline could forge a record of the tree hash below
+        // (`{sha256}  {path}\n`): two crates, one hash (audit S3x,
+        // `AET-WO-4419`). No control character, so each record ends at its
+        // only newline.
+        if rel.chars().any(char::is_control) {
+            return Err(Stop::unreadable(format!(
+                "{} in the crate has a control character in its name",
+                rel.escape_debug()
+            )));
+        }
         let kind = entry
             .file_type()
             .map_err(|e| Stop::unreadable(format!("cannot read {rel}: {e}")))?;
@@ -218,4 +228,36 @@ pub(crate) fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(),
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Audit S3x (`AET-WO-4419` Q3): one crate holding `x` and `y`, and
+    /// another holding a single file named `x\n<sha(y)>  y`, once hashed the
+    /// same. A control character in any name is now refused, by name.
+    #[test]
+    fn a_crate_path_with_a_control_character_is_refused() {
+        let base = std::env::temp_dir().join(format!("aet-4419-s3x-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        fs::write(base.join("x"), b"").unwrap();
+        let mut names = Vec::new();
+        walk(&base, &base, &mut names).unwrap();
+        assert_eq!(names, ["x"]);
+        for bad in ["x\nforged  y", "tab\there", "bell\u{7}"] {
+            fs::write(base.join(bad), b"").unwrap();
+            let e = walk(&base, &base, &mut Vec::new()).unwrap_err();
+            assert_eq!(e.kind, "UnreadableInput", "{bad:?}");
+            assert!(
+                e.message.contains("control character")
+                    && e.message.contains(&bad.escape_debug().to_string()),
+                "{}",
+                e.message
+            );
+            fs::remove_file(base.join(bad)).unwrap();
+        }
+        fs::remove_dir_all(&base).unwrap();
+    }
 }
