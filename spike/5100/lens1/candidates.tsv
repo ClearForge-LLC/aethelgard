@@ -1,0 +1,757 @@
+P001	A11	crates/aethelgard-chaos/src/campaign.rs:135	const	RECORD_UNSET:	1	0	0	1	bor_lev
+P002	A11	crates/aethelgard-chaos/src/campaign.rs:139	fn	brown_out_fails	1	0	0	1	bor_lev
+P003	A11	crates/aethelgard-chaos/src/campaign.rs:435	fn	shown	2	0	1	1	rcc
+P004	A11	crates/aethelgard-chaos/src/campaign.rs:1509	fn	check_droop_shape	1	0	0	1	bor
+P005	A11	crates/aethelgard-chaos/src/campaign.rs:2569	fn	declared_bor_level	1	0	0	1	bor
+P006	A11	crates/aethelgard-chaos/src/campaign.rs:2593	fn	check_droop_records	2	0	1	1	bor
+P007	A11	crates/aethelgard-chaos/src/campaign.rs:2911	fn	check_pin_device_records	4	3	1	0	bsrr moder
+P008	A11	crates/aethelgard-chaos/src/campaign.rs:3269	const	GPIO_INPUT_ASSERTED_FINDING:	1	0	0	1	idr
+P009	A11	crates/aethelgard-chaos/src/campaign.rs:3313	const	SERIAL_STATIC_FINDING:	1	0	0	1	brr
+P010	A11	crates/aethelgard-chaos/src/campaign.rs:3373	fn	routed	2	0	0	2	moder rm0433
+P011	A11	crates/aethelgard-chaos/src/campaign.rs:3428	fn	check_serial_joins	1	0	1	0	moder afr
+P012	A11	crates/aethelgard-chaos/src/campaign.rs:3709	fn	serial_tx_read	8	4	1	3	moder afrl afrh afr
+P013	A11	crates/aethelgard-chaos/src/campaign.rs:3748	const	SERIAL_TOLERANCE:	1	0	0	1	rm0433 brr
+P014	A11	crates/aethelgard-chaos/src/campaign.rs:3766	fn	serial_silicon	7	5	0	2	rm0433 brr
+P015	A11	crates/aethelgard-chaos/src/campaign.rs:4236	const	TWIN_MAX_VIRTUAL_NS:	1	0	0	1	rm0433
+P016	A11	crates/aethelgard-chaos/src/campaign.rs:4253	fn	silicon_check	2	2	0	0	psc
+P017	A11	crates/aethelgard-chaos/src/campaign.rs:4341	fn	witness_consistent	3	2	0	1	psc
+P018	A11	crates/aethelgard-chaos/src/event.rs:34	const	TRACE_CHANGES:	1	0	1	0	bor
+P019	A11	crates/aethelgard-chaos/src/power.rs:12	struct	Source	1	0	0	1	ds12117
+P020	A11	crates/aethelgard-chaos/src/power.rs:22	const	SOURCE:	1	0	1	0	ds12117 stm32h753xi
+P021	A11	crates/aethelgard-chaos/src/power.rs:51	const	BOR:	1	1	0	0	bor
+P022	A11	crates/aethelgard-chaos/src/power.rs:140	const	ASSERT_RENDERING:	2	0	1	1	bor
+P023	A11	crates/aethelgard-chaos/src/power.rs:144	const	MAX_BOR_LEVEL:	1	0	0	1	bor
+P024	A11	crates/aethelgard-chaos/src/power.rs:147	fn	active	3	2	0	1	bor
+P025	A11	crates/aethelgard-chaos/src/power.rs:200	fn	schedule	1	1	0	0	bor
+P026	A11	crates/aethelgard-chaos/src/record.rs:50	const	ANALOG_MAX_MILLIVOLTS:	1	0	0	1	stm32h7 .repl
+P027	A11	crates/aethelgard-chaos/src/record.rs:182	const	MAX_SERIAL_UNEXPECTED_BYTES:	2	0	0	2	pk15 moder afr ospeedr pupdr
+P028	A11	crates/aethelgard-chaos/src/record.rs:209	fn	tags	1	0	0	1	rm0433
+P029	A11	crates/aethelgard-chaos/src/record.rs:272	enum	Override	1	0	0	1	bor
+P030	A11	crates/aethelgard-chaos/src/record.rs:376	struct	Droop	1	0	0	1	bor
+P031	A11	crates/aethelgard-chaos/src/record.rs:391	struct	RailDroop	1	0	0	1	bor
+P032	A11	crates/aethelgard-chaos/src/record.rs:426	fn	split_pin	1	0	0	1	pb6
+P033	A11	crates/aethelgard-chaos/src/record.rs:473	enum	Record	15	4	0	11	bor_lev bor psc brr brr rm0433 moder bsrr moder idr
+P034	A11	crates/aethelgard-chaos/src/record.rs:992	const	MAX_STOP_REGISTERS:	1	0	0	1	ccmr1 ccmr2 ccer psc
+P035	A11	crates/aethelgard-chaos/src/record.rs:995	fn	mux	1	0	0	1	moder
+P036	A11	crates/aethelgard-chaos/src/record.rs:1466	fn	fields	8	8	0	0	psc brr bsrr
+P037	A11	crates/aethelgard-chaos/src/record.rs:2134	fn	from_fields	4	4	0	0	psc brr bsrr
+P038	A11	crates/aethelgard-chaos/src/record.rs:2642	fn	check	11	7	3	1	bor psc rm0433 brr bsrr
+P039	A11	crates/aethelgard-chaos/src/synthetic.rs:25	const	PINS:	1	0	1	0	pa0 pa1 pb3 pc13
+P040	A11	crates/aethelgard-cli/src/analog.rs:756	fn	boot	1	0	0	1	hse
+P041	A11	crates/aethelgard-cli/src/analog.rs:878	fn	droop_report	1	0	1	0	ds12117
+P042	A11	crates/aethelgard-cli/src/anchor.rs:69	const	PREFIX:	2	0	0	2	bsrr moder
+P043	A11	crates/aethelgard-cli/src/anchor.rs:73	enum	Hook	2	0	0	2	moder afr bsrr moder
+P044	A11	crates/aethelgard-cli/src/anchor.rs:338	struct	PortHook	1	0	0	1	moder afr
+P045	A11	crates/aethelgard-cli/src/anchor.rs:484	fn	gpio_hook	1	0	0	1	bsrr moder
+P046	A11	crates/aethelgard-cli/src/campaign.rs:494	fn	prepare_droop	1	0	0	1	bor
+P047	A11	crates/aethelgard-cli/src/campaign.rs:1367	fn	run_one	1	0	1	0	.repl
+P048	A11	crates/aethelgard-cli/src/campaign.rs:2007	fn	solved_motors	1	1	0	0	psc
+P049	A11	crates/aethelgard-cli/src/campaign.rs:2059	fn	solved_serial	1	1	0	0	brr
+P050	A11	crates/aethelgard-cli/src/campaign.rs:2091	fn	serial_records	1	1	0	0	brr
+P051	A11	crates/aethelgard-cli/src/campaign.rs:2352	fn	records_of	1	1	0	0	bsrr
+P052	A8	crates/aethelgard-cli/src/elf.rs:259	const	FOREIGN_RAM:	2	0	0	2	cmsis stm32h7 .repl
+P053	A8	crates/aethelgard-cli/src/elf.rs:270	fn	foreign_memory	4	2	2	0	cmsis svd
+P054	A11	crates/aethelgard-cli/src/extract.rs:90	fn	parts	2	1	1	0	hse
+P055	A11	crates/aethelgard-cli/src/extract.rs:401	fn	oscillator_net	1	0	0	1	ds12117
+P056	A11	crates/aethelgard-cli/src/fab.rs:469	const	OPTSR_BENCH:	3	0	0	3	bor_lev nucleo h753zi rm0433
+P057	A11	crates/aethelgard-cli/src/fab.rs:483	fn	brown_out_step	13	0	10	3	rm0433 stm32cubeprogrammer 0x5200201c 0x52002008 0x52002020 bor_lev nucleo h753zi 0x52002018
+P058	A3	crates/aethelgard-cli/src/firmware.rs:89	const	GENERATED_CONFIG:	1	0	0	1	svd
+P059	A3	crates/aethelgard-cli/src/generate.rs:28	const	KICAD_DIR:	1	0	0	1	.repl
+P060	A3	crates/aethelgard-cli/src/generate.rs:35	enum	GenerateError	1	0	0	1	hse
+P061	A3	crates/aethelgard-cli/src/generate.rs:74	fn	generable	11	4	2	5	rm0433 hse pll1 vos
+P062	A3	crates/aethelgard-cli/src/generate.rs:128	fn	fmt	1	0	1	0	hse pll1 vos
+P063	A3	crates/aethelgard-cli/src/generate.rs:255	fn	board_files	1	0	1	0	.repl
+P064	A3	crates/aethelgard-cli/src/generate.rs:283	const	FOREIGN_PLATFORM_SUFFIX:	2	0	1	1	.repl
+P065	A8	crates/aethelgard-cli/src/hwdef.rs:20	struct	Report	2	0	0	2	hwdef
+P066	A8	crates/aethelgard-cli/src/hwdef.rs:37	fn	defaults_path	2	0	1	1	hwdef
+P067	A8	crates/aethelgard-cli/src/hwdef.rs:48	fn	generate	6	5	1	0	hwdef
+P068	A11	crates/aethelgard-cli/src/identity.rs:24	const	VERSION:	1	0	0	1	hwdef
+P069	A11	crates/aethelgard-cli/src/ledger.rs:55	enum	Class	2	0	0	2	timingr brr psc
+P070	A11	crates/aethelgard-cli/src/ledger.rs:130	struct	LedgerRow	1	0	0	1	rcc
+P071	A11	crates/aethelgard-cli/src/ledger.rs:182	enum	LedgerError	1	0	0	1	pupdr
+P072	A11	crates/aethelgard-cli/src/ledger.rs:253	struct	Entry	1	0	0	1	rm0433
+P073	A11	crates/aethelgard-cli/src/ledger.rs:342	const	SPI_RULE:	1	0	1	0	svd
+P074	A11	crates/aethelgard-cli/src/ledger.rs:343	const	SELECT_RULE:	1	0	1	0	rm0433
+P075	A11	crates/aethelgard-cli/src/ledger.rs:346	const	SWITCH_RULE:	3	0	1	2	pll1 hse rm0433 ds12117 hsi
+P076	A11	crates/aethelgard-cli/src/ledger.rs:348	const	TIMINGR_RULE:	1	0	1	0	hsi
+P077	A11	crates/aethelgard-cli/src/ledger.rs:349	const	BRR_RULE:	1	0	1	0	brr rm0433 svd
+P078	A11	crates/aethelgard-cli/src/ledger.rs:352	const	MOTOR_PUPD_RULE:	1	0	1	0	pupdr svd
+P079	A11	crates/aethelgard-cli/src/ledger.rs:354	const	INPUT_PUPD_RULE:	1	0	1	0	pupdr svd
+P080	A11	crates/aethelgard-cli/src/ledger.rs:362	const	GATES:	2	0	0	2	rcc
+P081	A11	crates/aethelgard-cli/src/ledger.rs:414	const	GATE_SPI:	2	0	1	1	.repl rcc
+P082	A11	crates/aethelgard-cli/src/ledger.rs:445	fn	table	96	0	87	9	rcc rm0433 rcc rcc hsi rcc rm0433 svd bor_lev nucleo h753zi pwr vos stm32h7 .repl vos2 rcc hse rm0433 pll1 pll rm0433 pll2 pll3 moder afr bsrr afrl afrh ospeedr pupdr timingr brr psc ccmr ccer bdtr
+P083	A11	crates/aethelgard-cli/src/ledger.rs:2013	fn	register_rows	2	1	0	1	cmsis svd
+P084	A11	crates/aethelgard-cli/src/ledger.rs:2097	const	SCB_BASE:	1	0	0	1	cmsis
+P085	A11	crates/aethelgard-cli/src/ledger.rs:2102	fn	base	2	1	0	1	svd cmsis
+P086	A11	crates/aethelgard-cli/src/ledger.rs:2181	fn	off_domain_rows	1	0	1	0	ds12117
+P087	A11	crates/aethelgard-cli/src/ledger.rs:2243	fn	pin_rows	2	0	2	0	idr pupdr rm0433
+P088	A11	crates/aethelgard-cli/src/ledger.rs:2375	fn	motor_pupd	2	0	1	1	pupdr
+P089	A11	crates/aethelgard-cli/src/ledger.rs:2420	fn	port_index	1	0	0	1	pa11
+P090	A11	crates/aethelgard-cli/src/ledger.rs:2436	fn	gpio_rows	7	0	4	3	pupdr bsrr moder rm0433
+P091	A11	crates/aethelgard-cli/src/ledger.rs:2681	struct	Silicon	1	0	0	1	brr
+P092	A11	crates/aethelgard-cli/src/ledger.rs:2693	struct	UsartFinding	1	1	0	0	brr
+P093	A11	crates/aethelgard-cli/src/ledger.rs:2700	fn	silicon	3	3	0	0	brr
+P094	A11	crates/aethelgard-cli/src/ledger.rs:2742	fn	silicon_failures	12	11	1	0	timingr brr
+P095	A11	crates/aethelgard-cli/src/ledger.rs:2820	const	WRITE_ONLY:	2	0	1	1	rm0433 bsrr
+P096	A11	crates/aethelgard-cli/src/ledger.rs:2863	fn	bench_rows	1	0	1	0	stm32h753zitx
+P097	A11	crates/aethelgard-cli/src/main.rs:80	enum	Command	4	0	0	4	stm32h753 .repl hwdef .repl
+P098	A11	crates/aethelgard-cli/src/main.rs:277	enum	GenerateCommand	3	1	0	2	hwdef hwdef
+P099	A11	crates/aethelgard-cli/src/main.rs:290	enum	CheckCommand	4	0	0	4	stm32h753 hwdef afrl afrh ds12117
+P100	A11	crates/aethelgard-cli/src/main.rs:383	struct	HseLoad	1	0	0	1	an2867
+P101	A11	crates/aethelgard-cli/src/main.rs:394	fn	hse_load	2	1	1	0	hse an2867
+P102	A11	crates/aethelgard-cli/src/main.rs:501	fn	main	2	2	0	0	hwdef
+P103	A11	crates/aethelgard-cli/src/main.rs:1392	fn	simulate_parts	4	0	1	3	hse
+P104	A11	crates/aethelgard-cli/src/main.rs:2014	struct	Ready	5	2	0	3	pwr hse
+P105	A11	crates/aethelgard-cli/src/main.rs:2081	fn	twin_stop	1	1	0	0	cmsis
+P106	A11	crates/aethelgard-cli/src/main.rs:2102	fn	pwr_of	1	0	0	1	pwr
+P107	A11	crates/aethelgard-cli/src/main.rs:2117	fn	ready	6	4	2	0	.repl hse pwr
+P108	A11	crates/aethelgard-cli/src/main.rs:2572	fn	simulate_with	2	1	1	0	.repl pwr
+P109	A11	crates/aethelgard-cli/src/main.rs:3267	fn	analog_pass	1	0	1	0	.repl
+P110	A11	crates/aethelgard-cli/src/main.rs:3482	fn	booted_is_emitted	1	0	0	1	.repl
+P111	A11	crates/aethelgard-cli/src/main.rs:3510	fn	boot_report	2	2	0	0	pwr hse
+P112	A11	crates/aethelgard-cli/src/main.rs:3759	fn	gpio_reports	1	1	0	0	bsrr
+P113	A11	crates/aethelgard-cli/src/main.rs:4050	fn	acknowledgements_current	2	1	0	1	hse vos
+P114	A11	crates/aethelgard-cli/src/main.rs:4109	fn	solve	1	0	0	1	hwdef
+P115	A11	crates/aethelgard-cli/src/mcp.rs:65	fn	walk	1	0	0	1	hwdef
+P116	A8	crates/aethelgard-cli/src/pinout.rs:23	struct	Verdict	2	0	0	2	hwdef stm32h753zitx
+P117	A8	crates/aethelgard-cli/src/pinout.rs:75	fn	parse_topology	1	0	0	1	hwdef
+P118	A8	crates/aethelgard-cli/src/pinout.rs:93	fn	check	5	0	1	4	hwdef hwdef hwdef hwdef
+P119	A8	crates/aethelgard-cli/src/pinwitness.rs:35	fn	stimuli	4	0	0	4	bsrr moder idr
+P120	A8	crates/aethelgard-cli/src/pinwitness.rs:50	fn	hooks	1	0	0	1	bsrr moder odr
+P121	A8	crates/aethelgard-cli/src/pinwitness.rs:75	struct	GpioWitness	1	1	0	0	bsrr
+P122	A8	crates/aethelgard-cli/src/pinwitness.rs:103	fn	outputs	16	10	0	6	moder rm0433 bsrr odr
+P123	A8	crates/aethelgard-cli/src/pinwitness.rs:179	fn	inputs	4	3	0	1	idr bsrr
+P124	A8	crates/aethelgard-cli/src/pinwitness.rs:212	const	ADSTART:	1	0	0	1	rm0433
+P125	A8	crates/aethelgard-cli/src/pinwitness.rs:248	fn	findings	7	1	6	0	bsrr moder odr idr
+P126	A11	crates/aethelgard-cli/src/readiness.rs:33	const	KIND:	1	0	0	1	hwdef
+P127	A11	crates/aethelgard-cli/src/readiness.rs:48	fn	conditions	4	1	3	0	hse pa11 pa12
+P128	A11	crates/aethelgard-cli/src/readiness.rs:125	fn	check	2	0	2	0	hwdef
+P129	A8	crates/aethelgard-cli/src/renode.rs:317	const	LOG_FILTER:	1	0	0	1	moder afr
+P130	A8	crates/aethelgard-cli/src/renode.rs:341	const	LOG_FILTER_HSE:	2	0	0	2	hse rcc
+P131	A8	crates/aethelgard-cli/src/renode.rs:353	fn	log_filter	1	0	0	1	hse
+P132	A8	crates/aethelgard-cli/src/renode.rs:554	struct	BootPlan	8	2	0	6	pwr rcc hse rcc pwr
+P133	A8	crates/aethelgard-cli/src/renode.rs:725	fn	port_hooks	1	1	0	0	moder afr
+P134	A8	crates/aethelgard-cli/src/renode.rs:796	fn	capture_commands	2	0	0	2	rcc pwr
+P135	A8	crates/aethelgard-cli/src/renode.rs:824	fn	logged_sources	5	2	0	3	rcc pwr
+P136	A8	crates/aethelgard-cli/src/renode.rs:849	fn	reads	2	1	0	1	idr
+P137	A8	crates/aethelgard-cli/src/renode.rs:928	fn	assert_reset	4	3	0	1	rcc
+P138	A8	crates/aethelgard-cli/src/renode.rs:953	fn	cold	1	0	0	1	rcc
+P139	A8	crates/aethelgard-cli/src/renode.rs:1141	fn	commands	1	0	0	1	rcc
+P140	A8	crates/aethelgard-cli/src/renode.rs:1187	enum	Read	2	1	0	1	idr
+P141	A8	crates/aethelgard-cli/src/renode.rs:1228	struct	Observed	6	0	0	6	pwr rcc rcc pwr hse
+P142	A8	crates/aethelgard-cli/src/renode.rs:1663	struct	Motor	1	1	0	0	psc
+P143	A8	crates/aethelgard-cli/src/renode.rs:1676	fn	motors	1	1	0	0	psc
+P144	A8	crates/aethelgard-cli/src/renode.rs:1704	struct	Serial	2	1	0	1	rcc
+P145	A8	crates/aethelgard-cli/src/renode.rs:1736	fn	serials	3	3	0	0	brr cmsis rcc
+P146	A8	crates/aethelgard-cli/src/renode.rs:1797	struct	SerialWitness	4	0	0	4	moder afr moder afr moder afr moder afr
+P147	A8	crates/aethelgard-cli/src/renode.rs:1920	fn	static_serial_findings	3	1	2	0	brr
+P148	A8	crates/aethelgard-cli/src/renode.rs:1955	fn	serial_findings_of	4	0	4	0	moder
+P149	A8	crates/aethelgard-cli/src/renode.rs:2366	fn	static_motor_findings	2	1	1	0	psc
+P150	A8	crates/aethelgard-cli/src/renode.rs:2492	fn	who	1	0	0	1	pa0
+P151	A8	crates/aethelgard-cli/src/renode.rs:2689	fn	judge_boot	13	7	0	6	idr hse rcc pwr pwr rcc pwr hse
+P152	A8	crates/aethelgard-cli/src/renode.rs:3819	struct	PortInjection	1	0	0	1	moder afr
+P153	A8	crates/aethelgard-cli/src/renode.rs:4005	fn	brown_out_findings	2	0	2	0	bor_lev
+P154	A8	crates/aethelgard-cli/src/renode.rs:4050	fn	pwr_findings	4	2	1	1	pwr rcc vos
+P155	A8	crates/aethelgard-cli/src/renode.rs:4086	fn	clock_findings	2	0	1	1	hse rcc pwr
+P156	A8	crates/aethelgard-cli/src/renode.rs:4147	fn	serial_witnesses	3	2	0	1	rcc moder afr
+P157	A8	crates/aethelgard-cli/src/renode/foreign.rs:50	const	RULES:	9	0	9	0	moder afr rm0433 pupdr brr rcc bor psc
+P158	A8	crates/aethelgard-cli/src/renode/foreign.rs:324	struct	PullReport	1	1	0	0	pupdr
+P159	A8	crates/aethelgard-cli/src/renode/foreign.rs:479	const	RSR_OFFSET:	1	0	0	1	rcc rm0433
+P160	A8	crates/aethelgard-cli/src/renode/foreign.rs:484	const	RSR_SOFTWARE_RESET:	1	0	0	1	rm0433
+P161	A8	crates/aethelgard-cli/src/renode/foreign.rs:491	const	REBOOT_RESIDUAL:	1	0	1	0	rcc rm0433
+P162	A8	crates/aethelgard-cli/src/renode/foreign.rs:500	fn	reset_script	3	0	2	1	rcc
+P163	A8	crates/aethelgard-cli/src/renode/foreign.rs:722	const	DSHOT_READ_AT:	1	0	1	0	psc
+P164	A8	crates/aethelgard-cli/src/renode/foreign.rs:1035	struct	ClockReport	5	2	0	3	rcc rcc vos
+P165	A8	crates/aethelgard-cli/src/renode/foreign.rs:1062	struct	RccRead	1	0	0	1	rcc
+P166	A8	crates/aethelgard-cli/src/renode/foreign.rs:1071	struct	ClockCheck	1	0	0	1	rcc
+P167	A8	crates/aethelgard-cli/src/renode/foreign.rs:1087	const	PLL1_FRACTION_UNREAD:	1	0	1	0	pll1 pll
+P168	A8	crates/aethelgard-cli/src/renode/foreign.rs:1101	fn	of	2	2	0	0	vos
+P169	A8	crates/aethelgard-cli/src/renode/foreign.rs:1144	fn	check	9	4	2	3	rcc rm0433 hse vos
+P170	A8	crates/aethelgard-cli/src/renode/foreign.rs:1275	fn	usart_tdr	1	1	0	0	cmsis
+P171	A8	crates/aethelgard-cli/src/renode/foreign.rs:1353	struct	Erase	1	0	0	1	rm0433
+P172	A8	crates/aethelgard-cli/src/renode/foreign.rs:1382	fn	facts	3	2	1	0	cmsis svd
+P173	A8	crates/aethelgard-cli/src/renode/foreign.rs:1440	fn	started	1	0	0	1	rm0433
+P174	A8	crates/aethelgard-cli/src/renode/foreign.rs:1504	fn	commands	1	0	0	1	rcc
+P175	A8	crates/aethelgard-cli/src/renode/foreign.rs:1642	fn	pull_registers	2	1	0	1	pupdr
+P176	A8	crates/aethelgard-cli/src/renode/foreign.rs:1655	enum	ForeignRead	3	1	0	2	rcc pupdr
+P177	A8	crates/aethelgard-cli/src/renode/foreign.rs:1669	fn	reads	6	4	2	0	rcc cmsis svd
+P178	A8	crates/aethelgard-cli/src/renode/foreign.rs:1732	const	MOTOR_PROTOCOL_UNMET:	1	0	0	1	psc
+P179	A8	crates/aethelgard-cli/src/renode/foreign.rs:1737	fn	motor_protocol_unmet	7	2	3	2	psc psc
+P180	A8	crates/aethelgard-cli/src/renode/foreign.rs:1838	fn	register_rule	1	0	1	0	rcc
+P181	A8	crates/aethelgard-cli/src/renode/foreign.rs:1864	fn	frame_bits	3	1	2	0	cmsis svd
+P182	A8	crates/aethelgard-cli/src/renode/foreign.rs:1884	fn	rc_search_fields	3	2	1	0	cmsis svd
+P183	A8	crates/aethelgard-cli/src/renode/foreign.rs:2051	fn	error_lines	2	0	0	2	chibios rm0433
+P184	A8	crates/aethelgard-cli/src/renode/foreign.rs:2100	fn	judge_serial	5	2	3	0	rm0433 pupdr
+P185	A8	crates/aethelgard-cli/src/renode/foreign.rs:2296	fn	judge	8	5	2	1	rcc rcc hse rm0433
+P186	A8	crates/aethelgard-cli/src/renode/foreign.rs:2987	const	IDLE_GAP:	1	0	1	0	stm32dma rm0433
+P187	A11	crates/aethelgard-cli/src/speeds.rs:36	struct	Report	3	0	0	3	ospeedr ds12117 hsi
+P188	A11	crates/aethelgard-cli/src/speeds.rs:62	fn	ospeedr	1	1	0	0	ospeedr
+P189	A11	crates/aethelgard-cli/src/speeds.rs:91	fn	speeds	1	1	0	0	ospeedr
+P190	A11	crates/aethelgard-cli/src/verdict.rs:305	struct	NotWitnessableRead	1	0	0	1	pa0
+P191	A11	crates/aethelgard-cli/src/verdict.rs:407	struct	BrownOutReport	1	0	0	1	bor_lev
+P192	A11	crates/aethelgard-cli/src/verdict.rs:421	struct	MotorReport	1	1	0	0	psc
+P193	A11	crates/aethelgard-cli/src/verdict.rs:462	const	GPIO_RESIDUAL:	1	0	1	0	bsrr moder
+P194	A11	crates/aethelgard-cli/src/verdict.rs:471	struct	GpioReport	1	1	0	0	bsrr
+P195	A11	crates/aethelgard-cli/src/verdict.rs:520	struct	SerialReport	2	1	0	1	brr rm0433
+P196	A11	crates/aethelgard-cli/src/verdict.rs:552	struct	SerialTwinReport	3	0	0	3	pa10 moder af7 moder
+P197	A11	crates/aethelgard-cli/src/verdict.rs:607	fn	new	1	1	0	0	brr
+P198	A11	crates/aethelgard-cli/src/verdict.rs:702	fn	new	1	1	0	0	psc
+P199	A11	crates/aethelgard-cli/src/verdict.rs:764	struct	SpiReport	1	0	0	1	pa0
+P200	A11	crates/aethelgard-cli/src/verify.rs:68	struct	Report	1	0	0	1	brr
+P201	A11	crates/aethelgard-cli/src/verify.rs:1420	fn	expectations	1	1	0	0	.repl
+P202	A11	crates/aethelgard-cli/src/verify.rs:1561	enum	Seeded	1	0	0	1	bor
+P203	A11	crates/aethelgard-cli/src/verify.rs:1787	fn	uncrossed	3	1	1	1	bor
+P204	A11	crates/aethelgard-cli/src/verify.rs:1813	fn	classify	1	0	0	1	bor
+P205	A11	crates/aethelgard-cli/src/verify.rs:1935	fn	coverage	1	0	0	1	bor
+P206	A11	crates/aethelgard-cli/src/verify.rs:2259	fn	verify	1	0	1	0	.repl
+P207	A11	crates/aethelgard-cli/src/verify.rs:2817	fn	silicon_findings	1	0	0	1	svd
+P208	A11	crates/aethelgard-cli/src/verify.rs:3089	fn	simulate_args	1	1	0	0	.repl
+P209	A4	crates/aethelgard-eda/src/extract.rs:266	const	SPI_CONDITION:	1	0	1	0	ds12117
+P210	A4	crates/aethelgard-eda/src/extract.rs:271	const	SPI_CONDITION_BESIDE_DECLARED:	1	0	1	0	ds12117
+P211	A4	crates/aethelgard-eda/src/extract.rs:603	struct	LineBound	1	0	0	1	ds12117
+P212	A4	crates/aethelgard-eda/src/extract.rs:1080	const	OSC_PIN_CONDITION:	1	0	1	0	ds12117
+P213	A4	crates/aethelgard-eda/src/extract.rs:1341	fn	oscillator_lines	1	0	1	0	hse
+P214	A4	crates/aethelgard-eda/src/extract.rs:1384	const	OSC_PIN_CIO_TYPICAL_FEMTOFARADS:	1	0	0	1	ds12117
+P215	A4	crates/aethelgard-eda/src/extract.rs:1419	fn	oscillator	1	1	0	0	hse
+P216	A4	crates/aethelgard-eda/src/library.rs:19	const	PINS:	1	0	1	0	stm32h753zitx
+P217	A4	crates/aethelgard-eda/src/loops.rs:174	fn	conditions	3	0	3	0	an2834 ldo
+P218	A4	crates/aethelgard-eda/src/schematic.rs:68	enum	EmitError	2	0	2	0	hse ph0
+P219	A4	crates/aethelgard-eda/src/schematic.rs:314	fn	id	2	0	2	0	hse
+P220	A4	crates/aethelgard-eda/src/schematic.rs:780	const	MCU:	1	0	1	0	stm32h753zitx
+P221	A4	crates/aethelgard-eda/src/schematic.rs:1007	fn	emit	1	0	0	1	pc2 pc3
+P222	A4	crates/aethelgard-eda/src/schematic.rs:1677	fn	design	5	2	2	1	stm32h753zitx hse
+P223	A4	crates/aethelgard-eda/src/schematic.rs:2334	fn	power_symbol	1	0	1	0	pwr
+P224	A4	crates/aethelgard-eda/src/schematic.rs:2479	fn	write_sheet	1	0	0	1	ldo
+P225	A4	crates/aethelgard-eda/src/schematic_hse.rs:37	fn	position	5	0	0	5	hse ph0 ph1
+P226	A4	crates/aethelgard-eda/src/schematic_hse.rs:47	fn	tie	6	3	2	1	hse ph0 ph1 ph0 ph1
+P227	A4	crates/aethelgard-eda/src/schematic_power.rs:63	const	POWER_IN_SYMBOL:	1	0	0	1	ldo
+P228	A4	crates/aethelgard-eda/src/schematic_power.rs:114	const	RESERVOIR_RULE:	1	0	1	0	an2834
+P229	A4	crates/aethelgard-eda/src/schematic_power.rs:721	fn	controls	1	1	0	0	ldo
+P230	A4	crates/aethelgard-eda/src/schematic_power.rs:864	fn	regulator	2	2	0	0	ldo
+P231	A4	crates/aethelgard-eda/src/schematic_support.rs:33	const	OSCILLATOR:	3	0	0	3	hse ph0 ph1
+P232	A4	crates/aethelgard-eda/src/supply.rs:1739	fn	terminals	2	1	0	1	ldo
+P233	A4	crates/aethelgard-eda/src/support.rs:378	fn	judge	2	0	1	1	ds12117
+P234	A4	crates/aethelgard-eda/src/support.rs:834	fn	crystal	1	1	0	0	hse
+P235	A4	crates/aethelgard-eda/src/support.rs:1346	fn	boot0_pull_down	1	0	1	0	ds12117
+P236	A11	crates/aethelgard-evolve/src/lib.rs:54	enum	Rule	1	0	0	1	rcc
+P237	A11	crates/aethelgard-evolve/src/lib.rs:375	struct	Field	2	0	0	2	rcc afrl
+P238	A11	crates/aethelgard-evolve/src/lib.rs:489	const	MODE_BITS:	1	0	0	1	rm0433 moder
+P239	A11	crates/aethelgard-evolve/src/lib.rs:494	const	MODE_AF:	1	0	0	1	rm0433
+P240	A11	crates/aethelgard-evolve/src/lib.rs:519	fn	join	10	2	7	1	rcc moder afrl afrh afr
+P241	A11	crates/aethelgard-evolve/src/lib.rs:2118	fn	timer_bits	5	2	2	1	ccmr1 ccmr2 ccer ccmr
+P242	A11	crates/aethelgard-evolve/src/lib.rs:2177	fn	joined	1	1	0	0	cmsis
+P243	A8	crates/aethelgard-hwdef/src/lib.rs:27	const	ARDUPILOT:	1	0	0	1	hwdef
+P244	A8	crates/aethelgard-hwdef/src/lib.rs:35	const	APJ_BOARD_ID:	1	0	0	1	hwdef
+P245	A8	crates/aethelgard-hwdef/src/lib.rs:43	const	H7_SECTOR_KB:	1	0	0	1	stm32h7 ds12117
+P246	A8	crates/aethelgard-hwdef/src/lib.rs:53	const	SWD_LINES:	4	0	2	2	rm0433 af0 stm32h753xx pa13 pa14
+P247	A8	crates/aethelgard-hwdef/src/lib.rs:61	const	SYSTEM_TIMERS:	2	0	0	2	h7 rm0433
+P248	A8	crates/aethelgard-hwdef/src/lib.rs:71	enum	Refusal	10	0	6	4	stm32h7xx hse ldo hwdef hwdef h7 chibios h7 chibios pa13 pa14
+P249	A8	crates/aethelgard-hwdef/src/lib.rs:298	struct	Hwdef	3	1	0	2	hwdef hwdef hwdef
+P250	A8	crates/aethelgard-hwdef/src/lib.rs:314	struct	Lines	2	0	0	2	hwdef
+P251	A8	crates/aethelgard-hwdef/src/lib.rs:415	fn	speed_token	3	2	0	1	ospeedr
+P252	A8	crates/aethelgard-hwdef/src/lib.rs:477	fn	generate	13	5	6	2	hwdef stm32h7xx hwdef hse vos hsi plls af0 rm0433
+P253	A8	crates/aethelgard-hwdef/src/lib.rs:818	fn	battery	1	0	0	1	h7
+P254	A8	crates/aethelgard-hwdef/src/lib.rs:1388	fn	render	2	0	2	0	hwdef pa13 pa14
+P255	A1	crates/aethelgard-ir/src/ardupilot_clock.rs:54	fn	tree	2	1	0	1	hse vos
+P256	A1	crates/aethelgard-ir/src/ardupilot_clock.rs:78	fn	hold	8	5	1	2	hse hsi vos
+P257	A1	crates/aethelgard-ir/src/bench.rs:76	fn	judge_boot0_pull_down	3	0	3	0	ds12117
+P258	A1	crates/aethelgard-ir/src/clock.rs:364	fn	refuse	1	1	0	0	hse
+P259	A1	crates/aethelgard-ir/src/clock.rs:401	fn	source_hz	4	4	0	0	hse
+P260	A1	crates/aethelgard-ir/src/clock.rs:432	fn	gm_crit	1	0	0	1	an2867 ds12117
+P261	A1	crates/aethelgard-ir/src/clock.rs:465	fn	declared_budget	10	6	1	3	hse ds12117
+P262	A1	crates/aethelgard-ir/src/clock.rs:649	fn	judge_tree	25	8	4	13	hse pll vos rm0433 hse pll2 pll3 ds12117 hse pll1 vos hse
+P263	A1	crates/aethelgard-ir/src/clock.rs:827	fn	conditions	7	2	4	1	an2867 hse
+P264	A1	crates/aethelgard-ir/src/electrical.rs:69	fn	sink_microamps	3	0	0	3	ds12117 ftf
+P265	A1	crates/aethelgard-ir/src/ground_split.rs:71	fn	check	2	1	0	1	ldo
+P266	A1	crates/aethelgard-ir/src/kernel_clock.rs:220	fn	spi_code	1	1	0	0	pll1q
+P267	A1	crates/aethelgard-ir/src/kernel_clock.rs:342	fn	fmt	12	2	10	0	hsi rm0433 vos ds12117 vos0 pll
+P268	A1	crates/aethelgard-ir/src/kernel_clock.rs:413	fn	judge_words	11	9	0	2	pll1 hsi vos
+P269	A1	crates/aethelgard-ir/src/kernel_clock.rs:538	fn	fmt	5	0	5	0	rm0433 pll1 hse pll hsi
+P270	A1	crates/aethelgard-ir/src/kernel_clock.rs:578	fn	not_running	6	2	0	4	hse csi lse pll2 pll3 pll1 hse vos
+P271	A1	crates/aethelgard-ir/src/kernel_clock.rs:643	fn	fmt	3	0	3	0	rm0433 hse pll1
+P272	A1	crates/aethelgard-ir/src/kernel_clock.rs:726	fn	peripheral	1	0	0	1	pll1
+P273	A1	crates/aethelgard-ir/src/kernel_clock.rs:778	fn	check	6	1	2	3	hse pll1 rm0433
+P274	A1	crates/aethelgard-ir/src/lib.rs:1178	fn	visit_map	6	3	3	0	hse
+P275	A1	crates/aethelgard-ir/src/lib.rs:1316	fn	foreign_clock_values	1	0	0	1	rm0433
+P276	A1	crates/aethelgard-ir/src/lib.rs:1387	fn	visit_map	1	0	0	1	vos
+P277	A1	crates/aethelgard-ir/src/lib.rs:2637	fn	kind	1	1	0	0	hse
+P278	A1	crates/aethelgard-ir/src/lib.rs:2870	fn	id	1	1	0	0	hse
+P279	A1	crates/aethelgard-ir/src/lib.rs:3293	fn	check_identifier	1	0	0	1	.repl
+P280	A1	crates/aethelgard-ir/src/lib.rs:3413	fn	declared_i2c_devices	1	0	0	1	svd
+P281	A1	crates/aethelgard-ir/src/lib.rs:3577	fn	solve_static	3	0	0	3	ds12117 rm0433 brr
+P282	A1	crates/aethelgard-ir/src/lib.rs:4070	fn	validate_declared	2	1	0	1	hse vos
+P283	A1	crates/aethelgard-ir/src/lib.rs:4855	fn	validate	3	1	1	1	hwdef timingr
+P284	A1	crates/aethelgard-ir/src/lib.rs:5197	fn	validate_motor_outputs	16	9	1	6	psc rcc vos hse hwdef pll
+P285	A1	crates/aethelgard-ir/src/motor.rs:344	fn	reset	6	2	1	3	rcc vos ds12117 hsi hse
+P286	A1	crates/aethelgard-ir/src/motor.rs:366	fn	budget	4	2	0	2	hse hsi
+P287	A1	crates/aethelgard-ir/src/motor.rs:373	fn	hclk_hz	1	0	0	1	rm0433
+P288	A1	crates/aethelgard-ir/src/motor.rs:380	fn	core_hz	1	0	0	1	rm0433
+P289	A1	crates/aethelgard-ir/src/motor.rs:387	fn	pclk1_hz	1	0	0	1	rm0433
+P290	A1	crates/aethelgard-ir/src/motor.rs:395	fn	pclk4_hz	1	0	0	1	rm0433
+P291	A1	crates/aethelgard-ir/src/motor.rs:406	fn	timer_kernel_hz	1	0	0	1	rm0433
+P292	A1	crates/aethelgard-ir/src/motor.rs:433	fn	from_rcc	25	10	4	11	rcc rm0433 hse vos hsi csi pll1 vos
+P293	A1	crates/aethelgard-ir/src/motor.rs:519	fn	pll1_p	8	6	0	2	hsi csi hse hsi csi hse rcc pll1
+P294	A1	crates/aethelgard-ir/src/motor.rs:638	fn	d3ppre	1	0	0	1	rm0433
+P295	A1	crates/aethelgard-ir/src/motor.rs:721	fn	from	1	1	0	0	vos
+P296	A1	crates/aethelgard-ir/src/motor.rs:767	fn	up_request	1	0	0	1	dmamux1
+P297	A1	crates/aethelgard-ir/src/motor.rs:776	fn	apb	1	0	0	1	rm0433
+P298	A1	crates/aethelgard-ir/src/motor.rs:787	fn	has_main_output_enable	1	0	0	1	bdtr rm0433
+P299	A1	crates/aethelgard-ir/src/motor.rs:965	fn	solve_timing	6	2	0	4	psc rm0433
+P300	A1	crates/aethelgard-ir/src/motor.rs:1079	fn	check_silicon	6	1	0	5	psc psc rm0433 psc psc
+P301	A1	crates/aethelgard-ir/src/names.rs:52	fn	peripheral_instances	1	0	0	1	h753
+P302	A1	crates/aethelgard-ir/src/names.rs:177	fn	oscillator_nets	2	1	0	1	ph0 ph1 hse
+P303	A1	crates/aethelgard-ir/src/off_domain.rs:198	fn	limit_at_zero	1	0	0	1	ds12117
+P304	A1	crates/aethelgard-ir/src/off_domain.rs:222	fn	paths	3	1	2	0	hse ph0
+P305	A1	crates/aethelgard-ir/src/off_domain.rs:551	fn	new	2	0	2	0	pa13 pa14
+P306	A1	crates/aethelgard-ir/src/offboard.rs:124	fn	is_ft	2	0	1	1	ft
+P307	A1	crates/aethelgard-ir/src/offboard.rs:308	fn	offers	1	0	0	1	ft
+P308	A1	crates/aethelgard-ir/src/offboard.rs:314	fn	note	2	0	1	1	ft
+P309	A1	crates/aethelgard-ir/src/offboard.rs:396	fn	validate	5	1	4	0	hse lse rm0433 pa13 pa15 pb4 pa14 ds12117 ft
+P310	A1	crates/aethelgard-ir/src/pin_devices.rs:1231	fn	drive_levels	1	0	1	0	rm0433
+P311	A1	crates/aethelgard-ir/src/pin_devices.rs:1292	fn	analog	1	0	0	1	an2834
+P312	A1	crates/aethelgard-ir/src/pin_devices.rs:1489	fn	pull_tolerated	4	0	3	1	ds12117 rm0433
+P313	A1	crates/aethelgard-ir/src/pin_devices.rs:2150	fn	place	1	0	0	1	ft
+P314	A1	crates/aethelgard-ir/src/power.rs:1422	fn	outputs	3	1	2	0	ldo
+P315	A1	crates/aethelgard-ir/src/power.rs:1562	fn	consumers	3	1	1	1	ldo
+P316	A1	crates/aethelgard-ir/src/power.rs:1630	fn	mcu_consumer	4	3	0	1	ds12117 bor
+P317	A1	crates/aethelgard-ir/src/power.rs:1995	fn	radio_lines	7	5	1	1	ds12117 tt hwdef
+P318	A1	crates/aethelgard-ir/src/power.rs:2434	fn	battery_inputs	2	1	1	0	ldo
+P319	A1	crates/aethelgard-ir/src/power.rs:2490	fn	loads	2	2	0	0	ldo
+P320	A1	crates/aethelgard-ir/src/power.rs:2635	fn	protection	1	0	0	1	ldo
+P321	A1	crates/aethelgard-ir/src/power.rs:3020	fn	headroom	1	1	0	0	ldo
+P322	A1	crates/aethelgard-ir/src/power.rs:3199	fn	power_in	1	0	1	0	ldo
+P323	A1	crates/aethelgard-ir/src/power.rs:3392	fn	externals	2	1	1	0	ldo
+P324	A1	crates/aethelgard-ir/src/power.rs:3729	fn	sense	1	0	0	1	an2834
+P325	A1	crates/aethelgard-ir/src/power.rs:3863	fn	reservoir_min_picofarads	1	0	0	1	an2834
+P326	A1	crates/aethelgard-ir/src/power.rs:4132	fn	hot_plug	2	1	1	0	ldo
+P327	A1	crates/aethelgard-ir/src/power.rs:4303	fn	junctions	1	0	1	0	ldo
+P328	A1	crates/aethelgard-ir/src/power.rs:4703	fn	controls	1	1	0	0	ldo
+P329	A1	crates/aethelgard-ir/src/power.rs:5216	fn	battery_side_against	1	0	0	1	ldo
+P330	A1	crates/aethelgard-ir/src/power_parts.rs:996	fn	name	1	1	0	0	ldo
+P331	A1	crates/aethelgard-ir/src/power_parts.rs:2279	fn	pin_roles	1	1	0	0	ldo
+P332	A1	crates/aethelgard-ir/src/power_parts.rs:2299	fn	kind	23	8	15	0	ldo bor
+P333	A1	crates/aethelgard-ir/src/serial.rs:97	fn	m_bits	1	0	0	1	rm0433
+P334	A1	crates/aethelgard-ir/src/serial.rs:108	fn	stop_field	1	0	0	1	rm0433
+P335	A1	crates/aethelgard-ir/src/serial.rs:201	fn	kernel_hz	2	0	0	2	rm0433
+P336	A1	crates/aethelgard-ir/src/serial.rs:220	fn	solve_brr	10	2	0	8	brr rm0433
+P337	A1	crates/aethelgard-ir/src/serial.rs:284	fn	tolerance	3	2	0	1	brr
+P338	A1	crates/aethelgard-ir/src/serial.rs:304	fn	within	9	2	0	7	brr rm0433 hsi
+P339	A1	crates/aethelgard-ir/src/serial.rs:311	fn	actual_millibaud	3	2	0	1	brr
+P340	A1	crates/aethelgard-ir/src/serial.rs:317	fn	error_ppm	3	2	0	1	brr
+P341	A1	crates/aethelgard-ir/src/serial.rs:408	fn	check_silicon	8	6	0	2	brr hsi ds12117
+P342	A1	crates/aethelgard-ir/src/serial.rs:593	fn	map_baudrate	1	0	0	1	hwdef
+P343	A1	crates/aethelgard-ir/src/serial.rs:632	fn	console_mapped	1	0	0	1	hwdef
+P344	A1	crates/aethelgard-ir/src/serial.rs:650	fn	read_as_kbaud	2	0	0	2	hwdef brr
+P345	A1	crates/aethelgard-ir/src/serial.rs:798	fn	shape_error	2	0	2	0	rm0433
+P346	A1	crates/aethelgard-ir/src/serial.rs:838	fn	validate_solved	3	3	0	0	brr
+P347	A1	crates/aethelgard-ir/src/silicon.rs:62	fn	source_budget	4	2	0	2	hse hsi
+P348	A1	crates/aethelgard-ir/src/silicon.rs:71	fn	fast_hz	3	1	0	2	hsi
+P349	A1	crates/aethelgard-ir/src/silicon.rs:77	fn	slow_hz	2	1	0	1	hsi
+P350	A1	crates/aethelgard-ir/src/silicon.rs:99	fn	per_ck_at_reset	1	0	0	1	csi
+P351	A1	crates/aethelgard-ir/src/silicon.rs:142	fn	code	1	1	0	0	pll1q
+P352	A1	crates/aethelgard-ir/src/silicon.rs:165	fn	kernel_at_reset	4	0	0	4	rcc pll plls csi
+P353	A1	crates/aethelgard-ir/src/silicon.rs:190	fn	spi_kernel_on	6	2	0	4	hsi hse rm0433 pll1q
+P354	A1	crates/aethelgard-ir/src/silicon.rs:224	fn	spi_kernel_budget	4	2	0	2	hsi hse pll1q
+P355	A1	crates/aethelgard-ir/src/silicon.rs:263	fn	check_spi	1	0	0	1	rm0433
+P356	A1	crates/aethelgard-ir/src/silicon.rs:382	fn	i2c_kernel_hz	1	0	0	1	rm0433
+P357	A1	crates/aethelgard-ir/src/silicon.rs:392	fn	i2c_cr1	1	0	0	1	rm0433
+P358	A1	crates/aethelgard-ir/src/silicon.rs:470	fn	i2c_start_mode	1	0	0	1	rm0433
+P359	A1	crates/aethelgard-ir/src/silicon.rs:587	fn	constraints	1	1	0	0	timingr
+P360	A1	crates/aethelgard-ir/src/silicon.rs:612	fn	data_valid	1	1	0	0	timingr
+P361	A1	crates/aethelgard-ir/src/silicon.rs:623	fn	fits	1	1	0	0	timingr
+P362	A1	crates/aethelgard-ir/src/silicon.rs:644	fn	check_timingr	4	2	0	2	timingr hsi
+P363	A1	crates/aethelgard-ir/src/silicon.rs:650	fn	check_timingr_on	2	2	0	0	timingr
+P364	A1	crates/aethelgard-ir/src/silicon.rs:666	fn	judge_timingr	5	4	0	1	rm0433 timingr
+P365	A1	crates/aethelgard-ir/src/silicon.rs:731	fn	check_i2c	3	1	0	2	timingr hsi
+P366	A1	crates/aethelgard-ir/src/silicon.rs:737	fn	check_i2c_on	6	6	0	0	timingr
+P367	A1	crates/aethelgard-ir/src/silicon.rs:772	fn	usart_kernel_hz	1	0	0	1	rm0433
+P368	A1	crates/aethelgard-ir/src/silicon.rs:824	fn	check_brr	8	2	0	6	brr rm0433
+P369	A1	crates/aethelgard-ir/src/silicon.rs:841	fn	divider	4	4	0	0	brr
+P370	A1	crates/aethelgard-ir/src/silicon.rs:877	fn	implied_pupd	1	0	0	1	pupdr
+P371	A1	crates/aethelgard-ir/src/silicon.rs:897	fn	implied_open_drain	1	0	0	1	rm0433
+P372	A1	crates/aethelgard-ir/src/solve.rs:27	fn	reserved_pins	7	4	0	3	ph0 ph1 rm0433 hse
+P373	A1	crates/aethelgard-ir/src/solve.rs:43	fn	all_reserved	1	1	0	0	hse
+P374	A1	crates/aethelgard-ir/src/solve.rs:51	fn	reserved_refusal	1	1	0	0	hse
+P375	A1	crates/aethelgard-ir/src/solve.rs:72	fn	analog_pads	1	0	0	1	svd
+P376	A1	crates/aethelgard-ir/src/solve.rs:472	fn	solve_inner	7	2	0	5	psc brr timingr ft h7 chibios
+P377	A1	crates/aethelgard-ir/src/solve.rs:833	fn	pin_speed	1	1	0	0	ospeedr
+P378	A1	crates/aethelgard-ir/src/solve.rs:875	fn	serial_timing	1	0	0	1	brr
+P379	A1	crates/aethelgard-ir/src/solve.rs:900	fn	port_on	6	4	0	2	brr hsi
+P380	A1	crates/aethelgard-ir/src/solve.rs:970	fn	solved_clock	5	2	0	3	hse pll1 vos
+P381	A1	crates/aethelgard-ir/src/solve.rs:981	fn	hse_clock	8	6	1	1	hse pll1
+P382	A1	crates/aethelgard-ir/src/solve.rs:1017	fn	flash_acr_vos2	2	0	0	2	rm0433 vos
+P383	A1	crates/aethelgard-ir/src/solve.rs:1052	fn	h1_words	4	0	0	4	pll1 rm0433 pll2 pll3
+P384	A1	crates/aethelgard-ir/src/solve.rs:1103	fn	kernel_switch	6	0	1	5	pll1 rm0433 hse hsi hse
+P385	A1	crates/aethelgard-ir/src/solve.rs:1140	fn	hsi_switch_words	9	1	0	8	pll1 hse hsi ds12117 rm0433 vos
+P386	A1	crates/aethelgard-ir/src/solve.rs:1182	fn	spi_kernel	8	5	0	3	rm0433 hsi hse pll1q
+P387	A1	crates/aethelgard-ir/src/solve.rs:1199	fn	kernel_budget	4	2	0	2	hsi hse pll1q
+P388	A1	crates/aethelgard-ir/src/solve.rs:1209	fn	solve_mbr	1	0	0	1	rm0433
+P389	A1	crates/aethelgard-ir/src/solve.rs:1253	fn	i2c_kernel_hz	1	0	0	1	rm0433
+P390	A1	crates/aethelgard-ir/src/solve.rs:1320	fn	synthesize_timingr	2	0	0	2	timingr rm0433
+P391	A1	crates/aethelgard-ir/src/solve.rs:1358	fn	i2c_controller	3	2	0	1	timingr
+P392	A1	crates/aethelgard-ir/src/solve.rs:1390	fn	motor_timing	2	0	0	2	psc rm0433
+P393	A1	crates/aethelgard-ir/src/solve.rs:1754	fn	new	1	0	0	1	rm0433
+P394	A1	crates/aethelgard-ir/src/solve.rs:2040	fn	offered	1	0	0	1	ft
+P395	A1	crates/aethelgard-ir/src/solve.rs:2054	fn	withheld_note	1	0	0	1	ft
+P396	A1	crates/aethelgard-ir/src/speeds.rs:106	fn	fmt	4	0	4	0	ds12117
+P397	A1	crates/aethelgard-ir/src/speeds.rs:139	fn	row	2	2	0	0	ospeedr
+P398	A1	crates/aethelgard-ir/src/speeds.rs:172	fn	choose	3	3	0	0	ospeedr
+P399	A1	crates/aethelgard-ir/src/speeds.rs:270	fn	row	5	4	1	0	ospeedr
+P400	A1	crates/aethelgard-ir/src/speeds.rs:332	fn	parse_output_speeds	6	4	2	0	ospeedr
+P401	A1	crates/aethelgard-ir/src/supervisor.rs:317	fn	reset_floor_against	1	0	1	0	bor
+P402	A1	crates/aethelgard-ir/src/supervisor.rs:484	fn	powered	2	1	0	1	ds12117 ldo
+P403	A1	crates/aethelgard-ir/src/supervisor.rs:896	fn	check_rail_monitors	1	0	1	0	bor
+P404	A1	crates/aethelgard-ir/src/vos.rs:157	fn	limit_hz	3	2	0	1	vos
+P405	A1	crates/aethelgard-ir/src/vos.rs:190	fn	judge	3	2	0	1	vos
+P406	A1	crates/aethelgard-ir/src/vos.rs:215	fn	hclk	1	0	0	1	rm0433
+P407	A1	crates/aethelgard-ir/src/vos.rs:224	fn	bus_clocks	1	0	0	1	rm0433
+P408	A1	crates/aethelgard-ir/src/vos.rs:265	fn	on_apb2	1	0	0	1	rm0433
+P409	A1	crates/aethelgard-ir/src/vos.rs:273	fn	timer_kernel	1	0	0	1	rm0433
+P410	A1	crates/aethelgard-ir/src/vos.rs:374	fn	hsi_fastest	2	0	0	2	hsi
+P411	A1	crates/aethelgard-ir/src/vos.rs:455	fn	flash_at_reset	3	2	0	1	vos hse
+P412	A1	crates/aethelgard-ir/src/vos.rs:507	fn	judge_generated	5	3	0	2	vos hsi
+P413	A1	crates/aethelgard-ir/src/vos.rs:579	fn	judge_foreign	18	8	1	9	vos hse hsi pll1 rm0433 pll hse
+P414	A1	crates/aethelgard-ir/src/vos.rs:704	fn	name	1	1	0	0	ldo
+P415	A1	crates/aethelgard-ir/src/vos.rs:717	fn	cr3_supply_bits	1	1	0	0	ldo
+P416	A4	crates/aethelgard-kicad-lib/src/lib.rs:15	const	FILES:	2	0	2	0	stm32h753zitx
+P417	A8	crates/aethelgard-pincheck/src/elf.rs:24	const	SYMBOL:	2	0	0	2	chibios hwdef
+P418	A8	crates/aethelgard-pincheck/src/elf.rs:235	fn	loaded_offset	1	0	0	1	chibios
+P419	A8	crates/aethelgard-pincheck/src/elf.rs:329	fn	read_admitting	7	6	0	1	hwdef moder ospeedr pupdr odr afrl afrh
+P420	A8	crates/aethelgard-pincheck/src/elf.rs:494	const	SERIAL_SYMBOL:	1	0	0	1	chibios
+P421	A8	crates/aethelgard-pincheck/src/elf.rs:585	fn	map_baudrate	1	0	0	1	hwdef
+P422	A8	crates/aethelgard-pincheck/src/elf.rs:925	const	LOAD_DEFAULTS_FILE_LINKED:	1	0	0	1	chibios
+P423	A8	crates/aethelgard-pincheck/src/elf.rs:930	const	ROMFS_DEFAULTS:	1	0	0	1	chibios
+P424	A8	crates/aethelgard-pincheck/src/elf.rs:949	fn	defaults_signatures	3	0	2	1	hwdef chibios
+P425	A8	crates/aethelgard-pincheck/src/elf.rs:1122	const	DEFAULTS_ENGINE:	3	0	1	2	hwdef
+P426	A8	crates/aethelgard-pincheck/src/elf.rs:1133	fn	engine_named	1	0	1	0	hwdef
+P427	A8	crates/aethelgard-pincheck/src/header.rs:18	struct	HeaderPort	5	3	0	2	hwdef moder afrl afrh
+P428	A8	crates/aethelgard-pincheck/src/header.rs:33	enum	State	1	0	0	1	hwdef
+P429	A8	crates/aethelgard-pincheck/src/header.rs:70	fn	logical	1	0	1	0	hwdef
+P430	A8	crates/aethelgard-pincheck/src/header.rs:380	fn	moder	1	1	0	0	moder
+P431	A8	crates/aethelgard-pincheck/src/header.rs:418	fn	afr	2	1	1	0	afr afrh afrl
+P432	A8	crates/aethelgard-pincheck/src/header.rs:452	fn	read	3	3	0	0	moder afrl afr afrh
+P433	A8	crates/aethelgard-pincheck/src/header.rs:468	struct	Preprocessed	1	0	0	1	hwdef
+P434	A8	crates/aethelgard-pincheck/src/identity.rs:36	const	GPIO_BASE:	2	0	0	2	hwdef rm0433
+P435	A8	crates/aethelgard-pincheck/src/identity.rs:46	const	I2C_TIMINGS:	1	0	0	1	h7 hwdef
+P436	A8	crates/aethelgard-pincheck/src/identity.rs:320	fn	battery	1	0	0	1	hwdef
+P437	A8	crates/aethelgard-pincheck/src/identity.rs:667	fn	i2c_clock	1	0	0	1	h7
+P438	A8	crates/aethelgard-pincheck/src/identity.rs:713	fn	serial_ports	1	0	0	1	hwdef
+P439	A8	crates/aethelgard-pincheck/src/lib.rs:23	const	PORTS:	1	0	0	1	h753
+P440	A8	crates/aethelgard-pincheck/src/lib.rs:26	const	PART:	1	0	1	0	stm32h753zitx
+P441	A8	crates/aethelgard-pincheck/src/lib.rs:34	const	SWD:	3	0	1	2	af0 rm0433 hwdef pa13 pa14
+P442	A8	crates/aethelgard-pincheck/src/lib.rs:45	const	SOURCE:	2	0	1	1	chibios
+P443	A8	crates/aethelgard-pincheck/src/lib.rs:48	const	PC2SO_PC3SO:	1	0	0	1	stm32h7xx stm32h753xx
+P444	A8	crates/aethelgard-pincheck/src/lib.rs:63	const	WRITERS:	6	0	2	4	syscfg chibios stm32h7xx stm32h753xx stm32
+P445	A8	crates/aethelgard-pincheck/src/lib.rs:43	mod	pmcr	5	0	4	1	rm0433 stm32 syscfg
+P446	A8	crates/aethelgard-pincheck/src/lib.rs:84	struct	PortRegisters	6	6	0	0	moder ospeedr pupdr odr afrl afrh
+P447	A8	crates/aethelgard-pincheck/src/lib.rs:103	enum	Mode	1	0	0	1	moder
+P448	A8	crates/aethelgard-pincheck/src/lib.rs:147	fn	reset	2	0	0	2	rm0433 af0
+P449	A8	crates/aethelgard-pincheck/src/lib.rs:163	fn	pin	3	3	0	0	afr afrl afrh moder
+P450	A8	crates/aethelgard-pincheck/src/lib.rs:172	fn	odr	3	2	0	1	odr rm0433
+P451	A8	crates/aethelgard-pincheck/src/lib.rs:178	fn	drive	3	2	0	1	ospeedr pupdr rm0433
+P452	A8	crates/aethelgard-pincheck/src/lib.rs:189	fn	bits2	1	0	0	1	rm0433
+P453	A8	crates/aethelgard-pincheck/src/lib.rs:204	enum	Refusal	3	0	2	1	hwdef
+P454	A8	crates/aethelgard-pincheck/src/lib.rs:357	fn	parse	1	0	0	1	pd8
+P455	A8	crates/aethelgard-pincheck/src/lib.rs:412	struct	Judgement	2	0	0	2	hwdef hwdef
+P456	A8	crates/aethelgard-pincheck/src/lib.rs:422	fn	cross_check	3	3	0	0	moder afrl afrh
+P457	A8	crates/aethelgard-pincheck/src/lib.rs:450	fn	admit	1	0	0	1	hwdef
+P458	A8	crates/aethelgard-pincheck/src/lib.rs:515	fn	judge	10	1	8	1	ospeedr pupdr odr hwdef
+P459	A8	crates/aethelgard-pincheck/src/lib.rs:752	const	IDENTITY_NOT_JUDGED:	1	0	0	1	hwdef
+P460	A8	crates/aethelgard-pincheck/src/lib.rs:760	fn	without_identity	3	0	2	1	hwdef
+P461	A3	crates/aethelgard-svd-hal/src/board.rs:52	enum	BoardError	12	0	7	5	vos rm0433 hsi hse hse hsi rm0433 rm0433 rm0433
+P462	A3	crates/aethelgard-svd-hal/src/board.rs:286	const	I2C_MODES:	1	0	0	1	timingr
+P463	A3	crates/aethelgard-svd-hal/src/board.rs:297	const	HSI_FAST_PPM:	1	0	0	1	hsi ds12117
+P464	A3	crates/aethelgard-svd-hal/src/board.rs:303	const	RESET_HZ:	2	0	0	2	hsi
+P465	A3	crates/aethelgard-svd-hal/src/board.rs:306	fn	hsi_fastest	1	0	0	1	hsi
+P466	A3	crates/aethelgard-svd-hal/src/board.rs:314	fn	hsi_slowest	1	0	0	1	hsi
+P467	A3	crates/aethelgard-svd-hal/src/board.rs:335	fn	check_silicon	16	8	4	4	brr vos rm0433 timingr
+P468	A3	crates/aethelgard-svd-hal/src/board.rs:546	fn	generate_with	1	1	0	0	cmsis
+P469	A3	crates/aethelgard-svd-hal/src/board.rs:734	fn	emit_spi_shared	2	0	0	2	rm0433 es0392
+P470	A3	crates/aethelgard-svd-hal/src/board.rs:814	fn	eot_delay_reads	5	2	0	3	es0392 hsi hse pll1q
+P471	A3	crates/aethelgard-svd-hal/src/board.rs:835	fn	emit_spi_transfer	5	1	2	2	bsrr rm0433 es0392
+P472	A3	crates/aethelgard-svd-hal/src/board.rs:964	enum	Role	2	0	0	2	moder moder
+P473	A3	crates/aethelgard-svd-hal/src/board.rs:985	const	MODE_INPUT:	1	0	0	1	moder rm0433
+P474	A3	crates/aethelgard-svd-hal/src/board.rs:995	fn	input_pull	2	0	0	2	pupdr rm0433
+P475	A3	crates/aethelgard-svd-hal/src/board.rs:1011	fn	motor_pull	2	0	0	2	pupdr rm0433
+P476	A3	crates/aethelgard-svd-hal/src/board.rs:1022	fn	pupdr_reset	3	0	0	3	pupdr rm0433 pa13 pa14 pa15 pb4
+P477	A3	crates/aethelgard-svd-hal/src/board.rs:1033	const	SPI_DSIZE:	1	0	0	1	rm0433
+P478	A3	crates/aethelgard-svd-hal/src/board.rs:1105	fn	mode_only	1	0	0	1	moder
+P479	A3	crates/aethelgard-svd-hal/src/board.rs:1112	const	OPEN_DRAIN:	1	0	1	0	ds12117
+P480	A3	crates/aethelgard-svd-hal/src/board.rs:1124	const	GPIO_INPUT:	1	0	0	1	ospeedr
+P481	A3	crates/aethelgard-svd-hal/src/board.rs:1126	const	ANALOG_INPUT:	1	0	1	0	moder rm0433
+P482	A3	crates/aethelgard-svd-hal/src/board.rs:1130	struct	PinSpeed	2	1	0	1	ospeedr
+P483	A3	crates/aethelgard-svd-hal/src/board.rs:1161	fn	pin_speeds	1	1	0	0	ospeedr
+P484	A3	crates/aethelgard-svd-hal/src/board.rs:1181	fn	choose_speed	1	1	0	0	ospeedr
+P485	A3	crates/aethelgard-svd-hal/src/board.rs:1243	struct	PinPlan	4	0	0	4	ospeedr pupdr bsrr moder
+P486	A3	crates/aethelgard-svd-hal/src/board.rs:1271	fn	level_bit	2	0	0	2	bsrr rm0433
+P487	A3	crates/aethelgard-svd-hal/src/board.rs:1288	struct	Select	1	0	0	1	pa0
+P488	A3	crates/aethelgard-svd-hal/src/board.rs:1304	struct	TimerPlan	2	1	0	1	psc
+P489	A3	crates/aethelgard-svd-hal/src/board.rs:1315	struct	SerialPlan	2	1	0	1	pa2 brr
+P490	A3	crates/aethelgard-svd-hal/src/board.rs:1340	struct	Plan	7	1	0	6	pb6 timingr ldo pupdr hse hsi pll1 hsi
+P491	A3	crates/aethelgard-svd-hal/src/board.rs:1538	fn	bridge_plans	1	0	0	1	rm0433
+P492	A3	crates/aethelgard-svd-hal/src/board.rs:1661	struct	HsePlan	1	0	0	1	hse
+P493	A3	crates/aethelgard-svd-hal/src/board.rs:1678	struct	SwitchPlan	2	0	0	2	pll1 hsi
+P494	A3	crates/aethelgard-svd-hal/src/board.rs:1688	fn	new	1	0	0	1	hsi
+P495	A3	crates/aethelgard-svd-hal/src/board.rs:1731	const	SWITCH_READS:	4	0	0	4	rm0433 hsi
+P496	A3	crates/aethelgard-svd-hal/src/board.rs:1735	const	PLL_LOCK_US:	2	0	0	2	ds12117 pll
+P497	A3	crates/aethelgard-svd-hal/src/board.rs:1739	const	SWS_US:	1	0	0	1	rm0433
+P498	A3	crates/aethelgard-svd-hal/src/board.rs:1746	fn	new	13	10	0	3	hse hsi
+P499	A3	crates/aethelgard-svd-hal/src/board.rs:1779	fn	slowest	1	0	0	1	hse
+P500	A3	crates/aethelgard-svd-hal/src/board.rs:1804	fn	needs_clock	3	1	0	2	brr hse
+P501	A3	crates/aethelgard-svd-hal/src/board.rs:1814	fn	selects_kernels	2	1	0	1	hse
+P502	A3	crates/aethelgard-svd-hal/src/board.rs:1820	fn	core_fastest	3	1	0	2	hsi hse
+P503	A3	crates/aethelgard-svd-hal/src/board.rs:1833	type	SerialNets	1	0	0	1	brr
+P504	A3	crates/aethelgard-svd-hal/src/board.rs:1835	fn	serial_plans	1	1	0	0	brr
+P505	A3	crates/aethelgard-svd-hal/src/board.rs:1890	fn	pin_name	1	0	0	1	pb6
+P506	A3	crates/aethelgard-svd-hal/src/board.rs:1907	fn	new	6	5	0	1	pupdr psc hse
+P507	A3	crates/aethelgard-svd-hal/src/board.rs:2287	struct	Gate	1	0	0	1	rcc
+P508	A3	crates/aethelgard-svd-hal/src/board.rs:2301	struct	GpioFacts	8	6	0	2	moder ospeedr pupdr bsrr odr afr moder ospeedr pupdr afr
+P509	A3	crates/aethelgard-svd-hal/src/board.rs:2316	struct	PinFacts	4	4	0	0	moder ospeedr pupdr afr
+P510	A3	crates/aethelgard-svd-hal/src/board.rs:2328	struct	PeriphFacts	1	0	0	1	timingr
+P511	A3	crates/aethelgard-svd-hal/src/board.rs:2349	struct	SpiFacts	1	0	0	1	rm0433
+P512	A3	crates/aethelgard-svd-hal/src/board.rs:2373	struct	I2cFacts	1	0	0	1	rm0433
+P513	A3	crates/aethelgard-svd-hal/src/board.rs:2403	struct	TimFacts	7	4	0	3	rm0433 ccmr1 ccmr2 ccmr ccer psc bdtr ccmr
+P514	A3	crates/aethelgard-svd-hal/src/board.rs:2426	const	PWM_MODE_1:	1	0	0	1	rm0433
+P515	A3	crates/aethelgard-svd-hal/src/board.rs:2431	type	ClockFacts	1	0	0	1	rcc
+P516	A3	crates/aethelgard-svd-hal/src/board.rs:2454	const	RESET_CLOCK_FIELDS:	4	0	0	4	hsi rm0433
+P517	A3	crates/aethelgard-svd-hal/src/board.rs:2500	struct	UsartFacts	3	1	0	2	rm0433 brr rm0433
+P518	A3	crates/aethelgard-svd-hal/src/board.rs:2529	fn	usart_facts	1	1	0	0	brr
+P519	A3	crates/aethelgard-svd-hal/src/board.rs:2559	fn	usart_values	2	1	0	1	brr
+P520	A3	crates/aethelgard-svd-hal/src/board.rs:2576	struct	Facts	4	2	0	2	pwr hse pll1
+P521	A3	crates/aethelgard-svd-hal/src/board.rs:2612	struct	HseFacts	3	0	0	3	hse rm0433 pll
+P522	A3	crates/aethelgard-svd-hal/src/board.rs:2635	const	SW_PLL1:	1	0	0	1	pll1 rm0433
+P523	A3	crates/aethelgard-svd-hal/src/board.rs:2638	fn	new	6	6	0	0	rcc cmsis
+P524	A3	crates/aethelgard-svd-hal/src/board.rs:2668	fn	cr_words	1	0	0	1	rm0433
+P525	A3	crates/aethelgard-svd-hal/src/board.rs:2685	fn	cfgr_word	1	0	0	1	pll1
+P526	A3	crates/aethelgard-svd-hal/src/board.rs:2696	struct	FlashFacts	3	1	0	2	bor_lev rm0433 rcc
+P527	A3	crates/aethelgard-svd-hal/src/board.rs:2713	struct	PwrFacts	4	1	0	3	pwr vos rcc
+P528	A3	crates/aethelgard-svd-hal/src/board.rs:2732	const	VOS_SCALE2_CODE:	2	0	0	2	vos rm0433
+P529	A3	crates/aethelgard-svd-hal/src/board.rs:2735	fn	new	3	1	2	0	pwr vos
+P530	A3	crates/aethelgard-svd-hal/src/board.rs:2760	fn	config_mask	1	0	0	1	rm0433
+P531	A3	crates/aethelgard-svd-hal/src/board.rs:2770	fn	supply_bits	3	1	0	2	rm0433 ldo
+P532	A3	crates/aethelgard-svd-hal/src/board.rs:2780	fn	d3cr_scale2	3	1	0	2	vos rm0433
+P533	A3	crates/aethelgard-svd-hal/src/board.rs:2785	fn	tim_facts	7	7	0	0	ccmr ccmr1 ccmr2 ccer psc bdtr
+P534	A3	crates/aethelgard-svd-hal/src/board.rs:2819	fn	clock_facts	2	2	0	0	rcc cmsis
+P535	A3	crates/aethelgard-svd-hal/src/board.rs:2836	fn	spi_facts	1	1	0	0	cmsis
+P536	A3	crates/aethelgard-svd-hal/src/board.rs:2863	const	SPI_CRCSIZE_RESET:	2	0	0	2	rm0433 es0392
+P537	A3	crates/aethelgard-svd-hal/src/board.rs:2877	struct	SpiCode	2	0	0	2	rm0433
+P538	A3	crates/aethelgard-svd-hal/src/board.rs:2904	fn	select_code	1	0	0	1	rm0433
+P539	A3	crates/aethelgard-svd-hal/src/board.rs:2919	struct	SelectWrite	1	0	0	1	rm0433
+P540	A3	crates/aethelgard-svd-hal/src/board.rs:2926	fn	kernel_selects	2	2	0	0	rcc cmsis
+P541	A3	crates/aethelgard-svd-hal/src/board.rs:2957	fn	gate	2	2	0	0	rcc cmsis
+P542	A3	crates/aethelgard-svd-hal/src/board.rs:2968	fn	new	28	26	2	0	rcc moder ospeedr pupdr odr bsrr afr timingr bor_lev hse pwr
+P543	A3	crates/aethelgard-svd-hal/src/board.rs:3207	fn	header	5	4	0	1	svd cmsis
+P544	A3	crates/aethelgard-svd-hal/src/board.rs:3230	fn	emit_manifest	1	0	1	0	svd
+P545	A3	crates/aethelgard-svd-hal/src/board.rs:3273	fn	emit_root	1	0	0	1	svd
+P546	A3	crates/aethelgard-svd-hal/src/board.rs:3292	fn	emit_lib	83	21	29	33	rcc pwr rm0433 moder vos pwr rcc hse hsi vos rcc hse pll1 vos rcc rcc rcc rm0433 timingr rm0433 pupdr pupdr ospeedr moder rm0433 odr bsrr afr rm0433 pupdr timingr bsrr rm0433 hse rcc rm0433 bor_lev optsr bor_lev rm0433
+P547	A3	crates/aethelgard-svd-hal/src/board.rs:4280	fn	hse_api	16	3	5	8	hse pll rcc pll1 hse pll1 rcc hsi vos
+P548	A3	crates/aethelgard-svd-hal/src/board.rs:4398	fn	emit_css_hold	16	5	2	9	hse bsrr moder pupdr bdtr rm0433 hse hsi pll1 rm0433 bsrr moder bdtr
+P549	A3	crates/aethelgard-svd-hal/src/board.rs:4458	fn	timer_writes	9	9	0	0	psc ccmr ccer ccmr1 ccmr2 bdtr
+P550	A3	crates/aethelgard-svd-hal/src/board.rs:4484	fn	emit_timer_start	2	0	0	2	psc ccmr1 ccmr2 ccer bdtr
+P551	A3	crates/aethelgard-svd-hal/src/board.rs:4521	fn	emit_reset_clock	4	0	1	3	rcc rm0433 vos
+P552	A3	crates/aethelgard-svd-hal/src/board.rs:4574	fn	pwr_api	14	1	7	6	pwr vos ldo pwr vos rm0433
+P553	A3	crates/aethelgard-svd-hal/src/board.rs:4640	fn	emit_select_kernels	19	1	10	8	rcc hsi pll1q rm0433 hse rm0433 pll1 hsi pll rm0433
+P554	A3	crates/aethelgard-svd-hal/src/board.rs:4766	fn	timer_oracle	5	5	0	0	psc ccmr ccer bdtr
+P555	A3	crates/aethelgard-svd-hal/src/board.rs:4833	fn	emit_usart	5	2	0	3	brr brr
+P556	A3	crates/aethelgard-svd-hal/src/board.rs:4921	fn	usart_oracle	1	1	0	0	brr
+P557	A3	crates/aethelgard-svd-hal/src/board.rs:4952	fn	oracle_otyper	1	0	0	1	rm0433
+P558	A3	crates/aethelgard-svd-hal/src/board.rs:4967	fn	port_pupdr	2	1	0	1	pupdr
+P559	A3	crates/aethelgard-svd-hal/src/board.rs:4990	fn	oracle_pupdr	2	0	0	2	pupdr rm0433
+P560	A3	crates/aethelgard-svd-hal/src/board.rs:5010	fn	oracle_enable_ready	4	3	0	1	rm0433 moder
+P561	A3	crates/aethelgard-svd-hal/src/board.rs:5063	fn	oracle_level_bit	2	0	0	2	bsrr rm0433
+P562	A3	crates/aethelgard-svd-hal/src/board.rs:5081	fn	oracle_idle_word	1	0	0	1	rm0433
+P563	A3	crates/aethelgard-svd-hal/src/board.rs:5122	fn	oracle_timingr	2	1	0	1	timingr
+P564	A3	crates/aethelgard-svd-hal/src/board.rs:5147	fn	oracle_selects	1	0	0	1	rcc
+P565	A3	crates/aethelgard-svd-hal/src/board.rs:5156	fn	image_fields	3	1	1	1	rcc pwr hse
+P566	A3	crates/aethelgard-svd-hal/src/board.rs:5347	fn	footprint	17	8	3	6	rcc bsrr odr pupdr moder ospeedr afr hse pll pll1 rcc
+P567	A3	crates/aethelgard-svd-hal/src/board.rs:5453	fn	check_parts	2	1	0	1	hse
+P568	A3	crates/aethelgard-svd-hal/src/board.rs:5518	fn	emit_proofs	14	1	9	4	hse rcc pll1 hse rcc pll
+P569	A3	crates/aethelgard-svd-hal/src/board.rs:5612	const	ORACLE_RCC_CR:	2	0	0	2	rcc hse rm0433
+P570	A3	crates/aethelgard-svd-hal/src/board.rs:5626	const	ORACLE_CFGR_SW:	1	0	0	1	pll1
+P571	A3	crates/aethelgard-svd-hal/src/board.rs:5650	fn	oracle_hse_words	3	0	1	2	rcc pll1 pll
+P572	A3	crates/aethelgard-svd-hal/src/board.rs:5672	fn	emit_flash_clause	3	1	1	1	hse
+P573	A3	crates/aethelgard-svd-hal/src/board.rs:5698	fn	emit_hse_proof	47	0	39	8	hse rcc pll pll1 pwr rcc hse pll
+P574	A3	crates/aethelgard-svd-hal/src/board.rs:5901	fn	emit_switch_proof	27	0	23	4	pll rcc pwr rcc pll1
+P575	A3	crates/aethelgard-svd-hal/src/board.rs:6044	const	ORACLE_OPTSR_CUR:	1	0	0	1	rm0433
+P576	A3	crates/aethelgard-svd-hal/src/board.rs:6049	fn	emit_flash_proof	3	1	2	0	optsr bor_lev
+P577	A3	crates/aethelgard-svd-hal/src/board.rs:6101	const	ORACLE_PWR_CSR1:	2	0	0	2	rm0433
+P578	A3	crates/aethelgard-svd-hal/src/board.rs:6106	const	ORACLE_PWR_READY:	1	0	0	1	rm0433
+P579	A3	crates/aethelgard-svd-hal/src/board.rs:6114	fn	emit_pwr_clause	16	4	8	4	pwr vos vos
+P580	A3	crates/aethelgard-svd-hal/src/board.rs:6160	fn	emit_pwr_proof	22	5	11	6	pwr vos pwr pwr
+P581	A3	crates/aethelgard-svd-hal/src/board.rs:6353	fn	emit_schedule	122	48	49	25	bsrr rcc pwr hse bsrr hse bsrr pupdr timingr rm0433 pwr rm0433 hse timingr rm0433 nucleo h753zi bsrr moder odr rm0433 ospeedr afr bsrr pwr pupdr rcc hse rcc pll1 pwr
+P582	A3	crates/aethelgard-svd-hal/src/board.rs:7987	fn	emit_bridge_idle	3	1	0	2	rm0433 odr
+P583	A3	crates/aethelgard-svd-hal/src/board.rs:8052	fn	emit_timer_proofs	8	0	8	0	rcc pwr
+P584	A3	crates/aethelgard-svd-hal/src/board.rs:8253	fn	harness_setup	3	0	3	0	rcc pwr
+P585	A3	crates/aethelgard-svd-hal/src/board.rs:8296	fn	emit_usart_proof	23	4	12	7	rcc pwr rcc pupdr moder ospeedr afr rcc brr
+P586	A3	crates/aethelgard-svd-hal/src/board.rs:8500	fn	emit_spi_transfer_proofs	14	1	9	4	es0392 hse bsrr bsrr rcc pwr es0392
+P587	A3	crates/aethelgard-svd-hal/src/board.rs:8887	fn	emit_transfer_proofs	5	0	5	0	rcc pwr
+P588	A3	crates/aethelgard-svd-hal/src/board/adc.rs:49	const	REGULATOR_READS:	7	0	0	7	rm0433 ds12117 hsi
+P589	A3	crates/aethelgard-svd-hal/src/board/adc.rs:52	const	CALIBRATION_POLLS:	1	0	0	1	ds12117
+P590	A3	crates/aethelgard-svd-hal/src/board/adc.rs:62	const	SMP_LONGEST:	1	0	0	1	rm0433
+P591	A3	crates/aethelgard-svd-hal/src/board/adc.rs:65	const	CKMODE_SCLK_DIV4:	1	0	0	1	rm0433
+P592	A3	crates/aethelgard-svd-hal/src/board/adc.rs:70	const	SEQUENCE_MAX:	1	0	0	1	rm0433
+P593	A3	crates/aethelgard-svd-hal/src/board/adc.rs:92	const	NAMES:	1	0	0	1	rcc
+P594	A3	crates/aethelgard-svd-hal/src/board/adc.rs:124	fn	res_code	1	0	0	1	rm0433
+P595	A3	crates/aethelgard-svd-hal/src/board/adc.rs:212	struct	AdcPositions	1	0	0	1	cmsis
+P596	A3	crates/aethelgard-svd-hal/src/board/adc.rs:237	fn	command	1	0	0	1	rm0433
+P597	A3	crates/aethelgard-svd-hal/src/board/adc.rs:252	fn	facts	2	2	0	0	rcc cmsis
+P598	A3	crates/aethelgard-svd-hal/src/board/adc.rs:306	fn	writes	1	0	1	0	rm0433
+P599	A3	crates/aethelgard-svd-hal/src/board/adc.rs:386	fn	emit_shared	2	0	0	2	hsi ds12117
+P600	A3	crates/aethelgard-svd-hal/src/board/adc.rs:434	fn	emit	3	0	1	2	rm0433 ds12117 rm0433
+P601	A3	crates/aethelgard-svd-hal/src/board/adc.rs:543	fn	oracle_res	1	0	0	1	rm0433
+P602	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:62	const	BOOT_MAGIC:	5	0	0	5	pwr vos rm0433 vos3
+P603	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:89	const	BOOT_HSE_NOT_READY:	1	0	0	1	hse
+P604	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:93	const	BOOT_SW_NOT_TAKEN:	1	0	0	1	pll1
+P605	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:95	const	BOOT_HSE_CSS_FAULT:	1	0	0	1	hse
+P606	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:110	const	PWR_POLLS:	5	0	0	5	ds12117 vos rm0433 vos1 vos0 hsi
+P607	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:183	fn	provenance	5	4	1	0	svd cmsis
+P608	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:410	fn	power_up_us	1	0	0	1	stm32h753 ds12117
+P609	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:422	fn	settle_spins	2	0	0	2	hsi hse
+P610	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:543	fn	main_rs	24	7	16	1	hse pll1 hsi ds12117 rcc pwr vos hse bor_lev optsr
+P611	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:1249	fn	hse_consts	15	4	4	7	hse hsi pll1 pll hse ds12117 hsi hsi ds12117
+P612	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:1291	const	HSE_START:	3	0	2	1	hse pll1
+P613	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:1316	const	NMI_HANDLER:	5	0	1	4	hse rm0433 hsi pll1 rm0433
+P614	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:1331	const	SELECT_WITH_SWITCH:	3	0	2	1	pll1 hsi rcc
+P615	A3	crates/aethelgard-svd-hal/src/board/firmware.rs:1343	const	CLOCK_CHECK:	1	0	1	0	rcc
+P616	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:52	const	FLASH_ACR_LATENCY_RESET:	7	0	0	7	cmsis rcc bor_lev rm0433 vos
+P617	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:64	struct	FieldUse	4	0	0	4	rcc afrl rcc cmsis bor_lev
+P618	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:102	enum	Write	1	0	0	1	rm0433
+P619	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:119	struct	Register	1	0	0	1	cmsis
+P620	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:130	fn	register_fields	1	1	0	0	cmsis
+P621	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:146	fn	registers	53	17	28	8	vos pwr hse pll rcc pll1 pupdr bsrr ospeedr afrl afrh afr moder timingr brr rm0433
+P622	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:608	fn	rows	1	0	0	1	cmsis
+P623	A3	crates/aethelgard-svd-hal/src/board/ledger.rs:756	fn	reset_rows	27	10	6	11	rcc bor_lev rm0433 vos pwr hse rcc pll1 rm0433
+P624	A2	crates/aethelgard-svd-hal/src/cmsis.rs:22	const	REPOSITORY:	5	0	1	4	stm32h753 cmsis stm32h753xx h7 rcc
+P625	A2	crates/aethelgard-svd-hal/src/cmsis.rs:24	const	HEADER_FILE:	1	0	1	0	stm32h753xx
+P626	A2	crates/aethelgard-svd-hal/src/cmsis.rs:26	const	HEADER_BYTES:	1	0	1	0	cmsis h7 stm32h753xx
+P627	A2	crates/aethelgard-svd-hal/src/cmsis.rs:271	fn	layout	1	0	0	1	rcc
+P628	A2	crates/aethelgard-svd-hal/src/cmsis.rs:336	fn	enable_bit	1	0	0	1	rcc
+P629	A2	crates/aethelgard-svd-hal/src/lib.rs:67	fn	pin_table	1	0	0	1	stm32h753zitx
+P630	A2	crates/aethelgard-svd-hal/src/lib.rs:134	fn	canonical	1	0	0	1	pa12
+P631	A5	crates/aethelgard-twin/src/boot.rs:36	const	BOOT_MAGIC:	1	0	0	1	svd
+P632	A5	crates/aethelgard-twin/src/boot.rs:44	const	BOOT_SUPPLY_NOT_DECLARED:	1	0	0	1	svd
+P633	A5	crates/aethelgard-twin/src/boot.rs:55	fn	pwr_boot_word	2	0	0	2	pwr
+P634	A5	crates/aethelgard-twin/src/boot.rs:78	const	BOOT_HSE_NOT_READY:	1	0	0	1	svd
+P635	A5	crates/aethelgard-twin/src/boot.rs:82	const	BOOT_SW_NOT_TAKEN:	1	0	0	1	pll1
+P636	A5	crates/aethelgard-twin/src/boot.rs:95	fn	hse_boot_word	5	0	2	3	hse rcc pll1
+P637	A5	crates/aethelgard-twin/src/boot.rs:183	fn	memory	1	1	0	0	cmsis
+P638	A5	crates/aethelgard-twin/src/boot.rs:209	struct	Register	1	0	0	1	moder rcc
+P639	A5	crates/aethelgard-twin/src/boot.rs:224	const	RECORD_OFFSET:	1	0	0	1	svd
+P640	A5	crates/aethelgard-twin/src/boot.rs:257	const	STATUS_EOT:	1	0	0	1	rm0433
+P641	A5	crates/aethelgard-twin/src/boot.rs:263	const	FLASH_RENODE:	1	0	0	1	0x52002000
+P642	A5	crates/aethelgard-twin/src/boot.rs:267	const	OPTKEY1:	1	0	0	1	rm0433
+P643	A5	crates/aethelgard-twin/src/boot.rs:275	const	RENODE_OPTSR_RESET:	2	0	0	2	bor_lev rm0433
+P644	A5	crates/aethelgard-twin/src/boot.rs:282	struct	BrownOut	2	0	0	2	hse
+P645	A5	crates/aethelgard-twin/src/boot.rs:308	enum	BrownOutOutcome	2	0	0	2	bor_lev bor_lev
+P646	A5	crates/aethelgard-twin/src/boot.rs:322	fn	expected	1	0	0	1	bor_lev
+P647	A5	crates/aethelgard-twin/src/boot.rs:328	fn	presented	1	0	0	1	bor_lev
+P648	A5	crates/aethelgard-twin/src/boot.rs:438	fn	brown_out	2	2	0	0	cmsis hse
+P649	A5	crates/aethelgard-twin/src/boot.rs:511	enum	Wire	1	0	0	1	pa0
+P650	A5	crates/aethelgard-twin/src/boot.rs:522	fn	describe	1	0	0	1	pa0
+P651	A5	crates/aethelgard-twin/src/boot.rs:829	struct	Image	4	0	0	4	rcc timingr bdtr pwr
+P652	A5	crates/aethelgard-twin/src/boot.rs:859	const	ENR_RESET:	1	0	0	1	rm0433
+P653	A5	crates/aethelgard-twin/src/boot.rs:877	fn	timer_registers	13	8	0	5	ccmr1 ccmr2 ccer psc bdtr cmsis ccmr rm0433
+P654	A5	crates/aethelgard-twin/src/boot.rs:950	fn	serial_registers	3	2	0	1	brr cmsis
+P655	A5	crates/aethelgard-twin/src/boot.rs:1009	const	CR1_CEN:	1	0	0	1	rm0433
+P656	A5	crates/aethelgard-twin/src/boot.rs:1012	const	OCM_PWM1:	1	0	0	1	rm0433
+P657	A5	crates/aethelgard-twin/src/boot.rs:1019	const	MODE_INPUT:	1	0	0	1	moder rm0433
+P658	A5	crates/aethelgard-twin/src/boot.rs:1025	fn	expected	32	6	21	5	cmsis rcc moder timingr ccmr bdtr afr afrl afrh rm0433 pwr rcc hse
+P659	A5	crates/aethelgard-twin/src/drives.rs:28	struct	OpenDrain	6	0	0	6	bdtr pwr rm0433 ccer
+P660	A5	crates/aethelgard-twin/src/drives.rs:39	struct	MainOutput	1	1	0	0	bdtr
+P661	A5	crates/aethelgard-twin/src/drives.rs:77	fn	judged	1	0	1	0	bdtr
+P662	A5	crates/aethelgard-twin/src/drives.rs:96	fn	rule	3	3	0	0	cmsis bdtr
+P663	A5	crates/aethelgard-twin/src/drives.rs:141	fn	judge	3	1	2	0	bdtr
+P664	A67	crates/aethelgard-twin/src/dshot.rs:17	struct	Transfer	2	0	0	2	rm0433 rm0433
+P665	A5	crates/aethelgard-twin/src/guard.rs:41	const	MODE:	8	0	0	8	rcc dmamux1 dmamux pwr hse
+P666	A5	crates/aethelgard-twin/src/guard.rs:45	const	ORDER:	1	0	1	0	rcc dmamux pwr
+P667	A5	crates/aethelgard-twin/src/guard.rs:153	fn	drop_pwr	2	0	1	1	pwr
+P668	A5	crates/aethelgard-twin/src/guard.rs:211	fn	drop_registrations	1	0	0	1	rcc
+P669	A5	crates/aethelgard-twin/src/guard.rs:232	fn	guard	10	1	6	3	stm32h753zitx stm32h7 .repl dmamux pwr syscfg rcc hse rcc
+P670	A5	crates/aethelgard-twin/src/hse.rs:28	const	RCC_CR_RESET:	8	0	0	8	hse rcc rm0433 pll vos
+P671	A5	crates/aethelgard-twin/src/hse.rs:30	const	RCC_CFGR_RESET:	1	0	0	1	rm0433
+P672	A5	crates/aethelgard-twin/src/hse.rs:36	const	HSE_RESIDUAL:	3	0	1	2	hse rcc pll
+P673	A5	crates/aethelgard-twin/src/hse.rs:42	type	Field	2	0	0	2	rcc cmsis
+P674	A5	crates/aethelgard-twin/src/hse.rs:70	struct	ClockRule	8	0	0	8	hse rcc pll1 rcc rcc hse rcc
+P675	A5	crates/aethelgard-twin/src/hse.rs:117	fn	clock_rule	15	11	2	2	hse cmsis rcc pll1 pwr
+P676	A5	crates/aethelgard-twin/src/hse.rs:211	fn	owned_offsets	1	0	0	1	rcc hse
+P677	A5	crates/aethelgard-twin/src/hse.rs:247	fn	judge_clock	21	0	14	7	rcc pwr pll1 hse
+P678	A5	crates/aethelgard-twin/src/lib.rs:60	enum	TwinError	4	0	3	1	dmamux1 stm32h7 .repl odr
+P679	A5	crates/aethelgard-twin/src/lib.rs:262	fn	split_pin	1	0	0	1	pb6 svd
+P680	A5	crates/aethelgard-twin/src/pins.rs:46	const	MEASURED_BITS:	4	0	0	4	bsrr moder idr odr pupdr
+P681	A5	crates/aethelgard-twin/src/pins.rs:52	const	ADCS:	2	0	0	2	stm32h7 .repl 0x40022000 0x58026000
+P682	A5	crates/aethelgard-twin/src/pins.rs:56	fn	channel	1	0	0	1	h7
+P683	A5	crates/aethelgard-twin/src/pins.rs:65	struct	Output	1	0	0	1	odr moder
+P684	A5	crates/aethelgard-twin/src/pins.rs:81	fn	bsrr_bit	2	0	0	2	bsrr rm0433
+P685	A5	crates/aethelgard-twin/src/pins.rs:86	fn	bsrr_other	1	0	0	1	bsrr
+P686	A5	crates/aethelgard-twin/src/pins.rs:161	fn	plan	5	1	4	0	cmsis bsrr moder odr idr
+P687	A5	crates/aethelgard-twin/src/platform.rs:25	const	RENODE_VERSION:	2	0	0	2	stm32h753 .repl dmamux1
+P688	A5	crates/aethelgard-twin/src/platform.rs:37	const	RENODE_FILES:	3	0	2	1	stm32h753 .repl stm32h743
+P689	A5	crates/aethelgard-twin/src/platform.rs:53	const	STOCK_FILE:	1	0	1	0	stm32h7 .repl
+P690	A5	crates/aethelgard-twin/src/platform.rs:100	const	DMAMUX1_SPI_RX:	3	0	1	2	dmamux1 rm0433
+P691	A5	crates/aethelgard-twin/src/platform.rs:132	const	DMAMUX1_USART_RX:	2	0	1	1	dmamux1 rm0433
+P692	A5	crates/aethelgard-twin/src/platform.rs:136	fn	usart_rx_request	1	0	0	1	dmamux1
+P693	A5	crates/aethelgard-twin/src/platform.rs:150	fn	spi_rx_request	2	0	0	2	dmamux1 dmamux2 rm0433
+P694	A5	crates/aethelgard-twin/src/platform.rs:439	struct	SpiSelect	1	0	0	1	pa0
+P695	A5	crates/aethelgard-twin/src/platform.rs:571	fn	stock_instances	1	1	0	0	cmsis
+P696	A5	crates/aethelgard-twin/src/platform.rs:648	fn	emit	1	0	0	1	.repl
+P697	A5	crates/aethelgard-twin/src/platform.rs:701	fn	emit_faulted	1	0	0	1	.repl
+P698	A5	crates/aethelgard-twin/src/platform.rs:712	fn	emit_opened	10	5	5	0	cmsis stm32h753 .repl rm0433 dmamux1 dmamux2 rcc
+P699	A5	crates/aethelgard-twin/src/platform.rs:920	fn	pwr_override	23	6	6	11	pwr rm0433 vos vos3 cmsis vos vos
+P700	A5	crates/aethelgard-twin/src/platform.rs:1001	fn	clocked	3	0	0	3	rcc hsi rm0433
+P701	A5	crates/aethelgard-twin/src/platform.rs:1051	fn	emit_clock	5	1	3	1	rcc hse pll1 hsi rm0433 dmamux1
+P702	A5	crates/aethelgard-twin/src/platform.rs:1110	fn	emit_hse	11	1	2	8	rcc hse pll1
+P703	A5	crates/aethelgard-twin/src/platform.rs:1197	fn	instance	1	0	0	1	h753
+P704	A5	crates/aethelgard-twin/src/retype.rs:34	const	TIMER_MODEL:	3	0	0	3	stm32dma rm0433 dmamux1
+P705	A5	crates/aethelgard-twin/src/retype.rs:41	const	STOCK_DECLARATIONS:	1	0	0	1	stm32h7 .repl
+P706	A5	crates/aethelgard-twin/src/retype.rs:63	const	STOCK_DMAS:	1	0	0	1	dmamux1
+P707	A5	crates/aethelgard-twin/src/retype.rs:116	fn	emit	7	1	6	0	cmsis rm0433 rcc dmamux1 dmamux
+P708	A5	crates/aethelgard-twin/src/serial.rs:35	const	PATTERN_TAIL:	2	0	0	2	moder afr svd
+P709	A5	crates/aethelgard-twin/src/serial.rs:323	struct	Access	1	0	0	1	rcc
+P710	A5	crates/aethelgard-twin/src/serial.rs:393	const	LOCKED_PIN:	1	0	0	1	moder
+P711	A5	crates/aethelgard-twin/src/serial.rs:420	fn	is_unjudged_access	5	0	0	5	rcc pwr moder ospeedr pupdr afrl afrh bsrr odr
+P712	A5	crates/aethelgard-twin/src/serial.rs:441	fn	is_unjudged_access_hse	3	0	0	3	hse rcc
+P713	A5	crates/aethelgard-twin/src/serial.rs:452	fn	rcc_polled_offsets	4	1	1	2	rcc cmsis
+P714	A5	crates/aethelgard-twin/src/serial.rs:463	fn	pwr_cr3_offset	3	1	1	1	pwr cmsis
+P715	A5	crates/aethelgard-twin/src/serial.rs:479	fn	usart_polled_offsets	1	1	0	0	cmsis
+P716	A5	crates/aethelgard-twin/src/serial.rs:491	fn	gpio_judged_offsets	8	1	5	2	moder ospeedr pupdr afrl afrh cmsis afr
+P717	A5	crates/aethelgard-twin/src/serial.rs:532	fn	all_tags	2	1	0	1	rm0433 cmsis
+P718	A5	crates/aethelgard-twin/src/serial.rs:578	fn	usart_stored	1	1	0	0	cmsis
+P719	A5	crates/aethelgard-twin/src/serial.rs:613	struct	Bringup	5	0	0	5	brr rm0433 brr brr
+P720	A5	crates/aethelgard-twin/src/serial.rs:631	fn	of	3	3	0	0	brr cmsis
+P721	A5	crates/aethelgard-twin/src/serial.rs:731	fn	judge_writes	1	0	0	1	brr
+P722	A5	crates/aethelgard-twin/src/serial.rs:902	fn	options	1	1	0	0	cmsis
+P723	A5	crates/aethelgard-twin/src/serial.rs:946	struct	OptionsJudgement	1	0	0	1	rm0433
+P724	A5	crates/aethelgard-twin/src/serial.rs:1034	fn	pull_name	1	0	0	1	pupdr rm0433
+P725	A5	crates/aethelgard-twin/src/serial.rs:1053	fn	tx_at_send	2	1	0	1	moder afr
+P726	A5	crates/aethelgard-twin/src/serial.rs:1077	fn	left_solved	1	1	0	0	moder afr
+P727	A5	crates/aethelgard-twin/src/serial.rs:1105	fn	tx_unrouted_after_solved	2	1	0	1	moder afr
+P728	A5	crates/aethelgard-twin/src/serial.rs:1130	struct	PinWords	5	2	0	3	moder afr ospeedr pupdr ospeedr pupdr
+P729	A5	crates/aethelgard-twin/src/serial.rs:1138	fn	reset	2	2	0	0	moder afr
+P730	A5	crates/aethelgard-twin/src/serial.rs:1146	fn	apply	2	2	0	0	moder afr
+P731	A5	crates/aethelgard-twin/src/serial.rs:1169	fn	misconfigured	2	0	2	0	ospeedr pupdr
+P732	A5	crates/aethelgard-twin/src/serial.rs:1189	fn	solved	3	2	0	1	moder afr
+P733	A5	crates/aethelgard-twin/src/serial.rs:1198	fn	state	5	1	3	1	pa9 moder af7 ospeedr pupdr afr
+P734	A5	crates/aethelgard-twin/src/serial.rs:1237	fn	judge_pins	5	0	0	5	pa9 ospeedr pupdr moder af7
+P735	A5	crates/aethelgard-twin/src/serial.rs:1311	const	RCC_RENODE:	3	0	1	2	rcc 0x58024400
+P736	A5	crates/aethelgard-twin/src/serial.rs:1316	struct	Gate	1	0	0	1	rcc
+P737	A5	crates/aethelgard-twin/src/serial.rs:1337	struct	RccRule	11	0	0	11	rcc rcc rcc hse hse pll1 rm0433
+P738	A5	crates/aethelgard-twin/src/serial.rs:1372	fn	rcc_rule	14	13	0	1	rcc cmsis hse
+P739	A5	crates/aethelgard-twin/src/serial.rs:1482	fn	judge_rcc	16	0	9	7	rcc pll1 pll1
+P740	A5	crates/aethelgard-twin/src/serial.rs:1614	const	PWR_RENODE:	3	0	1	2	pwr 0x58024800
+P741	A5	crates/aethelgard-twin/src/serial.rs:1621	const	PWR_CR3_POR:	2	0	0	2	rm0433 nucleo
+P742	A5	crates/aethelgard-twin/src/serial.rs:1635	struct	PwrRule	8	0	0	8	pwr vos rcc pwr rcc
+P743	A5	crates/aethelgard-twin/src/serial.rs:1654	const	PWR_RESIDUAL:	2	0	1	1	pwr vos vos3
+P744	A5	crates/aethelgard-twin/src/serial.rs:1657	fn	pwr_rule	11	10	0	1	pwr vos cmsis rcc
+P745	A5	crates/aethelgard-twin/src/serial.rs:1699	fn	judge_pwr	18	1	9	8	pwr vos rcc
+P746	A5	crates/aethelgard-twin/src/serial.rs:1854	struct	PinMux	6	2	0	4	moder afr moder afrh ospeedr pupdr
+P747	A5	crates/aethelgard-twin/src/serial.rs:1875	const	MODE_AF:	1	0	0	1	moder rm0433
+P748	A5	crates/aethelgard-twin/src/serial.rs:1882	fn	config_reset	3	0	0	3	ospeedr pupdr rm0433
+P749	A5	crates/aethelgard-twin/src/serial.rs:1892	fn	of	8	3	5	0	cmsis moder afr afrl afrh ospeedr pupdr
+P750	A5	crates/aethelgard-twin/src/serial.rs:1927	fn	config_fields	2	0	0	2	ospeedr pupdr
+P751	A5	crates/aethelgard-twin/src/serial.rs:1937	fn	pupdr	5	3	1	1	pupdr moder
+P752	A5	crates/aethelgard-twin/src/serial.rs:1947	fn	fields	5	3	0	2	moder afr
+P753	A5	crates/aethelgard-twin/src/serial.rs:1954	fn	routed	3	2	0	1	moder afr
+P754	A5	crates/aethelgard-twin/src/serial.rs:1960	fn	describe	4	2	1	1	pa10 moder af7 afr
+P755	A67	crates/aethelgard-twin/src/timer.rs:46	struct	Observer	3	0	0	3	pa8 psc psc
+P756	A67	crates/aethelgard-twin/src/timer.rs:75	fn	observers	2	1	0	1	psc psc
+P757	A67	crates/aethelgard-twin/src/tviburi.rs:90	fn	bind_with	2	0	2	0	stm32h7 .repl

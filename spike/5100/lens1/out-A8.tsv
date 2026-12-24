@@ -1,0 +1,138 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P052	crates/aethelgard-cli/src/elf.rs:259	L259-L266	D	? list of ST header macro names, not one figure		ST header names of the seven loadable RAM regions	L260-L265 names D1_ITCMRAM_BASE..D3_BKPSRAM_BASE (H7 memory domains)	no	H7 path unchanged
+P053	crates/aethelgard-cli/src/elf.rs:270	L270-L296	A			list the memory regions a foreign firmware may load into	L271 reads CMSIS register facts; L278-L281 FLASH_BANK1_BASE/FLASH_END; L284 FOREIGN_RAM names	risk	region order feeds loader verdict text
+P065	crates/aethelgard-cli/src/hwdef.rs:20	L20-L32	V			report of the hwdef generate command	only the word hwdef in field names L23-L24; ArduPilot, not ST	no	neutral struct
+P066	crates/aethelgard-cli/src/hwdef.rs:37	L37-L44	V			path of the defaults.parm beside a hwdef.dat	L42-L43 ArduPilot file suffixes only	no	neutral
+P067	crates/aethelgard-cli/src/hwdef.rs:48	L48-L97	V	? wraps aethelgard_hwdef::generate, which is H7-only; no dispatch here		write the ecosystem's board definition files	L55 parse_topology; L59 calls aethelgard_hwdef::generate; no ST text itself	no	H7 path unchanged
+P116	crates/aethelgard-cli/src/pinout.rs:23	L23-L34	V			verdict of the pinout check	hwdef_h_sha256 field L30; ArduPilot header only	no	neutral
+P117	crates/aethelgard-cli/src/pinout.rs:75	L75-L89	V			parse a solved topology from JSON	no ST text	no	neutral
+P118	crates/aethelgard-cli/src/pinout.rs:93	L93-L173	A			run the pinout check of an ELF against a topology	L107 pin_table(aethelgard_pincheck::PART) fixes STM32H753ZITx; L121 hwdef generate; L124-L143 H753 pincheck calls	risk	verdict fields and order carried
+P119	crates/aethelgard-cli/src/pinwitness.rs:35	L35-L45	A			list GPIO register addresses to hook on pin devices	L55 o.bsrr_at, o.moder_at, o.odr_at (ST GPIO registers)	no	H7 path unchanged
+P120	crates/aethelgard-cli/src/pinwitness.rs:50	L50-L71	A			build the register hooks for the pin devices	L51-L52 bsrr/moder/odr hook addresses	no	H7 path unchanged
+P121	crates/aethelgard-cli/src/pinwitness.rs:75	L75-L83	A			record of one output pin's BSRR witness	L80 bsrr word field	no	H7 path unchanged
+P122	crates/aethelgard-cli/src/pinwitness.rs:103	L103-L175	A			judge an output pin's level against BSRR and MODER writes	L118 bsrr_bit/bsrr_other; L126 MODER field ==0b01; L135 BSRR address match	risk	finding text and statuses emitted
+P123	crates/aethelgard-cli/src/pinwitness.rs:179	L179-L199	A			read an input pin's level from its IDR word	L179-L199 idr words and bsrr None fields	no	H7 path unchanged
+P124	crates/aethelgard-cli/src/pinwitness.rs:212	L212-L212	D			ADC start bit position	L212 ADSTART = 1<<2 (RM0433 25.6.3 ADC_CR)	no	one constant
+P125	crates/aethelgard-cli/src/pinwitness.rs:248	L248-L332	A			findings from the GPIO witnesses	L277 BSRR before MODER message; L281-L283 MODER ordering; L300-L301 IDR	risk	finding strings are committed
+P129	crates/aethelgard-cli/src/renode.rs:317	L317-L330	N			log filter policy for a boot	only comment L303-L310 names MODER and AFR; body is neutral keep/discard	no	filter unchanged
+P130	crates/aethelgard-cli/src/renode.rs:341	L341-L344	N			log filter variant for a clock-judged board	L342 picks the HSE predicate; names only	no	unchanged
+P131	crates/aethelgard-cli/src/renode.rs:353	L353-L362	N			pick the log filter for a boot	L354-L357 chooses by self.clock (HSE rule)	no	unchanged
+P132	crates/aethelgard-cli/src/renode.rs:554	L554-L611	A	? struct of types; ST only through pwr, clock, serial rule fields		inputs of one simulated boot	L563 FLASH_BANK1_BASE doc; L592-L594 pwr PwrRule, RCC; clock HSE rule fields	no	H7 path unchanged
+P133	crates/aethelgard-cli/src/renode.rs:725	L725-L740	A			hooks for each serial port's RX pin mux	L732 rx moder and afr fields (ST GPIO registers)	no	H7 path unchanged
+P134	crates/aethelgard-cli/src/renode.rs:796	L796-L816	N			Renode commands to log and capture peripheral access	only names RCC_RENODE via logged_sources; body generic	no	unchanged
+P135	crates/aethelgard-cli/src/renode.rs:824	L824-L846	A			peripherals whose access log is read	L834 RCC_RENODE; L837 PWR_RENODE push (ST RCC and PWR)	risk	order of sources fixes Renode commands
+P136	crates/aethelgard-cli/src/renode.rs:849	L849-L917	A	? only L903-L907 Read::Idr is ST		list the machine reads of a boot	L903 pin device IDR read; L907 Read::Idr; ICSR is Arm	risk	command order is emitted
+P137	crates/aethelgard-cli/src/renode.rs:928	L928-L949	N			reset the machine and re-arm the boot	L932 RCC_RENODE logging toggled around cold writes	no	unchanged
+P138	crates/aethelgard-cli/src/renode.rs:953	L953-L959	V			cold-start register writes	comment names RCC only	no	neutral
+P139	crates/aethelgard-cli/src/renode.rs:1141	L1141-L1183	V	? check body for peripheral names		assemble the Renode boot script	no ST text in body; comment only	no	neutral
+P140	crates/aethelgard-cli/src/renode.rs:1187	L1187-L1208	N			what a boot reads back	L1193 FLASH_OPTSR_CUR doc; L1205 Idr variant name	no	unchanged
+P141	crates/aethelgard-cli/src/renode.rs:1228	L1228-L1312	N	? fields are PWR and clock access notes		observed values of a boot	L1235 brown_out OPTSR word doc; L1240-L1254 PWR RCC access logs	no	unchanged
+P142	crates/aethelgard-cli/src/renode.rs:1663	L1663-L1673	N			one motor output's timer facts	L1665 psc field name	no	unchanged
+P143	crates/aethelgard-cli/src/renode.rs:1676	L1676-L1697	N			build motor facts from solved topology	L1692 psc: m.psc	no	unchanged
+P144	crates/aethelgard-cli/src/renode.rs:1704	L1704-L1731	A	? ST only via the rcc rule field		expectations of one serial port	L1727 rcc: RccRule enable registers	no	H7 path unchanged
+P145	crates/aethelgard-cli/src/renode.rs:1736	L1736-L1773	A			derive each serial port's boot expectations	L1745 brr; L1746 cmsis register_facts base; L1763 rcc_rule	risk	tdr address and brr feed verdicts
+P146	crates/aethelgard-cli/src/renode.rs:1797	L1797-L1835	A	? register values only via moder/afr fields		a serial port's pin witness	L1807-L1820 TX/RX MODER and AFR readbacks	no	H7 path unchanged
+P147	crates/aethelgard-cli/src/renode.rs:1920	L1920-L1950	N			findings on baud accuracy	L1929 BRR in message; check_silicon is in ir	risk	message strings committed
+P148	crates/aethelgard-cli/src/renode.rs:1955	L1955-L2106	N	? compares MODER 0b10 and AF in strings and code via routed()		findings on a serial port's pin witness	L2043 L2052 L2060 L2081 strings MODER 0b10 on AF	risk	finding text emitted
+P149	crates/aethelgard-cli/src/renode.rs:2366	L2366-L2389	N			findings on a motor's timer timing	L2375 PSC ARR CCR in message; arithmetic is generic	risk	message strings committed
+P150	crates/aethelgard-cli/src/renode.rs:2492	L2492-L2494	V			name a step's device in a finding	PA0 only in doc example	no	neutral
+P151	crates/aethelgard-cli/src/renode.rs:2689	L2689-L3408	A			judge one simulated boot's outputs	L2956 L2975 L2989 IDR reads; L3033 judge_clock HSE; L3038 L3055 PWR rule judges	risk	findings order and text emitted
+P152	crates/aethelgard-cli/src/renode.rs:3819	L3819-L3835	A	? register values only via moder/afr fields		a port's RX injection witness	L3825 RX pin MODER and AFR	no	H7 path unchanged
+P153	crates/aethelgard-cli/src/renode.rs:4005	L4005-L4044	N			finding on the recorded brown-out level	L4014 L4022 L4029 FLASH_OPTSR_CUR and BOR_LEV in strings; judge is in twin	risk	finding text emitted
+P154	crates/aethelgard-cli/src/renode.rs:4050	L4050-L4060	N			finding when the PWR log is unreadable	L4056 PWR RCC VOS in message only	risk	finding text emitted
+P155	crates/aethelgard-cli/src/renode.rs:4086	L4086-L4096	N			finding when the clock log is unreadable	L4092 RCC flash PWR HSE in message only	risk	finding text emitted
+P156	crates/aethelgard-cli/src/renode.rs:4147	L4147-L4253	A	? only L4179 moder/afr and judge_rcc		collect the serial witnesses of a boot	L4179 tx.moder.1 tx.afr.1; L4237 judge_rcc	risk	witness order feeds findings
+P157	crates/aethelgard-cli/src/renode/foreign.rs:50	L50-L216	A			the rule table of a foreign boot	L87 MODER AFR; L102 PUPDR; L107 CR3 BRR; L112 RCC enables; L179 BOR level; RM0433	risk	rows are emitted in the verdict
+P158	crates/aethelgard-cli/src/renode/foreign.rs:324	L324-L329	N			report of one serial pin's pull	L328 pupdr field name	no	unchanged
+P159	crates/aethelgard-cli/src/renode/foreign.rs:479	L479-L479	D			RCC reset status register offset	L479 RSR_OFFSET = 0xD0 (RM0433)	no	one constant
+P160	crates/aethelgard-cli/src/renode/foreign.rs:484	L484-L484	D			RSR flags after a software reset	L484 bits 24, 22, 17 (RM0433 Table 56)	no	one constant
+P161	crates/aethelgard-cli/src/renode/foreign.rs:491	L491-L491	N			residual noted for a rebooted run	L491 text names SCB_AIRCR and RCC; Arm and Renode	risk	string is committed
+P162	crates/aethelgard-cli/src/renode/foreign.rs:500	L500-L516	A			Renode hooks on the RCC reset status register	L510 L513 sysbus.rcc SetHook on RSR_OFFSET and RMVF	risk	script text emitted
+P163	crates/aethelgard-cli/src/renode/foreign.rs:722	L722-L722	N			note on when DShot words are read	L722 text names PSC; Renode DMA model name	no	string only
+P164	crates/aethelgard-cli/src/renode/foreign.rs:1035	L1035-L1058	A			report of the decoded clock tree	L1038 RCC registers read back; L1049-L1057 declared VOS and verdict	risk	report fields committed
+P165	crates/aethelgard-cli/src/renode/foreign.rs:1062	L1062-L1065	N			one RCC register's read-back	name and value only; struct named for RCC	no	unchanged
+P166	crates/aethelgard-cli/src/renode/foreign.rs:1071	L1071-L1076	N			one clock check row	name only	no	unchanged
+P167	crates/aethelgard-cli/src/renode/foreign.rs:1087	L1087-L1087	N			note that PLL1 fraction is not read	L1087 string names PLL1FRACEN and FRACN1	risk	string is committed
+P168	crates/aethelgard-cli/src/renode/foreign.rs:1101	L1101-L1134	A	? vos field only		build a clock report from the budget	L1106-L1107 apb timer clocks; L1131 declared_vos	no	H7 path unchanged
+P169	crates/aethelgard-cli/src/renode/foreign.rs:1144	L1144-L1200	A			judge declared clocks against read-back RCC registers	L1148 hse; L1171 RCC decode; L1181 judge_foreign VOS; L1193 RM0433 Table 57	risk	findings and order emitted
+P170	crates/aethelgard-cli/src/renode/foreign.rs:1275	L1275-L1281	A			offset of the USART transmit data register	L1278-L1279 CMSIS layout USART TDR (ST v2 USART)	no	H7 path unchanged
+P171	crates/aethelgard-cli/src/renode/foreign.rs:1353	L1353-L1370	S			fields of a flash erase decode	L1357 FLASH_OPTCR 0x018 or 0x118 RM0433 4.9.7; SER BER MER OPTSTART SNB fields	no	ST flash controller only
+P172	crates/aethelgard-cli/src/renode/foreign.rs:1382	L1382-L1415	S			read flash register positions from CMSIS	L1383-L1386 cmsis register_facts; FLASH_OPTCR fields	no	ST flash controller only
+P173	crates/aethelgard-cli/src/renode/foreign.rs:1440	L1440-L1480	S			parse flash controller log into erases	L1438 START1 START2 OPTSTART (RM0433 FLASH_OPTCR)	no	ST flash controller only
+P174	crates/aethelgard-cli/src/renode/foreign.rs:1504	L1504-L1563	N	? script body calls helpers that may name H7 peripherals		assemble the foreign boot Renode script	L1504-L1563 only comment names rcc	risk	script text emitted
+P175	crates/aethelgard-cli/src/renode/foreign.rs:1642	L1642-L1651	A			list serial pins' PUPDR registers to read	L1645 pin.pupdr()	no	H7 path unchanged
+P176	crates/aethelgard-cli/src/renode/foreign.rs:1655	L1655-L1667	N			what a foreign read returns	L1662 Rcc(usize); L1665 PUPDR doc	no	unchanged
+P177	crates/aethelgard-cli/src/renode/foreign.rs:1669	L1669-L1720	A			the register reads of a foreign boot	L1673-L1674 CMSIS base RCC; L1709 RCC_D3CFGR	risk	read order is emitted
+P178	crates/aethelgard-cli/src/renode/foreign.rs:1732	L1732-L1732	N			finding text for a motor protocol	L1732 string with PSC	no	string only
+P179	crates/aethelgard-cli/src/renode/foreign.rs:1737	L1737-L1834	N	? timer arithmetic generic; ArduPilot citation		judge a motor timer's protocol rate	L1762-L1821 PSC and ARR, (PSC+1)(ARR+1)	risk	message strings committed
+P180	crates/aethelgard-cli/src/renode/foreign.rs:1838	L1838-L1860	A			rule per register of an ST peripheral instance	L1841-L1853 GPIO RCC USART UART LPUART CR1 CR2	risk	rules are emitted in the verdict
+P181	crates/aethelgard-cli/src/renode/foreign.rs:1864	L1864-L1875	A			mask of USART CR1 frame bits	L1865-L1871 CMSIS USART_CR1 UE TE PS PCE M0 M1 positions	no	H7 path unchanged
+P182	crates/aethelgard-cli/src/renode/foreign.rs:1884	L1884-L1895	A			masks of USART bits an RC search leaves unjudged	L1888-L1894 CR1 PCE PS M0 and CR2 STOP via CMSIS	no	H7 path unchanged
+P183	crates/aethelgard-cli/src/renode/foreign.rs:2051	L2051-L2093	S			exempt Renode error lines caused by an SPI master toggle	L2063 value & 1<<22 CFG2 MASTER bit (ST SPI v2); L2071 cr1 & 1	risk	exemption count is a verdict number
+P184	crates/aethelgard-cli/src/renode/foreign.rs:2100	L2100-L2206	A			judge a serial port's registers after the run	L2157 CR2 SWAP TXINV RXINV with UE (RM0433); L2190-L2195 PUPDR	risk	findings emitted
+P185	crates/aethelgard-cli/src/renode/foreign.rs:2296	L2296-L2971	A			the foreign judge's verdict	L2394 rcc[6] reads; L2415 ForeignRead::Rcc; hse budget; RM0433 strings	risk	findings and order emitted
+P186	crates/aethelgard-cli/src/renode/foreign.rs:2987	L2987-L2987	N			finding text on USART IDLE	L2987 text names STM32DMA and RM0433	no	string only
+P243	crates/aethelgard-hwdef/src/lib.rs:27	L27-L27	V			pinned ArduPilot release string	ArduPilot release; not ST	no	neutral
+P244	crates/aethelgard-hwdef/src/lib.rs:35	L35-L35	V			APJ board id number	ArduPilot id; not ST	no	neutral
+P245	crates/aethelgard-hwdef/src/lib.rs:43	L43-L43	D			an H7 flash sector size in KB	L43 128 (DS12117 Rev 10 3.3.1)	no	one constant
+P246	crates/aethelgard-hwdef/src/lib.rs:53	L53-L56	A			SWD pins' lines for the board definition	L53-L56 PA13 PA14 SWD lines with reset pulls (RM0433 AF0 and PUPDR)	risk	lines are in the emitted hwdef
+P247	crates/aethelgard-hwdef/src/lib.rs:61	L61-L61	D			the system tick timers in order of preference	L61 [5,2] (H7 mcuconf default, RM0433 39.1)	risk	order is in the emitted hwdef
+P248	crates/aethelgard-hwdef/src/lib.rs:71	L71-L218	N	? variants name HSEBYP, LDO bypass, STM32H7xx in texts		refusals of the hwdef generator	L85 STM32H7xx alone; L94 HSEBYP; L98 VCORE bypass LDO; L102-L110 ChibiOS ArduPilot serial	risk	refusal kinds and text are committed
+P249	crates/aethelgard-hwdef/src/lib.rs:298	L298-L308	V			the generated hwdef text and notes	hwdef name only	no	neutral
+P250	crates/aethelgard-hwdef/src/lib.rs:314	L314-L314	V			lines of a hwdef with their sources	hwdef name only	no	neutral
+P251	crates/aethelgard-hwdef/src/lib.rs:415	L415-L421	A			ArduPilot speed token from a pin speed grade	L415-L420 OSPEEDR 0 gives SPEED_VERYLOW else SPEED_LOW	risk	token is in the emitted hwdef
+P252	crates/aethelgard-hwdef/src/lib.rs:477	L477-L744	A			generate hwdef.dat from a topology	L481 refuses series other than STM32H7xx; L561 MCU line; L589 H7_SECTOR_KB; L592 SWD_LINES; L605 SYSTEM_TIMERS	risk	emitted lines and their order
+P253	crates/aethelgard-hwdef/src/lib.rs:818	L818-L856	A	? INP prefix and ADC1 are H7 names		battery sense settings for the board	L838 ADC1 peripheral; L839 strip_prefix INP	risk	channel feeds emitted lines
+P254	crates/aethelgard-hwdef/src/lib.rs:1388	L1388-L1437	V			render the hwdef.dat file text	header comments of ArduPilot text only	no	neutral
+P417	crates/aethelgard-pincheck/src/elf.rs:24	L24-L24	N	? gpio_default_config is ChibiOS STM32-wide, not H7-only		name of the GPIO table symbol	L24 b"gpio_default_config"; chibios in doc	no	string only
+P418	crates/aethelgard-pincheck/src/elf.rs:235	L235-L315	V			locate a value's file offset in the ELF	ELF program headers; ChibiOS in comment	no	neutral
+P419	crates/aethelgard-pincheck/src/elf.rs:329	L329-L364	A			read the GPIO table of an ELF	L331 SYMBOL; L333 11 ports x 7 words; L354-L359 MODER OTYPER OSPEEDR PUPDR ODR AFRL AFRH	risk	field order is a hash input
+P420	crates/aethelgard-pincheck/src/elf.rs:494	L494-L494	V			ArduPilot ChibiOS serial table symbol	L494 mangled UARTDriver name; chip-neutral	no	neutral
+P421	crates/aethelgard-pincheck/src/elf.rs:585	L585-L608	V			map an ArduPilot baud code to a rate	ArduPilot table, no ST	no	neutral
+P422	crates/aethelgard-pincheck/src/elf.rs:925	L925-L925	V			note on a linked ArduPilot function	ArduPilot text	no	neutral
+P423	crates/aethelgard-pincheck/src/elf.rs:930	L930-L930	V			name of the embedded defaults file	ArduPilot name	no	neutral
+P424	crates/aethelgard-pincheck/src/elf.rs:949	L949-L1095	V			signatures that a firmware loads parameter defaults	ArduPilot symbols; engine named for hwdef	no	neutral
+P425	crates/aethelgard-pincheck/src/elf.rs:1122	L1122-L1122	V			marker of our hwdef engine in defaults text	ours; hwdef word only	no	neutral
+P426	crates/aethelgard-pincheck/src/elf.rs:1133	L1133-L1156	V			compare engine versions in a defaults header	ours	no	neutral
+P427	crates/aethelgard-pincheck/src/header.rs:18	L18-L22	A			GPIO register words read from hwdef.h	L19-L21 moder afrl afrh	no	H7 path unchanged
+P428	crates/aethelgard-pincheck/src/header.rs:33	L33-L40	V			preprocessor line state	C preprocessor	no	neutral
+P429	crates/aethelgard-pincheck/src/header.rs:70	L70-L248	V			split hwdef.h into logical lines	C preprocessor; hwdef.h only	no	neutral
+P430	crates/aethelgard-pincheck/src/header.rs:380	L380-L416	A			read a port's MODER words from hwdef.h	L381 VAL_GPIO<port>_MODER; L387-L390 mode codes 0 1 2 3; L410 2 bits per pin	no	H7 path unchanged
+P431	crates/aethelgard-pincheck/src/header.rs:418	L418-L449	A			read a port's AFRL or AFRH from hwdef.h	L419 VAL_GPIOx_AFRH AFRL; L426 PIN_AFIO_AF; L443 4 bits per pin	no	H7 path unchanged
+P432	crates/aethelgard-pincheck/src/header.rs:452	L452-L464	A			read the GPIO words of every port from hwdef.h	L456 PORTS; L458-L460 moder afrl afrh	no	H7 path unchanged
+P433	crates/aethelgard-pincheck/src/header.rs:468	L468-L468	V			the preprocessed header	hwdef only	no	neutral
+P434	crates/aethelgard-pincheck/src/identity.rs:36	L36-L36	D			GPIO base address	L36 0x5802_0000 (RM0433 AHB4)	no	one constant
+P435	crates/aethelgard-pincheck/src/identity.rs:46	L46-L46	A	? two macro names		ArduPilot I2C timing macros that override	L46 HAL_I2C_H7_100_TIMINGR and 400_TIMINGR	no	H7 path unchanged
+P436	crates/aethelgard-pincheck/src/identity.rs:320	L320-L420	A			check the battery monitor against the topology	L338 ADC1; L339 strip_prefix INP; L346 stm32h7_mcuconf.h:420	risk	finding strings emitted
+P437	crates/aethelgard-pincheck/src/identity.rs:667	L667-L693	A	? ST only via I2C_TIMINGS		check I2C clock and timing macros	L667 uses I2C_TIMINGS h7 macros	risk	finding strings emitted
+P438	crates/aethelgard-pincheck/src/identity.rs:713	L713-L784	N			check the serial table against the topology	hwdef word only; names USART peripherals	risk	finding strings emitted
+P439	crates/aethelgard-pincheck/src/lib.rs:23	L23-L23	D	? array length used in types		the ports of the part	L23 A to K, 11 ports (STM32_HAS_GPIO)	no	one constant
+P440	crates/aethelgard-pincheck/src/lib.rs:26	L26-L26	D			the one part the check knows	L26 STM32H753ZITx	no	one constant
+P441	crates/aethelgard-pincheck/src/lib.rs:34	L34-L34	D			the SWD pin names	L34 PA13 PA14 (RM0433 AF0)	no	one constant
+P442	crates/aethelgard-pincheck/src/lib.rs:45	L45-L45	V			citation of the ArduPilot source read	ArduPilot and ChibiOS commits	no	citation
+P443	crates/aethelgard-pincheck/src/lib.rs:48	L48-L48	S			SYSCFG PMCR bits PC2SO and PC3SO	L48 bits 26 and 27 of SYSCFG_PMCR (stm32h753xx.h)	no	ST register bits
+P444	crates/aethelgard-pincheck/src/lib.rs:63	L63-L68	S			every writer of SYSCFG PMCR in the source	L63-L68 SYSCFG->PMCR writes in ChibiOS MACv2 under STM32H7XX	no	ST register writers
+P445	crates/aethelgard-pincheck/src/lib.rs:43	L43-L80	S			module of the SYSCFG PMCR fact	L43-L80 RM0433 p.549 PC2_C PC3_C SYSCFG	no	ST register facts
+P446	crates/aethelgard-pincheck/src/lib.rs:84	L84-L92	S			one port's seven GPIO words	L84-L92 moder otyper ospeedr pupdr odr afrl afrh	risk	field order is a hash input
+P447	crates/aethelgard-pincheck/src/lib.rs:103	L103-L108	N	? from_bits encodes MODER 0..3 in the impl		a pin mode value	L103-L108 Input Output Alternate Analog; doc says MODER field	no	names only
+P448	crates/aethelgard-pincheck/src/lib.rs:147	L147-L152	S			the reset mode of each pin	L147-L152 PA13-15 PB3 PB4 alternate AF0, else analog (RM0433)	no	H7 path unchanged
+P449	crates/aethelgard-pincheck/src/lib.rs:163	L163-L168	S			decode a pin's mode and AF from port words	L163-L168 AFRL AFRH nibbles; MODER 2 bits	no	ST register layout
+P450	crates/aethelgard-pincheck/src/lib.rs:172	L172-L174	S			a pin's output data bit	L172-L174 ODR bit (RM0433 11.4.6)	no	ST register layout
+P451	crates/aethelgard-pincheck/src/lib.rs:178	L178-L185	S			a pin's type, speed and pull fields	L178-L185 OTYPER OSPEEDR PUPDR (RM0433 11.4.2-4)	no	ST register layout
+P452	crates/aethelgard-pincheck/src/lib.rs:189	L189-L191	N			format a two-bit field	L189 binary format; doc names RM0433	risk	string is committed
+P453	crates/aethelgard-pincheck/src/lib.rs:204	L204-L246	N			refusals of the pin check	hwdef.h in messages L206-L208	risk	kind and text committed
+P454	crates/aethelgard-pincheck/src/lib.rs:357	L357-L386	V			parse an allow-list file	PD8 only in doc example	no	neutral
+P455	crates/aethelgard-pincheck/src/lib.rs:412	L412-L420	V			verdict of the pin check	hwdef only	no	neutral
+P456	crates/aethelgard-pincheck/src/lib.rs:422	L422-L440	A			compare the ELF's GPIO words with hwdef.h's	L422-L428 MODER AFRL AFRH registers	risk	refusal text carries register names
+P457	crates/aethelgard-pincheck/src/lib.rs:450	L450-L453	V			refusals the topology alone decides	calls named, which holds the H753 check	no	neutral
+P458	crates/aethelgard-pincheck/src/lib.rs:515	L515-L749	A			judge the ELF's GPIO table against the topology	L515-L749 OSPEEDR PUPDR ODR checks; reset table; P[A-K] pins	risk	findings and order emitted
+P459	crates/aethelgard-pincheck/src/lib.rs:752	L752-L752	V			finding kind when hwdef.h is absent	hwdef word only	no	neutral
+P460	crates/aethelgard-pincheck/src/lib.rs:760	L760-L772	V			judgement when no hwdef.h was given	hwdef word only	no	neutral
+X-A8-1	ci/foreign-judge.sh:1	L1-494	A			run ArduPilot foreign judge over built boards	sentinel-02-own.foreign.repl platform L28; L155 sed on dmamux1@39 DMA line; L143 ardupilot-h7-clock.tsv; L159 u5 sensor line	no	H7 path unchanged
+X-A8-2	container/ardupilot-build.sh:1	L1-86	A			build ArduPilot boards from hwdef offline	L42 waf configure --board MatekH743 (an H7 board); L28 L63 libraries/AP_HAL_ChibiOS/hwdef/<name> (ChibiOS port)	no	H7 path unchanged
+X-A8-3	container/ardupilot-pinout.sh:1	L1-147	A			run the pinout check over the built boards	L16-L22 hand boards judged on OTYPER OSPEEDR PUPDR; L39 PB6 findings; check is H753-only	no	H7 path unchanged
+X-A8-4	container/ardupilot.Dockerfile:1	L1-85	V	? URL path names STM32-tools; toolchain is Arm		image with ArduPilot Copter-4.7.2 and toolchain	L50 gcc-arm-none-eabi tarball from an STM32-tools path; no H7 assumption	no	neutral
+X-A8-5	container/check-ardupilot-pin.sh:1	L1-27	V			check the ArduPilot image pin format	image digest regex only	no	neutral
+R-A8-1	crates/aethelgard-cli/src/renode/foreign.rs:2031	L2031-L2039	N	found-by-reading ? CFG2 is the ST SPI v2 register		parse a Renode log line of an SPI CFG2 write	L2033 CFG2_MARK strip; value and CR1 parsed as hex	no	H7 path unchanged
+R-A8-2	crates/aethelgard-cli/src/renode/foreign.rs:317	L317-L320	N	found-by-reading ? an option-byte field report		report of one option-bit field	L318-L319 field and expected strings; option bytes are ST's	no	H7 path unchanged
+RECALL							read 84 unflagged items; added 2 (cfg2_write, OptionBitReport); the rest are ELF, Renode, ArduPilot or Arm generic		

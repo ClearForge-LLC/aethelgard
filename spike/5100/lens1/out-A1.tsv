@@ -1,0 +1,166 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P255	crates/aethelgard-ir/src/ardupilot_clock.rs:54	L54-L69	S			ArduPilot's H7 clock tree for an oscillator	L55-L65 PLL1/PLL2 M,N,P,Q rows, D1CPRE/D1HPRE, Vos::Scale1	no	H7 path unchanged
+P256	crates/aethelgard-ir/src/ardupilot_clock.rs:78	L78-L133	S			Judge a foreign clock against ArduPilot's H7 tree	L78-L133 compares PLL/VOS fields to H7 tree()	no	H7 path unchanged
+P257	crates/aethelgard-ir/src/bench.rs:76	L76-L111	S			Judge BOOT0 pull-down against VIL/VIH	L76-L111 BOOT0 pin, DS12117 Tables 49-50 limits	no	H7 path unchanged
+P258	crates/aethelgard-ir/src/clock.rs:364	L364-L366	N			Wrap HSE refusal as validation error	L364 HseRefusal name only	no	name only
+P259	crates/aethelgard-ir/src/clock.rs:401	L401-L409	N			Source frequency of declared oscillator	L401 Hse enum name	no	neutral body
+P260	crates/aethelgard-ir/src/clock.rs:432	L432-L455	N			Crystal critical transconductance in nA/V	L432-L455 AN2867 name in field; formula is crystal physics	no	neutral formula
+P261	crates/aethelgard-ir/src/clock.rs:465	L465-L497	N			Oscillator start-up budget from declaration	L465 Hse/HsePartNotCrystal names	no	neutral body
+P262	crates/aethelgard-ir/src/clock.rs:649	L649-L821	S			Judge HSE/PLL tree words against declared clock	L649-L821 RCC_PLLCKSELR PLLSRC, DIVM1, PLL1/2/3 words, RM0433 8.7.11	no	H7 path unchanged
+P263	crates/aethelgard-ir/src/clock.rs:827	L827-L847	N			List unmeasured crystal conditions as text	L827-L847 AN2867 citations and HSE names in strings	no	strings only
+P264	crates/aethelgard-ir/src/electrical.rs:69	L69-L75	A	? figures are DS12117 pad VOL, job is I2C sink current		I2C sink current by mode and rail	L55-L75 8 mA/4 mA from DS12117 Table 50 at 2.7 V	risk	sibling needs own figures; strings unaffected
+P265	crates/aethelgard-ir/src/ground_split.rs:71	L71-L253	V			Judge a split ground net	ldo only generic power LDO	no	no ST content
+P266	crates/aethelgard-ir/src/kernel_clock.rs:220	L220-L228	S			Encode SPI kernel clock select code	L220-L228 SPI123SEL/SPI45SEL codes, PLL1Q, PerCk, HsiKerCk	no	H7 path unchanged
+P267	crates/aethelgard-ir/src/kernel_clock.rs:342	L342-L407	N			Format word-fault messages	L342-L407 RCC_PLLCKSELR/PLL1RGE text, RM0433 cites	no	strings only
+P268	crates/aethelgard-ir/src/kernel_clock.rs:413	L413-L504	S			Judge kernel-switch PLL words	L413-L504 PLLSRC, DIVM1, DIVN1/P1/R1 code limits	no	H7 path unchanged
+P269	crates/aethelgard-ir/src/kernel_clock.rs:538	L538-L557	N			Format not-running reasons	L538-L557 RCC_PLLCFGR, RM0433 cites in strings	no	strings only
+P270	crates/aethelgard-ir/src/kernel_clock.rs:578	L578-L601	S			Decide whether a kernel clock input runs	L578-L601 pll1_q_ck, DIVQ1EN bit 17, PLL1 words	no	H7 path unchanged
+P271	crates/aethelgard-ir/src/kernel_clock.rs:643	L643-L667	N			Format kernel-clock refusal reasons	L643-L667 RM0433 cites, CKMODE text in strings	no	strings only
+P272	crates/aethelgard-ir/src/kernel_clock.rs:726	L726-L732	V			Name the peripheral of a refusal	no ST content in body	no	none
+P273	crates/aethelgard-ir/src/kernel_clock.rs:778	L778-L874	S			Check each enabled peripheral's kernel clock select	L778-L874 PLL1 kernel_switch, selector rows, RM0433 8.7.11-13	no	H7 path unchanged
+P274	crates/aethelgard-ir/src/lib.rs:1178	L1178-L1208	N			Deserialise mcu with hse or legacy hse_hz	L1178-L1208 field name hse only	no	name only
+P275	crates/aethelgard-ir/src/lib.rs:1316	L1316-L1362	S			Check foreign clock values and USART mux groups	L1316-L1362 USART1/6 and USART2,3,4,5,7,8 mux groups, ST instance set	no	H7 path unchanged
+P276	crates/aethelgard-ir/src/lib.rs:1387	L1387-L1522	N			Deserialise solved topology with version defaults	L1387 vos field name only	no	name only
+P277	crates/aethelgard-ir/src/lib.rs:2637	L2637-L2841	N			Kind string of each refusal	L2637 Hse refusal variant names	no	names only
+P278	crates/aethelgard-ir/src/lib.rs:2870	L2870-L3064	N			Id of each refusal	L2870 Hse variant names	no	names only
+P279	crates/aethelgard-ir/src/lib.rs:3293	L3293-L3341	N	? matches reference against Renode H753 platform names table		Check an identifier's shape and reserved names	L3293-L3341 RESERVED_REFERENCES lookup (Renode H7 instance names), .repl in comment	no	table unchanged for H7
+P280	crates/aethelgard-ir/src/lib.rs:3413	L3413-L3415	V			Return declared I2C devices	svd only in doc comment	no	none
+P281	crates/aethelgard-ir/src/lib.rs:3577	L3577-L3707	A	? mixed dispatcher: H7 steps by name only in doc		Static checks of buses, motors and serial ports	L3577-L3707 calls DS12117 Table 149 band, RM0433 timer kernel and BRR checks on reset clock	no	H7 steps stay
+P282	crates/aethelgard-ir/src/lib.rs:4070	L4070-L4387	A	? dispatcher over HSE tree, BOR range, VOS source		Validate the declared specification step by step	L4070-L4387 clock::judge_tree, MAX_BOR_LEVEL, foreign_clock vos source	no	H7 path unchanged
+P283	crates/aethelgard-ir/src/lib.rs:4855	L4855-L5036	A	? mostly neutral, calls hse_clock re-solve		Validate a solved topology	L4855-L5036 solve::hse_clock recompute, PLL words compare	no	H7 path unchanged
+P284	crates/aethelgard-ir/src/lib.rs:5197	L5197-L5313	A	? could be S: VOS limit and PLL words judged inline		Validate motor outputs against reset clock tree	L5197-L5313 vos::judge_generated, pllckselr/pllcfgr/pll1divr, psc 16-bit	no	H7 path unchanged
+P285	crates/aethelgard-ir/src/motor.rs:344	L344-L361	A			Reset-state clock tree	L344-L361 HSI 64 MHz, d1cpre/d1ppre/d3ppre, VOS Scale2	no	H7 path unchanged
+P286	crates/aethelgard-ir/src/motor.rs:366	L366-L370	N			Budget of the clock source	L366 HSI budget name	no	neutral body
+P287	crates/aethelgard-ir/src/motor.rs:373	L373-L375	A			AHB clock from sysclk	L373-L375 d1cpre then hpre dividers	no	H7 path unchanged
+P288	crates/aethelgard-ir/src/motor.rs:380	L380-L382	A			Core clock from sysclk	L380-L382 d1cpre divider	no	H7 path unchanged
+P289	crates/aethelgard-ir/src/motor.rs:387	L387-L389	A			APB1 clock from AHB	L387-L389 d2ppre1 divider	no	H7 path unchanged
+P290	crates/aethelgard-ir/src/motor.rs:395	L395-L397	A			APB4 clock from AHB	L395-L397 d3ppre divider (D3 domain)	no	H7 path unchanged
+P291	crates/aethelgard-ir/src/motor.rs:406	L406-L418	A	? TIMPRE rule is ST register semantics		Timer kernel clock from APB prescaler	L406-L418 d2ppre1/d2ppre2, TIMPRE x2/x4 rule	no	H7 path unchanged
+P292	crates/aethelgard-ir/src/motor.rs:433	L433-L507	S			Decode RCC registers into a solved clock	L433-L507 HSIDIV, SWS, HSIRDY/CSIRDY/HSERDY/PLL1RDY bits, CFGR	no	H7 path unchanged
+P293	crates/aethelgard-ir/src/motor.rs:519	L519-L591	S			PLL1 P output from RCC words	L519-L591 PLLSRC, DIVM1, DIVN1, DIVP1, Renode DIVM1 reset quirk	no	H7 path unchanged
+P294	crates/aethelgard-ir/src/motor.rs:638	L638-L641	S			Decode D3PPRE field of D3CFGR	L638-L641 bits 6:4, 3-bit prescaler code	no	H7 path unchanged
+P295	crates/aethelgard-ir/src/motor.rs:721	L721-L732	N			Convert foreign clock to solved form	L721 vos field copy only	no	name only
+P296	crates/aethelgard-ir/src/motor.rs:767	L767-L772	N	? DMAMUX1 request numbers in the table it searches		Find the DMA request of a timer update	L767-L772 lookup in UP_REQUESTS (DMAMUX1 numbers)	no	table unchanged for H7
+P297	crates/aethelgard-ir/src/motor.rs:776	L776-L782	A			Which APB bus a timer sits on	L776-L782 timers 1,8,15,16,17 on APB2	no	H7 path unchanged
+P298	crates/aethelgard-ir/src/motor.rs:787	L787-L789	A			Whether a timer has main output enable	L787-L789 timers 1,8,15,16,17 (BDTR MOE)	no	H7 path unchanged
+P299	crates/aethelgard-ir/src/motor.rs:965	L965-L1037	N	? 16-bit PSC/ARR limit 0x10000 is a TIM width		Solve timer prescaler, period and compare	L965-L1037 psc/ticks bounded 0x1_0000	no	neutral arithmetic
+P300	crates/aethelgard-ir/src/motor.rs:1079	L1079-L1158	N	? calls apb(timer) H7 map		Check timer settings against silicon tolerance	L1079 psc/arr arithmetic; apb(timer)	no	neutral arithmetic
+P301	crates/aethelgard-ir/src/names.rs:52	L52-L59	A			List the MCU's peripheral instance names	L52-L59 GPIOA..K, I2C1-4, SPI1-6, serial and timer lists	risk	names feed sorted reserved-name checks
+P302	crates/aethelgard-ir/src/names.rs:177	L177-L183	N			Names of the oscillator nets	L177 tokens only in doc; ph0/ph1 comment	no	neutral body
+P303	crates/aethelgard-ir/src/off_domain.rs:198	L198-L204	N			Absolute-maximum limit at zero volts	L198 DS12117 only in comment; reads a table	no	neutral body
+P304	crates/aethelgard-ir/src/off_domain.rs:222	L222-L510	A	? mostly neutral walk, one hard-coded PH0		Walk off-domain rail paths of a specification	L222-L510 L285 external HSE on pin PH0	no	H7 path unchanged
+P305	crates/aethelgard-ir/src/off_domain.rs:551	L551-L627	A	? SWD pin names in a map		Map nets to MCU pins for the walk	L551-L627 SWDIO=PA13, SWCLK=PA14 pin constants	no	H7 path unchanged
+P306	crates/aethelgard-ir/src/offboard.rs:124	L124-L126	A			Is a pin structure 5 V tolerant	L124-L126 matches ST structure code FT	no	H7 path unchanged
+P307	crates/aethelgard-ir/src/offboard.rs:308	L308-L310	A			Does a net's pin qualify at a connector	L308-L310 is_ft on held structure	no	H7 path unchanged
+P308	crates/aethelgard-ir/src/offboard.rs:314	L314-L330	N	? calls structure() on ST data		Note which pins are withheld	L314-L330 'not FT' in message string	no	string only
+P309	crates/aethelgard-ir/src/offboard.rs:396	L396-L561	A	? mixed: reset-pull lists, FT rule, RM0433 text		Validate off-board declarations	L396-L561 MCU_RESET_PULL tables, PA13/PA15/PB4/PA14 text, FT at connector, PH0	no	H7 path unchanged
+P310	crates/aethelgard-ir/src/pin_devices.rs:1231	L1231-L1263	N			Judge MCU drive levels against a device's logic levels	L1231 RM0433 only in comment; MCU_VOH_DROP_MV consts are D	no	neutral body
+P311	crates/aethelgard-ir/src/pin_devices.rs:1292	L1292-L1379	N	? RAIN/AN2834 reservoir is ADC-spec vocabulary		Judge analog inputs against VREF and source impedance	L1292 AN2834 in comment	no	neutral body
+P312	crates/aethelgard-ir/src/pin_devices.rs:1489	L1489-L1545	N			Judge a pull against MCU pin tolerance	L1489 DS12117/RM0433 in strings; reads io floor table	no	neutral body
+P313	crates/aethelgard-ir/src/pin_devices.rs:2150	L2150-L2309	N	? calls FT filter at connector		Place pin-device signals on pins	L2150-L2309 offboard AtConnector FT filter; pin table lookups	no	table-driven
+P314	crates/aethelgard-ir/src/power.rs:1422	L1422-L1547	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P315	crates/aethelgard-ir/src/power.rs:1562	L1562-L1623	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P318	crates/aethelgard-ir/src/power.rs:2434	L2434-L2477	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P319	crates/aethelgard-ir/src/power.rs:2490	L2490-L2611	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P320	crates/aethelgard-ir/src/power.rs:2635	L2635-L3018	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P321	crates/aethelgard-ir/src/power.rs:3020	L3020-L3196	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P322	crates/aethelgard-ir/src/power.rs:3199	L3199-L3285	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P323	crates/aethelgard-ir/src/power.rs:3392	L3392-L3723	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P326	crates/aethelgard-ir/src/power.rs:4132	L4132-L4294	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P327	crates/aethelgard-ir/src/power.rs:4303	L4303-L4418	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P328	crates/aethelgard-ir/src/power.rs:4703	L4703-L4937	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P329	crates/aethelgard-ir/src/power.rs:5216	L5216-L5337	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P330	crates/aethelgard-ir/src/power_parts.rs:996	L996-L1014	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P331	crates/aethelgard-ir/src/power_parts.rs:2279	L2279-L2297	V			Power-tree check over regulators and loads	ldo token is a generic regulator kind	no	no ST content
+P316	crates/aethelgard-ir/src/power.rs:1630	L1630-L1657	S			MCU consumer floor from BOR level	L1630-L1657 spec.mcu.bor_level indexes bor_falling_max VBORn	no	H7 path unchanged
+P317	crates/aethelgard-ir/src/power.rs:1995	L1995-L2326	V			Radio UART line level checks	ds12117 only in a comment; hwdef is ArduPilot's	no	no ST body
+P324	crates/aethelgard-ir/src/power.rs:3729	L3729-L3845	N			Judge battery sense against VREF and RAIN	L3729 AN2834 only in doc	no	neutral body
+P325	crates/aethelgard-ir/src/power.rs:3863	L3863-L3870	N			Reservoir capacitance from ADC bits rule	L3863 formula 2^(N+extra) times C_ADC, AN2834 named	no	neutral formula
+P332	crates/aethelgard-ir/src/power_parts.rs:2299	L2299-L2908	A	? mixed row parser, BOR 4-level ordered table		Parse a power-part row by kind	L2299 region L2804-L2841 VBOR falling/rising four-level checks	no	H7 path unchanged
+P333	crates/aethelgard-ir/src/serial.rs:97	L97-L104	S			USART_CR1 M-bits code for word length	L97-L104 8->00, 9->01, 7->10	no	H7 path unchanged
+P334	crates/aethelgard-ir/src/serial.rs:108	L108-L114	S			USART_CR2 STOP field for stop bits	L108-L114 1->00, 2->10	no	H7 path unchanged
+P335	crates/aethelgard-ir/src/serial.rs:201	L201-L208	A			Kernel clock of a serial peripheral	L201-L208 USART1/USART6 on d2ppre2, others d2ppre1	no	H7 path unchanged
+P336	crates/aethelgard-ir/src/serial.rs:220	L220-L229	A	? BRR >= 16 floor is a USART rule		Baud rate divisor for a kernel clock	L220-L229 BRR 16..0xFFFF, oversampling-16 divider	no	H7 path unchanged
+P337	crates/aethelgard-ir/src/serial.rs:284	L284-L293	S			Pick RM0433 tolerance row by BRR and M bits	L284-L293 Table 406/407 by brr&0xF, m_bits	no	H7 path unchanged
+P338	crates/aethelgard-ir/src/serial.rs:304	L304-L307	N			Is baud error within tolerance	L304 arithmetic only	no	neutral arithmetic
+P339	crates/aethelgard-ir/src/serial.rs:311	L311-L313	N			Actual baud in millibaud	L311 arithmetic only	no	neutral arithmetic
+P340	crates/aethelgard-ir/src/serial.rs:317	L317-L326	N			Baud error in ppm	L317 arithmetic only	no	neutral arithmetic
+P341	crates/aethelgard-ir/src/serial.rs:408	L408-L459	A	? could be S: judges against ST tolerance table		Judge a serial port against silicon	L408-L459 kernel_hz, solve_brr, tolerance rows, m_bits/stop_field	no	H7 path unchanged
+P342	crates/aethelgard-ir/src/serial.rs:593	L593-L620	V			ArduPilot baud-code mapping	hwdef only in comment; ArduPilot's table	no	no ST content
+P343	crates/aethelgard-ir/src/serial.rs:632	L632-L636	V			ArduPilot baud-code mapping	hwdef only in comment; ArduPilot's table	no	no ST content
+P344	crates/aethelgard-ir/src/serial.rs:650	L650-L657	V			ArduPilot baud-code mapping	hwdef only in comment; ArduPilot's table	no	no ST content
+P345	crates/aethelgard-ir/src/serial.rs:798	L798-L824	N	? calls m_bits/stop_field		Shape errors of a serial framing	L798-L824 7-9 bit word; RM0433 USART_CR1.M in string	no	neutral body
+P346	crates/aethelgard-ir/src/serial.rs:838	L838-L894	N			Validate solved serial ports	L838 brr only a field name	no	name only
+P347	crates/aethelgard-ir/src/silicon.rs:62	L62-L67	N			Clock source budget	L62 HSI constant by name	no	neutral body
+P348	crates/aethelgard-ir/src/silicon.rs:71	L71-L73	N			Fastest HSI frequency	L71 HSI budget by name	no	neutral body
+P349	crates/aethelgard-ir/src/silicon.rs:77	L77-L79	N			Slowest HSI frequency	L77 HSI budget by name	no	neutral body
+P350	crates/aethelgard-ir/src/silicon.rs:99	L99-L101	S			PER_CK frequency at reset	L99 RESET_CKPERSEL == 0b00 selects HSI kernel	no	H7 path unchanged
+P351	crates/aethelgard-ir/src/silicon.rs:142	L142-L152	S			SPI kernel select codes	L142-L152 SPI123SEL/SPI45SEL/SPI6SEL codes 000,011,100	no	H7 path unchanged
+P352	crates/aethelgard-ir/src/silicon.rs:165	L165-L172	S			SPI kernel clock at reset by select code	L165-L172 reset codes, RESET_PCLK_HZ, RESET_HSI_KER_HZ	no	H7 path unchanged
+P353	crates/aethelgard-ir/src/silicon.rs:190	L190-L219	S			SPI kernel clock on a clock tree	L190-L219 PLLCFGR bit 17 DIVQ1EN, DIVM1/DIVN1/DIVQ1 fields	no	H7 path unchanged
+P354	crates/aethelgard-ir/src/silicon.rs:224	L224-L229	S			Oscillator budget behind an SPI kernel select	L224-L229 PerCk/HsiKerCk/Pll1Q/Pclk kernel mux inputs	no	H7 path unchanged
+P355	crates/aethelgard-ir/src/silicon.rs:263	L263-L296	S			Judge an SPI controller's kernel and MBR	L263-L296 SPI_CFG1.MBR divisor 2^(mbr+1), kernel mux	no	H7 path unchanged
+P356	crates/aethelgard-ir/src/silicon.rs:382	L382-L384	A			I2C kernel clock of a peripheral	L382-L384 I2C1-4 at reset PCLK	no	H7 path unchanged
+P357	crates/aethelgard-ir/src/silicon.rs:392	L392-L400	S			I2C_CR1 word the engine writes	L392-L400 PE, DNF bit 8, ANFOFF bit 12, NOSTRETCH bit 17	no	H7 path unchanged
+P358	crates/aethelgard-ir/src/silicon.rs:470	L470-L476	V			Fastest I2C mode within a declared speed	RM0433 only in comment; I2C_LIMITS table lookup	no	no ST body
+P359	crates/aethelgard-ir/src/silicon.rs:587	L587-L609	S			I2C timing constraints from TIMINGR fields	L587-L609 PRESC, SCLL, SCLH, SCLDEL, SDADEL formulas, SYNC cycles	no	H7 path unchanged
+P360	crates/aethelgard-ir/src/silicon.rs:612	L612-L618	S			Is SDADEL data-valid time met	L612-L618 SDADEL, PRESC formula	no	H7 path unchanged
+P361	crates/aethelgard-ir/src/silicon.rs:623	L623-L633	S			Do the widest TIMINGR fields reach a limit	L623-L633 SCLDEL/SDADEL 0xF, SCLH/SCLL 0xFF	no	H7 path unchanged
+P362	crates/aethelgard-ir/src/silicon.rs:644	L644-L646	S			Check a TIMINGR word at HSI budget	L644 wrapper over TIMINGR judge	no	H7 path unchanged
+P363	crates/aethelgard-ir/src/silicon.rs:650	L650-L662	S			Check a TIMINGR word at a budget	L650 wrapper over judge_timingr	no	H7 path unchanged
+P364	crates/aethelgard-ir/src/silicon.rs:666	L666-L710	S			Judge a TIMINGR word against I2C limits	L666-L710 decodes TIMINGR, tightness by field decrement	no	H7 path unchanged
+P365	crates/aethelgard-ir/src/silicon.rs:731	L731-L733	S			Check an I2C controller at HSI budget	L731 wrapper over check_i2c_on	no	H7 path unchanged
+P366	crates/aethelgard-ir/src/silicon.rs:737	L737-L756	S			Check an I2C controller's kernel, CR1 and TIMINGR words	L737-L756 i2c_kernel_hz, i2c_cr1, timingr per mode	no	H7 path unchanged
+P367	crates/aethelgard-ir/src/silicon.rs:772	L772-L780	A			Kernel clock of a USART from the tree	L772-L780 USART1/6 on d2ppre2, others d2ppre1, d1cpre*hpre	no	H7 path unchanged
+P368	crates/aethelgard-ir/src/silicon.rs:824	L824-L837	S			Check a BRR word against the tree	L824-L837 BRR rule on USART kernel	no	H7 path unchanged
+P369	crates/aethelgard-ir/src/silicon.rs:841	L841-L856	S			Judge a BRR divider against baud	L841-L856 BRR_MIN..BRR_MAX range, nearest rounding	no	H7 path unchanged
+P370	crates/aethelgard-ir/src/silicon.rs:877	L877-L891	S			PUPDR pull code implied by a net	L877-L891 PUPDR_PULL_UP/DOWN codes	no	H7 path unchanged
+P371	crates/aethelgard-ir/src/silicon.rs:897	L897-L899	N	? OTYPER meaning behind an analog net		Is a net implied open-drain	L897-L899 analog_lines membership	no	neutral body
+P372	crates/aethelgard-ir/src/solve.rs:27	L27-L35	A			Engine-reserved pins by oscillator	L27-L35 RESERVED_PINS plus PH0/PH1 for crystal, PH0 for external	no	a sibling's reserved set changes
+P373	crates/aethelgard-ir/src/solve.rs:43	L43-L47	N			All reserved pins of a specification	L43 calls reserved_pins	no	neutral body
+P374	crates/aethelgard-ir/src/solve.rs:51	L51-L65	N			Build the reserved-pin refusal	L51-L65 hse in call only	no	neutral body
+P375	crates/aethelgard-ir/src/solve.rs:72	L72-L80	V			Analog pads of the MCU part row	svd only in comment; table lookup	no	no ST body
+P376	crates/aethelgard-ir/src/solve.rs:472	L472-L809	A	? mixed pipeline driver; tokens mostly in comments		Solve a specification into a topology	L472-L809 reset clock, PSC/ARR/CCR, BRR, TIMINGR words, FT pin order, ADC1 DMA note	no	H7 path unchanged
+P377	crates/aethelgard-ir/src/solve.rs:833	L833-L852	A			Pick a pin's output speed for an SPI line	L833-L852 table.choose returns ospeedr	no	H7 path unchanged
+P378	crates/aethelgard-ir/src/solve.rs:875	L875-L895	A			Serial timing on the reset clock	L875-L895 asserts one USART kernel clock at reset	no	H7 path unchanged
+P379	crates/aethelgard-ir/src/solve.rs:900	L900-L959	A			Solve one serial port on a peripheral	L900-L959 solve_brr, tolerance rows, M bits	no	H7 path unchanged
+P380	crates/aethelgard-ir/src/solve.rs:970	L970-L975	N			Choose reset or HSE clock	L970 hse name only	no	neutral body
+P381	crates/aethelgard-ir/src/solve.rs:981	L981-L1009	A			Solve the HSE clock tree words	L981-L1009 PLLCKSELR/PLLCFGR/PLL1DIVR words, flash_acr, H1_SYS_HZ	no	H7 path unchanged
+P382	crates/aethelgard-ir/src/solve.rs:1017	L1017-L1027	S			FLASH_ACR word for VOS2 by HCLK	L1017-L1027 latency and WRHIGHFREQ rows, 55/110/165/225 MHz	no	H7 path unchanged
+P383	crates/aethelgard-ir/src/solve.rs:1052	L1052-L1096	S			PLL1 words for an HSE reference	L1052-L1096 PLL1RGE ranges, DIVM1 1..63, PLLCKSELR/PLLCFGR/PLL1DIVR	no	H7 path unchanged
+P384	crates/aethelgard-ir/src/solve.rs:1103	L1103-L1118	S			Kernel-switch PLL words when per_ck is used	L1103-L1118 per_ck test, HSI PLL1 words	no	H7 path unchanged
+P385	crates/aethelgard-ir/src/solve.rs:1140	L1140-L1171	S			PLL1 words from the HSI band	L1140-L1171 PLL1RGE codes, VCO 192-836 MHz, DIVN 4..512	no	H7 path unchanged
+P386	crates/aethelgard-ir/src/solve.rs:1182	L1182-L1194	S			SPI kernel input by peripheral and HSE	L1182-L1194 SPI1-3 per_ck/pll1_q, SPI4-6 hsi_ker/pclk	no	H7 path unchanged
+P387	crates/aethelgard-ir/src/solve.rs:1199	L1199-L1204	S			Oscillator budget behind an SPI kernel input	L1199-L1204 PerCk/HsiKerCk/Pll1Q/Pclk	no	H7 path unchanged
+P388	crates/aethelgard-ir/src/solve.rs:1209	L1209-L1212	A			SPI baud divider code for a rate	L1209-L1212 MBR 0..7, divisor 2^(mbr+1)	no	H7 path unchanged
+P389	crates/aethelgard-ir/src/solve.rs:1253	L1253-L1260	A			I2C kernel clock from the tree	L1253-L1260 I2C1-3 on d2ppre1, I2C4 on d3ppre	no	H7 path unchanged
+P390	crates/aethelgard-ir/src/solve.rs:1320	L1320-L1354	S	? could be A: neutral timing, TIMINGR word encoding		Synthesize an I2C TIMINGR word	L1320-L1354 PRESC 0..15, SCLH/SCLL/SCLDEL/SDADEL offsets	no	H7 path unchanged
+P391	crates/aethelgard-ir/src/solve.rs:1358	L1358-L1384	A			Solve I2C controller timing for a bus	L1358-L1384 i2c_kernel_hz, TIMINGR per mode	no	H7 path unchanged
+P392	crates/aethelgard-ir/src/solve.rs:1390	L1390-L1465	A			Timer prescaler, period and compare for motors	L1390-L1465 timer_kernel_hz per APB, one timer clock at reset	no	H7 path unchanged
+P393	crates/aethelgard-ir/src/solve.rs:1754	L1754-L2021	A	? mixed pin-solver state, tokens in comment		Build the pin solver state	L1754-L2021 reserved set, analog pads, AtConnector FT filter	no	H7 path unchanged
+P394	crates/aethelgard-ir/src/solve.rs:2040	L2040-L2049	N	? calls the FT offer rule		Pins offered for a signal	L2040 at.offers is the FT filter	no	neutral body
+P395	crates/aethelgard-ir/src/solve.rs:2054	L2054-L2071	V			Note withheld pads	strings only; analog pad note	no	no ST body
+P396	crates/aethelgard-ir/src/speeds.rs:106	L106-L130	N			Format pin-speed refusals	L106-L130 DS12117 Table 149 bands, OSPEEDR 01 text in strings	no	strings only
+P397	crates/aethelgard-ir/src/speeds.rs:139	L139-L145	N			Find a speed-table row	L139 matches ospeedr field name	no	neutral lookup
+P398	crates/aethelgard-ir/src/speeds.rs:172	L172-L212	A			Pick a pin's output speed for rate, load and rise	L172-L212 OSPEEDR 0 then 1, VBAT pin cap, band and load rows	no	H7 path unchanged
+P399	crates/aethelgard-ir/src/speeds.rs:270	L270-L325	S			Parse and check one OSPEEDR table row	L270-L325 OSPEEDR 00..11, bands 1620-2700/2700-3600 mV	no	H7 path unchanged
+P400	crates/aethelgard-ir/src/speeds.rs:332	L332-L408	S			Parse the output-speeds table	L332-L408 OSPEEDR schema, VBAT pins, rev V/Y citations	no	H7 path unchanged
+P401	crates/aethelgard-ir/src/supervisor.rs:317	L317-L381	A	? BOR level index at L52-L63 inside a supervisor judge		Reset-supervisor floor against the MCU	L317-L381 bor_falling_min indexed by mcu.bor_level	no	H7 path unchanged
+P402	crates/aethelgard-ir/src/supervisor.rs:484	L484-L639	N	? takes BOR level 0 falling minimum		List powered devices with minimum rail	L484 bor_falling_min first entry; ds12117 in comment	no	neutral body
+P403	crates/aethelgard-ir/src/supervisor.rs:896	L896-L1230	V			Check rail monitors against the spec	BOR only in a message string	no	no ST body
+P404	crates/aethelgard-ir/src/vos.rs:157	L157-L162	S			Frequency limit of a clock family at a VOS scale	L157-L162 LIMITS table keyed by Family and Vos scale	no	H7 path unchanged
+P405	crates/aethelgard-ir/src/vos.rs:190	L190-L207	S			Judge clocks against VOS limits	L190-L207 limit_hz(family, vos)	no	H7 path unchanged
+P406	crates/aethelgard-ir/src/vos.rs:215	L215-L217	A			AHB clock from sysclk	L215-L217 d1cpre then hpre	no	H7 path unchanged
+P407	crates/aethelgard-ir/src/vos.rs:224	L224-L260	A			List the bus clocks to be judged	L224-L260 fCPU, fHCLK, fPCLK1-4 with d2ppre1/2, d3ppre	risk	clock names feed emitted verdicts
+P408	crates/aethelgard-ir/src/vos.rs:265	L265-L267	A			Is a timer on APB2	L265-L267 timers 1,8,15,16,17	no	H7 path unchanged
+P409	crates/aethelgard-ir/src/vos.rs:273	L273-L288	A			Timer kernel clock from the tree	L273-L288 d2ppre1/2, TIMPRE x2/x4	no	H7 path unchanged
+P410	crates/aethelgard-ir/src/vos.rs:374	L374-L376	N			Fastest HSI frequency	L374 calls silicon::fast_hz	no	neutral body
+P411	crates/aethelgard-ir/src/vos.rs:455	L455-L474	S			Judge FLASH_ACR word against Table 17	L455-L474 LATENCY bits 3:0, WRHIGHFREQ bits 5:4, reserved 31:6, TABLE_17	no	H7 path unchanged
+P412	crates/aethelgard-ir/src/vos.rs:507	L507-L546	S			Judge a generated topology against VOS rule	L507-L546 per-clock budgets, SPI kernels, VOS limits	no	H7 path unchanged
+P413	crates/aethelgard-ir/src/vos.rs:579	L579-L660	S			Judge a foreign tree against VOS limits	L579-L660 PLLSRC bits 1:0, D3PPRE, HSE/HSI tree	no	H7 path unchanged
+P414	crates/aethelgard-ir/src/vos.rs:704	L704-L709	N			Name of the core supply mode	L704 strings ldo, bypass	risk	emitted mode string
+P415	crates/aethelgard-ir/src/vos.rs:717	L717-L724	S			PWR_CR3 supply bits for a core supply mode	L717-L724 SCUEN bit 2, LDOEN bit 1, BYPASS bit 0	no	H7 path unchanged
+R-A1-1	crates/aethelgard-ir/src/kernel_clock.rs:165	L165-L178	S	found-by-reading		USART234578 kernel clock select table	L165-L178 RCC_D2CCIP2R.USART234578SEL bits 2:0, codes to pll2_q_ck, hsi_ker_ck, lse_ck	no	H7 path unchanged
+R-A1-2	crates/aethelgard-ir/src/silicon.rs:90	L90-L90	D	found-by-reading		PCLK frequency at reset	L90 64 MHz HSI-derived reset PCLK (RM0433 Figure 49)	no	H7 path unchanged
+R-A1-3	crates/aethelgard-ir/src/vos.rs:291	L291-L298	A	found-by-reading		Kernel-row family of a USART/UART	L291-L298 USART1/6, USART2-5/7/8, LPUART1 families (Table 60)	no	H7 path unchanged
+RECALL							read 14 unflagged items, added 3 (R-A1-1..3); other 11 neutral (KiCad prefix, quantities, resistor/radio/dielectric structs, io_range, SPI signal names)		
