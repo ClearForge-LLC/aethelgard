@@ -6,14 +6,14 @@
 #   margin  0f43995c with the F33 fence margin alone, a probe (sha256 829372e7551888b2), historical
 #   a3      this engine (sha256 a9b13429a1a11353, AET-WO-4424 stage 1: U32 tied by R92); the gate's run must reproduce its rows (each sha256 is provenance, not gated)
 # Islands KiCad drops (removal always against never), the exact sum of integer nm2 (each row's area is rounded to
-# three decimals, so the rows sum to 475.428, 482.046 and 685.053):
+# three decimals, so the rows sum to 475.428, 482.046 and 729.643):
 #   base    133 island(s), 475.431 mm2
 #   margin  134 island(s), 482.051 mm2
 #   a3      158 island(s), 729.634 mm2 (AET-WO-4423's a3: 142, 685.059)
-# Counts per net and layer are gated; areas are reported. The a3 board's eight islands beyond the margin's are the
-# GND F.Cu given up for an honest tap (FEEDBACK §A3b). AET-WO-4424 stage 1: the tie R92 is one more part, so placement
-# re-ran (55 nets moved): 158 islands by `check fill --rows`, the contacts the same; the two `sense` rows are the
-# ground sense branches `--expect` derives, unchanged (`--rows` alone writes none).
+# Counts per net and layer are gated; areas are reported. At AET-WO-4423, a3's eight islands beyond the margin's were
+# the GND F.Cu given up for an honest tap (FEEDBACK §A3b). AET-WO-4424 stage 1: the tie R92 is one more part, so
+# placement re-ran: 158 islands by `check fill --rows`, the contacts the same; the two `sense` rows are the ground
+# sense branches `--expect` derives, unchanged (`--rows` alone writes none).
 base	mode	GND	In1.Cu	always
 base	mode	GND_PWR	In1.Cu	always
 base	mode	VDD_3V3	In2.Cu	always

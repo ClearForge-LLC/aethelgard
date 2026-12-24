@@ -174,6 +174,8 @@ The ruling (10:43Z): every figure recomputed on the built board, never copied fr
   - With no held minimum, `Leg` shows a 0 margin and a 0 distance beside an `Err` drop. Nothing is credited, but the zeros are sentinels.
   - Proposal 4, folding `window_findings`' guard into `Leg::holds`, saves at most 2 lines: not taken.
 - **The proof:** after the reduction, the suites are green and all eight mutants are killed in their own suites.
+  - The first post-reduction run killed `leg-unbounded` with a compile error: its pattern no longer matched after the reduction, which made that kill invalid. Corrected, it was re-run on the rebased head, where `a_tied_monitor_s_leg_is_refused_at_its_margin_and_when_unbounded` fails.
+- **The reduction report's second possible defect is checked.** The leg's charge `load` is the domain's checked `load_milliamps`: every `power.loads` row on the domain, U32's own 1 mA included. So the monitor's current is charged on the leg too. That is conservative, since it flows through the tie.
 
 ### F9. For the architect, and what stage 1 leaves to CI
 
