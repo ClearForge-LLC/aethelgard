@@ -196,7 +196,7 @@ Reduction pass (diff): −2 lines net · 1 duplicate removed · 2 dead paths rem
 
 - **Lines:** 2,525 added over 29 files, none removed outside them (`git diff --shortstat origin/main...HEAD`, before this file). 809 are scripts: the kit, the twin stand-in, the self-test and the spike tooling. The rest is the row table, the dumps, the logs and the notes.
 - **Wall time on Furnace:**
-  - the full self-test, about 18 min, because each read with a new address starts Renode (about 3 s);
+  - the full self-test, about 22 min (run beside the mutants), because each read with a new address starts Renode (about 3 s);
   - the mutant pass, about 22 min at four streams;
   - the ELF build from main, once.
 - **Silicon:** about 30 s for all 202 rows (architect, 20:48Z).
