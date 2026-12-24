@@ -30,7 +30,7 @@ Run under the suite lock, 2026-12-24 08:30–08:50Z, load average 4.05 → 1.77,
 
 | What | Predicted | Measured |
 |---|---|---|
-| emit | 0, 55 ± 10 s | **0, 72 s** (load 4–5, three builders) — failed by time |
+| emit | 0, 55 ± 10 s | **0, 72 s** (load 4–5, three builders): failed by time. The plain planted board on this branch's build took 61 s at load 8–10 (09:10Z, `m/p-b0`), so the extra time is the probe's (one more part to place and route), not load. |
 | outline | — | 95.75 × 99.55 mm (baseline 95.90 × 98.90) |
 | `check drc` | 0 | **1, one `loop_rule`:** R92 2,585 µm from U30.1 against the probe's own 2.0 mm anchor bound, an arbitrary number. KiCad's copper findings: **none**. |
 | `check erc` | 0 | **1, `power_pin_not_driven` at U32.3** (failed). The fix is known: draw the sense net as a rail, and it gets its `PWR_FLAG` (`schematic.rs`: every rail does). |

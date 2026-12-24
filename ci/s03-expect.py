@@ -6,6 +6,7 @@ The expectation file is the one source; this script holds no figure of its own.
   s03-expect.py EXPECT verify CODE REPORT      `verify`'s exit code and its last JSON line
   s03-expect.py EXPECT fab CODE REPORT OUT     `verify --fab-out`, and the package directory it may write
   s03-expect.py EXPECT bound CODE REPORT OUT   the planted binding's `verify --fab-out` (ci/plant-s03-bound.py)
+  s03-expect.py EXPECT windows CODE REPORT     `extract` on the planted board: each supervisor window, whole
 
 Exit 0 when the run is the expected one; otherwise an assertion names the difference.
 """
@@ -79,13 +80,29 @@ def bound(exp, code, v, out):
     print("the planted binding is refused by its copper:", *untapped, sep="\n  ")
 
 
+def windows(exp, code, x):
+    # AET-WO-4424 (F50 3): `verify`'s JSON carries no window, so `extract`'s own report is judged. Each window is
+    # compared whole (both halves, the bounds, the bottom, the verdict and its conditions), with its domain.
+    want = exp["planted_binding"]
+    assert "error" not in x, f"refused before its gates: {x['error']}"
+    assert (code, x["verdict"]) == (1, "fail"), (code, x["verdict"])
+    got = [dict(w, domain=s["domain"]) for s in x["supplies"] for w in s.get("windows", [])]
+    assert got == want["windows"], json.dumps(got, indent=1)
+    print("the planted board's windows are as ci/expect/sentinel-03.json states:",
+          *[f"{w['device']} by {w['monitor']}: {w['verdict']}, bottom {w['bottom_microvolts']} uV" for w in got],
+          sep="\n  ")
+
+
 def main(argv):
-    if len(argv) < 5 or argv[2] not in ("verify", "fab", "bound"):
+    if len(argv) < 5 or argv[2] not in ("verify", "fab", "bound", "windows"):
         sys.exit(__doc__)
     exp = json.load(open(argv[1]))
     mode, code, v = argv[2], int(argv[3]), last_json(argv[4])
     if mode == "verify":
         verify(exp, code, v)
+    elif mode == "windows":
+        assert len(argv) == 5, __doc__
+        windows(exp, code, v)
     else:
         assert len(argv) == 6, __doc__
         (fab if mode == "fab" else bound)(exp, code, v, argv[5])

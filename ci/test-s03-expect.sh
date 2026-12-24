@@ -84,5 +84,34 @@ check "the planted binding's expected refusal passes" 0 "$E" bound 1 "$t/b.json"
 check "a planted tap gone from the refusal fails" 1 "$E" bound 1 "$t/b-one.json" "$t/none"
 check "a planted ground side refused as well fails" 1 "$E" bound 1 "$t/b-ground.json" "$t/none"
 
+# windows (AET-WO-4424, F50 3): extract's report built from the file's windows, then each drift the whole-window
+# comparison exists to catch
+python3 -I - "$E" "$t" <<'EOF'
+import copy, json, sys
+ws = json.load(open(sys.argv[1]))["planted_binding"]["windows"]
+def report(path, f=lambda w: None, code_ok=True):
+    w = copy.deepcopy(ws)
+    f(w)
+    supplies = {}
+    for x in w:
+        supplies.setdefault(x["domain"], []).append({k: v for k, v in x.items() if k != "domain"})
+    v = {"verdict": "fail", "supplies": [{"domain": d, "windows": s} for d, s in supplies.items()]}
+    open(f"{sys.argv[2]}/{path}.json", "w").write("progress line\n" + json.dumps(v) + "\n")
+report("w")
+report("w-bottom", lambda w: w[0].update(bottom_microvolts=str(int(w[0]["bottom_microvolts"]) + 1)))
+report("w-rail", lambda w: w[-1]["rail"].update(bound_microvolts=w[-1]["rail"]["bound_microvolts"] + 1))
+report("w-ground", lambda w: w[0].update(ground={"refused": "planted"}))
+report("w-bounds", lambda w: w[-1]["bounds_microohms"].update(tap=1))
+report("w-verdict", lambda w: w[0].update(verdict="fail"))
+report("w-condition", lambda w: w[-1]["conditions"].pop())
+report("w-gone", lambda w: w.pop())
+report("w-order", lambda w: w.reverse())
+EOF
+check "the planted board's expected windows pass" 0 "$E" windows 1 "$t/w.json"
+for d in bottom rail ground bounds verdict condition gone order; do
+  check "a window whose $d moved fails" 1 "$E" windows 1 "$t/w-$d.json"
+done
+check "an extract that passed fails" 1 "$E" windows 0 "$t/w.json"
+
 check "an unknown mode is refused" 1 "$E" bless 1 "$t/b.json"
 exit $fail
