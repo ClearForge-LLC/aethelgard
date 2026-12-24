@@ -35,6 +35,33 @@ fn s03_board() -> &'static Path {
     BOARD.get_or_init(|| emitted("s03", &root().join(S03)))
 }
 
+/// Sentinel-03 before `AET-WO-4424` stage 2: U32 untied, and U30 and U31.B
+/// unbound, with their two acknowledgements.
+fn s03_unbound() -> Value {
+    let mut v = s03();
+    let take = |v: &mut Value, what: &str| {
+        assert!(v.as_object_mut().unwrap().remove(what).is_some(), "{what}");
+    };
+    take(&mut v["power"]["rail_monitors"][0], "tie");
+    take(&mut v["radio_modules"][0]["enable"], "monitor_bound");
+    take(
+        &mut v["power"]["uart_crossings"][0]["controls"][0],
+        "monitor_bound",
+    );
+    let acks = v["acknowledge_conditions"].as_array_mut().unwrap();
+    let n = acks.len();
+    acks.retain(|a| !a["id"].as_str().unwrap().starts_with("monitor_tap_judged:"));
+    assert_eq!(acks.len(), n - 2);
+    v
+}
+
+/// [`s03_unbound`]'s board, emitted once: main's Sentinel-03 board before
+/// `AET-WO-4424` stage 2.
+fn unbound_board() -> &'static Path {
+    static BOARD: OnceLock<PathBuf> = OnceLock::new();
+    BOARD.get_or_init(|| emitted("s03-unbound", &write("s03-unbound-spec", &s03_unbound())))
+}
+
 /// The unsplit board, emitted once.
 fn unsplit_board() -> &'static Path {
     static BOARD: OnceLock<PathBuf> = OnceLock::new();
@@ -537,13 +564,15 @@ fn the_routers_junction_rule_is_on_where_the_gate_runs() {
 /// M3). Without the key the report has no tap row at
 /// all (`a_specification_without_a_drop_limit_has_no_supplies`). The ground
 /// clause stands under `AET-WO-4423` A5: the board, emitted unbound, has no
-/// sense branch, so no pour keep-out shields U32.1 from the fill.
+/// sense branch, so no pour keep-out shields U32.1 from the fill. Since
+/// `AET-WO-4424` stage 2 Sentinel-03 is tied and bound, so the case is
+/// planted on its board before that ([`s03_unbound`]).
 #[test]
 fn a_binding_the_copper_does_not_tap_is_refused_by_name() {
-    let mut v = s03();
+    let mut v = s03_unbound();
     v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);
     let spec = write("s03-bound", &v);
-    let (code, r) = extract(s03_board(), &spec);
+    let (code, r) = extract(unbound_board(), &spec);
     assert_eq!(code, 1, "{r}");
     let untapped: Vec<&Value> = r["findings"]
         .as_array()

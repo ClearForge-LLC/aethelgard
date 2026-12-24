@@ -2474,7 +2474,8 @@
             "pin": "OE",
             "strap": null,
             "wire": null,
-            "monitor": "U32"
+            "monitor": "U32",
+            "monitor_bound": true
           }
         ]
       }
@@ -2499,6 +2500,10 @@
         "bypass": {
           "reference": "C95",
           "part": "GCM188R71H104KA57"
+        },
+        "tie": {
+          "reference": "R92",
+          "part": "CRCW0402_Z_0"
         }
       }
     ],
@@ -3229,6 +3234,16 @@
       "id": "theta_ja_copper_mismatch:U13",
       "reason": "TI's theta-JA curve is for 2 oz/1 oz copper and the board declares 1 oz/0.5 oz, so U13's screen has less margin than it shows; a bench thermal row",
       "condition_sha256": "440b530e514589bcb49b5932b6aa00c0731c847736ce0014f1b0e1890b56969c"
+    },
+    {
+      "id": "monitor_tap_judged:U30",
+      "reason": "extract judges U32's tap through its tie R92 and bounds the leg from R92 to U30.1 on the routed board, refusing the credit by name otherwise (AET-WO-4424 R2, R3)",
+      "condition_sha256": "a5e1ab8590158021416119b4fff3955e83b559104fff3ddca3d57bb4da1dba48"
+    },
+    {
+      "id": "monitor_tap_judged:U31.B",
+      "reason": "credited off U32's tap at U30: extract bounds the rail leg from R92 to U31.14 and the ground leg from U30 to U31.7 on the routed board, refusing it by name otherwise (AET-WO-4424 A7)",
+      "condition_sha256": "943cf0ae9fb6ea8b49069f361a72776b30f8a24e922650c0c37d15af8d9e9763"
     }
   ],
   "radio_modules": [
@@ -3238,7 +3253,8 @@
       "serial_port": "WIFI",
       "supply": "VDD_3V3_RF",
       "enable": {
-        "monitor": "U32"
+        "monitor": "U32",
+        "monitor_bound": true
       },
       "straps": {
         "IO2": {

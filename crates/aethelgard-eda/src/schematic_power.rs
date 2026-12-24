@@ -581,13 +581,13 @@ fn rail_monitor(
         MONITOR_BYPASS_RULE,
     );
     if let (Some(t), Some(sense)) = (&m.tie, &sense) {
-        // The tie: pad 1 on the rail beside the bound part's supply pad
-        // (`validate` refuses a tie on a monitor that binds none), pad 2 on
-        // the sense net.
+        // The tie: pad 1 on the rail beside its anchor's supply pad (the
+        // bound part with the least margin, `AET-WO-4424` A7; `validate`
+        // refuses a tie on a monitor that binds none), pad 2 on the sense net.
         let binding = aethelgard_ir::supervisor::bindings(b.spec)
             .map_err(|e| refuse(&t.reference, e.to_string()))?
             .into_iter()
-            .find(|x| x.monitor == m.reference)
+            .find(|x| x.monitor == m.reference && x.is_anchor())
             // belt-and-suspenders: `validate` refuses a tie on a monitor that
             // binds no part (`RailMonitorTieInvalid`); a tie is never drawn
             // unanchored

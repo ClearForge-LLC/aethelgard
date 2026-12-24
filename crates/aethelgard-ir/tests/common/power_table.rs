@@ -19,6 +19,38 @@ pub fn sentinel_03() -> Value {
     serde_json::from_str(&std::fs::read_to_string(path).expect("sentinel-03.json")).expect("json")
 }
 
+/// Sentinel-03 before `AET-WO-4424` stage 2 bound it: no tie on U32, neither
+/// U30 nor U31.B bound, and neither's `monitor_tap_judged` acknowledgement.
+/// For the tests that plant a binding themselves.
+pub fn sentinel_03_unbound() -> Value {
+    let mut v = sentinel_03();
+    v["power"]["rail_monitors"][0]
+        .as_object_mut()
+        .expect("U32")
+        .remove("tie")
+        .expect("U32's tie");
+    v["radio_modules"][0]["enable"]
+        .as_object_mut()
+        .expect("U30's enable")
+        .remove("monitor_bound")
+        .expect("U30 bound");
+    v["power"]["uart_crossings"][0]["controls"][0]
+        .as_object_mut()
+        .expect("U31's OE")
+        .remove("monitor_bound")
+        .expect("U31.B bound");
+    let acks = v["acknowledge_conditions"].as_array_mut().expect("acks");
+    let n = acks.len();
+    acks.retain(|a| {
+        !a["id"]
+            .as_str()
+            .unwrap_or("")
+            .starts_with("monitor_tap_judged:")
+    });
+    assert_eq!(acks.len(), n - 2, "U30's and U31.B's acknowledgements");
+    v
+}
+
 /// Sentinel-03 before its ground split, neck and fanout cap: main
 /// `e28b5518`'s `examples/sentinel-03.json` byte for byte, kept by
 /// `AET-WO-4423` A1 as the CLI's `sentinel-03-unsplit.json`. For the tests that

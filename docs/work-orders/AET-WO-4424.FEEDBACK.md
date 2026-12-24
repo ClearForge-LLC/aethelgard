@@ -211,3 +211,195 @@ The ruling (10:43Z): every figure recomputed on the built board, never copied fr
   - the planted `verify --fab-out` took 1,451 s, refusing by U31.B alone as `ci/expect` states.
   - The job comes to about 62 of its 90 minutes, under the 75-minute flag.
 - **R4 (the planted job's fate)** is deferred to the stage-2 PR, as ruled.
+
+## Stage 2: the board, A6 and A7 (from `a8ea9f52`)
+
+### F10. The A6 probe against its predictions (`spike/4424/s2/PREDICTIONS.md`, committed before it ran)
+
+The probe is Sentinel-03 with U32 tied by R92 and U30 bound, on the merged stage-1 engine (`m/p-a6`, started 15:46Z at load 4.1).
+
+| # | Quantity | Predicted | Measured | Cause, where it failed |
+|---|---|---|---|---|
+| 1 | emit | passes, 55–75 s | passes, **81 s** (failed) | not found. It is not the load: 4–8 here, against 8–11 for stage 1's 61–77 s. Not investigated further, since no gate times emit; CI's job time is the gated one (below) |
+| 2 | `check drc`, `check erc` | 0, 0 | 0, 0 | |
+| 3 | U11's F.Cu pour | ≥ 700, within ± 25 of the planted 713 mm² | **1,597 mm²** (failed, on the safe side) | I anchored on the planted board, whose U33 and C96 the real board does not carry. Untied, Sentinel-03 reads 1,649 (`m/p-b0`). R5 holds by 897 mm² |
+| 4 | U30's leg | 3.0–5.0 mΩ, so 1.5–2.6 mV | **5,015 µΩ** (failed, by 15 µΩ), so **2.533 mV** at 505 mA, against 3.000 mV | the re-placement: R92 sits 3,804 µm from U30.1 as on the planted board, but the copper between differs. The drop is inside its predicted range. The margin left is 0.467 mV |
+| 5 | `extract`'s findings | none, exit 0 | none, exit 0 | |
+| 6 | U30's window | passes, bottom within ± 10 mV of 3,205,644 µV | passes, 3,205,325 µV | |
+| 7 | readiness | names U31.B alone | `FabricationNotReady`, `U31.B` alone ("U32 does not sense at U31's pin") | |
+| 8 | `extract` time | 850–1,200 s | **796 s** (failed) | the load: 4–8 here, against 10–14 for stage 1's runs |
+
+### F11. Stage 1 shipped a spec that `validate` refuses (found by stage 2)
+
+- **What happened:** with U32 tied, `aethelgard validate` refuses the planted spec, and now Sentinel-03 itself: `LoadPartOffRail`, "names `U32`, which the emitter draws with no pin on `VDD_3V3_RF`: its pins are on `GND`, `U32_RESET`, `U32_SENSE`".
+  - That check (`loads_drawn`, `AET-WO-1209b`) runs only in `validate`, after the acknowledgements.
+  - CI's planted job ran `validate` only on its placeholder hashes, which are refused first, and `verify` does not run the check. Stage 1 never ran `validate` on the final planted spec either.
+  - So #512 merged a tie that `validate` refuses.
+- **The fix:** a tied rail monitor draws its rail's current through its tie, on its own sense net. So `loads_drawn` takes that net as on the rail for the monitor's own row: the monitor, the tie and the rail must all match.
+  - The row stays on `VDD_3V3_RF`, so its current is still counted. Nothing is relaxed for other parts.
+  - `load_references_tier1` validates the committed Sentinel-03, which now passes only through this exemption. Its R8 case refuses an off-rail part, so a mutant of the exemption in either direction fails it.
+- **For the architect:** `verify` does not run `validate`'s drawing checks (`drawing_holds`). That is how a refused spec reached `verify` and passed CI. Whether `verify` should run them is outside this work order.
+
+### F12. A7: U31.B credited off U32's tap at U30 (posted on the bus before it was built)
+
+- **The rule that moved:** `AET-WO-4416`'s "a monitor is tapped at one part's pads" (`check_rail_monitors`: "U30 and U31 both bind U32") now applies to an untied monitor only.
+  - Its ground was two cuts at two parts' pads, which cannot both hold.
+  - A tied monitor makes no cut at a part's pads. Its rail side is the tie's sense pad, and its one ground branch lands at one part, its **anchor**.
+  - The anchor is derived, with no new key: the bound part with the least margin, the first on a tie. On Sentinel-03 that is U30 (3 mV), against U31.B (1,923 mV). The tie and the ground branch are where stage 1 put them.
+- **A device off the anchor** is credited by the monitor's falling minimum less two legs, each charged by reciprocity and bounded from the copper:
+  - the rail leg: the domain's whole load × the bound from the tie's rail pad to its supply pad;
+  - the ground leg: the ground net's whole current (the domain's load plus every other current the gate charges on `GND`, `Other`) × the bound from the anchor's tapped ground pad to its own.
+  - The sum must be strictly under the margin. Either leg unbounded refuses by name (`monitor_leg_unbounded`), and the sum at or over the margin refuses (`monitor_leg_over_margin`). No new kind.
+- **Measured on Sentinel-03 as committed** (`m/p-a7`, `extract` 1,059 s at load 4–8). Every gate passes, and `extract` has no finding.
+
+| Device | Rail leg | Ground leg | Total | Margin |
+|---|---|---|---|---|
+| U30 (anchor) | 5,015 µΩ × 505 mA = 2.533 mV (R92 to U30.1, 3.8 mm) | (tapped at U30.9) | 2.533 mV | 3.000 mV |
+| U31.B | 212,075 µΩ × 505 mA = 107.098 mV (R92 to U31.14, 63.2 mm) | 26,367 µΩ × 4,914 mA = 129.568 mV (U30.9 to U31.7) | 236.666 mV | 1,923.000 mV |
+
+- **The ground leg's charge is conservative:** every current the gate charges on `GND` (4,914 mA), not only the share that crosses between U30.9 and U31.7. It still leaves 1,686 mV of the margin.
+- **The verdict states each credit** in `extract`'s conditions, and FAB-NOTES repeats them (R2):
+  - "U30: credited drop-bounded, not Kelvin: the tie R92 joins the rail about 3.8 mm from U30.1; the leg's bounded drop is 2.533 mV against 3.000 mV of margin, the tie's rail pad taken as an equipotential (AET-WO-4424 R2)";
+  - U31.B's credit, with both legs and their total.
+- **Two boards, two legs:** U30's leg bounds 4,275 µΩ on stage 1's planted board and 5,015 µΩ on Sentinel-03's own. They are two placements; the planted one carries U33 and C96 as well.
+
+### F13. An amendment of `AET-WO-4416`'s rule "a monitor is tapped at one part's pads", ruled 2026-12-24T16:30Z
+
+The ruling, verbatim:
+
+> **Architect → aet4415, 2026-12-24T16:30Z: A7's design, ruled: build it**
+>
+>
+> Yes, with these conditions:
+> - **An untied monitor keeps 4416's refusal,** byte for byte. Plant one.
+> - **The anchor is derived as you describe:** the smallest margin, ties broken in `held` order. **Name the anchor in the report and in each non-anchor's credit text,** so a reader can see which tap credited it.
+> - **A non-anchor's credit:** the falling minimum, less the rail leg (the domain's whole load × the bound from the tie's rail pad to its pad), less the ground leg (GND's whole current × the bound from the anchor's tapped ground pad). It holds strictly under, and is refused by name otherwise. Each leg unbounded by the copper is refused by name too. Plant both refusals, with mutants.
+> - **Write it as an amendment of 4416's rule** in FEEDBACK, quoting this note. I'll carry it into the architecture's amendment log at the merge.
+> - R4 and CI's measured times go in the PR, as you said.
+
+**The amendment, as built:**
+- **An untied monitor:** 4416's refusal stands byte for byte: "U30 and U31 both bind U32: a monitor is tapped at one part's pads". It is planted by `rail_monitor_tie_4424`'s `an_untied_monitor_binding_two_parts_is_still_refused`.
+- **A tied monitor** may bind several parts. Its anchor is the bound part with the least margin, ties broken in `held` order: `supervisor::anchor`. Its unit test reverses the order, because Sentinel-03's own order cannot tell the rule from "the first".
+- **The anchor is named in each report:**
+  - in the readiness condition: "off U32's tap at its anchor U30 (the bound part with the least margin)";
+  - in the leg's credit, in the verdict and FAB-NOTES: "off the tap at its anchor U30";
+  - in both refusals: "off its tap at its anchor U30 (U30.9)";
+  - in `extract`'s window JSON: `leg.ground.anchor`.
+- **Both refusals are planted:**
+  - the sum at the margin's edge, where neither leg alone reaches it;
+  - each leg unbounded in turn;
+  - the sum saturating rather than wrapping.
+
+  This is `extract`'s `a7_both_legs_together_against_the_margin`, and each refusal has a mutant (gates, below).
+
+### F14. Sentinel-03's package, and R4 (the planted job's fate): a proposal, built so CI can judge it
+
+- **The package:** `verify --fab-out` on Sentinel-03 as committed writes its package for the first time (`m/p-a7`).
+  - It exits 0 in 1,394 s at load 10–11, with every gate passing.
+  - FAB-NOTES carries U30's and U31.B's credits by name.
+  - `verify`'s report carries no extract conditions (its JSON is not widened, per 4423 F50 3). So `ci/s03-expect.py fab` holds FAB-NOTES to the credits, and `windows` holds `extract`'s own verdict conditions to them.
+- **R4, proposed: retire the plant, keep the job for the board's copper.** This is what the branch does.
+  - `ci/plant-s03-bound.py` and its U33 are deleted. Sentinel-03 itself now binds U30 and U31.B, so the plant's one remaining distinct case was an untied second monitor refused `monitor_untapped` on a routed board. Tier-1 fixtures hold that case by name (`monitor_tap_tier1`), and the IR test holds 4416's two-part refusal.
+  - `bench-package-s03-bound` keeps its name, so the `tools` check's needs and `fab_tier1`'s gate-logic test are unchanged. It now emits Sentinel-03, runs `check fill --expect`, and runs `extract` judged by `s03-expect.py windows`. It needs no bridge and no `verify`.
+  - `bench-package-s03` is one `verify --fab-out` (4423's A7 row), judged twice from its one report: `verify` mode, then `fab` mode.
+- **The alternatives, not built:**
+  - **(a) Fold everything into `bench-package-s03`.** Locally that is 1,394 s of `verify` plus 1,059 s of `extract` plus the fill, about 45 minutes at load 10. `ci.yml` records one ratio: Sentinel-03's `verify` ran past 37 minutes on CI against 16 on Furnace (`AET-WO-4300k` (8)), about 2.3 times. At that ratio, one job would need about 100 minutes, over its 90-minute limit. Split, `bench-package-s03` needs about 55 and `bench-package-s03-bound` about 45. This PR's CI times are the evidence.
+  - **(b) Keep the plant as a regression board.** It would need rewriting for the tied Sentinel-03: U33 binding U31.B against a U32 that is already bound. It would cost about 45 runner-minutes per PR to re-prove what tier 1 holds.
+- **CI's times** are in the PR, from its own run.
+
+### F15. The values the A6 predictions did not state, ruled to stand as measured (2026-12-24T17:21Z)
+
+The predictions covered emit, DRC/ERC, U11, U30's leg, the findings, U30's window, readiness and time. The values below moved when the tie was added and placement re-ran. I flagged them under §7 before opening the PR, and the architect ruled at 17:21Z that they stand. Nothing was tuned.
+
+| Value | 4423 (main) | Stage 2 |
+|---|---|---|
+| Outline | 98.40 × 99.55 mm | 98.40 × 97.70 mm |
+| VDD_3V3 drop bound | 70,400 µV | 70,219 µV |
+| VDD_3V3_RF drop bound | 88,089 µV | 96,550 µV |
+| U31.B's legs | (not bound) | 236.666 mV against 1,923 mV |
+| Fill, as emitted | 142 islands, 685.059 mm² (4423's a3) | 147 islands, 1,092.913 mm² |
+
+**The fill, against 4423's:**
+- **A change of method.** `ci/expect/s03-bound-fill.tsv`'s `base` is now Sentinel-03's own board with its one sense keep-out removed and nothing else (`spike/4424/s2/strip-sense.py`). 4423's `base` was an earlier engine's board. So `a3` against `base` is the keep-out's cost and nothing else.
+- **The cost:**
+  - `base` has 135 islands and 709.913 mm².
+  - `a3` has 147 islands and 1,092.913 mm².
+  - The keep-out at U32.1 strands 12 GND F.Cu regions, 383.0 mm² in all. The largest is 247.2 mm² at (98.7, 58.9); the chain runs from x 76 to 113 mm.
+  - It removes one contact, U32.1 on GND F.Cu, which is by design: the monitor's ground is its own fenced branch (A4b).
+  - KiCad drops those islands, so nothing floats.
+- **Beside it, 4423's planted board:** 8 islands and 203.007 mm² beyond its margin board.
+
+**Backlog (ruled 17:21Z):** a fill's area is pinned in `ci/expect` but judged by no gate. `check fill` judges counts and contacts only. The backlog item: a bound on a net's pour lost to a keep-out.
+
+**More re-placement values** (found by the CLI suite and posted on the bus; all measured, nothing tuned):
+- **The capacitance ladder:** rung 3 (was 7), bounded nets not first (was first), and the nearest net EXT_SCL at 71,777 fF of 100,000 (was 70,368). The via cost (320) and pour step (1) did not move. `extract`'s smallest line margin is the same net and figure.
+- **`outline_tier1`'s size samples:** each is still refused by name, at a new least-over outline:
+
+  | Size | Least-over outline (mm) |
+  |---|---|
+  | 1 | 97.70 × 100.80 |
+  | 2 | 100.65 × 100.30 |
+  | 6 | 106.75 × 104.55 |
+  | 8 | 111.00 × 108.05 |
+
+- **The size tests' pass carrier.** 4423 A1 (Q1) ruled size 2 of the forward turn the carrier; it no longer places (98.650 × 101.400, over by 1.400 mm). Size 1 of the same turn, which 4423 A1b (Q2) ruled a carrier too, places at 97.90 × 99.65. It now carries the branch alone, in `outline_tier1` and `board_tier2`. `board_tier2` is tier 2, so CI first judges size 1 through DRC on this engine.
+- **The turned IMU:** all four turns now place. The right and left turns are 97.90 × 99.80; at 4423 they were refused, over by 0.300 mm. The test's refusal branch had no case left, so it is removed. Refusal by name stays carried by the size samples.
+- **The PC0 forward turn:** rung 7, EXT_SCL at 70,553 fF, pour step 4. The fixture's placement digest moves too.
+- **The hwdef fixtures** (topology, `hwdef.dat`, `defaults.parm`) move by the specification's sha256 alone.
+- **Tests planted on Sentinel-03 unbound** (`supply_tier1`'s untapped binding, `readiness_tier1`'s 103-condition refusal and its keep-out cases) now plant on Sentinel-03 with its tie and both bindings removed. That is main's board, so every figure in their messages is unchanged. `readiness_tier1` gains the acceptance: Sentinel-03 as committed passes readiness with 105 conditions, U31.B's naming its anchor.
+
+### F16. §5's plants, all six, each refused by name
+
+| Plant | Refused by | Where |
+|---|---|---|
+| A sense net joined at two points | stage 1 (F9) | `monitor_tap_tier1` |
+| A join whose leg carries a second source or load, or whose drop reaches the margin | `DomainWithTwoSources`, `SupplySinkUncounted`, `monitor_leg_over_margin` (stage 1); for a non-anchor, both legs together (A7) | IR tests, `supply_tier1`, `extract`'s `a7_both_legs_together_against_the_margin` |
+| A sense branch reaching the rail upstream of the pad | stage 1 | `monitor_tap_tier1` |
+| A sense net with no join | stage 1 | `monitor_tap_tier1` |
+| **A 0 Ω part removed from the BOM but left on the board** | `monitor_untapped`: "… and its tie R92 is marked `exclude_from_bom` on the board, so the board as built has no tie, so its credit is refused" | `readiness_tier1`'s `a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted` (Sentinel-03's emitted board, R92's `attr` marked each of four ways); `extract`'s `a_tie_marked_off_the_built_board_is_refused_by_name` |
+| **A net-tie footprint that tries KiCad's waiver token** | `BoardWaiver` from the gates' board preparation, naming R92 and `net_tie_pad_groups`; `extract`'s reader does not read the token, naming R92 | `readiness_tier1`'s `a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name` |
+
+**The off-BOM plant found a hole, now closed.** `extract`'s reader accepted a footprint's `attr` without reading it. So a tie marked `dnp`, `exclude_from_bom`, `exclude_from_pos_files` or `board_only` (off the BOM, off the placement file, not placed, or not in the schematic) was still credited: the copper is drawn, but the board as built has no tie.
+- **The fix:** the reader records each footprint so marked (`ReadBoard.unfitted`), and `extract` refuses a marked tie as `monitor_untapped`, naming the mark. The tap's verdict fails. There is no new kind. I named the guard on the bus before building it.
+- **Not planted:** the netlist side, R92 marked on its symbol only. KiCad's schematic parity in `check drc` is what holds a symbol's marks to its footprint's, and I did not measure it here (no routed run). The package's BOM is the emitter's, written from the specification, so a mark on the board alone does not remove R92 from it; `extract` refuses the board.
+
+### F17. Stage 2's gates
+
+**Mutants, one per guard this stage adds,** each against its own suite, on a clean baseline (every suite passed unmutated first):
+
+| Guard | Mutant | Killed by |
+|---|---|---|
+| The anchor is the least margin | `min_by_key` → `max_by_key` | `supervisor::tests_4424::a_tied_monitor_is_tapped_at_its_least_margin` |
+| A tied monitor may bind two parts | the `tie.is_none()` clause removed | `a_tied_monitor_binds_two_parts_tapped_at_its_least_margin_anchor`, `sentinel_03_binds_u30_and_u31_b_through_its_tie` |
+| The ground tapped at the anchor | `pads_on(…, &b.tap_part, …)` → `&b.part` | `a_device_off_the_anchor_is_tapped_at_the_anchor_s_ground` |
+| One ground branch per tied monitor | the anchor filter → `true` | `a_tied_monitor_binding_two_parts_has_one_ground_branch_at_its_anchor` |
+| `is_anchor`, stated once | → `true` | `monitor_tap_tier1`, `rail_monitor_tie_4424` |
+| Both legs together | the sum → the rail leg alone | `extract`'s `a7_both_legs_together_against_the_margin` |
+| The ground leg unbounded refuses | an unbounded ground leg → 0 | the same |
+| A tie marked off the board refuses | the lookup → none | `a_tie_marked_off_the_built_board_is_refused_by_name` |
+| The reader reads `attr` | the marks → none | `a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted` |
+| `validate` exempts a tied sense net | the clause removed | three `validate_cli` tests (Sentinel-03 refused `LoadPartOffRail`) |
+
+- **One mutant survived, and the guard is now stated once.** The tie beside the anchor rather than the first binding (`schematic_power`) had no case that could tell them apart. Bindings come in a fixed order, radio modules before crossings, and on every specification the parts tables allow the anchor is also the first binding. The reduction pass found the same rule stated four times (`stack`, `schematic_power`, `supply`, `supervisor`). It is now one `Binding::is_anchor()`, whose mutant is killed above.
+- **Two guards are judged by CI's routed run alone:** the ground leg's trigger in `supply.rs` (`!bd.is_anchor()`), and a holding leg's credit entering the verdict's conditions. No tier-1 test reaches `supply::supplies` for a tied off-anchor binding. `bench-package-s03-bound`'s windows step holds U31.B's ground leg whole and each credit in the conditions, so either mutant turns it red. I did not run those mutants locally, since each costs a routed `extract` (about 1,000 s).
+- **A defect in my own mutant script, found and fixed.** `mut.py --restore` moved the original back with its old mtime, older than the mutant's build, so cargo kept the mutated objects for every later run in that crate. Each verdict after the first could carry earlier mutants. I found it when the `tie-unfitted` mutant failed a test it cannot reach. The restore now stamps the file, and every stage-2 mutant was re-run after a clean baseline; the verdicts were the same. Stage 1's set (F8) was run with the same script, so it was re-run too (20:48Z), the two leg guards at their A7 form. All eight were killed by their own tests, so F8's verdicts stand.
+
+**The head's `verify --fab-out`,** as `bench-package-s03` runs it (`VERIFY_S03` read from `ci.yml`), on `dea1cf21`: exit 0 in 1,295 s at load 5–16. `s03-expect.py verify` and `fab` both pass: every gate passes, the package is written, and both credits are in FAB-NOTES. The hash list (INV-08): every committed example is identical to 4423's final list but Sentinel-03's `bom.csv`, `kicad_pcb` (`1a1bad12…`) and `kicad_sch`.
+
+**What ran on Furnace** (CI's shards are the full gate, ruled 17:21Z and 18:15Z):
+- clippy `-D warnings` on ir, eda and cli, and fmt;
+- the IR suite;
+- the CLI and EDA suites, in full once (17:10–18:37Z); then every failing or touched file again, all green;
+- `ci/test-s03-expect.sh` (the fixtures of `verify`, `fab` and `windows`);
+- `check fill --expect` on the board;
+- the hash list;
+- one head `verify --fab-out` judged by `s03-expect.py`.
+
+`ci/prepush.sh` did not run.
+
+**Reduction pass (diff):** net lines not measured apart (the edits rode commit `0a0aaba1` with the plants; `is_anchor` is its own commit) · 2 duplicates removed (the anchor rule stated four times, now once; the credit's two mV formatters, now one) · 1 dead path removed (the turned-IMU test's refusal branch) · 1 protected kept (`schematic_power`'s `belt-and-suspenders:` unanchored tie) · 3 findings below.
+- **Declined:** merging `window_findings`' two leg branches. The untied branch's text is stage 1's, pinned by its tests.
+- **Findings:**
+  - `docs/architecture.md`'s RUL-12 row still names `ci/plant-s03-bound.py`. It is a steering doc, so it is the architect's.
+  - Two misplaced doc comments from my insertions (fixed).
+  - `ci.yml`'s plant history, condensed.

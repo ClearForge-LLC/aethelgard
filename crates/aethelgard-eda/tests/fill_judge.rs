@@ -65,7 +65,7 @@ fn judged(edit: impl Fn(&mut Rows, &mut Rows)) -> Result<Judged, Vec<String>> {
 fn the_board_the_file_states_passes_and_its_areas_are_reported_not_gated() {
     let j = judged(|_, _| {}).unwrap();
     let pads: Vec<_> = j.lost.iter().map(|k| k.0.as_str()).collect();
-    assert_eq!(pads, ["U32.1", "U33.1"]);
+    assert_eq!(pads, ["U32.1"]);
     assert!(j.gained.is_empty() && j.untouched.is_empty());
     judged(|run, _| {
         for f in run.iter_mut().filter(|f| f[0] == "island") {

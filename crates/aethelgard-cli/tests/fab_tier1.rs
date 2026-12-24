@@ -1037,11 +1037,13 @@ fn s03_expect_holds_the_assertions_and_the_job_no_figure(job: &str, asserted: &[
 }
 
 /// `AET-WO-4300k` (8), ruled 16:50Z (a): Sentinel-03's job runs its verify
-/// on one specification in a job of its own. Since `AET-WO-4413` D6 its
-/// package is withdrawn: one `--fab-out`, the refusal asserted by name and
-/// figure, and nothing names a committed Sentinel-03 package.
+/// on one specification in a job of its own. `AET-WO-4413` D6 withdrew its
+/// package; since `AET-WO-4424` stage 2 readiness passes, so one `--fab-out`
+/// runs every gate, judged twice from its one report: the gates, then the
+/// package and the credits FAB-NOTES carries. Nothing names a committed
+/// Sentinel-03 package.
 #[test]
-fn ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path() {
+fn ci_asserts_sentinel_03_s_package_in_its_own_job_on_its_one_path() {
     let ci = fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
     let job = ci_job(&ci, "bench-package-s03");
     assert!(job.contains("timeout-minutes: 90"), "{job}");
@@ -1054,11 +1056,10 @@ fn ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path() {
             .filter(|l| !l.trim_start().starts_with('#') && l.contains(needle))
             .count()
     };
-    // `AET-WO-4413` D6 and 21:31Z A1 (i): the package is withdrawn, so the
-    // job runs a plain verify, refused by `extract`'s two drop limits, and
-    // one `--fab-out`, refused by readiness; nothing compares or keeps a
-    // package.
+    // one `--fab-out` and no plain verify (`AET-WO-4424` stage 2); nothing
+    // compares or keeps the package
     let line = "$VERIFY_S03 --fab-out target/sentinel-03-package";
+    assert_eq!(uses("$VERIFY_S03"), 1, "one run");
     assert_eq!(uses(line), 1, "{line}");
     assert!(job.contains(line), "{line} is in bench-package-s03");
     // `AET-WO-4423` A0 (`RUL-22`): the job judges both runs with
@@ -1075,14 +1076,19 @@ fn ci_asserts_sentinel_03_s_refusal_in_its_own_job_on_its_one_path() {
         &[
             "\"error\" not in v",
             "assert failing == sorted(want[\"failing_gates\"])",
-            "does not sense at {part}'s pin",
-            "a package was written",
+            "not in the extract verdict's conditions",
+            "not in FAB-NOTES.md",
         ],
     );
     assert_eq!(uses("fab/sentinel-03/package"), 0);
     assert!(!job.contains("--against-fab"), "{job}");
     assert!(!job.contains("upload-artifact"), "{job}");
-    assert_eq!(uses("examples/sentinel-03.json"), 1);
+    assert_eq!(
+        job.lines()
+            .filter(|l| !l.trim_start().starts_with('#') && l.contains("examples/sentinel-03.json"))
+            .count(),
+        1
+    );
 }
 
 /// `AET-WO-4300k`, ruled 16:50Z (a): the required `tools` check counts
@@ -1147,36 +1153,35 @@ fn the_tools_check_fails_a_code_pull_request_without_sentinel_03_s_package_job()
     assert!(!decide("docs", "skipped", "skipped", "success"));
 }
 
-/// `AET-WO-4416` (2), ruled 2026-11-29T12:52Z: CI plants Sentinel-03 with
-/// both parts on `VDD_3V3_RF` bound (`ci/plant-s03-bound.py`) and asserts its
-/// one `verify --fab-out` passes readiness and fails by `extract`'s two
-/// `monitor_untapped` findings beside its two drop limits, every other gate
-/// passing, with nothing written.
+/// `AET-WO-4424` stage 2, R4 (proposed): Sentinel-03 itself binds U30 and
+/// U31.B, so `ci/plant-s03-bound.py` (`AET-WO-4416`) is retired, and
+/// `bench-package-s03-bound` judges the bound board's own copper: it emits
+/// Sentinel-03, then `check fill --expect` and each supervisor window, each
+/// against its committed expectation, holding no figure of its own.
 #[test]
-fn ci_asserts_a_bound_monitor_the_copper_does_not_tap_refuses_its_package() {
+fn ci_judges_sentinel_03_s_bound_board_by_its_fill_and_its_windows() {
     let ci = fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
     let job = ci_job(&ci, "bench-package-s03-bound");
     assert!(job.contains("timeout-minutes: 90"), "{job}");
     for needle in [
-        "python3 -I ci/plant-s03-bound.py s03-bound",
-        "verify --spec s03-bound.json --scenarios $scenarios --fab-out package",
-        "python3 -I ci/s03-expect.py ci/expect/sentinel-03.json bound \"$code\"",
+        "aethelgard emit --file examples/sentinel-03.json --out s03-board",
+        "check fill --board s03-board/sentinel-03.kicad_pcb --spec examples/sentinel-03.json",
+        "--expect ci/expect/s03-bound-fill.tsv",
+        "extract --board s03-board/sentinel-03.kicad_pcb --spec examples/sentinel-03.json",
+        "python3 -I ci/s03-expect.py ci/expect/sentinel-03.json windows \"$code\"",
     ] {
         assert!(job.contains(needle), "{needle} is not run: {job}");
     }
+    assert!(
+        !ci.lines()
+            .any(|l| !l.trim_start().starts_with('#') && l.contains("plant-s03-bound")),
+        "the plant is retired"
+    );
+    assert!(!root().join("ci/plant-s03-bound.py").exists());
     s03_expect_holds_the_assertions_and_the_job_no_figure(
         &job,
-        &[
-            "\"error\" not in v",
-            "assert kinds == sorted(want[\"extract_kinds\"])",
-            "(`monitor_bound`), and the copper does not tap it",
-            "assert not others",
-            "not_written",
-            "a package was written",
-        ],
+        &["assert got == exp[\"windows\"]", "\"error\" not in x"],
     );
-    let plant = fs::read_to_string(root().join("ci/plant-s03-bound.py")).unwrap();
-    assert!(plant.contains("json.load(open(\"examples/sentinel-03.json\"))"));
 }
 
 /// `AET-WO-1918` (3), ruled (ii): `against_fab_tier2` writes its package

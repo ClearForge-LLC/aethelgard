@@ -418,7 +418,15 @@ fn without_a_supervisor_the_flash_is_above_bor3() {
         .into_iter()
         .map(|(id, _)| id)
         .collect();
-    assert_eq!(ids, ["supervisor_hysteresis_typical:U32"]);
+    // and, since `AET-WO-4424` stage 2, the two parts it binds
+    assert_eq!(
+        ids,
+        [
+            "supervisor_hysteresis_typical:U32",
+            "monitor_tap_judged:U30",
+            "monitor_tap_judged:U31.B"
+        ]
+    );
 }
 
 #[test]
@@ -533,7 +541,9 @@ fn the_supervisor_returns_its_conditions_by_id() {
         [
             "supervisor_delay_unstated:U12",
             "supervisor_hysteresis_typical:U12",
-            "supervisor_hysteresis_typical:U32"
+            "supervisor_hysteresis_typical:U32",
+            "monitor_tap_judged:U30",
+            "monitor_tap_judged:U31.B"
         ]
     );
     // SBVS157E p. 6: the delay is stated from VIT- max + 200 mV, 3190 mV,

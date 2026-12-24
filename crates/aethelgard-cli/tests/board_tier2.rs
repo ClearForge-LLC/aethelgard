@@ -2029,6 +2029,10 @@ fn the_sentinel_03_fixture_is_refused_by_its_two_drop_limits() {
 /// put `Q_U4`'s reference over its own pin-1 mark until the emitter judged a
 /// reference's descenders (F17), is a carrier too: every gate, DRC included
 /// ([`bounded_gates`] names a reference over its own silkscreen first).
+///
+/// `AET-WO-4424` stage 2 (R92 and U32's sense net drawn): size 2 of the turn
+/// no longer places (98.650 x 101.400 mm, `outline_tier1`), so size 1
+/// carries the pass branch alone; size 2 is refused by name.
 #[test]
 fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
@@ -2055,7 +2059,7 @@ fn each_size_sample_passes_every_gate_or_is_refused_by_name() {
         ("2", common::rename::sized(&fixture, 2), false),
         ("6", common::rename::sized(&fixture, 6), false),
         ("8", common::rename::sized(&fixture, 8), false),
-        ("2-forward", common::rename::sized(&forward, 2), true),
+        ("2-forward", common::rename::sized(&forward, 2), false),
     ];
     for (len, v, carrier) in samples {
         let dir = base.join(format!("len-{len}"));

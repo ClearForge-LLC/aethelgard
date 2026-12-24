@@ -54,6 +54,69 @@ fn base() -> &'static (
     })
 }
 
+/// Sentinel-03 before `AET-WO-4424` stage 2: U32 untied, and U30 and U31.B
+/// unbound, with their two acknowledgements.
+fn unbound_json() -> Value {
+    let mut v = base_json();
+    let take = |v: &mut Value, what: &str| {
+        assert!(v.as_object_mut().unwrap().remove(what).is_some(), "{what}");
+    };
+    take(&mut v["power"]["rail_monitors"][0], "tie");
+    take(&mut v["radio_modules"][0]["enable"], "monitor_bound");
+    take(
+        &mut v["power"]["uart_crossings"][0]["controls"][0],
+        "monitor_bound",
+    );
+    let acks = v["acknowledge_conditions"].as_array_mut().unwrap();
+    let n = acks.len();
+    acks.retain(|a| !a["id"].as_str().unwrap().starts_with("monitor_tap_judged:"));
+    assert_eq!(acks.len(), n - 2);
+    v
+}
+
+/// [`unbound_json`], its solved topology and its readiness conditions.
+fn unbound() -> &'static (
+    Specification,
+    SolvedTopology,
+    std::collections::BTreeMap<String, String>,
+) {
+    static B: OnceLock<(
+        Specification,
+        SolvedTopology,
+        std::collections::BTreeMap<String, String>,
+    )> = OnceLock::new();
+    B.get_or_init(|| {
+        let spec = spec_of(&unbound_json());
+        let t = solve(&spec);
+        let c = readiness::conditions(&spec).unwrap();
+        (spec, t, c)
+    })
+}
+
+/// `AET-WO-4424` stage 2: Sentinel-03 as committed passes readiness. U32,
+/// tied by R92, credits U30 at its tap and U31.B off it, each on the
+/// condition `extract` judges on the routed board, both acknowledged: 105
+/// conditions, none stale.
+#[test]
+fn sentinel_03_passes_readiness_with_u30_and_u31_b_credited_through_u32_s_tie() {
+    let (spec, t, c) = base();
+    readiness::check(spec, t, c).unwrap();
+    assert_eq!(c.len(), 105);
+    assert!(
+        c["monitor_tap_judged:U30"].starts_with("U30: credited"),
+        "{}",
+        c["monitor_tap_judged:U30"]
+    );
+    assert!(
+        c["monitor_tap_judged:U31.B"].starts_with(
+            "U31.B: credited drop-bounded, not Kelvin, off U32's tap at its anchor U30"
+        ),
+        "{}",
+        c["monitor_tap_judged:U31.B"]
+    );
+    assert_eq!(readiness::stale(spec, c), None);
+}
+
 /// The first gap of `edit` applied to the base, judged against the base's
 /// topology and conditions (the key checks read neither).
 fn gap_of(edit: impl Fn(&mut Value)) -> readiness::Gap {
@@ -86,7 +149,8 @@ fn stackup(v: &mut Value) -> &mut serde_json::Map<String, Value> {
 #[test]
 fn the_base_is_refused_only_for_the_two_parts_its_monitor_does_not_sense_with_103_conditions_none_stale()
  {
-    let (spec, t, c) = base();
+    // since `AET-WO-4424` stage 2, the base before it
+    let (spec, t, c) = unbound();
     let g = readiness::check(spec, t, c).expect_err("U30 and U31.B are named");
     assert_eq!(g.id, "U30");
     assert!(
@@ -314,6 +378,19 @@ fn board03() -> &'static str {
     emitted("sentinel-03", &C)
 }
 
+/// [`unbound_json`]'s board, emitted once: Sentinel-03's before
+/// `AET-WO-4424` stage 2.
+fn board03_unbound() -> &'static str {
+    static C: OnceLock<String> = OnceLock::new();
+    static SPEC: OnceLock<PathBuf> = OnceLock::new();
+    let spec = SPEC.get_or_init(|| {
+        let p = std::env::temp_dir().join(format!("aet-4424-unbound-{}.json", std::process::id()));
+        std::fs::write(&p, serde_json::to_vec(&unbound_json()).unwrap()).unwrap();
+        p
+    });
+    emitted_from("sentinel-03-unbound", spec.to_str().unwrap(), &C)
+}
+
 fn board01() -> &'static str {
     static C: OnceLock<String> = OnceLock::new();
     emitted("sentinel-01", &C)
@@ -532,8 +609,8 @@ fn a_zone_the_specification_does_not_declare_is_refused_as_planes_disagree() {
 /// copper does not tap it (`supply_tier1`).
 #[test]
 fn a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named() {
-    let (_, t, c) = base();
-    let mut v = base_json();
+    let (_, t, c) = unbound();
+    let mut v = unbound_json();
     v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);
     let g = readiness::check(&spec_of(&v), t, c).expect_err("U31.B is named");
     assert_eq!(g.id, "U31.B");
@@ -554,7 +631,7 @@ fn a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named() {
 /// Sentinel-03 with U30 bound to U32 (`monitor_bound`): one sense branch,
 /// U32.1's ground, and the stack that reads it.
 fn bound_json() -> Value {
-    let mut v = base_json();
+    let mut v = unbound_json();
     v["radio_modules"][0]["enable"]["monitor_bound"] = true.into();
     v
 }
@@ -608,7 +685,7 @@ fn the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_b
     aethelgard_eda::extract::read(text, &bound_stack())
         .map_err(|e| format!("{}: {}", e.kind, e.message))
         .unwrap();
-    assert!(keep_outs(board03()).is_empty());
+    assert!(keep_outs(board03_unbound()).is_empty());
 }
 
 /// `AET-WO-4423` A3b: `check fill --expect` reads the board as `extract`
@@ -737,13 +814,13 @@ fn a_pour_keep_out_moved_missing_extra_misnamed_or_widened_is_refused_by_name() 
     );
     assert!(e.contains("names no sense branch"), "{e}");
     // the unbound board, carrying the bound board's keep-out
-    let unbound = board03().replacen(
+    let planted = board03_unbound().replacen(
         "\t(embedded_fonts no)\n)",
         &format!("{block}\n\t(embedded_fonts no)\n)"),
         1,
     );
-    let stack = Stack::of(&base().0).unwrap();
-    let e = refused(&unbound, &stack);
+    let stack = Stack::of(&unbound().0).unwrap();
+    let e = refused(&planted, &stack);
     assert!(e.contains("are not the 0 its sense branches derive"), "{e}");
 }
 
@@ -775,4 +852,74 @@ fn every_fill_zone_the_emitter_writes_removes_its_islands() {
         }
         assert_eq!(fills, 7);
     }
+}
+
+/// Sentinel-03's board with R92's footprint (its rail monitor's tie) edited by
+/// `f`, and nothing else.
+fn tie_planted(f: impl Fn(&str) -> String) -> String {
+    let text = board03();
+    let fp = footprints(text)
+        .into_iter()
+        .find(|f| f.contains("(property \"Reference\" \"R92\""))
+        .expect("Sentinel-03's tie R92");
+    let planted = f(fp);
+    assert_ne!(planted, fp);
+    assert_eq!(text.matches(fp).count(), 1);
+    text.replace(fp, &planted)
+}
+
+/// `AET-WO-4424` §5: the 0 Ω tie taken off the BOM but left on the board.
+/// `extract`'s reader names it, with the mark, among the parts off the built
+/// board, and `extract` refuses a tie so marked (`monitor_untapped`, its
+/// unit test); the board as emitted fits it.
+#[test]
+fn a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted() {
+    assert!(!read_board(board03()).unfitted.contains_key("R92"));
+    for mark in [
+        "dnp",
+        "exclude_from_bom",
+        "exclude_from_pos_files",
+        "board_only",
+    ] {
+        let read = read_board(&tie_planted(|fp| {
+            assert_eq!(fp.matches("(attr smd)").count(), 1);
+            fp.replace("(attr smd)", &format!("(attr smd {mark})"))
+        }));
+        assert_eq!(
+            read.unfitted.get("R92"),
+            Some(&vec![mark.to_owned()]),
+            "{mark}"
+        );
+    }
+}
+
+/// `AET-WO-4424` §5: a net-tie footprint trying KiCad's waiver token, on the
+/// tie itself. The gates' board preparation refuses it (`BoardWaiver`), and
+/// `extract`'s reader does not read it; each names R92.
+#[test]
+fn a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name() {
+    let text = tie_planted(|fp| {
+        fp.replacen(
+            "\t\t(attr smd)\n",
+            "\t\t(attr smd)\n\t\t(net_tie_pad_groups \"1,2\")\n",
+            1,
+        )
+    });
+    let e = aethelgard_eda::board::prepare(&text, "(setup)").unwrap_err();
+    assert_eq!(e.kind(), "BoardWaiver", "{e:?}");
+    assert!(
+        e.id()
+            .is_some_and(|i| i.contains("R92") && i.contains("net_tie_pad_groups")),
+        "{e:?}"
+    );
+    let stack = Stack::of(&base().0).unwrap();
+    let r = aethelgard_eda::extract::read(&text, &stack)
+        .err()
+        .expect("refused");
+    assert!(
+        r.message.contains("footprint R92") && r.message.contains("net_tie_pad_groups"),
+        "{}: {}",
+        r.kind,
+        r.message
+    );
 }
