@@ -160,6 +160,8 @@ fn binding() -> Binding {
         rail: RF.into(),
         part_supply: "1".into(),
         part_ground: vec!["9".into(), "19".into()],
+        tie: None,
+        margin_mv: Some(3),
     }
 }
 
@@ -853,4 +855,154 @@ fn an_item_whose_clearance_leaves_the_keep_out_is_flooded() {
     r.segments.last_mut().unwrap().end.1 = 4 * MM;
     let t = tap::judge(&bound(), &flooded(r), &binding());
     assert_eq!(t.ground.at.as_deref(), Some("9"), "{t:?}");
+}
+
+/// `AET-WO-4424`: U32 tied by R92, its pad 1 on the supply trace at (190,0)
+/// and pad 2 on `U32_SENSE` at (190,-15); U32.3 and C95.1 on `U32_SENSE`.
+const SENSE: &str = "U32_SENSE";
+fn tied_board() -> Board {
+    let mut b = board(SENSE);
+    b.parts.push(part(
+        "R92",
+        vec![pad("1", RF, 190, 0), pad("2", SENSE, 190, -15)],
+    ));
+    b
+}
+fn tied_binding() -> Binding {
+    Binding {
+        tie: Some("R92".into()),
+        ..binding()
+    }
+}
+/// The supply trace and grounds as [`tapped`], and R92.2 to U32.3 and C95.1
+/// on the sense net.
+fn tied_copper() -> Routed {
+    let mut r = base();
+    ground(&mut r);
+    r.segments
+        .push(seg(SENSE, Layer::F, (190, -15), (190, -30)));
+    r.segments
+        .push(seg(SENSE, Layer::F, (190, -30), (210, -30)));
+    r
+}
+
+#[test]
+fn a_tied_monitor_is_tapped_at_its_tie_s_sense_pad_and_named_through_it() {
+    let t = tap::judge(&tied_board(), &tied_copper(), &tied_binding());
+    assert!(t.tapped(), "{t:?}");
+    assert_eq!(
+        (
+            t.rail.net.as_str(),
+            t.rail.at.as_deref(),
+            t.rail.via.as_deref()
+        ),
+        (SENSE, Some("2"), Some("R92"))
+    );
+    assert_eq!(
+        (t.ground.at.as_deref(), t.ground.via.as_deref()),
+        (Some("9"), None)
+    );
+    // untied, the same copper is refused as before: the pin is off the rail
+    let t = tap::judge(&tied_board(), &tied_copper(), &binding());
+    assert_eq!(
+        why(&t.rail),
+        "U32.3 is on `U32_SENSE`, not `VDD_3V3_RF`, the net of U30's pad"
+    );
+}
+
+#[test]
+fn a_sense_net_joined_to_the_rail_at_two_points_is_refused_by_name() {
+    // §5: a second tie, R93, from the rail to the sense trace
+    let mut b = tied_board();
+    b.parts.push(part(
+        "R93",
+        vec![pad("1", RF, 100, 0), pad("2", SENSE, 100, -15)],
+    ));
+    let mut r = tied_copper();
+    r.segments
+        .push(seg(SENSE, Layer::F, (100, -15), (190, -15)));
+    let t = tap::judge(&b, &r, &tied_binding());
+    assert!(!t.tapped());
+    assert_eq!(
+        why(&t.rail),
+        "`U32_SENSE` holds R93.2, beside U32, its bypass C95 and its tie R92: the tie is its one join to the rail"
+    );
+    // its branch met the sense copper only inside R92.2, where the piece
+    // cannot see it, so the whole net is held to its own parts; a zone of
+    // the sense net, anywhere, likewise
+    let mut r = tied_copper();
+    r.zones.push(route::Zone {
+        net: SENSE.into(),
+        layer: "B.Cu".into(),
+        region: vec![],
+    });
+    let t = tap::judge(&tied_board(), &r, &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "`U32_SENSE` holds a zone on B.Cu, beside U32, its bypass C95 and its tie R92: the tie is its one join to the rail"
+    );
+}
+
+#[test]
+fn a_sense_net_with_no_join_or_a_tie_not_across_it_is_refused_by_name() {
+    // §5: no join; the tie left out of the board
+    let mut b = tied_board();
+    b.parts.retain(|p| p.reference != "R92");
+    let t = tap::judge(&b, &tied_copper(), &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "R92, U32's tie, is not one pad on `VDD_3V3_RF` and one on `U32_SENSE` on the board (0 pad(s))"
+    );
+    // both its pads on the sense net
+    let mut b = tied_board();
+    b.parts.last_mut().unwrap().pads[0].net = Some(SENSE.into());
+    let t = tap::judge(&b, &tied_copper(), &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "R92, U32's tie, is not one pad on `VDD_3V3_RF` and one on `U32_SENSE` on the board (2 pad(s))"
+    );
+    // its rail pad on another net: the tie joins the sense net to no rail
+    let mut b = tied_board();
+    b.parts.last_mut().unwrap().pads[0].net = Some(G.into());
+    let t = tap::judge(&b, &tied_copper(), &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "R92, U32's tie, is not one pad on `VDD_3V3_RF` and one on `U32_SENSE` on the board (2 pad(s))"
+    );
+}
+
+#[test]
+fn a_sense_net_that_does_not_reach_its_tie_or_feeds_a_load_is_refused_by_name() {
+    // the sense trace stops short of R92.2
+    let mut r = tied_copper();
+    r.segments.remove(r.segments.len() - 2);
+    let t = tap::judge(&tied_board(), &r, &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "U32.3's copper on `U32_SENSE`, apart from R92.2, does not reach R92.2"
+    );
+    // a load on the sense net
+    let mut b = tied_board();
+    b.parts.push(part("Z", vec![pad("1", SENSE, 230, -30)]));
+    let mut r = tied_copper();
+    r.segments
+        .push(seg(SENSE, Layer::F, (210, -30), (230, -30)));
+    let t = tap::judge(&b, &r, &tied_binding());
+    assert_eq!(
+        why(&t.rail),
+        "`U32_SENSE` holds Z.1, beside U32, its bypass C95 and its tie R92: the tie is its one join to the rail"
+    );
+}
+
+#[test]
+fn a_sense_branch_meeting_the_rail_upstream_is_refused_by_the_reader() {
+    // §5: the sense trace runs on to the supply trace upstream of R92; two
+    // nets' copper meet, which `extract`'s reader refuses (`route::check`,
+    // `ClearanceViolated`) before any tap is judged
+    let mut r = tied_copper();
+    r.segments
+        .push(seg(SENSE, Layer::F, (190, -30), (150, -30)));
+    r.segments.push(seg(SENSE, Layer::F, (150, -30), (150, 0)));
+    let e = route::check(&tied_board(), &r).unwrap_err();
+    assert!(e.contains(SENSE) && e.contains(RF), "{e}");
 }

@@ -79,7 +79,7 @@ pub const HOLE_GAP_NM: i64 = aethelgard_ir::thermal::HOLE_GAP_UM as i64 * 1000;
 pub const MIN_THICKNESS_NM: i64 = 250_000;
 /// A relieved pad's gap to the fill and its spokes' width, as the zone
 /// states them (`thermal_gap`, `thermal_bridge_width`).
-pub const THERMAL_GAP_NM: i64 = 500_000;
+pub const THERMAL_GAP_NM: i64 = aethelgard_ir::thermal::THERMAL_GAP_UM as i64 * 1000;
 pub const THERMAL_BRIDGE_NM: i64 = 500_000;
 /// The net the B.Cu zone carries at 2 layers, and one plane at 4.
 pub const GROUND: &str = crate::schematic::GND;

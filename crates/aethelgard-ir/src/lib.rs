@@ -1655,6 +1655,10 @@ pub enum IrValidationError {
         value: u32,
         floor: u32,
     },
+    #[error(
+        "`{path}` is {value} um, not below the {gap} um relief gap every zone states: fill within the clearance of a relieved pad would no longer be its own spokes, which the monitor tap and its clearance rest on (`AET-WO-4424` §1 item 3, F50 2, `RUL-14`)"
+    )]
+    ClearanceNotBelowReliefGap { path: String, value: u32, gap: u32 },
     #[error("`{path}` is {value} um; an outline bound is from 1 to {max} um (`AET-WO-1313`)")]
     OutlineBound { path: String, value: u32, max: u32 },
     #[error("`{path}` is {value} um; this engine builds only {required} um vias")]
@@ -2647,6 +2651,7 @@ impl IrValidationError {
             Self::StackupSourceForeign { .. } => "StackupSourceForeign",
             Self::InvalidSource { .. } => "InvalidSource",
             Self::RuleBelowFloor { .. } => "RuleBelowFloor",
+            Self::ClearanceNotBelowReliefGap { .. } => "ClearanceNotBelowReliefGap",
             Self::UnsupportedViaRule { .. } => "UnsupportedViaRule",
             Self::OutlineBound { .. } => "OutlineBound",
             Self::ClassBelowMinimum { .. } => "ClassBelowMinimum",
@@ -2878,6 +2883,7 @@ impl IrValidationError {
             | Self::ConditionAcknowledgementMalformed { .. }
             | Self::InvalidSource { .. }
             | Self::RuleBelowFloor { .. }
+            | Self::ClearanceNotBelowReliefGap { .. }
             | Self::UnsupportedViaRule { .. }
             | Self::OutlineBound { .. }
             | Self::ClassBelowMinimum { .. }
@@ -3075,6 +3081,7 @@ impl IrValidationError {
             | Self::ConditionAcknowledgementMalformed { path, .. }
             | Self::InvalidSource { path }
             | Self::RuleBelowFloor { path, .. }
+            | Self::ClearanceNotBelowReliefGap { path, .. }
             | Self::UnsupportedViaRule { path, .. }
             | Self::OutlineBound { path, .. }
             | Self::ClassBelowMinimum { path, .. }

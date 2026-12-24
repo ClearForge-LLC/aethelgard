@@ -97,6 +97,7 @@ pub fn references(p: &Power) -> Vec<&String> {
     out.extend(p.input.hot_plug.iter().map(|h| &h.reference));
     for m in &p.rail_monitors {
         out.extend([&m.reference, &m.bypass.reference]);
+        out.extend(m.tie.iter().map(|t| &t.reference));
     }
     if let Some(x) = &p.input.protection {
         out.extend([
@@ -673,6 +674,9 @@ pub enum Refusal {
     /// rail, names no declared monitor, or is too fast for the part it holds
     /// (`AET-WO-4413` (2)).
     RailMonitorInvalid,
+    /// A rail monitor's tie (`AET-WO-4424`) that is no held jumper row, or on
+    /// a monitor that binds no part, so no pad anchors it.
+    RailMonitorTieInvalid,
     /// `power.ground_split` (`AET-WO-4415` e, `spike/4415/DESIGN.md` §1.2):
     /// a net folding to `GND`; a member that is no regulator, or whose output
     /// a drop limit judges; no member; a tie that is no held jumper or that
@@ -752,6 +756,7 @@ impl Refusal {
             Self::SupervisorBelowDeviceFloor => "SupervisorBelowDeviceFloor",
             Self::SupervisorAboveRail => "SupervisorAboveRail",
             Self::RailMonitorInvalid => "RailMonitorInvalid",
+            Self::RailMonitorTieInvalid => "RailMonitorTieInvalid",
             Self::SupervisorOutOfRange => "SupervisorOutOfRange",
             Self::GroundSplitNetName => "GroundSplitNetName",
             Self::GroundSplitMemberUnknown => "GroundSplitMemberUnknown",
@@ -1304,6 +1309,10 @@ fn shape(spec: &Specification, power: &Power) -> Result<(), IrValidationError> {
         known(&m.rail)?;
         id(&m.bypass.reference, format!("{path}.bypass.reference"))?;
         id(&m.bypass.part, format!("{path}.bypass.part"))?;
+        if let Some(t) = &m.tie {
+            id(&t.reference, format!("{path}.tie.reference"))?;
+            id(&t.part, format!("{path}.tie.part"))?;
+        }
     }
     for (i, c) in power.uart_crossings.iter().enumerate() {
         let path = format!("power.uart_crossings[{i}]");

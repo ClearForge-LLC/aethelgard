@@ -558,15 +558,21 @@ fn rail_monitor(
     let r = row(&m.reference, &m.part)?;
     let net = b.own_net(aethelgard_ir::supervisor::reset_net(&m.reference))?;
     let vdd_pin = pin(&m.reference, r, "VDD")?;
+    // `AET-WO-4424`: a tied monitor senses on its own net, drawn as a rail
+    // so that it carries a `PWR_FLAG` (its one source is the tie).
+    let sense = m
+        .tie
+        .as_ref()
+        .map(|_| aethelgard_ir::supervisor::sense_net(&m.reference));
+    let vdd = |b: &mut Builder<'_>| b.rail(sense.as_deref().unwrap_or(&m.rail));
     let conns = BTreeMap::from([
         (pin(&m.reference, r, "GND")?, b.ground()),
         (pin(&m.reference, r, "RESET")?, Conn::Net(net)),
-        (vdd_pin.clone(), b.rail(&m.rail)),
+        (vdd_pin.clone(), vdd(b)),
     ]);
     ic(b, &m.reference, r, conns)?;
-    let vdd = b.rail(&m.rail);
-    let g = b.ground();
-    capacitor(b, &m.bypass.reference, &m.bypass.part, vdd, g)?;
+    let (v, g) = (vdd(b), b.ground());
+    capacitor(b, &m.bypass.reference, &m.bypass.part, v, g)?;
     anchor(
         b,
         &m.reference,
@@ -574,8 +580,42 @@ fn rail_monitor(
         NEAR_NM,
         MONITOR_BYPASS_RULE,
     );
+    if let (Some(t), Some(sense)) = (&m.tie, &sense) {
+        // The tie: pad 1 on the rail beside the bound part's supply pad
+        // (`validate` refuses a tie on a monitor that binds none), pad 2 on
+        // the sense net.
+        let binding = aethelgard_ir::supervisor::bindings(b.spec)
+            .map_err(|e| refuse(&t.reference, e.to_string()))?
+            .into_iter()
+            .find(|x| x.monitor == m.reference)
+            // belt-and-suspenders: `validate` refuses a tie on a monitor that
+            // binds no part (`RailMonitorTieInvalid`); a tie is never drawn
+            // unanchored
+            .ok_or_else(|| refuse(&t.reference, format!("{} binds no part", m.reference)))?;
+        let (rail, s) = (b.rail(&m.rail), b.rail(sense));
+        two_pin(
+            b,
+            &t.reference,
+            &t.part,
+            format!("0 {}", t.part),
+            rail,
+            s,
+            None,
+        )?;
+        anchor(
+            b,
+            &binding.part,
+            &[("1", &binding.part_supply)],
+            TIE_NM,
+            TIE_RULE,
+        );
+    }
     Ok(())
 }
+
+/// A rail monitor's tie beside its part's supply pad (`AET-WO-4424`).
+const TIE_NM: i64 = 3_000_000;
+const TIE_RULE: &str = "AET-WO-4424, ruled 2026-12-24T09:53Z R2, R3: the tie beside the bound part's supply pad (3.0 mm, an engine choice: the credit rests on the leg's drop bounded from the copper by `extract`, never on this distance)";
 
 /// The rail monitor's bypass beside its supply pin.
 const MONITOR_BYPASS_RULE: &str = "SBVS193D p. 7, 7.5 Electrical Characteristics: C1 = 0.1 uF, the bypass the device is characterized with (2.0 mm, as a translator's bypass: an engine choice, no distance is stated)";

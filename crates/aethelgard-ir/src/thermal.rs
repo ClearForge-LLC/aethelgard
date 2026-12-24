@@ -24,6 +24,14 @@ use crate::board::Board;
 /// KiCad's default hole-to-hole minimum, edge to edge.
 pub const HOLE_GAP_UM: u32 = 250;
 
+/// A relieved pad's gap to its zone's fill, as every zone the engine draws
+/// states it (`thermal_gap`; `AET-WO-4423` F48: KiCad's default). The board's
+/// clearance stays below it (`board.rules.clearance_um`,
+/// [`crate::IrValidationError::ClearanceNotBelowReliefGap`]), so fill within
+/// the clearance of a relieved pad is that pad's own spokes (`AET-WO-4424`
+/// §1 item 3, F50 2).
+pub const THERMAL_GAP_UM: u32 = 500;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ThermalVias {
     /// Along the pad's x, as the footprint is drawn at rotation 0.

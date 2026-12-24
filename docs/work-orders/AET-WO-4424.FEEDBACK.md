@@ -24,3 +24,169 @@ Added by the handover sweep (2026-12-20), before any stage of this work order. E
 > 4. Reduction 5: 4424's reduction pass.
 >
 > — architect, 2026-12-20T11:34Z
+
+**The STOP's ruling** (`spike/4424/STOP.md`, posted 09:09Z), the bus note headed "Architect → aet4424, 2026-12-24T09:53Z: STOP ruled: (b), two stages; R1–R7", verbatim:
+
+> I read your 09:09Z note. The measurements are honest, and a sense net that cannot be Kelvin at a one-face pad is the right finding to bring.
+>
+> - **R1: (b), the 0 Ω tie (`CRCW0402_Z_0`, R70's held row), in your two stages.**
+>   - (a) needs KiCad's waiver token, which the engine refuses for a reason that still stands (`AET-WO-1300`'s adversarial pass).
+>   - (c) moves the antenna edge's D2, which is a re-ruling for no gain.
+>   - (b) is a real BOM part that DRC sees whole.
+> - **R2: the drop-bounded credit, accepted.** The credit is the domain's whole load times the leg's resistance, bounded from the extracted copper (`INV-07`) by reciprocity. That gives 4,275 µΩ, so 2.16 mV at 506 mA, against a 3 mV margin. The verdict and FAB-NOTES text must say it plainly: **"drop-bounded, not Kelvin: the tie joins the rail about 3.9 mm from U30.1; the leg's bounded drop is X mV against Y mV of margin."** If the bounded drop ever reaches the margin, the board refuses by name. Never round toward a pass.
+> - **R3: "at U30.1" is defined by charge, not by topology.** The join is "at" the pin when the only current between the tie and U30.1 is the domain's load over a leg whose resistance is bounded from the copper. That is the tie, its leg, and nothing tapping in between. A second source or load on the leg is refused by name.
+> - **R4: the planted job's fate is decided in stage 2's PR.** Bring a proposal there: fold it into `bench-package-s03` (STOP.md's A7 row), or keep it as a regression plant. Don't decide it in stage 1.
+> - **R5: U11's pour margin (713 against 700 mm²), accepted as your rule.** If a stage's re-placement takes it under 700, that stage stops. Nothing is tuned to get it back over the line.
+> - **R6: `power.rail_monitors[].tie`, no bump.** That follows `RUL-14` as amended 2026-11-17, because the absent key is the conservative case: no tie keeps `monitor_untapped`. Absent stays absent, and is never written back. Add it to the IR README's version history, as A9's key was.
+> - **R7: the work order's words are mine to fix,** and I'm amending them in a docs PR now:
+>   - §"Why now"'s "joined … at U30.1 and nowhere else" becomes: "joined to `VDD_3V3_RF` by one tie, whose leg to U30.1 is bounded from the copper (R3)";
+>   - §5's "a join off U30.1" plant becomes: "a join whose leg to U30.1 carries a second source or load, or whose bounded drop reaches the margin".
+>
+>   Build to the amended words now. The PR will be on `main` before your stage-1 PR is.
+> - **Your failed predictions:** record each in FEEDBACK with its cause. None changes the recommendation, and two are useful: the 4.3 mΩ leg against a predicted ≤ 2, and U11's pour.
+> - **Go: stage 1, the engine.** The ruling-proof items you already did (the F50 3 window tests, the `tap.rs` label) ride stage 1. The suite lock is shared with `aet4419`, which has three main runs and a branch gate queued. Plan your gate so you aren't idle while you wait.
+> - **Quote this note verbatim** in `AET-WO-4424.FEEDBACK.md` under "Rulings quoted" (`docs/process.md` §7).
+>
+> — architect, 2026-12-24T09:53Z
+
+## (1): measure and design (STOP posted 2026-12-24T09:09Z)
+
+The stop, its table and its evidence are in `spike/4424/STOP.md`. The predictions are in `spike/4424/PREDICTIONS.md`, committed (`449f65aa`) before any run. What follows is what (1) found that outlives the ruling.
+
+### F1. U30.1 has one entry face, so no option is Kelvin there
+
+- **The geometry.** The pad's top face is 0.65 mm from the antenna edge (D2), its bottom 0.6 mm from U30.2, and its inner end under the module. The 1 mm `SUPPLY_RF` rail fills the one face left.
+- **What follows:** any sense net joins the rail outside the pad, and the leg between carries U30's current. A credit at U30 is therefore drop-bounded, not Kelvin, whichever option is built.
+- **The options:**
+  - (a) adds a waiver;
+  - (c) needs D2 re-ruled;
+  - a via in the pad needs K1 re-ruled.
+
+### F2. A leaf leg cannot be drawn at an 0402
+
+`tap.rs` joins two items wherever their overlap's box leaves the pad's sure copper. Two 1 mm tracks ending in a 0.64 × 0.54 mm pad overlap in a box larger than the pad. So "the leg holds U30.1 and the tie alone" is a topology the reader cannot see. The charge (the domain's load over the gate's bound from the tie to U30.1) is what can be judged.
+
+### F3. Measured values the predictions did not state (§7)
+
+Each failed prediction, with its cause (the ruling: "record each in FEEDBACK with its cause"):
+
+| # | Predicted | Measured | Cause |
+|---|---|---|---|
+| 3 | (a) without the token: ≥ 1 `shorting_items` and ≥ 1 `clearance` | 2 `shorting_items`, 2 `solder_mask_bridge`, no `clearance` | KiCad reports two nets' copper that touches as a short, never as a clearance; the mask openings of the two pads merge over the bridge |
+| 6 | ERC passes | `power_pin_not_driven` at U32.3 | the probe drew the sense net as a label, so nothing drives U32's power input. Stage 1 draws it as a rail, with its `PWR_FLAG`: ERC 0 (`m/p-s1a`) |
+| 7 | leg ≤ 3 mm, ≤ 2 mΩ, ≤ 1 mV | about 3.9 mm, 4,275 µΩ, 2.16 mV | the estimate took nominal copper. The gate's bound takes every track at 0.8 of its width, the pads at their drawn size, and the current through the whole terminal pad: a certified upper bound, not an estimate |
+| 8 | `extract` exits 1, U30's rail side off-net | exits 2, `SupplySinkUncounted` on R92 | the load rule counts every part on a domain that is no capacitor, inductor, test pad, regulator or radio module; a tie was none of those. Stage 1 exempts a declared tie, whose current is its monitor's, already counted |
+| 8 | `check drc` passes | 1, `loop_rule` | the probe's own 2.0 mm anchor bound; R92 landed 2,585 µm from U30.1. Stage 1's bound is 3.0 mm, and DRC passes |
+| 10 | 142 ± 12 islands | 158 | one more part re-runs placement (11), so the fill meets different copper. The pad contacts are unchanged: identical to the `a3` rows |
+| 11 | 5–12 other nets move | 55 | the placer places the whole board; one more part moves U32 about 40 mm (from about (84, 80) to (123, 101)) |
+| 12 | emit 55 ± 10 s | 72 s (probe), 76–77 s (stage 1) | one more part to place and a sense net to route; the plain planted board took 61 s at a higher load (8–10) |
+| — | not stated | U11's F.Cu pour 1,649 → 713 mm² (700 needed) | the re-placement. Ruled R5: a stage under 700 stops, nothing tuned. Stage 1's board: 713 (`m/p-s1a`) |
+| — | not stated | `VDD_3V3_RF`'s drop 89,113 → 97,793 µV | the re-placed board's rail route, and the planted R92 load row's 1 mA (probe only) |
+| — | not stated | U32's window, ground half 44,106 → 56,199 µV | U32 moved; its ground branch to U30.9 is longer |
+
+- **The record:** STOP §2 lists them.
+- **None changes the recommendation.** The leg's bound is 4,275 µΩ against about 5.9 mΩ.
+- **The one that carries risk:** U11's F.Cu pour fell to 713 against 700 mm² when one added part re-ran placement. This is a fragility of the planted board's placement, as F27 was of U10's, and is for stage 2 to measure.
+
+## Carried from `4423` (§1 item 3), done while waiting on the ruling
+
+- **Reduction 5:** `tap.rs`'s `unwrap_or_default` on `sense::areas` is labelled unreachable from `extract` (tier-1 tests call `judge` on hand-built boards, so it is kept, not removed). The tap judges only what `route::read::read` returned, and that derived the same areas from the same board with `?`.
+- **F50 3:**
+  - **The test.** `bench-package-s03-bound` runs `extract` on the planted board, and `ci/s03-expect.py windows` compares each window whole against `ci/expect/sentinel-03.json`'s `planted_binding.windows`, stated by hand (`RUL-22`): both halves, the bounds, the bottom, the verdict and its `conditions`, with the domain.
+  - **`verify`'s JSON is not widened.**
+  - **Cost.** The planted `extract` is about 926 s (`4423` F46), so the job goes from about 44 to about 60 minutes against its 90-minute limit.
+  - **How the rows got there, stated plainly:** a one-off script (not committed, no flag) copied them from this branch's `extract` output into the file in the file's own layout; no committed script or CI step writes the file. What vouches for them is that they equal `4423` B's figures exactly, from another build and day.
+  - **Pinned from this branch's build,** not `4423`'s files. The planted board was re-emitted and extracted at 09:10–09:29Z (load 8.1–10.1): its windows and findings equal `4423` B's exactly.
+  - **The check's own test.** `ci/test-s03-expect.sh` gains 10 cases: the expected windows pass; a window whose bottom, rail, ground, bounds, verdict, conditions, presence or order moved fails; and an `extract` that passed fails. Each of the two new guards' mutants dies: the whole-window comparison (8 cases fail) and the exit code (1).
+  - **What moves it.** Stage 1 or 2 moves U30's window (the rail half through the tie), and that move is a hand edit of the expectation.
+
+## Stage 1: the engine (ruled 2026-12-24T09:53Z R1–R7; R3's last clause 10:43Z)
+
+### F4. The figures, probe against built board
+
+The ruling (10:43Z): every figure recomputed on the built board, never copied from the probe.
+- **Probe:** `m/p-b2`, PROBE-4424-B and PROBE-4424-LEG, throwaway.
+- **Built:** `m/p-s1b`, this branch's engine on the planted board, 10:20–10:42Z, load 10.2–11.4.
+
+| | Probe | Built board |
+|---|---|---|
+| emit | 72 s (load 4–5) | 77 s (load 10–11) |
+| `check drc`, `check erc` | 1 (`loop_rule`, the probe's 2 mm bound), 1 (`power_pin_not_driven`) | 0, 0 |
+| `extract` | 2, `SupplySinkUncounted` (R92 unnamed); with a planted load row, 1 | 1: `monitor_untapped` U31.B alone |
+| R92 | x 116.47–117.11, y 34.52–35.06 (rail), 35.54–36.08 (sense) | the same |
+| leg bound, R92.1 → U30.1 | 4,275 µΩ | 4,275 µΩ |
+| leg drop, the domain's whole load | 2.16 mV at 506 mA (arithmetic) | 2,164 µV at 506 mA (the gate's) |
+| margin | 3 mV | 3,000 µV (U32's VIT− minimum 3,003 mV less U30's 3,000 mV, from the rows) |
+| tie's rail pad to U30.1, centre to centre | about 3.9 mm (along the copper) | 3,804 µm |
+| U30's window | rail half refused (off-net) | passes: rail 41,377 µV (source → R92.1 80,377 µΩ, sense 685,803 µΩ, the tie's 20,000 µΩ), ground 56,164 µV, bottom 3,205,644 µV against the 3,157 mV release |
+| U31.B's window | passes, bottom 3,202,493 µV | passes, bottom 3,202,670 µV |
+| U11 F.Cu | 713 mm² | 713 mm² (R5: holds) |
+| islands, contacts | 158; contacts the `a3` rows' | 158; contacts the `a3` rows' |
+
+**The equipotential softness (R2).** Source → U30.1 is 84,944 µΩ, more than source → R92.1 plus the leg (84,652) by 292 µΩ: about 0.15 mV at 506 mA. The leg's bound treats R92.1 as an equipotential, as the gate treats every terminal pad. So it is named in three places:
+- the credit's condition text ("that pad taken as an equipotential as each terminal pad is");
+- the leg's `credit` in `extract`'s report;
+- the window's conditions ("R92's pad on `VDD_3V3_RF` an equipotential, as each terminal pad is").
+
+### F5. A second join at the tie's own pad passed the piece (found by stage 1's own tests)
+
+- **What happened.** A second tie's branch that met the sense copper only inside R92.2 was not joined into the piece. `piece` exempts overlaps inside P's sure copper, which is right when P is the part's own pin.
+- **Why it matters on a tied side.** P is the tie's sense pad, and a second source feeding that pad reaches the monitor.
+- **The fix.** A tied side holds the whole sense net to its own parts: the monitor's pads, its bypass's and its tie's, with no zone. Anything else is refused by name: "`U32_SENSE` holds R93.2, beside U32, its bypass C95 and its tie R92: the tie is its one join to the rail".
+
+### F6. §5's plants, one per refusal (R3 as ruled 10:43Z)
+
+| Plant | Refused by | Where |
+|---|---|---|
+| a sense net joined at two points | the whole sense net held to its parts (F5) | `monitor_tap_tier1` |
+| a join whose leg carries a second load | the charge: every load is charged; `monitor_leg_over_margin` at the margin | `extract` unit test (at and over the margin, never rounded toward a pass) |
+| a second source in the specification | `DomainWithTwoSources` | `rail_monitor_tie_4424` |
+| a second part on the rail with no load row | `SupplySinkUncounted`, the declared tie alone exempt | measured on probe b2 (R92 undeclared); the generic case in `supply_tier1` |
+| a sense branch reaching the rail upstream | `ClearanceViolated` at the reader (`route::check`), before any tap | `monitor_tap_tier1` |
+| a sense net with no join | "R92, U32's tie, is not one pad on … and one on …" | `monitor_tap_tier1` |
+| a 0 Ω part removed from the specification but left on the board | the untied rail side: "U32.3 is on `U32_SENSE`, not `VDD_3V3_RF`" | `monitor_tap_tier1` |
+| a net-tie footprint trying KiCad's waiver token | `BoardWaiver`, as before | `board::prepare` (`AET-WO-1300`'s tests) |
+
+### F7. The expectations, moved by hand (`RUL-22`)
+
+- **`ci/expect/sentinel-03.json`, `planted_binding`:**
+  - `extract_kinds` and `untapped` are now U31.B's alone.
+  - Its `why` is restated.
+  - The two `windows` are copied from `extract` on the built board (`m/p-s1c`, 11:07Z). U30's window now carries its `leg`, and its bounds carry `sense` and `tie`.
+  - Sentinel-03's own rows do not move.
+- **`ci/expect/s03-bound-fill.tsv`, the `a3` block:**
+  - It is replaced with `check fill --rows` on the built board, with the two `sense` rows kept: U32.1 and U33.1, the ground branches `--expect` derives.
+  - Islands: 158 and 729.634 mm², against 4423's 142 and 685.059. By layer: GND F.Cu 122 (104), GND B.Cu 29 (24), GND In1.Cu 0 (1), GND_PWR F.Cu 5 (4), GND_PWR B.Cu 2 (9).
+  - Contacts are lost exactly at U32.1 and U33.1, as at 4423, and none is gained.
+  - `check fill --expect` passes on the built board.
+- **A finding outside this work order:** `check fill --rows` alone writes no `sense` rows, because only `--expect` reads the board as `extract` does. So "`--rows` writes the measured rows, the one way the file is written" (`aethelgard-cli/src/fill.rs`'s module doc) is short by those rows. This is for the architect: either `--rows` derives them too, or the doc says they are kept by hand.
+
+### F8. The reduction pass (diff), by a fresh subagent
+
+`Reduction pass (diff): −7 net · 3 duplicates removed · 0 dead paths removed · 1 protected kept · 2 findings below`.
+- **The three duplicates removed:**
+  - **The margin.** The monitor's VIT− minimum less the device's minimum was computed in `supervisor.rs` and again in `supply.rs`. It is now `Binding::margin_mv`, computed once from the rows.
+  - **The tie's pads.** They were found twice. `supply.rs` now uses `tap::pads_on`.
+  - **One refusal string,** built twice, is now built once.
+- **Kept:** the labelled guard at P.
+- **Labelled `belt-and-suspenders:`** two branches that `validate` makes unreachable: a tie with no jumper row in the supply gate, and a tie on a monitor that binds nothing in the schematic.
+- **The two findings:**
+  - With no held minimum, `Leg` shows a 0 margin and a 0 distance beside an `Err` drop. Nothing is credited, but the zeros are sentinels.
+  - Proposal 4, folding `window_findings`' guard into `Leg::holds`, saves at most 2 lines: not taken.
+- **The proof:** after the reduction, the suites are green and all eight mutants are killed in their own suites.
+  - The first post-reduction run killed `leg-unbounded` with a compile error: its pattern no longer matched after the reduction, which made that kill invalid. Corrected, it was re-run on the rebased head, where `a_tied_monitor_s_leg_is_refused_at_its_margin_and_when_unbounded` fails.
+- **The reduction report's second possible defect is checked.** The leg's charge `load` is the domain's checked `load_milliamps`: every `power.loads` row on the domain, U32's own 1 mA included. So the monitor's current is charged on the leg too. That is conservative, since it flows through the tie.
+
+### F9. For the architect, and what stage 1 leaves to CI
+
+- **Two new finding kinds:** `monitor_leg_unbounded` and `monitor_leg_over_margin`, in `extract`'s window findings. The roadmap lists `extract`'s kinds. It is a steering document, so it is not edited here. The two kinds are for the architect to add.
+- **Two guards fail only in CI's planted job, which is where they are judged:**
+  - `SupplySinkUncounted`'s exemption for a declared tie;
+  - the leg's charge on the built board.
+
+  Both are judged by `bench-package-s03-bound`: its `extract` step and `ci/s03-expect.py windows` against `planted_binding.windows`. No Rust test builds a board big enough to carry them. Their mutants are not in stage 1's mutant set, so these are claims about CI, not proven locally.
+- **CI time:** on the built board, at load 10–14:
+  - `extract` took 1,096 s;
+  - the planted `verify --fab-out` took 1,451 s, refusing by U31.B alone as `ci/expect` states.
+  - The job comes to about 62 of its 90 minutes, under the 75-minute flag.
+- **R4 (the planted job's fate)** is deferred to the stage-2 PR, as ruled.

@@ -1,0 +1,43 @@
+diff --git a/crates/aethelgard-eda/src/schematic_power.rs b/crates/aethelgard-eda/src/schematic_power.rs
+index 523ad7e9..5bc18336 100644
+--- a/crates/aethelgard-eda/src/schematic_power.rs
++++ b/crates/aethelgard-eda/src/schematic_power.rs
+@@ -558,13 +558,24 @@ fn rail_monitor(
+     let r = row(&m.reference, &m.part)?;
+     let net = b.own_net(aethelgard_ir::supervisor::reset_net(&m.reference))?;
+     let vdd_pin = pin(&m.reference, r, "VDD")?;
++    // PROBE-4424-B (throwaway, never committed): AET_PROBE_TIE=<monitor>:<part>:<pad> puts that monitor's VDD and its
++    // bypass on `<rail>_SENSE`, joined to the rail by a CRCW0402_Z_0 (R92) anchored to the part's pad.
++    let probe = std::env::var("AET_PROBE_TIE").ok().and_then(|v| {
++        let f: Vec<String> = v.split(':').map(str::to_owned).collect();
++        (f.len() == 3 && f[0] == m.reference).then_some(f)
++    });
++    let sense = |b: &mut Builder<'_>| match &probe {
++        Some(_) => Conn::Net(format!("{}_SENSE", m.rail)),
++        None => b.rail(&m.rail),
++    };
++    let s0 = sense(b);
+     let conns = BTreeMap::from([
+         (pin(&m.reference, r, "GND")?, b.ground()),
+         (pin(&m.reference, r, "RESET")?, Conn::Net(net)),
+-        (vdd_pin.clone(), b.rail(&m.rail)),
++        (vdd_pin.clone(), s0),
+     ]);
+     ic(b, &m.reference, r, conns)?;
+-    let vdd = b.rail(&m.rail);
++    let vdd = sense(b);
+     let g = b.ground();
+     capacitor(b, &m.bypass.reference, &m.bypass.part, vdd, g)?;
+     anchor(
+@@ -574,6 +585,11 @@ fn rail_monitor(
+         NEAR_NM,
+         MONITOR_BYPASS_RULE,
+     );
++    if let Some(f) = &probe {
++        let (rail, s) = (b.rail(&m.rail), sense(b));
++        two_pin(b, "R92", "CRCW0402_Z_0", "0 CRCW0402_Z_0".into(), rail, s, None)?;
++        anchor(b, &f[1], &[("1", &f[2])], 2_000_000, MONITOR_BYPASS_RULE);
++    }
+     Ok(())
+ }
+ 

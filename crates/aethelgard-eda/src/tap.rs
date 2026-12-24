@@ -66,8 +66,14 @@ use crate::route::{Board, Layer, Pad, Routed};
 pub struct Side {
     /// The net the side is judged on, as the board's pads carry it.
     pub net: String,
-    /// The guarded part's pad the monitor is tapped at, when it is.
+    /// The guarded part's pad the monitor is tapped at, when it is; on a
+    /// tied rail side, the tie's pad on the sense net ([`Side::via`]).
     pub at: Option<String>,
+    /// A tied rail side's tie (`AET-WO-4424`): the monitor is tapped at the
+    /// tie's sense pad, and the tie's rail pad joins the rail upstream of the
+    /// part's, so the side is credited drop-bounded over that leg, never
+    /// Kelvin (ruled 2026-12-24T09:53Z R2, R3).
+    pub via: Option<String>,
     /// Why it is not, naming what the copper shows.
     pub why: Option<String>,
 }
@@ -174,7 +180,7 @@ fn pad_of<'a>(board: &'a Board, reference: &'a str, number: &str) -> Option<&'a 
 }
 
 /// The pads of `reference` on `net`, in board order.
-fn pads_on<'a>(board: &'a Board, reference: &'a str, net: &str) -> Vec<&'a Pad> {
+pub(crate) fn pads_on<'a>(board: &'a Board, reference: &'a str, net: &str) -> Vec<&'a Pad> {
     pads_of(board, reference)
         .filter(|p| p.net.as_deref() == Some(net))
         .collect()
@@ -284,8 +290,12 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
         }
     }
     // A5: what the pour keep-outs shield from an outer fill (the module
-    // comment). Keep-outs the derivation cannot draw shield nothing, which
-    // only joins more; the reader has refused such a board already.
+    // comment). A default unreachable from `extract` (`AET-WO-4424` §1 item
+    // 3): there the tap judges only what `route::read::read` returned, and
+    // that derived these areas from the same board with `?`, so a board they
+    // fail on never gets here. Tests call `judge` on hand-built boards; for
+    // them and anywhere else, no keep-out shields nothing, which only joins
+    // more.
     let c = board.stack.clearance_nm;
     let keep_outs = crate::route::sense::areas(board, routed).unwrap_or_default();
     let shielded = |it: &Item, layer: Layer| -> bool {
@@ -296,6 +306,10 @@ fn piece(board: &Board, routed: &Routed, net: &str, m: &Pad, p: &Pad, b: &Bindin
             .collect();
         // The cut rests on the relief gap exceeding the clearance (the
         // module comment); at a clearance as wide, nothing is cut at P.
+        // belt-and-suspenders: `validate` refuses such a clearance
+        // (`ClearanceNotBelowReliefGap`, `AET-WO-4424` F50 2), and F33's
+        // exemption below rests on the same; this keeps the cut honest for
+        // a board stack built without it.
         if c < crate::route::THERMAL_GAP_NM && On::of_pad(p).shares(On::of(layer)) {
             cuts.push(p.rect.grow(c));
         }
@@ -473,9 +487,12 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
     let refused = |net: &str, why: String| Side {
         net: net.to_owned(),
         at: None,
+        via: None,
         why: Some(why),
     };
-    let side = |pin: &str, net: Option<&str>, candidates: Vec<&Pad>| -> Side {
+    // `owner`: whose pads the candidates are (the part's, or on a tied rail
+    // side its monitor's tie's).
+    let side = |pin: &str, net: Option<&str>, owner: &str, candidates: Vec<&Pad>| -> Side {
         let Some(m) = pad_of(board, &b.monitor, pin) else {
             return refused(
                 net.unwrap_or_default(),
@@ -492,19 +509,20 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
                     "{} is on `{}`, not `{net}`, the net of {}'s pad",
                     m_name(pin),
                     m.net.as_deref().unwrap_or(""),
-                    b.part
+                    owner
                 ),
             );
         }
         let mut whys = Vec::new();
         for p in &candidates {
             let pc = piece(board, routed, &net, m, p, b);
-            let at = format!("{}.{}", b.part, p.number);
+            let at = format!("{owner}.{}", p.number);
             match verdict(&pc, &net, &m_name(pin), &at) {
                 None => {
                     return Side {
                         net,
                         at: Some(p.number.clone()),
+                        via: (owner != b.part).then(|| owner.to_owned()),
                         why: None,
                     };
                 }
@@ -539,7 +557,70 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
                 b.part, b.rail
             ),
         ),
-        Some(p) => side(&b.monitor_vdd, Some(&b.rail), vec![p]),
+        Some(p) => match &b.tie {
+            None => side(&b.monitor_vdd, Some(&b.rail), &b.part, vec![p]),
+            // `AET-WO-4424`: the monitor senses on its own net, joined to the
+            // rail by its tie alone: one pad on each. The sense piece is
+            // judged as a tap at the tie's sense pad; the leg from the tie's
+            // rail pad to `p` is charged by the supply gate, which bounds it.
+            Some(tie) => {
+                let sense = aethelgard_ir::supervisor::sense_net(&b.monitor);
+                let pads: Vec<&Pad> = pads_of(board, tie).collect();
+                let on = |n: &str| -> Vec<&Pad> {
+                    pads.iter()
+                        .copied()
+                        .filter(|q| q.net.as_deref() == Some(n))
+                        .collect()
+                };
+                let sensed = on(&sense);
+                // The whole sense net, not only the piece at the tie's pad:
+                // copper meeting inside that pad is at the tie, not at the
+                // part, so a second join or a load there would reach the
+                // monitor unseen (`AET-WO-4424` §5). Its pads are the
+                // monitor's, its bypass's and the tie's; it has no zone.
+                let mut others: Vec<String> = board
+                    .parts
+                    .iter()
+                    .filter(|q| {
+                        q.reference != b.monitor && q.reference != b.bypass && &q.reference != tie
+                    })
+                    .flat_map(|q| {
+                        q.pads
+                            .iter()
+                            .filter(|x| x.net.as_deref() == Some(sense.as_str()))
+                            .map(|x| format!("{}.{}", q.reference, x.number))
+                    })
+                    .collect();
+                others.extend(
+                    routed
+                        .zones
+                        .iter()
+                        .filter(|z| z.net == sense)
+                        .map(|z| format!("a zone on {}", z.layer)),
+                );
+                match (pads.len(), on(&b.rail).len(), sensed.as_slice()) {
+                    _ if !others.is_empty() => refused(
+                        &sense,
+                        format!(
+                            "`{sense}` holds {}, beside {}, its bypass {} and its tie {tie}: the tie is its one join to the rail",
+                            others.join(", "),
+                            b.monitor,
+                            b.bypass
+                        ),
+                    ),
+                    (2, 1, [s]) => side(&b.monitor_vdd, Some(&sense), tie, vec![s]),
+                    _ => refused(
+                        &sense,
+                        format!(
+                            "{tie}, {}'s tie, is not one pad on `{}` and one on `{sense}` on the board ({} pad(s))",
+                            b.monitor,
+                            b.rail,
+                            pads.len()
+                        ),
+                    ),
+                }
+            }
+        },
     };
     // The ground side: the net of the monitor's ground pin, as the board
     // carries it, and any one of the part's ground pins on it (never an
@@ -562,10 +643,10 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
                     ),
                 )
             } else {
-                side(&b.monitor_gnd, Some(n), pins)
+                side(&b.monitor_gnd, Some(n), &b.part, pins)
             }
         }
-        None => side(&b.monitor_gnd, None, Vec::new()),
+        None => side(&b.monitor_gnd, None, &b.part, Vec::new()),
     };
     Tap {
         device: b.device.clone(),

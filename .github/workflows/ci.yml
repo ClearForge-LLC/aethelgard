@@ -723,6 +723,18 @@ jobs:
             $A check fill --board board/sentinel-03.kicad_pcb --spec s03-bound.json --expect /repo/ci/expect/s03-bound-fill.tsv > fill.json \
               || { cat fill.json; exit 1; }'
 
+      # AET-WO-4424 §1 item 3 (F50 3): `verify`'s JSON carries no supervisor window, so `extract` on the same board is
+      # judged: each window whole (both halves, the bounds, the bottom, the verdict and its conditions), as
+      # ci/expect/sentinel-03.json states it.
+      - name: the planted board's supervisor windows are the ones its expectation states (AET-WO-4424)
+        run: |
+          set +e
+          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
+            extract --board board/sentinel-03.kicad_pcb --spec s03-bound.json > "$RUNNER_TEMP/s03-bound-extract.json"
+          code=$?
+          set -e
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json windows "$code" "$RUNNER_TEMP/s03-bound-extract.json"
+
   bench-package-s03:
     needs: route
     if: needs.route.outputs.class == 'code'
