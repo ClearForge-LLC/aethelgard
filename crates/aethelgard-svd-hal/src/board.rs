@@ -826,7 +826,7 @@ fn eot_delay_reads(plan: &Plan, c: &SolvedSpiController) -> u64 {
 /// One SPI peripheral's bounded transfer (`AET-WO-4200`): the command and
 /// argument bytes out, then the answer in, with `0x00` clocked out while it
 /// arrives. The register order is the one measured against Renode 1.17.0
-/// (`TSIZE` while disabled, select, `SPE`, `CSTART`, the frames, `EOTC`, `SPE`
+/// (`TSIZE` while disabled, select, `SPE`, `CSTART`, the frames, `EOTC` with `TXTFC`, `SPE`
 /// off, deselect), with a bounded wait for `SR.EOT` before `EOTC`
 /// (`AET-WO-4230`; Renode sets `EOT` once `TSIZE` frames moved,
 /// `STM32H7_SPI.cs` L388–395), then the erratum's delay
@@ -916,7 +916,11 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
                      }}\n        \
                  }}\n        \
                  // A master is disabled only once `EOT` is set (RM0433 Rev 9 §50.4.12,\n        \
-                 // p. 2177, step 1), and `EOTC` clears it.\n        \
+                 // p. 2177, step 1), and `EOTC` clears it. `TXTF` is set once the transfer's\n        \
+                 // last frame is in the TxFIFO, and while it is set \"any write to the TxFIFO\n        \
+                 // is ignored\" (§50.4.11, p. 2174), so `TXTFC` clears it too (§50.11.6,\n        \
+                 // `SPI_SR` bit 4, p. 2226) or the next transfer moves no frame\n        \
+                 // (AET-WO-3310 F19, measured on silicon).\n        \
                  let mut ended = fail;\n        \
                  let mut n = 0;\n        \
                  while !ended && n < spins {{\n            \
@@ -933,7 +937,7 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
                          k += 1;\n            \
                      }}\n        \
                  }}\n        \
-                 r.write(TOKEN, Block::{t}, {ifcr:#04x}, {eotc});\n        \
+                 r.write(TOKEN, Block::{t}, {ifcr:#04x}, {ifcr_clear});\n        \
                  r.write(TOKEN, Block::{t}, {cr1:#04x}, {idle_word:#010x});\n        \
                  r.write(TOKEN, port, {bsrr:#04x}, deselect);\n        \
                  if fail {{\n            \
@@ -954,7 +958,7 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
         start_word = code.cr1_start,
         idle_word = code.cr1_idle,
         ifcr = s.ifcr,
-        eotc = bit(s.eotc),
+        ifcr_clear = s.ifcr_clear(),
         sr = s.sr,
         eot = bit(s.eot),
     );
@@ -2359,6 +2363,8 @@ struct SpiFacts {
     /// `SR.EOT` and `IFCR.EOTC`.
     eot: u32,
     eotc: u32,
+    /// `IFCR.TXTFC`, which clears `SR.TXTF` (AET-WO-3310 F19).
+    txtfc: u32,
     /// `CFG1.MBR` and `CFG1.CRCSIZE`, `CFG2.SSM` and `CFG2.AFCNTR`, `CR1.SSI`.
     mbr: u32,
     crcsize: u32,
@@ -2833,6 +2839,13 @@ fn clock_facts(
     Ok(out)
 }
 
+impl SpiFacts {
+    /// The word that closes a transfer: `IFCR.EOTC` and `IFCR.TXTFC`, nothing else.
+    fn ifcr_clear(&self) -> String {
+        format!("{:#010x}", (1u32 << self.eotc) | (1u32 << self.txtfc))
+    }
+}
+
 fn spi_facts(f: &RegisterFacts, layout: &cmsis::Layout) -> Result<SpiFacts, BoardError> {
     let dsize = f.position("SPI_CFG1_DSIZE_Pos")?;
     Ok(SpiFacts {
@@ -2847,6 +2860,7 @@ fn spi_facts(f: &RegisterFacts, layout: &cmsis::Layout) -> Result<SpiFacts, Boar
         rxp: f.position("SPI_SR_RXP_Pos")?,
         eot: f.position("SPI_SR_EOT_Pos")?,
         eotc: f.position("SPI_IFCR_EOTC_Pos")?,
+        txtfc: f.position("SPI_IFCR_TXTFC_Pos")?,
         mbr: f.position("SPI_CFG1_MBR_Pos")?,
         crcsize: f.position("SPI_CFG1_CRCSIZE_Pos")?,
         ssm: f.position("SPI_CFG2_SSM_Pos")?,
@@ -8658,7 +8672,7 @@ fn emit_spi_transfer_proofs(w: &mut String, plan: &Plan, facts: &Facts) {
                          self.cr1 = value;\n        \
                      }} else if block == Block::{t} && offset == {ifcr:#04x} {{\n            \
                          kani::assert(self.stage == 4, \"EOT cleared out of order\");\n            \
-                         kani::assert(value == {eotc}, \"IFCR cleared more than EOTC\");\n            \
+                         kani::assert(value == {ifcr_clear}, \"IFCR cleared other than EOTC and TXTFC\");\n            \
                          self.stage = 5;\n        \
                      }} else {{\n            \
                          kani::assert(false, \"a {t} transfer wrote a register it does not own, or another device's chip select\");\n        \
@@ -8695,7 +8709,7 @@ fn emit_spi_transfer_proofs(w: &mut String, plan: &Plan, facts: &Facts) {
             bsrr = facts.gpio.bsrr,
             cr2 = s.cr2,
             ifcr = s.ifcr,
-            eotc = bit(s.eotc),
+            ifcr_clear = s.ifcr_clear(),
             rxdr = s.rxdr,
             txdr = pf.txdr,
             frames_set = shifted("self.tsize", ">>", s.tsize),
@@ -9627,7 +9641,7 @@ mod tests {
             .expect("the EOT wait");
         let frames = transfer.rfind("spi_frame(").unwrap();
         let eotc = transfer
-            .find("r.write(TOKEN, Block::Spi1, 0x18, 0x00000008);")
+            .find("r.write(TOKEN, Block::Spi1, 0x18, 0x00000018);")
             .unwrap();
         assert!(frames < wait && wait < eotc, "{transfer}");
         assert!(transfer.contains("        let mut ended = fail;\n"));

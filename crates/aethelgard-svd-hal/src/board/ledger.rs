@@ -466,7 +466,7 @@ fn registers(
                 }
                 // A transfer: `TSIZE` (run time), the device selected, `SPE`,
                 // `CSTART`, each frame's byte (one-byte writes of `TXDR`),
-                // `EOTC`, `CR1` idle, the device deselected.
+                // `EOTC` and `TXTFC`, `CR1` idle, the device deselected.
                 add(
                     "SPI",
                     name,
@@ -500,7 +500,7 @@ fn registers(
                     pf.txdr,
                     Write::Whole { word: 0, known: 0 },
                 );
-                add("SPI", name, "IFCR", "SPI_IFCR", s.ifcr, whole(1 << s.eotc));
+                add("SPI", name, "IFCR", "SPI_IFCR", s.ifcr, whole((1 << s.eotc) | (1 << s.txtfc)));
                 add("SPI", name, "CR1", "SPI_CR1", pf.cr1, whole(code.cr1_idle));
             }
         }
