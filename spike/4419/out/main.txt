@@ -1,0 +1,27 @@
+mem=41G host-load=3.56 4.18 4.12 08:49Z
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3230108-i61904911.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+RESULT s1x depth=1 rc=0 "verdict":"pass" ms=1200 survivors=0 with_ppid_1=0 uids=[] load=4.00 4.26 4.15
+RESULT s1x depth=100 rc=0 "verdict":"pass" ms=1291 survivors=0 with_ppid_1=0 uids=[] load=4.00 4.26 4.15
+RESULT s1x depth=101 rc=0 "verdict":"pass" ms=1343 survivors=1 with_ppid_1=1 uids=[65534] load=4.16 4.29 4.16
+RESULT s1x depth=140 rc=0 "verdict":"pass" ms=1357 survivors=40 with_ppid_1=1 uids=[65534] load=4.16 4.29 4.16
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=2657 survivors=900 with_ppid_1=1 uids=[65534] load=4.07 4.27 4.15
+RESULT s2x plant=ok as=root rc=3 ms=92 secret_in_stdout=yes load=4.07 4.27 4.15
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"net `SECRETNET-4419738407553` names `U9`, which is no component"}}
+RESULT s2x plant=direct as=root rc=5 ms=89 secret_in_stdout=no load=4.07 4.27 4.15
+  stdout: {"ok":false,"error":{"kind":"ToolError","id":"kicad-cli","message":"the exported netlist is unreadable"}}
+RESULT s2x plant=symlink as=root rc=3 ms=88 secret_in_stdout=yes load=3.98 4.25 4.15
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"net `SECRETNET-4419628980819` names `U9`, which is no component"}}
+RESULT s2x plant=fifo as=root rc=124 ms=15005 secret_in_stdout=no load=3.46 4.12 4.11
+  stdout: 
+RESULT s2x plant=big as=root rc=3 ms=150 secret_in_stdout=no load=3.46 4.12 4.11
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"the netlist is not one KiCad S-expression: more than 1000000 tokens"}}
+RESULT s2x plant=ok as=user rc=3 ms=91 secret_in_stdout=yes load=3.46 4.12 4.11
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"net `SECRETNET-4419443250667` names `U9`, which is no component"}}
+RESULT s2x plant=direct as=user rc=5 ms=88 secret_in_stdout=no load=3.46 4.12 4.11
+  stdout: {"ok":false,"error":{"kind":"ToolError","id":"kicad-cli","message":"the exported netlist is unreadable"}}
+RESULT s2x plant=symlink as=user rc=3 ms=90 secret_in_stdout=yes load=3.34 4.09 4.10
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"net `SECRETNET-4419314176744` names `U9`, which is no component"}}
+RESULT s2x plant=fifo as=user rc=124 ms=15010 secret_in_stdout=no load=2.82 3.94 4.05
+  stdout: 
+RESULT s2x plant=big as=user rc=3 ms=155 secret_in_stdout=no load=2.82 3.94 4.05
+  stdout: {"ok":false,"error":{"kind":"MalformedNetlist","id":null,"message":"the netlist is not one KiCad S-expression: more than 1000000 tokens"}}

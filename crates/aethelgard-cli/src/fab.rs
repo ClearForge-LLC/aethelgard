@@ -21,12 +21,8 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::fs::OpenOptions;
-use std::io::Read;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-use rustix::fs::OFlags;
 use serde::Serialize;
 
 // The KiCad whose output this module is written against: its version is in
@@ -141,9 +137,16 @@ pub struct Exported {
 /// Exports and assembles every file of the package but the manifest.
 pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     let mut files = BTreeMap::new();
-    // The ELF first: read without following a link, and bound to the hash
-    // the gates were bound to.
-    let elf = read_output("aethelgard", b.elf)?;
+    // The ELF first, bound to the hash the gates were bound to. It is
+    // `firmware.elf` in the tool's directory (`verify`'s `Tail`), so its
+    // parent is the directory the CLI made.
+    let elf = run::tool_output(
+        "aethelgard",
+        "firmware.elf",
+        b.elf.parent().unwrap_or(Path::new("/")),
+        b.elf,
+        MAX_CAPTURE as u64,
+    )?;
     if tree::sha256(&elf) != b.elf_sha256 {
         return Err(Stop {
             code: crate::EXIT_TOOL_ERROR,
@@ -268,7 +271,8 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     let mut copper = BTreeMap::new();
     for (layer, suffix, creator, _) in &layers {
         let (layer, creator) = (layer.as_str(), *creator);
-        let raw = read_output(TOOL, &scratch.tool.join(format!("{STEM}-{suffix}")))?;
+        let name = format!("{STEM}-{suffix}");
+        let raw = output(&scratch.tool, &name)?;
         let stripped = strip_clock(&raw, creator).map_err(|m| {
             Stop::tool_error(TOOL, format!("the {layer} Gerber is not as measured: {m}"))
         })?;
@@ -292,11 +296,11 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
             ));
         }
     }
-    let drill = read_output(TOOL, &scratch.tool.join(format!("{STEM}.drl")))?;
+    let drill = output(&scratch.tool, &format!("{STEM}.drl"))?;
     aethelgard_eda::fab::holes(&drill, &drills)
         .map_err(|m| Stop::tool_error(TOOL, format!("the drill file: {m}")))?;
     files.insert(format!("{}.drl", b.project), drill);
-    let placement = read_output(TOOL, &pos)?;
+    let placement = output(&scratch.tool, &format!("{STEM}-pos.csv"))?;
     // Reads the placement file row by row (`aethelgard_eda::fab::placement`),
     // refusing one KiCad's unescaped quotes would shift.
     let (jlcpcb_bom, jlcpcb_cpl) = jlcpcb(b.bom, &placement)?;
@@ -570,35 +574,9 @@ fn weaker(a: run::SandboxReport, b: run::SandboxReport) -> run::SandboxReport {
     }
 }
 
-/// A file a tool wrote: a regular file, not followed through a link, at most
-/// [`MAX_CAPTURE`] bytes.
-fn read_output(tool: &str, path: &Path) -> Result<Vec<u8>, Stop> {
-    let name = path
-        .file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    let missing = |e: std::io::Error| Stop::tool_error(tool, format!("no {name}: {e}"));
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
-        .open(path)
-        .map_err(missing)?;
-    if !file.metadata().map_err(missing)?.is_file() {
-        return Err(Stop::tool_error(
-            tool,
-            format!("{name} is not a regular file"),
-        ));
-    }
-    let mut bytes = Vec::new();
-    file.take(MAX_CAPTURE as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(missing)?;
-    if bytes.len() > MAX_CAPTURE {
-        return Err(Stop::tool_error(
-            tool,
-            format!("{name} exceeds {MAX_CAPTURE} bytes"),
-        ));
-    }
-    Ok(bytes)
+/// `name`, a file KiCad wrote into `dir`, through the one reader.
+fn output(dir: &Path, name: &str) -> Result<Vec<u8>, Stop> {
+    run::tool_output(TOOL, name, dir, &dir.join(name), MAX_CAPTURE as u64)
 }
 
 /// `s` has exactly the shape `pattern` gives: `d` is an ASCII digit, `s` a

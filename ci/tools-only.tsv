@@ -32,3 +32,6 @@ aethelgard-cli	neck_tier1
 aethelgard-cli	emit_tier1
 aethelgard-cli	battery_sag_tier1
 aethelgard-cli	radio_tier1
+# AET-WO-4419 Q2 (a), ruled 2026-12-24T09:05Z: a chain a thousand processes deep runs only in the pinned image, in a capped
+# container, never on a bare host. The host keeps the depth-1 reaper test and the reader tests (tools_tier1).
+aethelgard-cli	sandbox_tier1

@@ -4381,8 +4381,9 @@ fn an_input_with_no_frame_is_refused_by_its_field_and_in_replay() {
 #[test]
 fn a_capture_that_cannot_be_read_whole_is_named_and_not_archived() {
     for (capture, said) in [
-        (None, "could not be read"),
-        (Some(vec![0u8; (1 << 20) + 1]), "is past"),
+        // Through the one reader (`AET-WO-4419`): its refusal names the plant.
+        (None, "cannot be read"),
+        (Some(vec![0u8; (1 << 20) + 1]), "is over 1048576 bytes"),
     ] {
         let tb = toolbox_input_writing(capture.as_deref(), None);
         let dir = Dir::new("nocapture");

@@ -1,0 +1,10 @@
+mem=45G host-load=2.25 2.48 3.28 08:56Z
+test input::spike_4419::spike_4419_two_crates_one_hash ... SPIKE P16 crate_a=dcbb371ce3963cf1164f6843f4a08f9b8ab08a0eef7664c6577cfe9ba7756d02 crate_b=dcbb371ce3963cf1164f6843f4a08f9b8ab08a0eef7664c6577cfe9ba7756d02 equal=true
+test run::spike_4419::spike_4419_rss_by_depth ... SPIKE P5 depth=10 tip_generation=10 before_kib=0 during_kib=284320 counted_tip=true
+SPIKE P5 depth=60 tip_generation=60 before_kib=0 during_kib=376564 counted_tip=true
+SPIKE P5 depth=64 tip_generation=64 before_kib=0 during_kib=381496 counted_tip=true
+SPIKE P5 depth=65 tip_generation=65 before_kib=0 during_kib=118364 counted_tip=false
+SPIKE P5 depth=66 tip_generation=66 before_kib=0 during_kib=118168 counted_tip=false
+SPIKE P5 depth=70 tip_generation=70 before_kib=0 during_kib=117568 counted_tip=false
+SPIKE P5 depth=200 tip_generation=200 before_kib=0 during_kib=118308 counted_tip=false
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 10.46s

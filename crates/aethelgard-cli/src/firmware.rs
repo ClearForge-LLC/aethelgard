@@ -23,7 +23,7 @@
 
 use std::ffi::OsString;
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
@@ -435,8 +435,9 @@ fn messages(stdout: &[u8]) -> Messages {
 fn dep_info(target: &Path, exe: &Path) -> Result<Vec<PathBuf>, Stop> {
     let mut d = exe.as_os_str().to_owned();
     d.push(".d");
-    let text = read_beneath(target, Path::new(&d), MAX_INPUT_BYTES)
-        .and_then(|bytes| String::from_utf8(bytes).map_err(std::io::Error::other))
+    let text = run::tool_file(target, Path::new(&d), MAX_INPUT_BYTES)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| String::from_utf8(bytes).map_err(|_| "is not UTF-8".to_owned()))
         .map_err(|e| {
             Stop::tool_error(
                 "cargo",
@@ -519,38 +520,6 @@ fn classify(code: i32, finished: Option<bool>) -> Option<bool> {
     }
 }
 
-/// Reads a file cargo wrote under `target`, at most `cap` bytes and one
-/// more. As root, `target` belongs to the tool uid (`AET-WO-1601` §1.2), and
-/// root must not read through a path that uid chose: the file is resolved
-/// beneath `target` alone, with no `..`, no symlink at any component and no
-/// magic link, and must be a regular file.
-pub(crate) fn read_beneath(target: &Path, file: &Path, cap: u64) -> std::io::Result<Vec<u8>> {
-    use rustix::fs::{CWD, Mode, OFlags, ResolveFlags, openat, openat2};
-    let rel = file
-        .strip_prefix(target)
-        .map_err(|_| std::io::Error::other("not in the target directory"))?;
-    let dir = openat(
-        CWD,
-        target,
-        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-        Mode::empty(),
-    )?;
-    let fd = openat2(
-        &dir,
-        rel,
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
-        Mode::empty(),
-        ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS,
-    )?;
-    let file = fs::File::from(fd);
-    if !file.metadata()?.is_file() {
-        return Err(std::io::Error::other("not a regular file"));
-    }
-    let mut bytes = Vec::new();
-    file.take(cap + 1).read_to_end(&mut bytes)?;
-    Ok(bytes)
-}
-
 /// More than any `.rustc_info.json` cargo writes (about 4 KiB, measured).
 const RUSTC_INFO_CAP: u64 = 1 << 20;
 
@@ -568,11 +537,8 @@ fn rustc_ran(target: &Path) -> Result<verdict::RustcReport, Stop> {
             format!("cargo's record of the compiler it ran, {why}"),
         )
     };
-    let bytes = read_beneath(target, &target.join(".rustc_info.json"), RUSTC_INFO_CAP)
-        .map_err(|e| unread(format!("`.rustc_info.json`, cannot be read: {e}")))?;
-    if bytes.len() as u64 > RUSTC_INFO_CAP {
-        return Err(unread(format!("is over {RUSTC_INFO_CAP} bytes")));
-    }
+    let bytes = run::tool_file(target, &target.join(".rustc_info.json"), RUSTC_INFO_CAP)
+        .map_err(|e| unread(format!("`.rustc_info.json`, {e}")))?;
     rustc_info(&bytes).map_err(unread)
 }
 
@@ -614,12 +580,12 @@ fn rustc_info(bytes: &[u8]) -> Result<verdict::RustcReport, String> {
 /// `target`, and its bytes.
 fn artifact(m: &Messages, target: &Path) -> Result<(PathBuf, Vec<u8>), Stop> {
     match m.executables.as_slice() {
-        [one] => match read_beneath(target, one, MAX_INPUT_BYTES) {
+        [one] => match run::tool_file(target, one, MAX_INPUT_BYTES) {
             Ok(bytes) => Ok((one.clone(), bytes)),
             Err(e) => Err(Stop::tool_error(
                 "cargo",
                 format!(
-                    "cargo reported the executable {}, which is not a regular file beneath its target directory: {e}",
+                    "cargo reported the executable {}, which is not a regular file beneath its target directory: it {e}",
                     one.display()
                 ),
             )),
@@ -897,32 +863,6 @@ mod tests {
             messages(b"error: could not load Cargo configuration\n").finished,
             None
         );
-    }
-
-    /// As root, `target` is the tool uid's: a link or a `..` it planted is
-    /// never followed (`AET-WO-1601` §1.2).
-    #[test]
-    fn a_file_is_read_beneath_target_only() {
-        use std::os::unix::fs::symlink;
-        let base = std::env::temp_dir().join(format!("aet-1601-beneath-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&base);
-        let target = base.join("target");
-        fs::create_dir_all(target.join("release")).unwrap();
-        fs::write(target.join("release/fw"), b"elf").unwrap();
-        fs::write(base.join("secret"), b"not cargo's").unwrap();
-        symlink(base.join("secret"), target.join("release/linked")).unwrap();
-        symlink(target.join("release"), target.join("dirlink")).unwrap();
-        let read = |p: &str| read_beneath(&target, &target.join(p), 16);
-        assert_eq!(read("release/fw").unwrap(), b"elf");
-        assert!(read("release/linked").is_err(), "a final symlink");
-        assert!(read("dirlink/fw").is_err(), "a symlinked directory");
-        assert!(
-            read("release/../../secret").is_err(),
-            "a `..` out of target"
-        );
-        assert!(read("release").is_err(), "a directory");
-        assert!(read_beneath(&target, &base.join("secret"), 16).is_err());
-        fs::remove_dir_all(&base).unwrap();
     }
 
     /// Cargo's dep-info, as measured: the output, then every source, with a

@@ -185,8 +185,14 @@ pub fn check(
         args.push(copies[i].clone().into_os_string());
         let out = invocation(args, &dirs[i], &format!("status-{name}"), vec![&held[i]]).run()?;
         let code = out.code("kicad-cli")?;
-        let findings = kicad::judge(Check::Drc, code, &report, &version)?;
-        let bytes = kicad::tool_file(&copies[i], "saved board", input::MAX_INPUT_BYTES as usize)?;
+        let findings = kicad::judge(Check::Drc, code, &scratch.tool, &report, &version)?;
+        let bytes = run::tool_output(
+            "kicad-cli",
+            "saved board",
+            &scratch.tool,
+            &copies[i],
+            input::MAX_INPUT_BYTES,
+        )?;
         let saved = String::from_utf8(bytes)
             .map_err(|_| "the saved board is not UTF-8".to_owned())
             .and_then(|t| saved::zones(&t))

@@ -42,8 +42,8 @@ use rustix::fs::{
 };
 use rustix::io::Errno;
 use rustix::process::{
-    Gid, Pid, Resource, Rlimit, Signal, Uid, WaitOptions, geteuid, getpid, kill_process,
-    kill_process_group, set_child_subreaper, setrlimit, waitpid,
+    Gid, Pid, Resource, Rlimit, Signal, Uid, WaitOptions, geteuid, getpid, kill_process_group,
+    set_child_subreaper, setrlimit,
 };
 use rustix::thread::{
     CapabilitySet, CapabilitySets, capabilities, capability_is_in_ambient_set,
@@ -1207,6 +1207,91 @@ fn at_the_cap(dir: &Path) -> Option<PathBuf> {
     None
 }
 
+/// Why a file a tool could reach was not read. Each names what the tool could
+/// have planted there.
+#[derive(Debug)]
+pub enum Unread {
+    /// A symbolic link at its name, or at any directory on the way to it.
+    Link,
+    /// It resolves outside the directory it must be beneath.
+    Outside,
+    /// A FIFO, socket, device or directory.
+    NotRegular,
+    /// Larger than the cap, which is named.
+    OverCap(u64),
+    /// Absent, or unreadable for another reason.
+    Io(io::Error),
+}
+
+impl std::fmt::Display for Unread {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unread::Link => f.write_str("is a symbolic link, or is reached through one"),
+            Unread::Outside => f.write_str("is not beneath the tool's directory"),
+            Unread::NotRegular => f.write_str("is not a regular file"),
+            Unread::OverCap(cap) => write!(f, "is over {cap} bytes"),
+            Unread::Io(e) => write!(f, "cannot be read: {e}"),
+        }
+    }
+}
+
+/// The one reader of a file a tool could reach (`AET-WO-4419`): `file`,
+/// resolved beneath `dir` alone, with no `..` out of it, no symlink at any
+/// component and no magic link. It is opened without blocking, so a FIFO is
+/// refused rather than waited on, must be a regular file, and is read to at
+/// most `cap` bytes. As root, `dir` may belong to the tool uid (`AET-WO-1601`
+/// §1.2), and root must not read through a path that uid chose. Every read
+/// of a tool-reachable file in this crate goes through here
+/// (`tests/reader_fence.rs` holds the rest to their roles).
+pub fn tool_file(dir: &Path, file: &Path, cap: u64) -> Result<Vec<u8>, Unread> {
+    let rel = file.strip_prefix(dir).map_err(|_| Unread::Outside)?;
+    let unread = |e: Errno| match e {
+        Errno::LOOP => Unread::Link,
+        Errno::XDEV => Unread::Outside,
+        e => Unread::Io(e.into()),
+    };
+    let at = openat(
+        CWD,
+        dir,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .map_err(unread)?;
+    let fd = openat2(
+        &at,
+        rel,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+        ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS,
+    )
+    .map_err(unread)?;
+    let opened = File::from(fd);
+    if !opened.metadata().map_err(Unread::Io)?.is_file() {
+        return Err(Unread::NotRegular);
+    }
+    let mut bytes = Vec::new();
+    opened
+        .take(cap + 1)
+        .read_to_end(&mut bytes)
+        .map_err(Unread::Io)?;
+    if bytes.len() as u64 > cap {
+        return Err(Unread::OverCap(cap));
+    }
+    Ok(bytes)
+}
+
+/// [`tool_file`] for a caller whose every refusal is `tool`'s `ToolError`:
+/// "the `what` …", naming the plant.
+pub fn tool_output(
+    tool: &str,
+    what: &str,
+    dir: &Path,
+    file: &Path,
+    cap: u64,
+) -> Result<Vec<u8>, Stop> {
+    tool_file(dir, file, cap).map_err(|e| Stop::tool_error(tool, format!("the {what} {e}")))
+}
+
 /// The status file holds one line about the sandbox, then one about how the
 /// tool ended: `sandbox abi=8 uid_boundary=1` then `ended code=0` or `ended signal=9`;
 /// or a single `unavailable …` or `spawn-error …` line. A bounded run's
@@ -1380,7 +1465,9 @@ pub fn reaper_main(args: &[OsString]) -> ! {
             Ok(Some(ended)) => {
                 // Whatever the tool left running dies with it.
                 let _ = kill_process_group(tool_group, Signal::KILL);
-                kill_descendants();
+                if !kill_descendants() {
+                    exit(70);
+                }
                 let line = match (ended.code(), ended.signal()) {
                     (Some(code), _) => format!("ended code={code}"),
                     (None, Some(sig)) => format!("ended signal={sig}"),
@@ -1406,7 +1493,9 @@ pub fn reaper_main(args: &[OsString]) -> ! {
             // removes the temporary directory.
             let _ = kill_process_group(tool_group, Signal::KILL);
             let _ = child.wait();
-            kill_descendants();
+            if !kill_descendants() {
+                exit(70);
+            }
             exit(70);
         }
         if let Some(b) = internal.bounds {
@@ -1424,7 +1513,9 @@ pub fn reaper_main(args: &[OsString]) -> ! {
             if let Some(which) = over {
                 let _ = kill_process_group(tool_group, Signal::KILL);
                 let _ = child.wait();
-                kill_descendants();
+                if !kill_descendants() {
+                    exit(70);
+                }
                 let appended = fs::OpenOptions::new()
                     .append(true)
                     .open(&internal.status)
@@ -1437,10 +1528,11 @@ pub fn reaper_main(args: &[OsString]) -> ! {
     }
 }
 
-/// The resident memory, in KiB, of every process descended from this one: the
-/// tool's whole tree, since this process is its subreaper.
-fn tree_rss_kib() -> u64 {
-    let mut parent = std::collections::BTreeMap::new();
+/// Every process below `me`, from one snapshot of `/proc`, walked down from
+/// `me` with no depth bound (`AET-WO-4419`: the walk up it replaced stopped at
+/// 64 generations, so the memory bound missed anything deeper).
+fn below(me: u32) -> Vec<u32> {
+    let mut children: std::collections::BTreeMap<u32, Vec<u32>> = Default::default();
     for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
         let Some(pid) = entry
             .file_name()
@@ -1449,32 +1541,38 @@ fn tree_rss_kib() -> u64 {
         else {
             continue;
         };
-        let Ok(stat) = fs::read_to_string(entry.path().join("stat")) else {
-            continue;
-        };
-        // `pid (comm) state ppid …`; comm may hold spaces or parens.
-        if let Some(ppid) = stat
-            .rsplit_once(')')
-            .and_then(|(_, rest)| rest.split_whitespace().nth(1))
-            .and_then(|p| p.parse::<u32>().ok())
-        {
-            parent.insert(pid, ppid);
+        if let Some(ppid) = ppid_of(pid) {
+            children.entry(ppid).or_default().push(pid);
         }
     }
-    let me = std::process::id();
-    let descends = |mut pid: u32| {
-        for _ in 0..64 {
-            match parent.get(&pid) {
-                Some(&p) if p == me => return true,
-                Some(&p) if p > 1 => pid = p,
-                _ => return false,
-            }
+    let mut out = Vec::new();
+    let mut stack = vec![me];
+    while let Some(p) = stack.pop() {
+        for &c in children.get(&p).into_iter().flatten() {
+            out.push(c);
+            stack.push(c);
         }
-        false
-    };
-    parent
-        .keys()
-        .filter(|&&pid| descends(pid))
+    }
+    out
+}
+
+/// `pid`'s parent, from `/proc/<pid>/stat` (`pid (comm) state ppid …`; comm
+/// may hold spaces or parens).
+fn ppid_of(pid: u32) -> Option<u32> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    stat.rsplit_once(')')?
+        .1
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
+}
+
+/// The resident memory, in KiB, of every process descended from this one: the
+/// tool's whole tree, since this process is its subreaper.
+fn tree_rss_kib() -> u64 {
+    below(std::process::id())
+        .into_iter()
         .filter_map(|pid| fs::read_to_string(format!("/proc/{pid}/status")).ok())
         .filter_map(|status| {
             status
@@ -1485,32 +1583,64 @@ fn tree_rss_kib() -> u64 {
         .sum()
 }
 
-/// Kills every process whose parent is this one, until none is left. As a
-/// child subreaper, this process inherits every orphan the tool leaves.
-fn kill_descendants() {
-    let me = std::process::id().to_string();
-    for _ in 0..100 {
-        let children: Vec<Pid> = fs::read_dir("/proc")
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let stat = fs::read_to_string(e.path().join("stat")).ok()?;
-                // `pid (comm) state ppid …`; comm may hold spaces or parens.
-                let ppid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
-                (ppid == me)
-                    .then(|| e.file_name().to_str()?.parse().ok().and_then(Pid::from_raw))
-                    .flatten()
-            })
-            .collect();
-        if children.is_empty() {
-            return;
+/// How long the reaper keeps killing the tool's tree before it gives up
+/// (`AET-WO-4419` Q6): the guardian's bound.
+const REAP_BOUND: Duration = Duration::from_secs(10);
+
+/// Kills every process below this one until none is left, live or zombie:
+/// `wait(-1)` answers ECHILD. As a child subreaper, this process inherits
+/// every orphan of the tool's tree, so while any descendant lives it has a
+/// child, and no verdict follows a survivor (`AET-WO-4419`, ruling B).
+///
+/// Each pass kills the whole tree its snapshot holds, at any depth. A
+/// grandchild's pid is not held by a zombie of ours, so each pid is pinned by
+/// a pidfd and checked to be still below before it is signalled: a pid
+/// recycled since the snapshot, another user's process on a shared host, is
+/// never touched.
+///
+/// False, and the reaper exits 70 with no verdict, when [`REAP_BOUND`] has
+/// passed, or when a pidfd cannot be had for a process that still exists.
+fn kill_descendants() -> bool {
+    use rustix::process::{PidfdFlags, pidfd_open, pidfd_send_signal, wait};
+    let me = std::process::id();
+    let give_up = Instant::now() + REAP_BOUND;
+    loop {
+        // `wait`, not `waitpid(None, …)`: in rustix that is `waitpid(0)`,
+        // this process's own group, which holds no descendant.
+        if matches!(wait(WaitOptions::NOHANG), Err(Errno::CHILD)) {
+            return true;
         }
-        for pid in children {
-            let _ = kill_process(pid, Signal::KILL);
+        // Parents come before their children in `below`'s order. A pid is
+        // the tool's while its parent is: this process, or a pid this pass has
+        // pinned and kept, signalled again after the child's parent was read.
+        // That signal fails once the parent is reaped, so a parent pid that
+        // passes has not been recycled since the read (adversarial F1).
+        let mut kept: std::collections::BTreeMap<u32, rustix::fd::OwnedFd> = Default::default();
+        for pid in below(me) {
+            let Some(p) = Pid::from_raw(pid as i32) else {
+                continue;
+            };
+            let fd = match pidfd_open(p, PidfdFlags::empty()) {
+                Ok(fd) => fd,
+                Err(Errno::SRCH) => continue,
+                Err(_) => return false,
+            };
+            let ours = ppid_of(pid).is_some_and(|pp| {
+                pp == me
+                    || kept
+                        .get(&pp)
+                        .is_some_and(|parent| pidfd_send_signal(parent, Signal::KILL).is_ok())
+            });
+            if ours {
+                let _ = pidfd_send_signal(&fd, Signal::KILL);
+                kept.insert(pid, fd);
+            }
         }
-        while let Ok(Some(_)) = waitpid(None, WaitOptions::NOHANG) {}
-        thread::sleep(Duration::from_millis(10));
+        while let Ok(Some(_)) = wait(WaitOptions::NOHANG) {}
+        if Instant::now() >= give_up {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(1));
     }
 }
 
@@ -2121,10 +2251,85 @@ mod tests {
         f.finish().map(|c| (c.kept, c.dropped))
     }
 
+    /// As root, the tool's directory is the tool uid's: a link or a `..` it
+    /// planted is never followed (`AET-WO-1601` §1.2), a FIFO is never waited
+    /// on, and nothing past the cap is kept (`AET-WO-4419`). Each refusal names
+    /// the plant.
+    #[test]
+    fn a_tool_file_is_read_beneath_its_directory_only() {
+        use std::os::unix::fs::{OpenOptionsExt, symlink};
+        let base = std::env::temp_dir().join(format!("aet-4419-beneath-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let target = base.join("target");
+        fs::create_dir_all(target.join("release")).unwrap();
+        fs::write(target.join("release/fw"), b"elf").unwrap();
+        fs::write(target.join("release/big"), [0u8; 17]).unwrap();
+        fs::write(base.join("secret"), b"not cargo's").unwrap();
+        symlink(base.join("secret"), target.join("release/linked")).unwrap();
+        symlink(target.join("release"), target.join("dirlink")).unwrap();
+        rustix::fs::mknodat(
+            CWD,
+            target.join("fifo"),
+            rustix::fs::FileType::Fifo,
+            Mode::from_raw_mode(0o600),
+            0,
+        )
+        .unwrap();
+        let read = |p: &str| tool_file(&target, &target.join(p), 16);
+        assert_eq!(read("release/fw").unwrap(), b"elf");
+        assert!(
+            matches!(read("release/linked"), Err(Unread::Link)),
+            "a final symlink"
+        );
+        assert!(
+            matches!(read("dirlink/fw"), Err(Unread::Link)),
+            "a symlinked directory"
+        );
+        assert!(
+            matches!(read("release/../../secret"), Err(Unread::Outside)),
+            "a `..` out of target"
+        );
+        assert!(
+            matches!(read("release"), Err(Unread::NotRegular)),
+            "a directory"
+        );
+        // A reader that waits on the FIFO is let go after 3 s, and fails here.
+        let started = Instant::now();
+        let fifo = target.join("fifo");
+        let writer = thread::spawn(move || {
+            thread::sleep(Duration::from_secs(3));
+            let _ = fs::OpenOptions::new()
+                .write(true)
+                .custom_flags(OFlags::NONBLOCK.bits() as i32)
+                .open(fifo);
+        });
+        assert!(matches!(read("fifo"), Err(Unread::NotRegular)), "a FIFO");
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "the FIFO was waited on"
+        );
+        writer.join().unwrap();
+        assert!(
+            matches!(read("release/big"), Err(Unread::OverCap(16))),
+            "past the cap"
+        );
+        assert!(matches!(read("absent"), Err(Unread::Io(_))));
+        assert!(matches!(
+            tool_file(&target, &base.join("secret"), 16),
+            Err(Unread::Outside)
+        ));
+        assert_eq!(
+            read("fifo").unwrap_err().to_string(),
+            "is not a regular file"
+        );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
     /// `AET-WO-4417d2` (`D6`): a guarded run's records pass `discard`, the
     /// summary and the budget. Every witness and end is kept, a refusal
     /// under the budget and the first past it; later ones are dropped and
     /// counted. A stock filter reads the same lines as any other.
+
     #[test]
     fn a_guarded_filter_keeps_every_witness_and_end_and_one_refusal_past_the_budget() {
         let rec = |level: &str, kind: &str, seq: u32| {

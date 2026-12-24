@@ -1,0 +1,9 @@
+mem=45G host-load=2.24 2.52 3.33 08:56Z
+== aethelgard-main
+RESULT s1x depth=1 flea rc=0 "verdict":"pass" ms=2429 survivors=0 with_ppid_1=0 uids=[] load=2.14 2.49 3.32
+== aethelgard-main
+RESULT s1x depth=1 fastflea rc=0 "verdict":"pass" ms=2839 survivors=0 with_ppid_1=0 uids=[] load=2.14 2.49 3.32
+== proto-b-target/debug/aethelgard
+RESULT s1x depth=1 flea rc=0 "verdict":"pass" ms=102 survivors=0 with_ppid_1=0 uids=[] load=2.14 2.49 3.32
+== proto-b-target/debug/aethelgard
+RESULT s1x depth=1 fastflea rc=0 "verdict":"pass" ms=124 survivors=0 with_ppid_1=0 uids=[] load=2.21 2.50 3.32

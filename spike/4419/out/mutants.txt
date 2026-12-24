@@ -1,0 +1,65 @@
+start 09:27:46Z mem=45G load=8.20 10.08 8.98
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p4104689-i62834353.scope memory.max=10737418240 memory.swap.max=0 pids.max=8192
+MUTANTS at 5177e633
+MUTANT M1 depth: the walk down holds one generation killed 63s rc=101 load=10.24 10.26 9.11 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1
+    test the_memory_bound_counts_a_process_a_hundred_generations_down ... FAILED
+    thread 'the_memory_bound_counts_a_process_a_hundred_generations_down' (302) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:191:5:
+    test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.26s
+MUTANT M2 N1: waitpid(None) for wait killed 3s rc=101 load=10.38 10.29 9.12 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+    test a_thousand_deep_chain_is_reaped_before_the_reaper_exits ... FAILED
+    thread 'a_thousand_deep_chain_is_reaped_before_the_reaper_exits' (1736) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:153:5:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.06s
+Substitution pattern not terminated at -e line 1.
+MUTANT M3 symlink: no NO_SYMLINKS, no NOFOLLOW NOT-APPLIED
+Substitution pattern not terminated at -e line 1.
+MUTANT M4 FIFO: no O_NONBLOCK NOT-APPLIED
+MUTANT M5 cap: the over-cap check never fires killed 2s rc=101 load=10.38 10.29 9.12 :: cargo test --offline --locked -p aethelgard-cli --test tools_tier1 -- a_report_over_the_cap
+    test a_report_over_the_cap_is_refused ... FAILED
+    thread 'a_report_over_the_cap_is_refused' (3071) panicked at crates/aethelgard-cli/tests/tools_tier1.rs:1898:5:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 0.08s
+MUTANT M6 S3x: no control-character check killed 2s rc=101 load=10.03 10.22 9.11 :: cargo test --offline --locked -p aethelgard-cli --bin aethelgard -- input::
+    test input::tests::a_crate_path_with_a_control_character_is_refused ... FAILED
+    thread 'input::tests::a_crate_path_with_a_control_character_is_refused' (3394) panicked at crates/aethelgard-cli/src/input.rs:251:57:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 307 filtered out; finished in 0.00s
+MUTANT M7 N3: no count cap killed 2s rc=101 load=10.03 10.22 9.11 :: cargo test --offline --locked -p aethelgard-cli --bin aethelgard -- capture_directory
+    test tests::a_capture_directory_past_its_count_cap_is_named_and_not_read ... FAILED
+    thread 'tests::a_capture_directory_past_its_count_cap_is_named_and_not_read' (3702) panicked at crates/aethelgard-cli/src/main.rs:4713:9:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 307 filtered out; finished in 0.01s
+MUTANT M8 N6: analog opens blocking killed 5s rc=101 load=9.55 10.11 9.08 :: cargo test --offline --locked -p aethelgard-cli --bin aethelgard -- analog::tests::a_library_named
+    test analog::tests::a_library_named_as_a_fifo_is_refused_not_waited_on ... FAILED
+    thread 'analog::tests::a_library_named_as_a_fifo_is_refused_not_waited_on' (4010) panicked at crates/aethelgard-cli/src/analog.rs:1262:9:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 307 filtered out; finished in 3.00s
+Substitution pattern not terminated at -e line 1.
+MUTANT M9 pin: signal without the below check NOT-APPLIED
+MUTANT M10 fence: a new direct read killed 1s rc=101 load=9.50 10.10 9.08 :: cargo test --offline --locked -p aethelgard-cli --test reader_fence
+    test every_direct_read_has_a_role ... FAILED
+    thread 'every_direct_read_has_a_role' (4321) panicked at crates/aethelgard-cli/tests/reader_fence.rs:353:5:
+    test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+MUTANT M11 N6: tree_sha256 without its is_file check SURVIVED 2s rc=0 load=9.50 10.10 9.08 :: cargo test --offline --locked -p aethelgard-cli --bin aethelgard -- campaign::
+end 09:29:07Z rc=0 load=9.50 10.10 9.08
+start 09:29:31Z mem=45G load=9.07 9.96 9.06
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p4118706-i62861593.scope memory.max=10737418240 memory.swap.max=0 pids.max=8192
+MUTANTS at 59ea077a
+MUTANT M3 symlink: no NO_SYMLINKS, no NOFOLLOW killed 2s rc=101 load=9.07 9.96 9.06 :: cargo test --offline --locked -p aethelgard-cli --test tools_tier1 -- a_report_that_is_a_symlink netlist
+    test a_report_that_is_a_symlink_is_not_followed ... FAILED
+    test check_supports_netlist_planted_as_a_symlink_is_never_followed ... FAILED
+    thread 'a_report_that_is_a_symlink_is_not_followed' (300) panicked at crates/aethelgard-cli/tests/tools_tier1.rs:1898:5:
+MUTANT M4 FIFO: no O_NONBLOCK killed 62s rc=101 load=9.43 9.97 9.13 :: cargo test --offline --locked -p aethelgard-cli --test tools_tier1 -- a_report_that_is_a_fifo
+    test a_report_that_is_a_fifo_is_tool_error_not_a_hang ... FAILED
+    thread 'a_report_that_is_a_fifo_is_tool_error_not_a_hang' (637) panicked at crates/aethelgard-cli/tests/tools_tier1.rs:1870:13:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 60.02s
+MUTANT M9 pin: signal without the below check SURVIVED 3s rc=0 load=9.43 9.97 9.13 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+end 09:30:38Z rc=0 load=9.43 9.97 9.13
+start 09:43:00Z mem=38G load=11.59 11.70 10.51
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p867738-i63784983.scope memory.max=10737418240 memory.swap.max=0 pids.max=8192
+MUTANTS at c6723ac7
+MUTANT M1 depth: the walk down holds one generation killed 63s rc=101 load=12.29 12.08 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1
+    test the_memory_bound_counts_a_process_a_hundred_generations_down ... FAILED
+    thread 'the_memory_bound_counts_a_process_a_hundred_generations_down' (302) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:191:5:
+    test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.23s
+MUTANT M2 N1: waitpid(None) for wait killed 3s rc=101 load=12.11 12.04 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+    test a_thousand_deep_chain_is_reaped_before_the_reaper_exits ... FAILED
+    thread 'a_thousand_deep_chain_is_reaped_before_the_reaper_exits' (1734) panicked at crates/aethelgard-cli/tests/sandbox_tier1.rs:153:5:
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.97s
+MUTANT M9 pin: a kept parent not re-checked alive after the child's read SURVIVED 3s rc=0 load=12.11 12.04 10.73 :: cargo test --offline --locked -p aethelgard-cli --test sandbox_tier1 a_thousand
+end 09:44:09Z rc=0 load=12.11 12.04 10.73

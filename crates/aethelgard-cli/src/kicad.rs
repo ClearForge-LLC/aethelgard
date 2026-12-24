@@ -3,15 +3,11 @@
 //! exit code must agree (0 with none, 5 with some), and the report must name
 //! the version that `kicad-cli version` printed and the default severities.
 
-use std::fs::OpenOptions;
-use std::io::Read;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-use rustix::fs::OFlags;
 use serde_json::Value;
 
-use crate::run::{MAX_CAPTURE, Stop};
+use crate::run::{self, MAX_CAPTURE, Stop};
 use crate::verdict::{Finding, Where};
 
 #[derive(Clone, Copy)]
@@ -221,9 +217,16 @@ fn scratch_error(path: &Path, e: std::io::Error) -> Stop {
 /// The severities KiCad must report it included, and the only ones a finding may have.
 pub const SEVERITIES: [&str; 2] = ["error", "warning"];
 
-/// Judges a run from its exit code and its report file.
-pub fn judge(check: Check, code: i32, report: &Path, version: &str) -> Result<Vec<Finding>, Stop> {
-    let doc = read_report(report)?;
+/// Judges a run from its exit code and its report file, read beneath `dir`,
+/// the directory the CLI made for the tool.
+pub fn judge(
+    check: Check,
+    code: i32,
+    dir: &Path,
+    report: &Path,
+    version: &str,
+) -> Result<Vec<Finding>, Stop> {
+    let doc = read_report(dir, report)?;
     let field = |key: &str| {
         doc.get(key)
             .ok_or_else(|| Stop::tool_error(TOOL, format!("the report has no `{key}`")))
@@ -282,36 +285,8 @@ pub fn judge(check: Check, code: i32, report: &Path, version: &str) -> Result<Ve
     }
 }
 
-/// A file the tool wrote, in a directory it may change: opened without
-/// following a link or blocking, a regular file of at most `limit` bytes.
-pub fn tool_file(path: &Path, what: &str, limit: usize) -> Result<Vec<u8>, Stop> {
-    let none = |e: std::io::Error| Stop::tool_error(TOOL, format!("no {what}: {e}"));
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
-        .open(path)
-        .map_err(none)?;
-    if !file.metadata().map_err(none)?.is_file() {
-        return Err(Stop::tool_error(
-            TOOL,
-            format!("the {what} is not a regular file"),
-        ));
-    }
-    let mut bytes = Vec::new();
-    file.take(limit as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(none)?;
-    if bytes.len() > limit {
-        return Err(Stop::tool_error(
-            TOOL,
-            format!("the {what} exceeds {limit} bytes"),
-        ));
-    }
-    Ok(bytes)
-}
-
-fn read_report(path: &Path) -> Result<Value, Stop> {
-    let bytes = tool_file(path, "report", MAX_CAPTURE)?;
+fn read_report(dir: &Path, path: &Path) -> Result<Value, Stop> {
+    let bytes = run::tool_output(TOOL, "report", dir, path, MAX_CAPTURE as u64)?;
     serde_json::from_slice(&bytes)
         .map_err(|e| Stop::tool_error(TOOL, format!("the report is not JSON: {e}")))
 }

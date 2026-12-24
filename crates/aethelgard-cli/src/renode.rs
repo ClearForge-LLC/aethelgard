@@ -1786,6 +1786,12 @@ pub struct Captured {
 /// boot a droop can render and the frame fit far inside it.
 pub const CAPTURE_MAX_BYTES: u64 = 64 * 1024;
 
+/// The most entries the CLI lists in a capture directory (`AET-WO-4419` N3,
+/// ruling Q5 (a)): ten times the most any example's boot wrote, measured,
+/// rounded up to a power of two, and at least 256. More, and the directory is
+/// named and none of it read.
+pub const CAPTURE_MAX_FILES: usize = 256;
+
 /// What one port's capture, pins and tags showed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SerialWitness {

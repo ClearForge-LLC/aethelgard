@@ -1,0 +1,18 @@
+== proto-a
+RESULT s1x depth=1 rc=0 "verdict":"pass" ms=97 survivors=0 with_ppid_1=0 uids=[] load=4.76 4.73 4.14
+RESULT s1x depth=140 rc=0 "verdict":"pass" ms=406 survivors=0 with_ppid_1=0 uids=[] load=4.76 4.73 4.14
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=4220 survivors=0 with_ppid_1=0 uids=[] load=4.54 4.69 4.13
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=4280 survivors=0 with_ppid_1=0 uids=[] load=4.42 4.66 4.13
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=4286 survivors=0 with_ppid_1=0 uids=[] load=4.30 4.63 4.12
+RESULT s1x depth=3000 rc=5  ms=12273 survivors=2363 with_ppid_1=1 uids=[65534] load=4.17 4.58 4.11
+RESULT s1x depth=1 storm rc=0 "verdict":"pass" ms=196 survivors=0 with_ppid_1=0 uids=[] load=4.23 4.59 4.12
+RESULT s1x depth=1000 storm rc=5  ms=10721 survivors=2684 with_ppid_1=1 uids=[65534] load=3.96 4.50 4.10
+== proto-b
+RESULT s1x depth=1 rc=0 "verdict":"pass" ms=98 survivors=0 with_ppid_1=0 uids=[] load=3.96 4.50 4.10
+RESULT s1x depth=140 rc=0 "verdict":"pass" ms=162 survivors=0 with_ppid_1=0 uids=[] load=3.96 4.50 4.10
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=828 survivors=0 with_ppid_1=0 uids=[] load=4.20 4.55 4.11
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=854 survivors=0 with_ppid_1=0 uids=[] load=4.20 4.55 4.11
+RESULT s1x depth=1000 rc=0 "verdict":"pass" ms=893 survivors=0 with_ppid_1=0 uids=[] load=4.20 4.55 4.11
+RESULT s1x depth=3000 rc=0 "verdict":"pass" ms=2383 survivors=0 with_ppid_1=0 uids=[] load=4.59 4.62 4.14
+RESULT s1x depth=1 storm rc=0 "verdict":"pass" ms=141 survivors=0 with_ppid_1=0 uids=[] load=4.59 4.62 4.14
+RESULT s1x depth=1000 storm rc=0 "verdict":"pass" ms=872 survivors=0 with_ppid_1=0 uids=[] load=4.59 4.62 4.14

@@ -1789,6 +1789,7 @@ fn toolchain_entry(scratch: &Scratch) -> Result<(String, Option<[u8; 32]>), run:
 pub(crate) fn tree_sha256(root: &Path) -> Result<[u8; 32], String> {
     use std::io::Read;
     use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::OpenOptionsExt;
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
         for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
             let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
@@ -1827,7 +1828,21 @@ pub(crate) fn tree_sha256(root: &Path) -> Result<[u8; 32], String> {
     let mut buf = vec![0u8; 1 << 20];
     // A regular file's bytes: 0x00, its length, then the bytes.
     let mut file = |hash: &mut Sha256, p: &Path, len: u64| -> Result<(), String> {
-        let mut f = fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        // `rustc` named this tree: opened without blocking, and what opened
+        // must still be a regular file, so a FIFO is refused, never waited on
+        // (`AET-WO-4419` N6).
+        let mut f = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32)
+            .open(p)
+            .map_err(|e| format!("{}: {e}", p.display()))?;
+        if !f
+            .metadata()
+            .map_err(|e| format!("{}: {e}", p.display()))?
+            .is_file()
+        {
+            return Err(format!("{} is not a regular file", p.display()));
+        }
         hash.update([0u8]);
         hash.update(len.to_le_bytes());
         let mut read = 0u64;
