@@ -34,18 +34,21 @@ awk -F'\t' -v OFS='\t' '
     return "A11"
   }
   function span_lines(s,   a, b) { if (s !~ /^L[0-9]+-L?[0-9]+$/) return ""; split(s, a, "-"); b = a[2]; sub(/L/, "", a[1]); sub(/L/, "", b); return b - a[1] + 1 }
-  function twin(w,   t) {
-    t = tolower(w)
-    if (t ~ /dmamux|dma/)        return "nrf52840: none: no DMA controller, EasyDMA inside each peripheral (nrf52840.repl L9, L13) | f405: STM32DMA x2, no DMAMUX (stm32f4.repl L155-L158)"
-    if (t ~ /tim[0-9]|timer|psc|ccr|arr\b|dshot/) return "nrf52840: NRF52840_Timer x5, no PWM model (nrf52840.repl L60-L76) | f405: STM32_Timer, the same class (stm32f4.repl L177)"
-    if (t ~ /usart|uart|serial|brr/) return "nrf52840: NRF52840_UART x2 (nrf52840.repl L8, L12) | f405: STM32_UART x5, a different model (stm32f4.repl L16-L28)"
-    if (t ~ /i2c|timingr/)       return "nrf52840: NRF52840_I2C x2 (nrf52840.repl L42, L57) | f405: STM32F1_I2C x3, a different model (stm32f4.repl L143-L151)"
-    if (t ~ /spi/)               return "nrf52840: NRF52840_SPI, spi2 only (nrf52840.repl L45) | f405: STM32SPI x3 (stm32f4.repl L130-L139)"
-    if (t ~ /adc/)               return "nrf52840: none in nrf52840.repl | f405: none in stm32f4.repl"
-    if (t ~ /rcc|hse|hsi|pll|clock|osc/) return "nrf52840: NRF_CLOCK, no RCC (nrf52840.repl L39) | f405: STM32F4_RCC (stm32f4.repl L173)"
-    if (t ~ /pwr|vos|ldo|bor|supply/) return "nrf52840: none in nrf52840.repl | f405: STM32_PWR (stm32f4.repl L47)"
-    if (t ~ /gpio|pin|moder|afr|pupdr|ospeedr|exti/) return "nrf52840: NRF52840_GPIO gpio0/gpio1 (nrf52840.repl L48, L50) | f405: STM32_GPIOPort, the same class (stm32f4.repl L67-L117)"
-    return "nrf52840: platform nrf52840.repl held (sha256 84395ea2...); no matching fact in HELD.md | f405: stm32f4.repl held (sha256 a78bb20f...); no matching fact in HELD.md"
+  # The twin cells, each from the twin-facts table of HELD.md (its line citations). A place touching three or more
+  # peripherals points at the whole table rather than pick one.
+  function twin(w,   t, k, out, nm) {
+    t = tolower(w); k = 0; out = ""
+    if (t ~ /dma/)                          { k++; out = out " ; DMA: nrf52840 none, EasyDMA inside the UARTs (nrf52840.repl L9, L13) | f405 STM32DMA x2, no DMAMUX (stm32f4.repl L155, L158)" }
+    if (t ~ /tim[0-9]|timer|psc|dshot/)     { k++; out = out " ; timers: nrf52840 NRF52840_Timer x5, no PWM model (L60-L76) | f405 STM32_Timer, the H7 class (L177)" }
+    if (t ~ /usart|uart|serial|brr/)        { k++; out = out " ; UART: nrf52840 NRF52840_UART x2 (L8, L12) | f405 STM32_UART x5, not the H7 model (L16-L28)" }
+    if (t ~ /i2c|timingr/)                  { k++; out = out " ; I2C: nrf52840 NRF52840_I2C x2 (L42, L57) | f405 STM32F1_I2C x3, not the H7 model (L143-L151)" }
+    if (t ~ /spi/)                          { k++; out = out " ; SPI: nrf52840 NRF52840_SPI, spi2 only (L45) | f405 STM32SPI x3 (L130-L139)" }
+    if (t ~ /adc/)                          { k++; out = out " ; ADC: nrf52840 none in the file | f405 none in the file" }
+    if (t ~ /rcc|hse|hsi|pll|clock|osc/)    { k++; out = out " ; clock: nrf52840 NRF_CLOCK, no RCC (L39) | f405 STM32F4_RCC (L173)" }
+    if (t ~ /gpio|moder|afr|pupdr|ospeedr|otyper|bsrr/) { k++; out = out " ; GPIO: nrf52840 NRF52840_GPIO gpio0/gpio1 (L48, L50) | f405 STM32_GPIOPort, the H7 class (L67-L117)" }
+    if (k >= 3) return "several peripherals: HELD.md twin-facts table, every row"
+    if (k == 0) return "held platforms (HELD.md); no twin fact there for this place"
+    return substr(out, 4)
   }
   function answer(seam, what,   r) {
     if (seam == "eco")  return "none: no RP2350 target in the held ArduPilot fb773567 (HELD.md)\tnrf52840: none, as for the RP2350 | f405: ArduPilot STM32F405xx.py held (sha256 25aa1ea3...)"
@@ -74,7 +77,7 @@ awk -F'\t' -v OFS='\t' '
       if (c == "N" || c == "V") seam = "text"
       what = (id in W2) ? W2[id] : W1[id]
       flag = (id in L2) ? F2[id] : F1[id]
-      inv = (id in IV) ? IV[id] : (id in L2) ? I2[id] : I1[id]
+      inv = (id in IV) ? IV[id] : (id in L2) ? I2[id] : (I1[id] == "risk") ? "no" : I1[id]   # CLASSES am. 12c
       bug = B1[id] B2[id]
       ans = (c == "S" || c == "A" || c == "D") ? answer(seam, what " " TK[id] " " N[id]) : "\t"
       print id, A[id], P[id], SP[id], K[id], N[id], c, src, flag, seam, what, ans, span_lines(SP[id]), crate(P[id]), inv, bug

@@ -176,3 +176,20 @@ X-A2-3	D	builder, sample: as X-A2-2
 X-A5-1	D	builder, sample: a held data table (rule 1, 1219 H)
 X-A5-2	D	builder, sample: as X-A5-1
 P736	N	builder, sample: a struct of register name, offset and bit, as P507 (am. 6b)
+P518	S	am. 12a: a header reader returns an S type (UsartFacts); lens 2 kept, the builder's earlier A reversed
+P523	S	am. 12a: as P518 (HseFacts)
+P529	S	am. 12a: as P518 (PWR facts)
+P533	S	am. 12a: as P518 (TimFacts)
+P534	S	am. 12a: as P518 (ClockFacts)
+P535	S	am. 12a: as P518 (SpiFacts)
+P597	S	am. 12a: as P518 (AdcFacts)
+P519	S	am. 12a: inputs SerialPlan and UsartFacts, both S; lens 2 kept
+P556	S	am. 12a: as P519
+R-A3-2	S	am. 12a: a method of PinPlan (S); lens 2 kept
+P170	S	am. 12a: a header reader (TDR offset), as P715 where both lenses gave S
+P181	S	am. 12a: as P170
+P182	S	am. 12a: as P170
+R-A5-2	S	am. 12a: a reader of the held DMAMUX table returning ST request numbers
+P628	S	am. 11a and 12a: derives the RCC gate from the instance name
+R-A2-13	S	am. 12a: parses the ST header comment idiom for an ST offset
+P365	N	am. 10c: only delegates to check_i2c_on (P366), classed apart
