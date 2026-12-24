@@ -28,3 +28,19 @@ These come from the held tree at `fb773567`:
 So in the held tree, ArduPilot's ChibiOS HAL has **no RP2350 and no nRF52840 target**. That answers the hwdef and ChibiOS cells with `none` for both. It replaces roadmap §5 P5's "*unverified*" (PRIOR L5) with a held reading of the pinned tree, though only of that tree.
 
 **Not held** (PRIOR G1–G3): the RP2350 datasheet, the nRF52840 Product Specification, RM0090/DS8626, and ST's `STM32_open_pin_data` XML for any F4 part.
+
+## Twin facts read from the held platforms (for the `second` column's twin cells)
+
+Line numbers are those of the held files above.
+
+| Fact | H7 (`stm32h7.repl`) | nRF52840 (`nrf52840.repl`) | F4 (`stm32f4.repl`) |
+|---|---|---|---|
+| GPIO model | `GPIOPort.STM32_GPIOPort`, ports A–K (L100–L178) | `GPIOPort.NRF52840_GPIO`, `gpio0`/`gpio1` (L48, L50), plus `NRF52840_GPIOTasksEvents` (L52) | `GPIOPort.STM32_GPIOPort`, ports A–K (L67–L117): **the same class as the H7** |
+| Clock and reset controller | RCC (in the H7 chain) | `Miscellaneous.NRF_CLOCK` (L39): no RCC | `Miscellaneous.STM32F4_RCC` (L173) |
+| Timers | `Timers.STM32_Timer` (`timer1`, `8`, `15`–`17`, …) | `Timers.NRF52840_Timer` ×5 (L60–L76) and `NRF52840_RTC` ×3: no PWM peripheral modelled | `Timers.STM32_Timer` (L177 on): **the same class as the H7** |
+| DMA | `DMA.STM32DMA` ×2, `STM32_DMAMUX` (L248–L260), `STM32LDMA` (BDMA, L94) | **no DMA controller or DMAMUX peripheral**; the UARTs declare `easyDMA: true` (L9, L13), DMA inside the peripheral | `DMA.STM32DMA` ×2 (L155, L158), **no DMAMUX** |
+| SPI | `SPI.STM32H7_SPI`, `spi4` only (L193) | `SPI.NRF52840_SPI`, `spi2` only (L45) | `SPI.STM32SPI` ×3 (L130–L139) |
+| I2C | `I2C.STM32F7_I2C` (L199, L341, …) | `I2C.NRF52840_I2C` ×2 (L42, L57) | `I2C.STM32F1_I2C` ×3 (L143–L151): **a different model from the H7's** |
+| UART | `UART.STM32F7_USART` | `UART.NRF52840_UART` ×2 (L8, L12) | `UART.STM32_UART` ×5 (L16–L28): **a different model from the H7's** |
+| ADC | `Analog.STM32H7_ADC` (L84, L231) | none in the file | none in the file |
+| Radio | none | `Wireless.NRF52840_Radio` (L86) | none |
