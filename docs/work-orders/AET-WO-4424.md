@@ -4,7 +4,7 @@
 **Branch:** `wo/aet-4424-sense-net` (a stage's PR may use `wo/aet-4424<x>-…`).
 **Author:** Claude (architect) · **Builder:** strong tier, with a full adversarial pass and a reduction pass.
 **Phase:** P4. Written 2026-12-20; reserved 2026-12-17 when `4423` A4a was found infeasible as placed (roadmap §7.1, the row for this work order).
-**Gate:** not ordered until Scotty answers `OQ-09` (`docs/architecture.md` §8: a per-port current limit on the GH ports, or the battery fuse alone). If the answer is (a), that work order comes before or with this one.
+**Gate:** `OQ-09` answered (b) on 2026-12-24 (`docs/architecture.md` §8): no per-port limit, so nothing comes before this work order. Ordered 2026-12-24.
 **Cadence:** one measure-first stop, then the build in at most two larger stages (Scotty, 2026-12-17; `docs/process.md` §3).
 
 **Why now.** `AET-WO-4423` gave a bound monitor's ground side its own branch, kept off the fill and credited from the copper (A4b, A3, A5). Its rail side at U30.1 is still refused:
