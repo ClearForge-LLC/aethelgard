@@ -1,0 +1,26 @@
+diff --git a/crates/aethelgard-eda/src/supply.rs b/crates/aethelgard-eda/src/supply.rs
+index 1a767814..c95edadc 100644
+--- a/crates/aethelgard-eda/src/supply.rs
++++ b/crates/aethelgard-eda/src/supply.rs
+@@ -2215,6 +2215,21 @@ pub fn supplies(
+                 None => Err("no bound".to_owned()),
+             })
+         };
++        // PROBE-4424-LEG (throwaway, never committed): AET_PROBE_LEG=<net>:<ref>:<pad>:<ref>:<pad> prints the
++        // engine's bound between the two pads on that net, and from the source to each, then exits.
++        if let Ok(v) = std::env::var("AET_PROBE_LEG") {
++            let f: Vec<&str> = v.split(':').collect();
++            if f.len() == 5 && d == f[0] {
++                let (x, y) = (pad_on(f[1], f[2], d), pad_on(f[3], f[4], d));
++                eprintln!("PROBE-LEG {v}: from {:?} to {:?}", x.map(|p| p.rect), y.map(|p| p.rect));
++                if let (Some(x), Some(y)) = (x, y) {
++                    eprintln!("PROBE-LEG bound {}.{} -> {}.{}: {:?}", f[1], f[2], f[3], f[4], one(d, x, y)?);
++                    eprintln!("PROBE-LEG bound source -> {}.{}: {:?}", f[1], f[2], one(d, source_pad, x)?);
++                    eprintln!("PROBE-LEG bound source -> {}.{}: {:?}", f[3], f[4], one(d, source_pad, y)?);
++                }
++                std::process::exit(0);
++            }
++        }
+         let mut windows = Vec::new();
+         for bd in bindings.iter().filter(|bd| &bd.rail == d) {
+             let monitor_ma: u64 = power
