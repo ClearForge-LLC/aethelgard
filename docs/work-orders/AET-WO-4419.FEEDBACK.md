@@ -186,3 +186,15 @@ yet beside the binary. A `verify` needs `aethelgard-bridge` in the same director
 once the poller had already ended; under `set -e` that ended the script after its first example. This cost the branch's
 sentinel-03 run, which was rerun alone, and `main`'s run 3, which was only for sentinel-01-minimal. Fixed in
 `d7f22ffb`. The pre-push gate (`ci/prepush.sh`) passed at `d7f22ffb`: 16 tools-only rows, exit 0.
+
+## The architect's rulings at review (2026-12-24, #510)
+
+Quoted from the merge body of #510 (`401a0eca`), so they are in the repository (`docs/process.md` §7).
+
+- **CI measured Docker's default seccomp:** `pidfd_open_is_permitted` and `a_thousand_deep_chain_is_reaped_before_the_reaper_exits` pass in the tools shards. The stop's one open question is closed by measurement.
+- **F13 (M9 and M11 survive by construction):** accepted. M9 is reached only by a recycled pid, and M11 by a stat-to-open race. Both are named here.
+- **F15:** N3's cap of 256 is accepted (9 measured; 10×9 rounded up to 128, so the floor of 256 applies).
+- **The hard-link hardening, not adopted:** accepted. Landlock never grants `REFER`, and `fs.protected_hardlinks` stops the plant. An `st_nlink` check would refuse cargo's own ELF. It goes to the backlog, to revisit if `REFER` is ever granted.
+- **Threat-model update 1:** the N6 sites still hash an absolute path the tool names, as root, so only a digest leaves. Confining each to its installed root goes to the backlog.
+- **Threat-model update 2:** this is F14's fix. Nothing more is owed.
+
