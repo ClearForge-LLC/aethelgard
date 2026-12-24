@@ -1,0 +1,16 @@
+killed   check-tviburi.sh:50 no "the MANIFEST's format (PLANTED format REFUSED BY ANOTHER CHECK (wanted "the MANIFEST's format"): TVIBURI UNBOUND: the MANIFEST is sha256:0b9fff)
+killed   check-tviburi.sh:54 no "the tarball's members are not (PLANTED members-missing REFUSED BY ANOTHER CHECK (wanted "the tarball's members"): TVIBURI UNBOUND: the tarball's stm32h)
+killed   check-tviburi.sh:62 no "the tarball's $f is not its file line's (PLANTED restate-member REFUSED BY ANOTHER CHECK (wanted "the tarball's stm32h7-rcc-restate.repl is not its file line's"))
+killed   check-tviburi.sh:71 no "LEDGER.jsonl's first line does not name (PLANTED schema REFUSED BY ANOTHER CHECK (wanted "at schema 3"): TVIBURI UNBOUND: LEDGER.jsonl is not the pinned sha256:3)
+SURVIVED check-tviburi.sh:84 no "the MANIFEST's stock lines
+killed   check-tviburi.sh:86 no "$r/$f is not the stock file (PLANTED stock PASSED, which it must not: TVIBURI BOUND: release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d5)
+killed   check-tviburi.sh:89 no "$d/$f is not the tarball's (PLANTED extracted PASSED, which it must not: TVIBURI BOUND: release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f)
+killed   check-tviburi.sh:90 no "$d/model holds other (PLANTED model-extra PASSED, which it must not: TVIBURI BOUND: release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd6)
+killed   check-tviburi.sh:91 no "$d/model/$f is not the tarball's (PLANTED restate-model PASSED, which it must not: TVIBURI BOUND: release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbb)
+killed   tool-manifest.sh:67 no "$m's first line (PLANTED format REFUSED BY ANOTHER CHECK (wanted "first line is not the format"): TOOLS UNBOUND: /tmp/tmp.RGJn5vmlJE/m's )
+killed   tool-manifest.sh:71 no "$t's files on disk (PLANTED file-dropped REFUSED BY ANOTHER CHECK (wanted "kicad-cli's files on disk"): TOOLS UNBOUND: kicad-cli: a file's b)
+killed   tool-manifest.sh:73 no "$t: a file's bytes (PLANTED file-bytes PASSED, which it must not: TOOLS BOUND: 6 sets, 2928 files, each equal to /tmp/tmp.LeT84oWhuK/pins)
+killed   tool-manifest.sh:74 no "$t's set line (PLANTED set-line REFUSED BY ANOTHER CHECK (wanted "kicad-cli's set line"): TOOLS UNBOUND: /tmp/tmp.TYcUmVseag/m's set li)
+killed   tool-manifest.sh:76 no "$m's set lines (PLANTED pins PASSED, which it must not: TOOLS BOUND: 6 sets, 2928 files, each equal to /tmp/tmp.1aEGnfSeB0/pins)
+MUTANTS: 13 of 14 killed
+67 s load 4.64 4.16 3.99

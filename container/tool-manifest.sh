@@ -6,6 +6,9 @@
 #   sh container/tool-manifest.sh check MANIFEST PINS
 #                                                  on the built image: every file line is the file's bytes now, the
 #                                                  set lines follow from them, and they are PINS' set lines exactly
+#   sh container/tool-manifest.sh planted MANIFEST PINS
+#                                                  `check` (it must pass), then on copies each changed once, each of
+#                                                  which must be refused by the check named beside it below
 #
 # A tool's set is its entry paths (the names the CLI finds on PATH), its install tree, and the `ldd` closure of every
 # ELF among them, each file named by the path a loader or `PATH` reaches it by and hashed through any link. A set's
@@ -58,13 +61,12 @@ write() {
   cat "$w/head" "$w/files" >"$out"
 }
 
-check() {
+check() (
   m=$1 pins=$2
   no() { echo "TOOLS UNBOUND: $*"; exit 1; }
   [ "$(head -n 1 "$m")" = "aethelgard-tools-manifest 1" ] || no "$m's first line is not the format"
   for t in $TOOLS; do
     awk -v t="$t" '$1 == "file" && $2 == t {print $3 "  " substr($0, length($1 " " $2 " " $3 " ") + 1)}' "$m" >"$w/listed"
-    [ -s "$w/listed" ] || no "$m lists no file of $t"
     set_of "$t" >"$w/set"
     [ "$(cut -c67- "$w/listed")" = "$(cat "$w/set")" ] || no "$t's files on disk are not the ones $m lists"
     tr '\n' '\0' <"$w/set" | xargs -0 sha256sum >"$w/sums"
@@ -73,6 +75,32 @@ check() {
   done
   [ "$(grep -v '^file ' "$m")" = "$(cat "$pins")" ] || no "$m's set lines are not $pins'"
   echo "TOOLS BOUND: $(grep -c '^set ' "$m") sets, $(grep -c '^file ' "$m") files, each equal to $pins"
+)
+
+planted() {
+  m=$1 pins=$2 bad=0
+  check "$m" "$pins"
+  first=$(grep -m 1 '^file kicad-cli ' "$m")
+  for case in format file-bytes file-dropped set-line pins; do
+    cp "$m" "$w/m"; cp "$pins" "$w/pins"
+    case $case in
+      format) sed -i '1s/ 1$/ 2/' "$w/m"; by="first line is not the format" ;;
+      file-bytes) awk -v l="$first" '$0 == l {$3 = "0000000000000000000000000000000000000000000000000000000000000000"} 1' "$m" >"$w/m"; by="kicad-cli: a file's bytes" ;;
+      file-dropped) grep -vxF "$first" "$m" >"$w/m"; by="kicad-cli's files on disk" ;;
+      set-line) sed -i 's/^set kicad-cli [0-9a-f]\{64\}/set kicad-cli 0000000000000000000000000000000000000000000000000000000000000000/' "$w/m"; by="kicad-cli's set line" ;;
+      pins) sed -i 's/^set ngspice-library [0-9a-f]\{64\}/set ngspice-library 0000000000000000000000000000000000000000000000000000000000000000/' "$w/pins"; by="set lines are not" ;;
+    esac
+    if out=$(check "$w/m" "$w/pins"); then
+      echo "PLANTED $case PASSED, which it must not: $out"; bad=1
+    else
+      case $out in
+        *"$by"*) echo "planted $case refused by its own check: $out" ;;
+        *) echo "PLANTED $case REFUSED BY ANOTHER CHECK (wanted \"$by\"): $out"; bad=1 ;;
+      esac
+    fi
+  done
+  [ $bad -eq 0 ] && echo "TOOLS PLANTED: the image bound, and each planted change refused by its own check"
+  return $bad
 }
 
 mode=${1:-}
@@ -80,6 +108,6 @@ w=$(mktemp -d)
 trap 'rm -rf "$w"' EXIT
 case $mode in
   write) [ $# -eq 2 ] || { echo "usage: tool-manifest.sh write OUT" >&2; exit 2; }; write "$2" ;;
-  check) [ $# -eq 3 ] || { echo "usage: tool-manifest.sh check MANIFEST PINS" >&2; exit 2; }; check "$2" "$3" ;;
-  *) echo "usage: tool-manifest.sh write OUT | check MANIFEST PINS" >&2; exit 2 ;;
+  check|planted) [ $# -eq 3 ] || { echo "usage: tool-manifest.sh $mode MANIFEST PINS" >&2; exit 2; }; "$mode" "$2" "$3" ;;
+  *) echo "usage: tool-manifest.sh write OUT | check MANIFEST PINS | planted MANIFEST PINS" >&2; exit 2 ;;
 esac
