@@ -1,4 +1,4 @@
-# AET-WO-3310 bench run, 20261224T194535Z
+# AET-WO-3310 bench run, 20261224T205432Z
 
 - probe-rs: probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin) (<repo>/bench/aet/twin/probe-rs); chip STM32H753ZITx; flash: download --verify
 - DBGMCU_IDC: 0x00000000; FLASH_OPTSR_CUR: 0x0406aaf0; bor.sh: unprogrammed
@@ -209,4 +209,4 @@
 | REF-152 | FLASH.OPTSR_CUR (BOR_LEV) | `0x5200201c` | `0x0000000c` | `0x0000000c` | `0x0406aafc` | `0x0000000c` | unclear | not judged: needs BOR_LEV programmed by bor.sh first |
 | REF-153 | SPI1.SR (MODF) | `0x40013014` | `0x00000200` | `0x00000000` | `0x00001002` | `0x00000000` | agree |  |
 
-Results: <selftest>/all/kit/results-20261224T194535Z.md
+Results: <selftest>/all/kit/results-20261224T205432Z.md

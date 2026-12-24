@@ -17,8 +17,10 @@
 # virtual time (a second reset is `machine Reset` first); a write is `sysbus WriteDoubleWord`; a FLASH-block read is
 # replayed too. Its words are cached per journal.
 # Test switches: TWIN_VERIFY_FLAG=0 (download --help offers no --verify), TWIN_VERIFY_CMD=0 (no verify command),
-# TWIN_READ=garbage|wrong-address|two-lines (read prints that instead of the word), TWIN_FAIL=<command> (it exits 1),
-# TWIN_FAIL_WRITE=<address> (a write there exits 1).
+# TWIN_READ=garbage|wrong-address|two-lines (read prints that instead of the word; with
+# TWIN_READ_AT=<address>, only there), TWIN_FAIL=<command> (it exits 1),
+# TWIN_FAIL_WRITE=<address> (a write there exits 1), TWIN_WORD=<address>:<word>:<n>[:<m>] (reads n to m there,
+# or from n on, print that word; the twin's state is untouched).
 set -uo pipefail
 export LC_ALL=C
 S=${TWIN_STATE:?TWIN_STATE is not set}
@@ -30,6 +32,7 @@ for a in 0x580244d4 0x580244d8 0x580244dc 0x580244e0 0x580244e4 0x580244e8 0x580
 COLD+="sysbus WriteDoubleWord 0x580244f4 0x10000; "
 cmd=${1:-}; [ $# -gt 0 ] && shift
 echo "$cmd $*" >> "$S/log"
+echo "${PROBE_RS_NON_INTERACTIVE:-unset}" >> "$S/env"   # selftest checks run.sh never prompts for a probe
 [ "$cmd" = --version ] && { echo "probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin)"; exit 0; }
 help=0; args=()
 while [ $# -gt 0 ]; do
@@ -109,6 +112,15 @@ case $cmd in
     # write of 1 only if a read since reset showed it 0 (its valueProviderCallback refreshes the stored bit; measured,
     # spike/3310/m-relock2.out), where silicon's bit is plain read/set (RM0433 4.9.7).
     for w in "${want[@]}"; do [ $((w)) -ge $((0x52002000)) ] && [ $((w)) -le $((0x520023ff)) ] && echo "Q $w" >> "$S/journal"; done
+    if [ -n "${TWIN_WORD:-}" ] && [ ${#want[@]} -eq 1 ]; then # ADDRESS:WORD:N[:M]: reads N (to M) there print WORD
+      IFS=: read -r ta tw tn tm <<< "$TWIN_WORD"
+      if [ $((ta)) -eq $((want[0])) ]; then
+        echo x >> "$S/count.${want[0]}"
+        c=$(wc -l < "$S/count.${want[0]}")
+        [ "$c" -ge "$tn" ] && [ "$c" -le "${tm:-$c}" ] && words="${want[0]} $(hexa "$tw")"
+      fi
+    fi
+    [ -z "${TWIN_READ_AT:-}" ] || [ $((TWIN_READ_AT)) -eq $((args[1])) ] || TWIN_READ=
     case ${TWIN_READ:-} in
       garbage) echo "not a word"; exit 0 ;;
       wrong-address) printf '%08x: %08x\n' $((args[1] + 4)) 0; exit 0 ;;

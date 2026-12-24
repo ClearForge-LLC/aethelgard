@@ -1,7 +1,7 @@
 # AET-WO-3310 (3): bor.sh's twin dry run, against its predictions
 
 The predictions are in `BOR-PREDICTIONS.md`, committed at 19:12Z before `bor.sh` existed, and unedited since. The run
-is `selftest.sh`'s, in the pinned image (Renode 1.17.0) on Furnace, with no silicon. Its log is `selftest.log` (37 ok,
+is `selftest.sh`'s, in the pinned image (Renode 1.17.0) on Furnace, with no silicon. Its log is `selftest.log` (50 ok,
 0 FAIL), the run's own output is `twin-bor-dry-run.log`, and the guard cases' output is `twin-bor-guards.log`.
 
 ## The procedure: T1–T8 agree
@@ -28,10 +28,20 @@ is `selftest.sh`'s, in the pinned image (Renode 1.17.0) on Furnace, with no sili
 | G5 | `WPSN_PRG1` `0xFE`: refused at T3 (exit 2), "and `OPTLOCK` set again" | refused at T3, exit 2, no write. **The prediction's last clause was wrong:** T3 comes before the keys, so `bor.sh` never unlocked and has no lock to set. The setup locks the part itself, with a wrong key |
 | G6 | an unreadable read: refused at T1 (exit 2) | "FLASH_OPTSR_CUR not read", exit 2, no write |
 
-There are three more guard cases. The predictions did not cover them, because each was added after the dry run found the twin fault it tests:
-- **g9:** the platform's state as loaded, with keys held locked until a reset. Refused after the keys ("still locked"); no `OPTSR_PRG` write, no `OPTSTART`.
-- **g7:** a failed key write stops before `OPTSTART`.
-- **g10:** a failed `OPTSTART` write still leaves `bor.done`, and a rerun is refused.
+The self-test has more bor.sh cases than the predictions. Each was added for its own reason:
+- **g7:** a failed key write stops before `OPTSTART`. It was written with the first self-test, but not predicted.
+- **g9:** the platform as loaded, keys held locked until a reset. It is refused after the keys ("still locked"), with no `OPTSR_PRG` write and no `OPTSTART`. Added for the first twin fault below.
+- **g10:** a failed `OPTSTART` write still leaves `bor.done`, and a rerun is refused. Added with the change that writes the marker before `OPTSTART`.
+- **h1–h8:** one case for each guard that nothing above makes fire, so that a mutant of it is caught (the adversarial pass):
+  - `OPT_BUSY` or `OPTCHANGEERR` at the start;
+  - a `_PRG` off its `_CUR` after the keys;
+  - `OPTSR_PRG` reading back otherwise;
+  - `OPT_BUSY` never clearing;
+  - a bit other than `BOR_LEV` moving;
+  - `OPTCR` unlocked after `OPTLOCK` (exit 3);
+  - `BOR_LEV` 01 at the start.
+
+  Each is made by one read's word (`TWIN_WORD`). The twin's state is untouched.
 
 ## Two twin faults the dry run found, each measured, neither in the procedure
 

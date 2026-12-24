@@ -12,6 +12,8 @@ ok   the reference's BOR_LEV row waits for bor.sh
 ok   record rows are never judged
 ok   every verdict follows from its raw word
 ok   one row runs alone, on its own ELF
+ok   every probe-rs call ran non-interactive
+ok   PROBE_RS_DRY_RUN set: refused, no probe-rs call
 ok   no --verify flag: download, then verify
 ok   no verify at all is said, not hidden
 ok   an ELF off its sha is refused, never flashed
@@ -20,6 +22,8 @@ ok   a read printing wrong-address is unclear, and the note quotes it
 ok   a read printing two-lines is unclear, and the note quotes it
 ok   a failed download is unclear
 ok   no boot word: the boot row disagrees and the rest are not judged
+ok   the reference's rows are gated on its own boot word, which no row names
+ok   an ELF with no boot word known is never judged
 ok   T1-T8: bor.sh programs BOR_LEV and exits 0
 ok   T5: OPTSR_PRG got the word as read, with bits 3:2 set
 ok   T7: OPTCR reads locked after OPTLOCK
@@ -34,5 +38,14 @@ ok   G6: an unreadable OPTSR_CUR is refused
 ok   a failed key write stops before OPTSTART
 ok   keys the part holds locked until reset: refused before any option write
 ok   a failed OPTSTART write still leaves bor.done, and a rerun is refused
+ok   OPT_BUSY at the start is refused, nothing written
+ok   OPTCHANGEERR at the start is refused, nothing written
+ok   a _PRG off its _CUR after the keys: refused, relocked, OPTSR_PRG untouched
+ok   OPTSR_PRG reading back otherwise: refused, relocked, no OPTSTART
+ok   OPT_BUSY that never clears: exit 1, relocked, bor.done kept
+ok   a bit other than BOR_LEV moved: exit 1
+ok   OPTCR unlocked after OPTLOCK: exit 3
+ok   BOR_LEV 01 at the start is programmed to 11 (only bits 3:2 change)
+ok   BOR_LEV not 11 after the change: exit 1
 ok   bor.sh refuses an unknown argument
-selftest: 37 ok, 0 FAIL
+selftest: 50 ok, 0 FAIL

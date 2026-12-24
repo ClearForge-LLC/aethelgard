@@ -55,4 +55,9 @@ The kit flashes the held ELF, which every 3304 prediction was written for. Main'
 
 ## One reading, listed rather than guessed
 
-In 3304's "records, nothing wired", U5 configure 1–3 predicts `0x22020000` / `0` each. Its source cell says "twin, as above; silicon, as above". The value `0` is the predicted cell's, and the kit judges it. "As above" for silicon refers to U5 identity's floating MISO, which a write step does not read back. See FEEDBACK.
+In 3304's "records, nothing wired", U5 configure 1–3 predicts `0x22020000` / `0` each. Its source cell says "twin, as above; silicon, as above", and "as above" for silicon is U5 identity's floating MISO. The kit judges the value `0` anyway, for this reason:
+- A configure step is a write that reads back no byte. In the generated firmware the buffer is `[0u8; 0]`, so the value folds to 0 on OK. RXP and EOT also record 0.
+- So the value is 0 whatever PA6 floats to.
+- The source is main's generated `sentinel-02-bench` (`firmware/src/main.rs`, the `buf3`–`buf5` transfers). That the held ELF's source has the same shape is inferred from the sheet's twin column (`0` each, S1), not read.
+
+U5 identity's and U5 data's values do read MISO, so they are record rows.

@@ -1,4 +1,4 @@
-bor.sh: 2026-12-24T19:47:00Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
+bor.sh: 2026-12-24T20:56:05Z, probe-rs probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin), chip STM32H753ZITx
 bor.sh: read  0x5200201C = 0x0406aaf0
 bor.sh: read  0x52002018 = 0x00000001
 bor.sh: read  0x52002028 = 0x00000000

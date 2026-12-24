@@ -13,11 +13,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 ELFS=${1:?usage: selftest.sh ELF_DIR HELD_REPL REF_REPL OUT}; HELD=${2:?}; REFP=${3:?}; OUT=${4:?}
 mkdir -p "$OUT"
-pass=0 failed=0
-check() { if eval "$2"; then echo "ok   $1"; pass=$((pass + 1)); else echo "FAIL $1"; failed=$((failed + 1)); fi; }
+pass=0 failed=0 skip=0 K=$OUT/none S=$OUT/none
+# ONLY="NAME ..." runs just the cases fresh names so (the adversarial pass runs one mutant against the case that
+# targets it); every case runs without it.
+check() { [ $skip = 1 ] && return 0; if eval "$2"; then echo "ok   $1"; pass=$((pass + 1)); else echo "FAIL $1"; failed=$((failed + 1)); fi; }
 
 # fresh NAME: a kit and a twin of their own; sets K (the kit), S (the twin's state), and the shim as PROBE_RS.
 fresh() {
+  skip=0; [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || { skip=1; return 0; }
   K=$OUT/$1/kit S=$OUT/$1/twin
   rm -rf "$OUT/$1"; mkdir -p "$K/elf" "$S/home"
   cp "$here"/run.sh "$here"/bor.sh "$here"/probe.sh "$here"/rows.tsv "$here"/SHA256SUMS "$K/"
@@ -31,8 +34,8 @@ fresh() {
   export TWIN_STATE=$S PROBE_RS=$here/twin/probe-rs BENCH_SETTLE=0
 }
 # run NAME ARGS...: run.sh in the current kit, no tty; output in $OUT/NAME.md, status in rc.
-run() { local n=$1; shift; "$K/run.sh" "$@" </dev/null > "$OUT/$n.md" 2>&1; rc=$?; }
-bor() { local n=$1; shift; "$K/bor.sh" "$@" </dev/null > "$OUT/$n.log" 2>&1; rc=$?; }
+run() { [ $skip = 1 ] && return 0; local n=$1; shift; "$K/run.sh" "$@" </dev/null > "$OUT/$n.md" 2>&1; rc=$?; }
+bor() { [ $skip = 1 ] && return 0; local n=$1; shift; "$K/bor.sh" "$@" </dev/null > "$OUT/$n.log" 2>&1; rc=$?; }
 line() { grep -F "| $2 |" "$OUT/$1.md"; }
 verdict() { line "$1" "$2" | awk -F'|' '{ gsub(/ /, "", $9); print $9 }'; }
 writes() { grep -c '^W ' "$S/journal"; }
@@ -63,26 +66,35 @@ check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$
     for (i = 4; i <= 7; i++) { x[i] = \$i; gsub(/[ \`]/, \"\", x[i]) }
     print x[7], x[5], x[6], v }" "$OUT/all.md" | while read -r raw mask ex v; do
       [ $((raw & mask)) -eq $((ex)) ] && w=agree || w=disagree; [ "$w" = "$v" ] || echo "$raw $mask $ex $v"; done)" ]'
-grep -E '^\| (3304|REF)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
+[ $skip = 1 ] || grep -E '^\| (3304|REF)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
 
 fresh one; run one REF-001
 check "one row runs alone, on its own ELF" \
   '[ "$(grep -cE "^\| (3304|REF)-" "$OUT/one.md")" -eq 1 ] && [ "$(grep -c "^E " "$S/journal")" -eq 1 ] && grep -q "sentinel-01-minimal.elf" "$S/journal"'
+check "every probe-rs call ran non-interactive" '[ "$(sort -u "$S/env")" = true ]'
+fresh dry; PROBE_RS_DRY_RUN=1 run dry 3304-B2-01
+check "PROBE_RS_DRY_RUN set: refused, no probe-rs call" '[ $rc -eq 2 ] && grep -q "PROBE_RS_DRY_RUN" "$OUT/dry.md" && [ ! -s "$S/log" ]'
 fresh noflag; TWIN_VERIFY_FLAG=0 run noflag 3304-B2-01
 check "no --verify flag: download, then verify" 'grep -q "flash: download, then verify" "$OUT/noflag.md" && grep -q "^verify " "$S/log"'
 fresh noverify; TWIN_VERIFY_FLAG=0 TWIN_VERIFY_CMD=0 run noverify 3304-B2-01
 check "no verify at all is said, not hidden" 'grep -q "offers no verify" "$OUT/noverify.md"'
-fresh badsha; printf x >> "$K/elf/sentinel-02-bench.elf"; run badsha 3304-B2-03
+fresh badsha; [ $skip = 1 ] || printf x >> "$K/elf/sentinel-02-bench.elf"; run badsha 3304-B2-03
 check "an ELF off its sha is refused, never flashed" '[ "$(verdict badsha 3304-B2-03)" = unclear ] && line badsha 3304-B2-03 | grep -q refused && ! grep -q "^E " "$S/journal"'
 for m in garbage wrong-address two-lines; do
-  fresh "read-$m"; TWIN_READ=$m run "read-$m" 3304-B2-03
-  check "a read printing $m is unclear, and the note quotes it" '[ $rc -eq 1 ] && [ "$(verdict "read-$m" 3304-B2-03)" = unclear ] && line "read-$m" 3304-B2-03 | grep -q "read printed \""'
+  fresh "read-$m"; TWIN_READ_AT=0x58020000 TWIN_READ=$m run "read-$m" 3304-B2-03
+  check "a read printing $m is unclear, and the note quotes it" '[ $rc -eq 1 ] && [ "$(verdict "read-$m" 3304-B2-03)" = unclear ] && line "read-$m" 3304-B2-03 | grep -q "no word read (read printed \""'
 done
 fresh dlfail; TWIN_FAIL=download run dlfail 3304-B2-03
 check "a failed download is unclear" '[ "$(verdict dlfail 3304-B2-03)" = unclear ] && line dlfail 3304-B2-03 | grep -q "download --verify failed"'
 fresh gate; TWIN_RUNFOR=0.000001 run gate 3304-B2-01 3304-B2-03
 check "no boot word: the boot row disagrees and the rest are not judged" \
   '[ "$(verdict gate 3304-B2-01)" = disagree ] && [ "$(verdict gate 3304-B2-03)" = unclear ] && line gate 3304-B2-03 | grep -q "not judged: boot word"'
+fresh gate-ref; TWIN_RUNFOR=0.000001 run gate-ref REF-001
+check "the reference's rows are gated on its own boot word, which no row names" \
+  '[ "$(verdict gate-ref REF-001)" = unclear ] && line gate-ref REF-001 | grep -q "not judged: boot word"'
+fresh noboot; [ $skip = 1 ] || sed -i 's/\[sentinel-01-minimal.elf\]="[^"]*"//' "$K/run.sh"; run noboot REF-001
+check "an ELF with no boot word known is never judged" \
+  '! grep -q "sentinel-01-minimal.elf\]=" "$K/run.sh" && [ "$(verdict noboot REF-001)" = unclear ] && line noboot REF-001 | grep -q "no boot word known"'
 
 # --- bor.sh: the dry run (spike/3310/BOR-PREDICTIONS.md), on 3304's platform with no ELF loaded -----------------------
 fresh bor
@@ -94,20 +106,39 @@ bor bor3 --again; check "G2: --again at 11 writes nothing" '[ $rc -eq 0 ] && gre
 run borrow "$ref_bor" 3304-B2-02
 check "after bor.sh the reference's BOR_LEV row is judged" '[ "$(verdict borrow "$ref_bor")" = agree ]'
 check "after bor.sh the as-delivered row is not" '[ "$(verdict borrow 3304-B2-02)" = unclear ]'
-P=$here/twin/probe-rs
-unlock() { "$P" write --chip X b32 0x52002008 0x08192A3B && "$P" write --chip X b32 0x52002008 0x4C5D6E7F; }
-fresh g3; unlock; "$P" write --chip X b32 0x52002020 0x0406BBF0; "$P" write --chip X b32 0x52002018 2; "$P" write --chip X b32 0x52002018 1
+twin() { [ $skip = 1 ] && return 0; "$here/twin/probe-rs" "$@"; }
+unlock() { twin write --chip X b32 0x52002008 0x08192A3B && twin write --chip X b32 0x52002008 0x4C5D6E7F; }
+fresh g3; unlock; twin write --chip X b32 0x52002020 0x0406BBF0; twin write --chip X b32 0x52002018 2; twin write --chip X b32 0x52002018 1
 n=$(writes); bor g3; check "G3: RDP 0xBB is refused, nothing written" '[ $rc -eq 2 ] && grep -q "RDP reads 0xbb" "$OUT/g3.log" && [ "$(writes)" -eq "$n" ]'
 fresh g4; unlock; n=$(writes); bor g4
 check "G4: OPTCR unlocked at the start is refused" '[ $rc -eq 2 ] && grep -q "not locked as after reset" "$OUT/g4.log" && [ "$(writes)" -eq "$n" ]'
-fresh g5; unlock; "$P" write --chip X b32 0x5200203C 0xFE; "$P" write --chip X b32 0x52002008 0; n=$(writes); bor g5
+fresh g5; unlock; twin write --chip X b32 0x5200203C 0xFE; twin write --chip X b32 0x52002008 0; n=$(writes); bor g5
 check "G5: a _PRG off its _CUR is refused" '[ $rc -eq 2 ] && grep -q "OPTSTART would program it too" "$OUT/g5.log" && [ "$(writes)" -eq "$n" ]'
 fresh g6; TWIN_READ=garbage bor g6; check "G6: an unreadable OPTSR_CUR is refused" '[ $rc -eq 2 ] && [ "$(writes)" -eq 0 ]'
-fresh g7; TWIN_FAIL=write bor g7; check "a failed key write stops before OPTSTART" '[ $rc -eq 2 ] && ! grep -q "0x52002018 <- 0x00000002" "$OUT/g7.log"'
+fresh g7; TWIN_FAIL=write bor g7; check "a failed key write stops before OPTSTART" '[ $rc -eq 2 ] && ! grep -q "0x52002018 <- 0x00000002" "$OUT/g7.log" && ! grep -q "after the keys" "$OUT/g7.log"'
 fresh g9; TWIN_NO_RESET=1 bor g9
 check "keys the part holds locked until reset: refused before any option write" '[ $rc -eq 2 ] && grep -q "still locked" "$OUT/g9.log" && ! grep -qE "0x52002020 <-|0x52002018 <- 0x00000002" "$OUT/g9.log"'
 fresh g10; TWIN_FAIL_WRITE=0x52002018 bor g10; bor g10b
 check "a failed OPTSTART write still leaves bor.done, and a rerun is refused" '[ $rc -eq 2 ] && grep -q "OPTSTART issued" "$K/bor.done" && grep -q "ran already" "$OUT/g10b.log"'
+# Each remaining guard, made to fire by one read's word (TWIN_WORD=address:word:n, from the n-th read there on).
+fresh h1; TWIN_WORD=0x5200201C:0x0406aaf1:1 bor h1
+check "OPT_BUSY at the start is refused, nothing written" '[ $rc -eq 2 ] && grep -q "refused" "$OUT/h1.log" && [ "$(writes)" -eq 0 ]'
+fresh h2; TWIN_WORD=0x5200201C:0x4406aaf0:1 bor h2
+check "OPTCHANGEERR at the start is refused, nothing written" '[ $rc -eq 2 ] && grep -q "refused" "$OUT/h2.log" && [ "$(writes)" -eq 0 ]'
+fresh h3; TWIN_WORD=0x5200203C:0xfe:2 bor h3
+check "a _PRG off its _CUR after the keys: refused, relocked, OPTSR_PRG untouched" '[ $rc -eq 2 ] && grep -q "0x52002018 <- 0x00000001" "$OUT/h3.log" && ! grep -q "0x52002020 <-" "$OUT/h3.log"'
+fresh h4; TWIN_WORD=0x52002020:0x0406aaf0:1 bor h4
+check "OPTSR_PRG reading back otherwise: refused, relocked, no OPTSTART" '[ $rc -eq 2 ] && grep -q "0x52002018 <- 0x00000001" "$OUT/h4.log" && ! grep -q "0x52002018 <- 0x00000002" "$OUT/h4.log"'
+fresh h5; TWIN_WORD=0x5200201C:0x0406aafd:2 bor h5
+check "OPT_BUSY that never clears: exit 1, relocked, bor.done kept" '[ $rc -eq 1 ] && grep -q "did not clear" "$OUT/h5.log" && grep -q "0x52002018 <- 0x00000001" "$OUT/h5.log" && [ -f "$K/bor.done" ]'
+fresh h6; TWIN_WORD=0x5200201C:0x0416aafc:2 bor h6
+check "a bit other than BOR_LEV moved: exit 1" '[ $rc -eq 1 ] && grep -q "read-back is wrong" "$OUT/h6.log"'
+fresh h7; TWIN_WORD=0x52002018:0x0:3 bor h7
+check "OPTCR unlocked after OPTLOCK: exit 3" '[ $rc -eq 3 ] && grep -q "not locked" "$OUT/h7.log"'
+fresh h8; TWIN_WORD=0x5200201C:0x0406aaf4:1:1 bor h8
+check "BOR_LEV 01 at the start is programmed to 11 (only bits 3:2 change)" '[ $rc -eq 0 ] && grep -q "write 0x52002020 <- 0x0406aafc" "$OUT/h8.log"'
+fresh h9; TWIN_WORD=0x5200201C:0x0406aaf0:2 bor h9
+check "BOR_LEV not 11 after the change: exit 1" '[ $rc -eq 1 ] && grep -q "read-back is wrong: BOR_LEV 0" "$OUT/h9.log"'
 bor g8 extra; check "bor.sh refuses an unknown argument" '[ $rc -eq 2 ]'
 
 echo "selftest: $pass ok, $failed FAIL"
