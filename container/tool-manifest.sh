@@ -8,7 +8,9 @@
 #                                                  set lines follow from them, and they are PINS' set lines exactly
 #   sh container/tool-manifest.sh planted MANIFEST PINS
 #                                                  `check` (it must pass), then on copies each changed once, each of
-#                                                  which must be refused by the check named beside it below
+#                                                  which must be refused by the check named beside it below; then, in
+#                                                  a throwaway container only (it writes /opt/rustup and puts it back),
+#                                                  the stable toolchain's components file unsorted, written and checked
 #
 # A tool's set is its entry paths (the names the CLI finds on PATH), its install tree, and the `ldd` closure of every
 # ELF among them, each file named by the path a loader or `PATH` reaches it by and hashed through any link. A set's
@@ -120,6 +122,21 @@ planted() {
       esac
     fi
   done
+  # components-order (architect, 2026-12-24T19:19Z): rustup writes a toolchain's components file in the order its
+  # downloads land, and the image sorts it. An image built with it unsorted, its manifest written from that image as
+  # the build writes it, must be refused by PINS and named as cargo's and rustc's sets.
+  c=$STABLE/lib/rustlib/components
+  cp -p "$c" "$w/components"
+  sort -r "$w/components" >"$c"
+  if cmp -s "$c" "$w/components"; then echo "PLANTED components-order WROTE NO CHANGE"; bad=1
+  elif out=$(write "$w/m" && check "$w/m" "$pins" 2>"$w/err"); then echo "PLANTED components-order PASSED, which it must not: $out"; bad=1
+  elif case $out in *"set lines are not"*) false ;; *) true ;; esac \
+    || ! grep -q '^+ set cargo ' "$w/err" || ! grep -q '^+ set rustc ' "$w/err"; then
+    echo "PLANTED components-order REFUSED BUT NOT AS cargo's AND rustc's SETS: $out"; bad=1
+  else echo "planted components-order refused by its own check: $out"
+  fi
+  cp -p "$w/components" "$c"
+  cmp -s "$c" "$w/components" || { echo "PLANTED components-order NOT PUT BACK: $c"; exit 1; }
   [ $bad -eq 0 ] && echo "TOOLS PLANTED: the image bound, and each planted change refused by its own check"
   return $bad
 }

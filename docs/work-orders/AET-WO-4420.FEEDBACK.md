@@ -1,7 +1,8 @@
 # AET-WO-4420 FEEDBACK: tools bound by their bytes, Tviburi v0.3.0 (stage A, PR 1)
 
 Builder: aet4419. Part (1) stopped at `d0579e51` (`spike/4420/STOP.md`), ruled 2026-12-24T14:48Z. Stage A stopped at
-`89fbd247` (`spike/4420/STOP-A.md`), ruled 2026-12-24T15:37Z. This is stage A's first PR: the image work, the engine's
+`89fbd247` (`spike/4420/STOP-A.md`), ruled 2026-12-24T15:37Z. #514's image job stopped at `9f203260`
+(`spike/4420/STOP-A-IMAGE.md`), ruled 2026-12-24T19:19Z. This is stage A's first PR: the image work, the engine's
 move to v0.3.0 that Q14 widened it to, and the stop commits. PR 2 (the IMAGE bump) follows the publish. Stage B waits
 for 4424's stage 2.
 
@@ -34,6 +35,21 @@ for 4424's stage 2.
 > - **Q14:** widen stage A PR 1 to `records.rs` and `guard.rs`'s order, and re-record the fixtures on v0.3.0.
 > - **One more check:** the acknowledged lines cost Renode's log budget (2,450 DShot transfers against 2,609). Measure it on every board the PR touches. **If it moves a verdict, it's a stop.** If it moves only a count, report it in the PR body.
 
+> ## Architect → aet4419, 2026-12-24T18:07Z: #514 is red on the image job: the CI-built image's tool sets differ from container/TOOLS
+>
+> (abridged to its instructions) **What to do:**
+> - **Root-cause it:** which set, and which file.
+>   - Make the check print the differing set lines from both sides when it refuses. That helps any future failure, and it's inside your fence.
+>   - Push that, and let CI's output name the culprit.
+> - **If the cause is a layer that CI doesn't build the way Furnace does** (a cache, an apt mirror, a time-stamped file), stop with what it is and your proposal. Changing what the image pins is mine to rule.
+
+> ## Architect → aet4419, 2026-12-24T19:19Z: the image stop. (a) and (b), both
+>
+> Good root cause: a tool fetched from a moving channel, plus a file whose order depends on download timing.
+> - **(a) Yes:** `rustup set auto-self-update disable` right after rustup-init, and **move the download to 1.29.4**, checked against its published sha (`dd881cd2…`). The pin is then the binary that actually runs.
+> - **(b) Yes:** sort each toolchain's `components` file at the end of the Kani step, with a comment naming why (rustup writes it in landing order). Plant one: an unsorted file is caught by the binding.
+> - Then do as you proposed: rebuild once, write TOOLS from it, run planted, push. CI's image job is the reproducibility test. Correct STOP-A in FEEDBACK.
+
 ## What PR 1 builds
 
 **The image (`container/`, `tools-image.yml`):**
@@ -44,7 +60,12 @@ for 4424's stage 2.
   `stm32h7*.repl`. `planted` holds 12 plants. Each must be refused by its own check (`by=`); v0.1.0's real tarball is
   the format-2 plant (Q5).
 - `tool-manifest.sh` + `TOOLS` (Q1's set lines for kicad-cli, renode, cargo, rustc, cargo-kani and the ngspice library):
-  `write` at build, `check` and `planted` (5 plants) in CI.
+  `write` at build, `check` and `planted` (6 plants) in CI. A set-line refusal prints the differing set lines from both
+  sides and the image's file lines of each differing set (18:07Z). The sixth plant writes the stable toolchain's
+  `components` file unsorted, writes a manifest from it as the build would, and must be refused by `TOOLS` as cargo's
+  and rustc's sets (19:19Z (b)).
+- `Dockerfile`'s Rust steps (19:19Z): `rustup-init` 1.29.4 (`dd881cd2…`, its published sha), with self-update turned off
+  right after it, and each toolchain's `lib/rustlib/components` sorted at the end of the Kani step.
 
 **The engine (Q14):**
 - `aethelgard-twin::tviburi`: pins v0.3.0. Its `bind` checks the format line (`tviburi-release-manifest 3`) and the
@@ -94,7 +115,9 @@ Measured 15:52–15:59Z, load 4.5–6.1 (S03 arm and reboot). The S02 and dshot 
   the pinned image's v0.1.0); tviburi_class_map_tier1 5/5; tviburi_pin_tier1 1/1.
 - **`ci/prepush.sh`** at `cab72436`: every step passed (201 test results, 16 tools-only rows; 16:08–17:18Z, load 6.3–7.6). Two earlier runs (at `45a3c6ce` and `daa78652`) were stopped by me before
   they ended: the first because I ran mutants in the worktree beside it, the second because the review's fixes would
-  change the tree. Neither result stands for the pushed tree.
+  change the tree. Neither result stands for the pushed tree. A fourth, at `51407165`, was stopped by me under the
+  18:15Z window note. From `51407165` on, the pushes ran the short steps on Furnace (the route checks, and the image's
+  build, smoke and both `planted` runs), and the shard sweep ran only in CI.
 - **Mutants**, sized to the diff, one per guard:
   - shell (`spike/4420/stage-a/mutants.sh`): 13 of 14 killed. The survivor is the `stock` lines' count check, labelled
     `belt-and-suspenders:` (each stock file is checked by name after it, so the count is never the only guard).
@@ -102,6 +125,37 @@ Measured 15:52–15:59Z, load 4.5–6.1 (S03 arm and reboot). The S02 and dshot 
     from the `file` lines, acknowledged → info, its class, its release, its count, a stop's message without infos). The
     order mutant survived the first run; `sentinel_02_s_generated_platforms_take_the_class_map_whole` now holds the ten
     restates to the `file` lines' order, and kills it (`daa78652`).
+
+## #514's image job (18:07Z to 19:19Z)
+
+- **Red, then named.** #514's first image job refused the CI-built image's set lines. The culprit printer (`51407165`)
+  named three sets: cargo, rustc and cargo-kani. Of their 671 files, 669 matched the pinned image `5072d92f`.
+- **The two that differed** (`spike/4420/STOP-A-IMAGE.md`, probed in `out/stage-a/rustup-probe.sh`):
+  - the rustup proxy. The Kani step's `rustup toolchain install` self-updated it to the channel's newest: 1.29.3 in
+    `5072d92f`, 1.29.4 in CI's build, past the 1.29.1 the Dockerfile checked;
+  - the stable toolchain's `components` file. rustup writes it in the order the downloads land, and CI's build swapped
+    cargo and clippy.
+- **The fix, built to the ruling.** Two local builds with no cache (`out/stage-a/image-fix.txt`), 19:23Z and 19:33Z, the
+  second of the committed tree (the first sorted in a `for` loop, which `check-pins.sh` refuses for its `;`). Their
+  manifests are byte-identical:
+  - the proxy is `dd881cd2…` (rustup 1.29.4), `auto_self_update = "disable"`, no self-update in the Kani step;
+  - against `5072d92f`'s 2,928 file lines, exactly the two culprit files differ: the proxy (in three sets) and the
+    sorted `components` (`6a01741f…`, in two). kicad-cli, renode and ngspice-library are unchanged, with no cache;
+  - `TOOLS`' cargo, rustc and cargo-kani lines are written from that build. `smoke.sh` passes. Both `planted` runs pass: check-tviburi's 12,
+    and tool-manifest's 6. The components-order plant's three mutants are each killed
+    (`stage-a/mutants-components.py`).
+  - In that image, `doctor_tier1` (16), `tviburi_class_map_tier1` (5) and `tviburi_pin_tier1` (1) pass. The featured
+    doctor test ran its whole path on a real v0.3.0 image for the first time, with no early return.
+  - `stage-a/mutants.sh` holds `TOOLS` to the pinned image's manifest (`5072d92f`), so its baseline now fails until it is
+    pointed at the fixed image and its manifest. Its 13 of 14 stands for the tree it ran on (`cab72436`), where the
+    guards it mutates are unchanged here.
+- **CI's image job is the reproducibility test** (19:19Z). The build ran on Furnace; CI builds it fresh.
+- **A correction to STOP-A.md.** Its "Stable across rebuilds" claimed the six sets were rebuilt and came out the same
+  across three images. That was true of those three images, but it did not show that the build is reproducible:
+  - no rustup release landed between their publishes;
+  - their downloads happened to land in the same order.
+  #514's CI build met both conditions the other way. STOP §2's "a bump that changes no set needs no write dispatch"
+  holds only for a build that pins what it runs, which the image now does for rustup.
 
 ## Adversarial pass
 
@@ -157,7 +211,12 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
   are unchanged. The acknowledged lines are kept within the budget and cut past it like any line that is not a lasting
   record, so a long run loses tail transfers, not records (table above). A guarded board that needs its whole window
   counted would need the acknowledged lines summarised in Renode, or its own budget. Not built here.
-- **F3 — the mint window.** The 14:48Z note gave 16:10Z; the 15:37Z note moved it to about 22:16Z.
+- **F3 — the mint window.** The 14:48Z note gave 16:10Z, and the 15:37Z note moved it to about 22:16Z. The 18:15Z
+  note moved it to about 02:13Z (12-25), under the 17:21Z lock-queue rule: the short steps ran outside the lock, and CI's
+  shards are the full gate.
+- **F4 — a pin is only as good as what runs after it.** The Dockerfile checked `rustup-init`'s hash, and a later step
+  replaced the binary. Any tool that updates itself at build time has this shape. Nothing else in the six sets moved
+  across a build with no cache, but a later check of the Dockerfile could look for other updaters by name.
 
 ## Backlog
 

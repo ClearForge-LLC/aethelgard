@@ -186,13 +186,19 @@ RUN mkdir -p /opt/renode/tviburi/model \
  && mv /opt/renode/tviburi/stm32h7-*-restate.repl /opt/renode/tviburi/model/ \
  && chmod -R go-w /opt/renode/tviburi
 
-# Rust 1.99.1 (rust-toolchain.toml) through rustup-init 1.29.1 from the
+# Rust 1.99.1 (rust-toolchain.toml) through rustup-init 1.29.4 from the
 # versioned archive, checked against static.rust-lang.org's published sha256.
 # The thumbv7em-none-eabihf target links the twin's firmware (AET-WO-2100, R4).
-RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.29.1/x86_64-unknown-linux-gnu/rustup-init \
- && echo "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71  /tmp/rustup-init" | sha256sum -c - \
+# rustup-init installs its own bytes as the cargo, rustc and rustup proxies,
+# and a later `rustup toolchain install` (cargo kani setup's) updated them to
+# the channel's newest rustup: 1.29.3 in the image #514 pinned, 1.29.4 in its
+# CI build (AET-WO-4420 STOP-A-IMAGE). Self-update is off from here on, so
+# the proxy is the binary checked here (architect, 12-24T19:19Z).
+RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-unknown-linux-gnu/rustup-init \
+ && echo "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13  /tmp/rustup-init" | sha256sum -c - \
  && chmod +x /tmp/rustup-init \
  && /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.99.1 --component rustfmt,clippy --target thumbv7em-none-eabihf \
+ && rustup set auto-self-update disable \
  && rm /tmp/rustup-init
 
 # Kani 0.68.0: the driver from crates.io (cargo checks the registry checksum)
@@ -201,11 +207,18 @@ RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.2
 # its builder's uid (1001), so every toolchain tree is made root's and writable
 # by no one else in this same step (AET-WO-1601 A1: a tool's uid boundary means
 # nothing if another uid can replace the tool; smoke.sh check 10).
+# rustup installs a toolchain's components concurrently and writes each name to
+# lib/rustlib/components as it lands, so the file's order is download timing
+# (#514's CI build swapped cargo and clippy). Both toolchains' files are sorted
+# here, once both are in, so TOOLS can pin them (architect, 12-24T19:19Z); the
+# two paths are tool-manifest.sh's STABLE and NIGHTLY.
 RUN cargo install --locked kani-verifier --version 0.68.0 \
  && curl -fsSLo /tmp/kani.tar.gz https://github.com/model-checking/kani/releases/download/kani-0.68.0/kani-0.68.0-x86_64-unknown-linux-gnu.tar.gz \
  && echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  /tmp/kani.tar.gz" | sha256sum -c - \
  && cargo kani setup --use-local-bundle /tmp/kani.tar.gz \
  && rm /tmp/kani.tar.gz \
+ && LC_ALL=C sort -o /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components \
+ && LC_ALL=C sort -o /opt/rustup/toolchains/nightly-2026-08-21-x86_64-unknown-linux-gnu/lib/rustlib/components /opt/rustup/toolchains/nightly-2026-08-21-x86_64-unknown-linux-gnu/lib/rustlib/components \
  && chown -R root:root /opt/rustup /opt/cargo /opt/kani \
  && chmod -R a+rX,go-w /opt/rustup /opt/cargo /opt/kani
 
