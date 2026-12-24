@@ -1,0 +1,11 @@
+killed   format line (crates/aethelgard-twin/src/tviburi.rs) tviburi::tests::a_release_of_its_shape_binds_and_each_part_changed_is_named [1 s]
+killed   schema 3 (crates/aethelgard-twin/src/tviburi.rs) tviburi::tests::a_release_of_its_shape_binds_and_each_part_changed_is_named [1 s]
+killed   restates by file lines (crates/aethelgard-twin/src/tviburi.rs) tviburi::tests::a_release_of_its_shape_binds_and_each_part_changed_is_named [1 s]
+killed   order from the file lines (crates/aethelgard-twin/src/guard.rs) build or test failed [2 s]
+killed   acknowledged is info (crates/aethelgard-cli/src/renode.rs) f.kind == aethelgard_cli::records::ACKNOWLEDGED && [2 s]
+killed   acknowledged class held (crates/aethelgard-cli/src/records.rs) records::tests::acknowledged_fields_are_named_once_each_with_their_count_and_never_fail [0 s]
+killed   acknowledged release held (crates/aethelgard-cli/src/records.rs) records::tests::acknowledged_fields_are_named_once_each_with_their_count_and_never_fail [0 s]
+killed   acknowledged counted (crates/aethelgard-cli/src/records.rs) records::tests::acknowledged_fields_are_named_once_each_with_their_count_and_never_fail [0 s]
+killed   a stop's message keeps infos out (crates/aethelgard-cli/src/renode.rs) renode::tests::a_stop_names_the_guards_and_a_verdict_carries_them [2 s]
+MUTANTS: 9 of 9 killed
+11 s load 9.63 6.78 5.96
