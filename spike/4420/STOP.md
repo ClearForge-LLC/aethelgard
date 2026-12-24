@@ -15,11 +15,16 @@ it, and the lists are in `out/stand-ins/`.
   - `kicad-cli` is 1.35 MB over a 62 MB `_pcbnew.kiface`.
   - `renode` is a 72 KB .NET apphost over 233 DLLs.
   - `cargo` and `rustc` are the same 21 MB rustup proxy.
-  - The binding has to be **each tool's set of files**. Hashing a whole set costs at most 0.22 s per tool, warm.
+  - The binding has to be **each tool's set of files**. Hashing a whole set costs at most 0.39 s per tool, warm (KiCad's 282 files).
 - **Tviburi v0.3.0** is refused by today's `check-tviburi.sh` at exactly two checks: the member list and the
   schema-2 ledger line. Its `build` and `stock` lines match the image's bytes.
+- **Pinning v0.3.0 is an engine change, not only a pin move.** Format 3 loads its restates in the `file` lines'
+  order, with `dmamux` third. The twin hard-codes v0.1.0's order, with `dmamux` ninth (`guard::ORDER`).
 - **Byte identity: one committed file moves,** `fab/sentinel-01-bench/package/MANIFEST.json`, and only its
   `verdict_sha256` line. `--rebind` admits exactly that. **No ordered file moves.**
+  - `--against-fab` holds that line on every PR, and the trace header seeds it.
+  - So **only hashes fixed by the image may enter the header or the verify line.** The engine's or the bridge's own
+    file hash would move the package on every code PR.
 - **The cost is in the tests:** 274 tests run a stand-in tool through the CLI, so how tests bind is the first
   ruling asked (§8 Q2).
 - **No CI job runs a real tool on the bare runner,** so the image-against-runner stop cannot fire as CI is today.
@@ -28,10 +33,10 @@ it, and the lists are in `out/stand-ins/`.
 
 | Tool | Executed at | What binds it today | What the path on `PATH` is, in the image | The set to bind (files, bytes, warm sha256 s) |
 |---|---|---|---|---|
-| `kicad-cli` | `main.rs:1523` (check drc, erc), `:1636` (check support), `fill.rs:152`, `fab.rs:206`, `doctor.rs:232`, `:404` | Its `version` line, `10.0.7` (`kicad::pinned`) | `/usr/bin/kicad-cli`, a 1,351,464-byte ELF with 130 shared libraries, 2 of them KiCad's (`libkicommon`, `libkiapi`). The gates' logic is in `/usr/bin/_pcbnew.kiface` (61,887,120 bytes) and `_eeschema.kiface` | It, its resolved `ldd` closure and the kiface modules: **133 files, 222 MB, 0.08 s**. The principal files alone: 5 files, 129 MB, 0.05 s |
+| `kicad-cli` | `main.rs:1523` (check drc, erc), `:1636` (check support), `fill.rs:152`, `fab.rs:206`, `doctor.rs:232`, `:404` | Its `version` line, `10.0.7` (`kicad::pinned`) | `/usr/bin/kicad-cli`, a 1,351,464-byte ELF with 130 shared libraries, 2 of them KiCad's (`libkicommon`, `libkiapi`). The gates' logic is in `/usr/bin/_pcbnew.kiface` (61,887,120 bytes) and `_eeschema.kiface` | It, all seven `/usr/bin/_*.kiface` modules, and the resolved `ldd` closure of each: **282 files, 601 MB, 0.39 s** (`out/probe-sets.txt`). The kiface modules bring 144 libraries beyond `kicad-cli`'s own closure of 133 files and 222 MB. The principal files alone: 5 files, 129 MB, 0.05 s |
 | `renode` | `main.rs:2483` (`renode_tool`: simulate, campaign, and verify's gates), `doctor.rs:233`, `:441`; the bridge also runs it, by an absolute path (`bridge/src/main.rs:429`) | `Renode v1.17.0` and the `build:` line `RENODE_BUILD` (`main.rs:2523`). The three stock `.repl` files are hashed against `RENODE_FILES` only in tests (`twin_tier2.rs:302`, a tier-2 test of the installed files; `reserved_names.rs:26`, against vendored copies) | `/usr/local/bin/renode` → `/opt/renode/renode`, a **72,352-byte .NET apphost**. Renode is self-contained: 233 DLLs, 32 `.so` (`libcoreclr.so` among them), no `dotnet` on `PATH` | `/opt/renode` without `tviburi/`, which its release pin binds: **1,898 files, about 191 MB, 0.09 s**. The principal files (`renode`, `Renode.dll`, `Infrastructure.dll`, `libcoreclr.so`): 4 files, 17 MB, 0.01 s |
-| `cargo` | `firmware.rs:641` (build), `main.rs:1885` (prove) | Nothing. The verdict records the rustc that cargo reports (`release`, `commit_hash`) | `/opt/cargo/bin/cargo` → `rustup` 1.29.3, 21,347,088 bytes. **The same bytes as `rustc`'s proxy**; it binds rustup, not the toolchain | The proxy and the active toolchain, `1.99.1-x86_64-unknown-linux-gnu` from `rust-toolchain.toml`: **173 files, 718 MB, 0.22 s**. Its real `bin/cargo` is `a670e02c…`, and `bin/rustc` is `b53b780f…` |
-| `cargo-kani` | `main.rs:1886` (prove) | Nothing at run time; `doctor` reports a version | `/opt/cargo/bin/cargo-kani`, a 766,952-byte front end (Kani 0.68.0, CBMC 6.11.0). It runs `kani-driver`, `kani-compiler`, `cbmc`, `goto-cc`, `goto-instrument`, `kissat` and others from `/opt/kani/kani-0.68.0`, and Kani's nightly toolchain | `/opt/kani`: **120 files, 508 MB, 0.15 s**, plus `nightly-2026-08-21`'s tree (not sized here) |
+| `cargo` | `firmware.rs:641` (build), `main.rs:1885` (prove) | Nothing. The verdict records the rustc that cargo reports (`release`, `commit_hash`) | `/opt/cargo/bin/cargo` → `rustup` 1.29.3, 21,347,088 bytes. **The same bytes as `rustc`'s proxy**; it binds rustup, not the toolchain | The proxy and the toolchain `1.99.1-x86_64-unknown-linux-gnu`: **173 files, 718 MB, 0.22 s**. Its real `bin/cargo` is `a670e02c…`, and `bin/rustc` is `b53b780f…`. `build` refuses a toolchain file in the crate and runs in its scratch, where rustup's **default** is the same `1.99.1` (measured outside `/repo`), unless the caller sets `RUSTUP_TOOLCHAIN` |
+| `cargo-kani` | `main.rs:1886` (prove) | Nothing at run time; `doctor` reports a version | `/opt/cargo/bin/cargo-kani`, a 766,952-byte front end (Kani 0.68.0, CBMC 6.11.0). It runs `kani-driver`, `kani-compiler`, `cbmc`, `goto-cc`, `goto-instrument`, `kissat` and others from `/opt/kani/kani-0.68.0`, and Kani's nightly toolchain | `/opt/kani`: **120 files, 508 MB, 0.15 s**, plus `nightly-2026-08-21`'s tree: **156 files, 622 MB** |
 | `rustc` | `campaign.rs:1717` (the header's `rust-toolchain` row) | `campaign::tree_sha256` of the whole active sysroot, in the trace header (`AET-WO-2310`). **This is the existing tree binding to extend** | The same rustup proxy as `cargo` | The same toolchain tree as `cargo` |
 | `aethelgard-bridge` | `analog.rs:262`, from beside this executable | Its identity line names its source sha256 (`BridgeMismatch` otherwise). Its own bytes are not hashed | **Not an image file.** cargo builds it from this checkout, beside the CLI | Not pinnable in the image. See Q6 |
 | ngspice | Not executed: the bridge loads `libngspice.so.0.0.12` (`/usr/bin/ngspice` is present but never run) | `analog::library_sha256`, into the verdict's tools and the header's `ngspice` row | `/usr/lib/x86_64-linux-gnu/libngspice.so.0.0.12`, `8b24e526…` | Its one file, hashed already; to be pinned |
@@ -82,8 +87,14 @@ header tools go unchecked on replay. Its writer also leaves `tool_sha256` empty 
 **The fields to add (lean):**
 - `twin: "stock" | "tviburi@sha256:<release>"` on every verdict that ran Renode, mandatory there.
 - `tool.sha256` (each tool set's hash) on every verdict.
-- In the trace, a header tool row `twin`, with the same value as its version, plus `renode`'s, KiCad's and the
-  engine's hashes in the existing `tool_sha256` slots.
+- In the trace, a header tool row `twin`, with the same value as its version, plus the hashes of `renode`'s set and
+  the other image tool sets in the existing `tool_sha256` slots.
+  - **Not the engine's or the bridge's file hash.** cargo builds both per checkout. The header seeds every
+    campaign's state hash (`replay.rs:97`: `h0` is the header's sha256), which reaches `verdict_sha256`, which
+    `--against-fab` holds on every PR. Any per-build hash would therefore move the package on every code PR.
+  - The engine stays named by its version (`CARGO_PKG_VERSION`), and the bridge by its source sha256, as today.
+  - The cost: **every `IMAGE` bump that changes a tool set** moves `verdict_sha256`, and so needs the `write`
+    dispatch. Bumps that change no set (stage A, below) don't.
   - This **changes no header shape**: each entry is already `[name, version, sha256 or nothing]`. So no `Header`
     literal changes (14 sites would break if a field were added).
   - It does change what `check_archived` requires, so it is **trace version 22**.
@@ -136,8 +147,25 @@ nothing beyond the first-line literal. The new keys are `path` (16 rows), `compu
 - **Schema 3** in the shell and in `tviburi.rs`, and the pins `RELEASE_SHA256` and `LEDGER_SHA256` to v0.3.0's.
   `container/TVIBURI` moves to the new release, ledger, tarball and commit (`ddeaad6e`).
 - **The planted offsets move.** v0.3.0's MANIFEST is 20,434 bytes, so `Tviburi.cs`'s data starts at 21,504, not
-  19,968. Offset 600 still lands in the MANIFEST; 20,068 now lands in the MANIFEST's padding. They should be computed
-  from `tar -tv`, not hard-coded.
+  19,968. Offsets 600 and 20,068 both now land inside the MANIFEST's content (512 + 20,434 = 20,946), so the overlay
+  plant would hit the MANIFEST, not `Tviburi.cs`. Compute them from `tar -tv`, not hard-code them.
+- **The restate load order is an engine change.**
+  - Format 3 makes `dmamux` a core file, loaded third.
+  - v0.3.0 moves TIM1's and TIM8's pin routes from the `gpio` restatement into `timer`.
+  - The DMA and ADC restatements now point at `tviburiDmamux1`.
+  - The MANIFEST's `file` lines give the order: rcc, gpio, dmamux, timer, dma, flash, usart, i2c, adc, pwr. The twin
+    hard-codes v0.1.0's order, with `dmamux` ninth (`aethelgard-twin/src/guard.rs:45` `ORDER`). Stage A therefore
+    loads in the `file` lines' order and drops `ORDER`.
+  - The guard lines (`class`, `retype`, `restate`, `property`, `excluded`) are identical between the two releases
+    but for the overlay's byte count, so the class map's declarations don't move.
+- **Bound to v0.1.0 today, and moving with the pin:**
+  - `crates/aethelgard-cli/tests/fixtures/tviburi-0.1.0/` (MANIFEST, SOURCE.txt, ten restates), read by
+    `tviburi_class_map_tier1.rs:24` and `renode.rs:9023`;
+  - `fixtures/tviburi-records/` (a v0.1.0 `modf-records.log`);
+  - `records.rs:333`'s release literal;
+  - `aethelgard-twin/src/tviburi.rs`'s pins;
+  - `container/TVIBURI`.
+  - A guarded boot on v0.3.0 has never been run here. Production does not run one (§2), and it is `4417` stage e's.
 - **`PINS` needs no format line (lean).** The pinned release hash is the MANIFEST's own sha256, and the format line is
   the MANIFEST's first line, so the pin already binds it. A `PINS` line would state the same fact twice.
 - **The restates changed.** gpio, dmamux, timer, dma and adc have new bytes in v0.3.0. Production never runs guarded
@@ -149,7 +177,7 @@ A survey agent read every tracked file that could hold verdict or trace bytes; I
 
 | Moves | Why | How |
 |---|---|---|
-| `fab/sentinel-01-bench/package/MANIFEST.json`, **line 59, `verdict_sha256`, only** | It is the sha256 of the printed verify line (`fab.rs:777`), which gains `tool.sha256` and `twin`. Through each campaign's state hash, the trace header moves it too | `verify --fab-out … --rebind` by the `write` dispatch. `rebind.rs:45` admits exactly this line. Precedent: #449, #460, #470 moved it the same way |
+| `fab/sentinel-01-bench/package/MANIFEST.json`, **line 59, `verdict_sha256`, only** | It is the sha256 of the printed verify line (`fab.rs:777`). That is `verify`'s `Report`: its gates (`Gate.tool_version` today) and each run's `state_sequence_hash`, which the trace header seeds. It moves if `Report` gains `twin` or a tool hash, or if the header changes. `--against-fab` compares the whole package byte for byte on every PR (`verify.rs:2957`). Today the bridge's source sha256 and the sysroot's tree hash already reach it through the header | `verify --fab-out … --rebind` by the `write` dispatch. `rebind.rs:45` admits exactly this line. Precedent: #449, #460, #470 moved it the same way |
 | `crates/aethelgard-chaos/tests/archive.rs:414–430` (`TRACE_VERSION == 21`, the version range, `changes_since`) and `tests/golden.rs:34`, `:57` (the golden trace and state hashes, which carry the version byte) | Trace version 22 | Each test is updated by hand, and the change is named |
 | `crates/aethelgard-cli/tests/campaign_tier1.rs:599` (`tool_sha256 == [("ngspice", …)]`) | The header hashes more tools | Updated, with the change named |
 | The three `run::Tool { … }` literals (`campaign.rs:3454`, `main.rs:5081`, `:5108`) | Only if `Tool` gains a field | Compile-time |
@@ -186,6 +214,20 @@ per-test lists are in `out/stand-ins/`.
 
 So stage 2 needs a way for a stand-in to run in tests that cannot become an attacker's way past the binding (Q2).
 
+**Two constraints on that mechanism:**
+- **Stand-in runs feed the readers in tests.** At least 25 stand-in tests pass a stand-in run through
+  `verify`, `replay`, `attribute` or `propose`, counted from test names: 18 in `campaign_tier1`, one each in
+  `boot_tier1` and `tools_tier1`, and `cli_backlog_tier1`'s `verify` lanes. `campaign_tier1` makes 56 calls to
+  `replay`, `attribute` and `propose`.
+  - So a reader built with the mechanism must accept a stand-in verdict.
+  - Only a build without it may refuse one.
+- **CI builds tier 1 and tier 2 together.** `ci/shard.sh build` compiles one workspace test build with
+  `--features aethelgard-cli/with-tools` (`shard.sh:391`, `:415`), and the shards run both tiers from it.
+  - A feature that tier 1 needs is therefore on in tier 2 as well. Tier 2 could then show that the real tools are
+    **pinned**, but never that a stub is **refused**.
+  - The refusal has to be proven on a build without the feature. The candidate is the engine image's release
+    binary, which `engine-image.yml` already builds and runs (`cargo build --release`, no features).
+
 ## 6. The image against CI's runner
 
 - **Only the `gates` job runs on the bare runner.** It runs every test outside `ci/tools-only.tsv`, without
@@ -193,8 +235,17 @@ So stage 2 needs a way for a stand-in to run in tests that cannot become an atta
   - Those tests run the CLI with an empty `PATH` (`generate_tier1.rs:48`, a `build` refused before any tool) or with
     stand-ins.
   - Campaign tests find no `rustc`, so the header names `rust-toolchain` `absent` (`campaign_tier1.rs:591`).
-- **Every real tool runs inside the pinned image:** the tools shards, `bench-package`, the S03 jobs and
-  `tools-image`. That is the same digest measured here.
+- **Every real tool runs inside the pinned image, or inside the engine image built on it.** I read every job of the
+  four workflows:
+  - In the tools image: `tools-build`, `tools-shard`, `bench-package`, `bench-package-s03`, `bench-package-s03-bound`
+    and `foreign` (`ci/foreign-judge.sh`).
+  - In the engine image: `engine-image.yml`. That image is `FROM ${TOOLS_IMAGE}` plus two binaries in
+    `/usr/local/bin`, with `/opt` untouched, so its tool sets are the tools image's. `quickstart.yml` runs the
+    published engine image.
+  - On the runner, the CLI runs only:
+    - in `gates` (`cargo run … validate`, and tests without tools);
+    - in `generated` and `pinout` (`solve`, `generate hwdef`, `check pinout`). None of these reaches `Tool::find`.
+  - `ardupilot`, `pin-table`, `source` and `source-rehearsal` run the ArduPilot image or no CLI at all.
 - **The stop condition "a tool's binary hash differs between the image and CI's runner" cannot fire** while no test
   in `gates` runs a real tool.
 - The runner's own hashes are **unmeasured**, since that needs a push. `gates` is the job that would show them, if a
@@ -247,7 +298,10 @@ included, is re-derived once with the final board and the new fields.
    `container/`. `tools-image.yml` checks it against a committed copy.
 2. The `container/IMAGE` bump, once the image publishes.
 
-No verdict moves; mutants go on every check that is new or changed.
+Stage A also loads the restates in the `file` lines' order (§3, `guard::ORDER` dropped), and moves the v0.1.0
+fixtures and pins to v0.3.0. **It is an engine change, then, not only a pin move.** No committed verdict moves:
+production is stock, Renode's set excludes `tviburi/`, and the manifest is in no tool's set. Mutants go on every
+check that is new or changed.
 
 **Stage B, the binding and the twin (one PR, after 4424's stage 2):**
 - `Tool::find` hashes the tool's set and refuses an unpinned one by name: a new kind, `ToolUnbound`, exit 4. The
@@ -266,13 +320,20 @@ No verdict moves; mutants go on every check that is new or changed.
     manifest.
   - (b) A hash of the path on `PATH` only. Measured to bind a launcher or a proxy for four of the six.
   - (c) The image's manifest read at run time with no pin in the engine. A stub could bring its own manifest.
-  - Under (a), any image change to a tool is an engine change, as `RENODE_BUILD` already is.
+  - Under (a), any image change to a tool is an engine change, as `RENODE_BUILD` already is, and it moves
+    `verdict_sha256` (§2).
+  - Under (a), the CLI judges only with the image's tools. On a host with its own KiCad, Renode or rustup, every
+    tool subcommand is refused by name. Today such a host is only refused by version; it would now be refused by
+    bytes.
 - **Q2, the 274 stand-in tests.**
   - **(a) [lean]:** a cargo feature, `stand-ins`, off by default, under which an unpinned tool runs.
-    - Every verdict of such a build carries `"stand_ins": true`.
-    - Every reader, `--fab-out` and `--rebind` refuse such a verdict by name.
-    - The release build has no feature. A tier-1 test pins that a build without it refuses a stub.
-    - CI's tier-1 lanes, `gates` included, build with the feature.
+    - The tool's real hash is still recorded, and `"stand_ins": true` goes on the verdict and the header.
+    - A build **without** the feature refuses such a verdict or archive in every reader, `--fab-out` and
+      `--rebind`. A build **with** it accepts them, which the 25 or more reader tests need (§5).
+    - CI's test builds carry the feature, `gates` and the shards both (§5). Tier 2 then asserts that the real tools
+      ran **pinned**.
+    - The release build has no feature. `engine-image.yml` proves on that release binary that a stub with the right
+      `--version` is refused (`ToolUnbound`), and that a stand-ins verdict is refused by a reader.
   - (b) The same, switched by `cfg(debug_assertions)` instead of a feature.
   - (c) Rewrite the tests to run real tools. That is not possible for what they plant (§5).
   - Under any option, an environment variable or a pins file a caller can name is refused as an attacker's hook.
@@ -288,6 +349,9 @@ No verdict moves; mutants go on every check that is new or changed.
   (`sha2` is already a dependency). The residuals in §1 are named, not closed.
 - **Q8, the order (§7).** Stage A beside 4424; stage B after 4424's stage 2.
 - **Q9.** Foreign replay's missing `check_archived` (§2) is folded into stage B?
+- **Q10.** Only image-fixed hashes go into the header and the verify line. The engine and the bridge stay named by
+  version and by source sha256 (§2). The bridge's file hash (Q6) goes only on per-command verdicts, which no package
+  hashes.
 
 ## 9. The predictions, scored
 
@@ -300,6 +364,6 @@ No verdict moves; mutants go on every check that is new or changed.
 | P5 | Only `gates` runs on the runner; no real tool there; the runner's hashes unmeasured | **Held.** `gates` uses empty `PATH`s and stand-ins |
 | P6 | About 40 stand-in tests | **Wrong by 7×:** 339 with a stand-in, 274 that run it |
 | P7 | No twin on stock; `tool_sha256` exists; trace bump, no spec bump | **Held** |
-| P8 | Refused at the member list; about 14 members; schema 3; `build` lines match; `PINS` needs a format line; offsets move | **Held, except `PINS`:** no format line is needed, because the release hash binds the MANIFEST's format line. It refuses at **two** checks only; with them relaxed it binds |
+| P8 | Refused at the member list; about 14 members; schema 3; `build` lines match; `PINS` needs a format line; offsets move | **Held, except `PINS`:** no format line is needed, because the release hash binds the MANIFEST's format line. It refuses at **two** checks only; with them relaxed it binds. **Not predicted:** the restate order moves, which makes stage A an engine change |
 | P9 | About 6–10 committed files move; no ordered file | **One** committed file moves (`MANIFEST.json`, one line), plus the version-pinning tests. **No ordered file moves (held)** |
 | P10 | The overlap is `ci/expect/sentinel-03.json` | **Wrong.** `ci/expect/` doesn't move (read by key). The overlap is `ci.yml`'s hunks and a committed S03 package's `MANIFEST.json`, if 4424 commits one |
