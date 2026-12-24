@@ -190,3 +190,20 @@ The ruling (10:43Z): every figure recomputed on the built board, never copied fr
   - the planted `verify --fab-out` took 1,451 s, refusing by U31.B alone as `ci/expect` states.
   - The job comes to about 62 of its 90 minutes, under the 75-minute flag.
 - **R4 (the planted job's fate)** is deferred to the stage-2 PR, as ruled.
+
+## Stage 2: the board, A6 and A7 (from `a8ea9f52`)
+
+### F10. The A6 probe against its predictions (`spike/4424/s2/PREDICTIONS.md`, committed before it ran)
+
+The probe is Sentinel-03 with U32 tied by R92 and U30 bound, on the merged stage-1 engine (`m/p-a6`, started 15:46Z at load 4.1).
+
+| # | Quantity | Predicted | Measured | Cause, where it failed |
+|---|---|---|---|---|
+| 1 | emit | passes, 55–75 s | passes, **81 s** (failed) | not found. It is not the load: 4–8 here, against 8–11 for stage 1's 61–77 s. Not investigated further, since no gate times emit; CI's job time is the gated one (below) |
+| 2 | `check drc`, `check erc` | 0, 0 | 0, 0 | |
+| 3 | U11's F.Cu pour | ≥ 700, within ± 25 of the planted 713 mm² | **1,597 mm²** (failed, on the safe side) | I anchored on the planted board, whose U33 and C96 the real board does not carry. Untied, Sentinel-03 reads 1,649 (`m/p-b0`). R5 holds by 897 mm² |
+| 4 | U30's leg | 3.0–5.0 mΩ, so 1.5–2.6 mV | **5,015 µΩ** (failed, by 15 µΩ), so **2.533 mV** at 505 mA, against 3.000 mV | the re-placement: R92 sits 3,804 µm from U30.1 as on the planted board, but the copper between differs. The drop is inside its predicted range. The margin left is 0.467 mV |
+| 5 | `extract`'s findings | none, exit 0 | none, exit 0 | |
+| 6 | U30's window | passes, bottom within ± 10 mV of 3,205,644 µV | passes, 3,205,325 µV | |
+| 7 | readiness | names U31.B alone | `FabricationNotReady`, `U31.B` alone ("U32 does not sense at U31's pin") | |
+| 8 | `extract` time | 850–1,200 s | **796 s** (failed) | the load: 4–8 here, against 10–14 for stage 1's runs |

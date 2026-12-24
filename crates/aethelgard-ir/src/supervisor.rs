@@ -180,6 +180,13 @@ pub struct Binding {
     /// tied binding's margin (`AET-WO-4424` R2), from the rows alone; `None`
     /// when no row holds either.
     pub margin_mv: Option<i64>,
+    /// The part whose pads the monitor is tapped at, and its ground pins
+    /// there: the part's own, unless its tied monitor binds several parts.
+    /// Then each is tapped at the one with the least margin, its anchor,
+    /// where the tie and the ground branch land, and the rest are credited
+    /// off that tap through two legs (`AET-WO-4424` A7).
+    pub tap_part: String,
+    pub tap_ground: Vec<String>,
 }
 
 /// Every declared binding, in the order [`held`] finds them, each with its
@@ -188,7 +195,7 @@ pub struct Binding {
 pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError> {
     let pp = crate::power_parts::table()?;
     let held_min = powered(spec)?;
-    held(spec)
+    let mut out = held(spec)
         .into_iter()
         .filter(|h| h.bound)
         .map(|h| {
@@ -261,6 +268,7 @@ pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError>
                 }
                 _ => None,
             };
+            let tap_part = h.part.clone();
             Ok(Binding {
                 device: h.device,
                 part: h.part,
@@ -269,13 +277,35 @@ pub fn bindings(spec: &Specification) -> Result<Vec<Binding>, IrValidationError>
                 monitor_gnd: pin("GND")?,
                 bypass: m.bypass.reference.clone(),
                 rail: m.rail.clone(),
-                part_supply,
-                part_ground,
                 tie: m.tie.as_ref().map(|t| t.reference.clone()),
                 margin_mv,
+                tap_part,
+                tap_ground: part_ground.clone(),
+                part_supply,
+                part_ground,
             })
         })
-        .collect()
+        .collect::<Result<Vec<_>, _>>()?;
+    anchor(&mut out);
+    Ok(out)
+}
+
+/// `AET-WO-4424` A7: each tied monitor's bindings tapped at its anchor, the
+/// bound part with the least margin (the first, on a tie; an unknown margin
+/// least of all), where its tie and its ground branch land.
+fn anchor(out: &mut [Binding]) {
+    for i in 0..out.len() {
+        if out[i].tie.is_some() {
+            let (part, ground) = out
+                .iter()
+                .filter(|o| o.monitor == out[i].monitor)
+                .min_by_key(|o| o.margin_mv.unwrap_or(i64::MIN))
+                .map(|o| (o.part.clone(), o.part_ground.clone()))
+                .unwrap_or_default();
+            out[i].tap_part = part;
+            out[i].tap_ground = ground;
+        }
+    }
 }
 
 /// One device whose VCC minimum is above the reset's falling minimum.
@@ -936,14 +966,17 @@ fn check_rail_monitors(
         }
     }
     // One monitor is tapped at one part's pads: two cuts at two parts'
-    // pads cannot both hold (`spike/4416/STOP.md` §4). A tap is judged on
-    // drawn copper, so a board not drawn binds nothing.
+    // pads cannot both hold (`spike/4416/STOP.md` §4). A tied monitor cuts
+    // at no part's pads: it binds several, tapped at its anchor
+    // ([`Binding::tap_part`], `AET-WO-4424` A7). A tap is judged on drawn
+    // copper, so a board not drawn binds nothing.
     let bound: Vec<Held<'_>> = held(spec).into_iter().filter(|h| h.bound).collect();
     for (i, h) in bound.iter().enumerate() {
-        if let Some(other) = bound[..i]
-            .iter()
-            .find(|o| o.monitor.reference == h.monitor.reference && o.part != h.part)
-        {
+        if let Some(other) = bound[..i].iter().find(|o| {
+            o.monitor.reference == h.monitor.reference
+                && o.part != h.part
+                && h.monitor.tie.is_none()
+        }) {
             return Err(bound_invalid(
                 &h.part,
                 format!(
@@ -1192,6 +1225,30 @@ fn check_rail_monitors(
             let margin = b
                 .margin_mv
                 .map_or_else(|| "no".to_owned(), |m| format!("{m} mV"));
+            if b.tap_part != b.part {
+                out.push((
+                    tap_condition(&b.device),
+                    format!(
+                        "{}: credited drop-bounded, not Kelvin, off {}'s tap at {}, by {}'s falling minimum less two legs' drops, conditional on `extract`'s judgement on the routed board: {} senses on `{}`, which its tie {tie} alone joins to the rail beside {}, and its ground at one of {}'s ground pins ({}) (`monitor_untapped` refuses it otherwise); `extract` bounds the rail leg from {tie}'s rail pad to {}.{}, charged with the domain's whole load, and the ground leg from that ground pin to {}'s ground pin ({}), charged with the ground net's whole current, each from the copper with each terminal pad taken as an equipotential, and refuses the credit when the two drops reach the {margin} margin ({}'s falling minimum less {}'s) (`monitor_leg_over_margin`) (`AET-WO-4424` A7)",
+                        b.device,
+                        b.monitor,
+                        b.tap_part,
+                        b.monitor,
+                        b.monitor,
+                        sense_net(&b.monitor),
+                        b.tap_part,
+                        b.tap_part,
+                        b.tap_ground.join(", "),
+                        b.part,
+                        b.part_supply,
+                        b.part,
+                        b.part_ground.join(", "),
+                        b.monitor,
+                        b.device,
+                    ),
+                ));
+                continue;
+            }
             out.push((
                 tap_condition(&b.device),
                 format!(
@@ -1441,5 +1498,71 @@ mod tests_4310 {
         }
         let low = crate::power_parts::parse_power_parts(&v.to_string()).unwrap();
         assert_eq!(super::spi_timing(&spec, 2999, &low).unwrap().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod tests_4424 {
+    use super::*;
+
+    fn b(device: &str, part: &str, monitor: &str, tie: bool, margin: Option<i64>) -> Binding {
+        Binding {
+            device: device.into(),
+            part: part.into(),
+            monitor: monitor.into(),
+            monitor_vdd: "3".into(),
+            monitor_gnd: "1".into(),
+            bypass: "C".into(),
+            rail: "R".into(),
+            part_supply: "1".into(),
+            part_ground: vec![format!("{part}g")],
+            tie: tie.then(|| "R92".into()),
+            margin_mv: margin,
+            tap_part: part.into(),
+            tap_ground: vec![format!("{part}g")],
+        }
+    }
+
+    /// `AET-WO-4424` A7: the anchor is the least margin, wherever it comes;
+    /// the first on a tie; an unknown margin before any; and an untied
+    /// monitor's bindings, or another monitor's, are never moved.
+    #[test]
+    fn a_tied_monitor_is_tapped_at_its_least_margin() {
+        let taps = |mut v: Vec<Binding>| {
+            anchor(&mut v);
+            v.into_iter()
+                .map(|b| (b.device, b.tap_part, b.tap_ground))
+                .collect::<Vec<_>>()
+        };
+        let t = |d: &str, p: &str| (d.to_owned(), p.to_owned(), vec![format!("{p}g")]);
+        assert_eq!(
+            taps(vec![
+                b("B", "Q", "M", true, Some(1_923)),
+                b("A", "P", "M", true, Some(3))
+            ]),
+            [t("B", "P"), t("A", "P")]
+        );
+        assert_eq!(
+            taps(vec![
+                b("A", "P", "M", true, Some(3)),
+                b("B", "Q", "M", true, Some(3))
+            ]),
+            [t("A", "P"), t("B", "P")]
+        );
+        assert_eq!(
+            taps(vec![
+                b("A", "P", "M", true, Some(3)),
+                b("B", "Q", "M", true, None)
+            ]),
+            [t("A", "Q"), t("B", "Q")]
+        );
+        assert_eq!(
+            taps(vec![
+                b("A", "P", "M", false, Some(9)),
+                b("B", "Q", "N", true, Some(5)),
+                b("C", "S", "M", false, Some(1)),
+            ]),
+            [t("A", "P"), t("B", "Q"), t("C", "S")]
+        );
     }
 }

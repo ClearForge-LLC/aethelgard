@@ -424,6 +424,9 @@ impl Stack {
             senses: aethelgard_ir::supervisor::bindings(spec)
                 .map_err(|_| "power.rail_monitors: a bound monitor's pins")?
                 .into_iter()
+                // one ground branch per monitor: at its tied anchor's pads
+                // when it binds several (`AET-WO-4424` A7)
+                .filter(|b| b.tap_part == b.part)
                 .map(|b| crate::route::Sense {
                     monitor: b.monitor,
                     pin: b.monitor_gnd,
