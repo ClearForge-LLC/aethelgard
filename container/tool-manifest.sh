@@ -17,7 +17,8 @@
 #   aethelgard-tools-manifest 1
 #   set <tool> <sha256> <files>          one per tool, in TOOLS' order
 #   file <tool> <sha256> <path>          one per file of the set, sorted as hashed
-# PINS (container/TOOLS) holds the first line and the set lines: the engine's pins, held to the image here.
+# PINS (container/TOOLS) holds the first line and the set lines: the engine's pins, held to the image here. A refusal
+# for them prints, on stderr, the set lines that differ and each differing set's file lines.
 set -eu
 export LC_ALL=C
 TOOLS="kicad-cli renode cargo rustc cargo-kani ngspice-library"
@@ -73,7 +74,21 @@ check() (
     cmp -s "$w/sums" "$w/listed" || no "$t: a file's bytes are not the ones $m lists"
     [ "$(grep "^set $t " "$m")" = "set $t $(sha256sum <"$w/sums" | cut -c1-64) $(wc -l <"$w/sums")" ] || no "$t's set line does not follow from its files"
   done
-  [ "$(grep -v '^file ' "$m")" = "$(cat "$pins")" ] || no "$m's set lines are not $pins'"
+  grep -v '^file ' "$m" >"$w/have"
+  if ! cmp -s "$w/have" "$pins"; then
+    # The refusal names its culprit (architect, 2026-12-24T18:07Z): the set lines that differ, PINS' (-) and the
+    # image's (+), then every file line of each set that differs, to diff against a known image's manifest.
+    {
+      echo "tool-manifest: the set lines that differ, $pins (-) and $m (+):"
+      grep -vxF -f "$w/have" "$pins" | sed 's/^/- /' || true
+      grep -vxF -f "$pins" "$w/have" | sed 's/^/+ /' || true
+      for t in $(grep -vxF -f "$pins" "$w/have" | awk '$1 == "set" {print $2}'); do
+        echo "tool-manifest: $m's file lines of $t:"
+        grep "^file $t " "$m"
+      done
+    } >&2
+    no "$m's set lines are not $pins'"
+  fi
   echo "TOOLS BOUND: $(grep -c '^set ' "$m") sets, $(grep -c '^file ' "$m") files, each equal to $pins"
 )
 
@@ -90,11 +105,17 @@ planted() {
       set-line) sed -i 's/^set kicad-cli [0-9a-f]\{64\}/set kicad-cli 0000000000000000000000000000000000000000000000000000000000000000/' "$w/m"; by="kicad-cli's set line" ;;
       pins) sed -i 's/^set ngspice-library [0-9a-f]\{64\}/set ngspice-library 0000000000000000000000000000000000000000000000000000000000000000/' "$w/pins"; by="set lines are not" ;;
     esac
-    if out=$(check "$w/m" "$w/pins"); then
+    if out=$(check "$w/m" "$w/pins" 2>"$w/err"); then
       echo "PLANTED $case PASSED, which it must not: $out"; bad=1
     else
       case $out in
-        *"$by"*) echo "planted $case refused by its own check: $out" ;;
+        *"$by"*)
+          # The pins plant's refusal must also name its set, from both sides, and list the image's files of it.
+          if [ $case = pins ] && ! { grep -q '^- set ngspice-library 0\{64\} ' "$w/err" && grep -q '^+ set ngspice-library ' "$w/err" && grep -q '^file ngspice-library ' "$w/err"; }; then
+            echo "PLANTED pins REFUSED WITHOUT NAMING ITS SET: $out"; bad=1
+          else
+            echo "planted $case refused by its own check: $out"
+          fi ;;
         *) echo "PLANTED $case REFUSED BY ANOTHER CHECK (wanted \"$by\"): $out"; bad=1 ;;
       esac
     fi
