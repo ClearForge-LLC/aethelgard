@@ -199,3 +199,39 @@ R-A2-13	seam	periph	builder: the register-facts reader (cmsis)
 P612	seam	fwgen	builder: emitted firmware template
 P614	seam	fwgen	builder: as P612
 X-A9-2	seam	twin	builder: the smoke loads the H7 Renode board
+L2R-16	class	S	am. 12a (narrowed): PinId::parse reads the ST pin form for meaning, as P505 and P630 (tie-break b)
+L2R-43	class	S	am. 12a: a method on BrownOut (S) whose body reads its BOR fields
+P038	class	S	am. 12a: Record::check bounds the record's ST fields (AF<=15, BOR<=3, PSC/ARR<=0xFFFF)
+P169	class	S	am. 12a: ClockReport::check reads six ST register words
+P173	class	S	am. 12a: Erase::started reads the ST flash erase bits
+P486	class	S	am. 12a: a method on PinPlan (S) taking PinFacts (S)
+P524	class	S	am. 12a: a method on HseFacts (S); overrides the earlier A
+P542	class	S	am. 12a: Facts::new reads the vendored header
+P720	class	S	am. 12a: Bringup::of takes the BRR word, an ST register value
+P729	class	S	am. 12a: PinWords::reset holds ST reset values (6a)
+P731	class	S	am. 12a: a method on PinWords (S) judging its ST fields
+P754	class	S	am. 12a: PinMux::describe takes MODER and AFR words
+L2R-17	class	A	kept: enumerates PORTS (P439, D) by 16; no other ST input
+P168	class	A	kept: a constructor from the neutral SolvedForeignClock (am. 9b)
+P498	class	A	kept: a constructor from the neutral SolvedHse (am. 9b)
+P036	class	N	kept: serialisation only, a neutral body (am. 10c)
+P037	class	N	kept: as P036
+P730	class	N	kept: matches offsets and stores values, a neutral body
+P745	class	A	kept: a judge; its job at the signature is neutral (am. 7); takes PwrRule as its rule
+P692	class	S	am. 11a: derives the DMAMUX request from the instance name, as R-A5-2
+P693	class	S	am. 11a: as P692
+P085	class	S	am. 11a: derives the bus address from the instance name through the header
+P593	class	D	am. 10b: a literal list of ADC instance and header names
+L2R-57	class	A	kept, read: derives the twin kind from the ST instance-name form (GPIOx, I2Cn, TIMn) and the held lists
+L2R-62	class	A	kept, read: looks the instance up in STOCK, the H7 table, after kind()
+L2R-32	class	S	kept: a boot word whose meaning is an ST failure (VOSRDY timeout)
+L2R-33	class	S	kept: as L2R-32 (the CSS NMI of RCC)
+L2R-34	class	S	kept: as L2R-32 (FLASH_ACR read-back)
+L2R-37	class	N	kept: a slot offset in the boot record; only the name is ST's
+R-A3-6	class	N	kept: as L2R-37
+L2R-38	class	S	kept: a status code whose meaning is an ST flag (I2C ISR.TXIS)
+L2R-39	class	S	kept: as L2R-38
+L2R-40	class	S	kept: as L2R-38
+L2R-41	class	S	kept: as L2R-38 (SPI SR.RXP)
+P362	class	S	kept: judges a TIMINGR word, an ST input (am. 9b)
+P754	seam	pinmux	builder: formats the MODER and AFR words of a pin

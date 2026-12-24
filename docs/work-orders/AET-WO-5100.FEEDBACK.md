@@ -4,7 +4,7 @@
 **Builder:** Claude (`aet5100`, Opus 5.5 orchestrating).
 **Workers:**
 - **Lens 1:** six Sonnet classifiers, one per area.
-- **Lens 2:** three Opus blind classifiers over every coupled row, plus a fourth over the recall finds. Opus because the S/A boundary is judgement, not volume.
+- **Lens 2:** three Opus blind classifiers over every coupled row. Opus because the S/A boundary is judgement, not volume. A fourth classer, on the host default (Sonnet), classed the recall finds; those rows have one lens only.
 - **Recall:** two Sonnet readers. Lens 1's workers read their own areas; a second reader read the small crates in full.
 - **Step 0:** one Sonnet reader of Tviburi and Farfield.
 
@@ -16,7 +16,7 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
 
 ## The answer
 
-- **The count.** 892 places outside the IR's schema hold an ST token, or were found by reading. 444 of them (50 %) are coupled: 226 S and 218 A, about 27,800 lines of item bodies in 13 crates or trees, mostly `svd-hal`, the IR's solver and `twin`. The count is a lower bound: recall missed 11–17 % (`RESULTS.md` §5).
+- **The count.** 892 places outside the IR's schema hold an ST token, or were found by reading. 444 of them (50 %) are coupled: 240 S and 204 A, about 27,800 lines of item bodies in 13 crates or trees, mostly `svd-hal`, the IR's solver and `twin`. The count is a lower bound: recall missed 11–17 % (`RESULTS.md` §5).
 - **BUG: none.** Every path refuses a part other than the H753 before applying an H7 fact. Three readers traced it independently (`RESULTS.md` §4).
 - **`INV-08`.** It moves in one way: the pinned Tviburi release enters every guarded header (F5). The other 16 risk rows are emitted text that a byte-identical extraction keeps.
 - **The boundary.** One `Family` dispatcher and five modules (`BOUNDARY.md`). The part dispatch can land in `4500`, and the twin's identity in `4420`, for free. Clock and supply, the generator and the ecosystem wait for a work order that needs them.
@@ -38,27 +38,27 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
   - **Where:** `docs/roadmap.md:1494`.
   - **Type:** process (`docs/process.md` §3, §7).
   - **Recommendation:** the architect's docs PR quotes it into the row.
-  - **Decision:** none; a record fix.
+  - **Decision:** ruled 2026-12-24T19:19Z: the architect fixes the roadmap in the docs PR.
 - **F2 · A spike-only PR cannot take the docs route.**
   - **The finding:** `ci/route.sh`'s `is_docs` (`:28-38`) tests `*/*` before `*.md`, so every path under `spike/` is code. The WO's "CI is the short docs path" does not hold for its own fence. Measured: `route.sh classify` on `72999842` against `origin/main` gives `class=code`.
   - **Type:** limit.
-  - **Recommendation:** rule which local gate a spike-only PR runs (bus, 18:5xZ), and whether `spike/**/*.md` joins the positive list in a CI work order.
-  - **Decision:** the architect's.
+  - **Recommendation:** rule which local gate a spike-only PR runs (bus, 18:39Z), and whether `spike/**/*.md` joins the positive list in a CI work order.
+  - **Decision:** ruled 19:19Z, (a): the code route, with only the route checks run locally.
 - **F3 · `1219` is a month stale.**
   - **The finding:** it read the IR at `8225ebd1`. Since then the IR has grown by +18,635/−994 lines in 66 files (`git diff --stat 8225ebd1 2e92efa3 -- crates/aethelgard-ir`). Keys, kinds and tables added since are classed by neither audit; one is `data/ardupilot-h7-clock.tsv` (`4412`, 2026-11-27). This work order counts IR **functions** only (CLASSES amendment 3).
   - **Type:** limit.
   - **Recommendation:** a `1219` refresh, reusing its `reader.py`, before the second vendor's bump.
-  - **Decision:** the architect's.
+  - **Decision:** ruled 19:19Z: count only; the refresh is a later work order (Q2 gives its size).
 - **F4 · `RUL-08`'s "the STM32H743 treated as the same target" is not built.**
   - **The finding:** the engine refuses an H743 by name everywhere: `pin_table` (`svd-hal/src/lib.rs:67`, `UnknownPart`), and the guard's package match (`twin/src/guard.rs:245-251`, C5). The refusal is safe (`INV-06`). But a cold-start user with an H743 board is refused at `validate`.
   - **Type:** limit (a ruling ahead of the code).
   - **Recommendation:** a row in §7.1, or a re-reading of `RUL-08` as "the same silicon, one part string held".
-  - **Decision:** the architect's.
+  - **Decision:** ruled 19:19Z: the architect fixes the roadmap; the ruling's sentence is Q3.
 - **F5 · `INV-08` against one pinned Tviburi release.**
   - **The finding:** a campaign header hashes Tviburi's release and ledger (`cli/src/campaign.rs:1658-1664`), and `container/TVIBURI` pins one release. A family that needs a Tviburi release (Tviburi R17: scheduling the RP2350 starts Tviburi's Phase 5) therefore moves every guarded verdict's header on the H7, whatever the H7 path does.
   - **Type:** cost (an `INV-08` risk).
   - **Recommendation:** a BOUNDARY question.
-  - **Decision:** the architect's.
+  - **Decision:** the architect's (Q5).
 - **F6 · The count is a lower bound.**
   - **The finding:** the token scan missed ST-specific items, at 11 % in lens 1's reading and 17 % in a full reading of the small crates (55 new leaf places). The big files were not read item by item for recall.
   - **Type:** limit.
@@ -91,12 +91,12 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
 - **Load:**
   - the token scan (rg and gawk) under `nice`;
   - no build.
-- **Route:** `spike/` routes as code (F2). Before the push: `bash ci/route.sh check ci/docs-tests.tsv && bash ci/test-route.sh`, my lean (a) on the bus, unless the architect rules otherwise.
+- **Route:** `spike/` routes as code (F2). Ruled (a) at 19:19Z. `bash ci/route.sh check ci/docs-tests.tsv && bash ci/test-route.sh` passed before the push.
 - **Adversarial pass:**
   - a blind second lens over every S, A and `?` row; 169 disagreements, each ruled in `overrides.tsv`;
   - three independent BUG traces, all reaching the same gates;
   - a seeded sample of 60 N/V rows (no class changed) and 39 agreements (3 changed);
-  - an amendment sweep after assembly (25 rows).
+  - an amendment sweep after assembly (60 class rulings: 41 changed, 19 kept), and a review of the documents' claims against the transcript. That review narrowed amendment 12a, made M2's `INV-08` a risk (`SolvedClock` is serialised), and corrected two citations.
 - **Reduction pass (diff):** −2 lines net · 2 duplicates removed · 0 dead paths removed · 0 protected kept · 1 finding below.
   - **The two duplicates:** the three override files (`decisions.tsv`, `inv08.tsv`, `seams.tsv`) became one, `overrides.tsv`, with one handler. The separate count step folded into `assemble.sh`. The output is byte-identical (`cmp`).
   - **The finding, kept:** `assemble.sh`'s `twin()` restates HELD.md's twin-facts line citations, so one fact lives twice. Deriving them from the markdown would add more code than it removes. If HELD.md changes, `twin()` must change with it.
@@ -108,15 +108,15 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
 | Lens 2a (IR, eda, hwdef, pincheck, chaos, evolve) | Opus | 103,675 | 12.8 min |
 | Lens 2b (svd-hal, container), plus its three helpers | Opus | 224,056 (own only) | 10.8 min |
 | Lens 2c (twin, cli) | Opus | 336,321 | 12.1 min |
-| Lens 2 over the recall finds | Opus | 156,315 | 4.0 min |
+| Classer of the recall finds | Sonnet (host default) | 156,315 | 4.0 min |
 | Recall reader (small crates) | Sonnet | 145,790 | 2.7 min |
 
 Lens 1's six Sonnet workers and the Step 0 reader are not restated here; their costs are in the session transcript. The CPU used was rg and awk only.
 
 ## Questions for the architect (the stop)
 
-1. **Q1 · Route (F2).** A spike-only PR routes as code. Is my lean right: the code route on GitHub, with only `route.sh check` and `test-route.sh` locally? And should `spike/**/*.md` join the docs list in a CI work order?
-2. **Q2 · `1219` refresh (F3).** The IR has grown by +18,635 lines since `1219` read it. Refresh it before any second-vendor work, reusing its `reader.py`?
+1. **Route (F2): ruled** 2026-12-24T19:19Z, (a). The PR takes the code route on GitHub; only `route.sh check` and `test-route.sh` ran locally. Left open: whether `spike/**/*.md` joins the docs list in a CI work order.
+2. **Q2 · `1219` refresh (F3), with its size.** Since `8225ebd1`, the IR's `src/` has grown by +9,960/−532 lines in 25 files (the whole crate: +18,635/−994 in 66). `1219` classed 1,433 units (keys, refusal kinds, table columns) with `reader.py`. A refresh re-runs `reader.py` and classes only the units it reports as new, plus `data/ardupilot-h7-clock.tsv`. That is one read-only work order with no solver, so it fits the load rule. Order it before any second-vendor work?
 3. **Q3 · `RUL-08` and the H743 (F4).** Make it a §7.1 row, or re-read the ruling as "the same silicon, one part string held"?
 4. **Q4 · `R11` against this work order.** `R11` says no seam is designed with no second chip held. This audit proposes a boundary derived only from the H7 side, and every RP2350 cell is "not held". Does `BOUNDARY.md` stay a proposal under `R11` until G1 is held, or does `R12a` (2026-12-24) supersede `R11` for the rule for new work?
 5. **Q5 · Tviburi and `INV-08` (F5).** A family that needs a new Tviburi release moves every guarded H7 header. Should a guarded header name only the H7's Tviburi members, or should the release be per family? Either fits `4420`'s identity work.

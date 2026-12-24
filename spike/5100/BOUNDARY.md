@@ -4,7 +4,7 @@ A proposal for the architect. Nothing here is built.
 
 **Sources.**
 - **Counts** are leaf places from `places.tsv` (`RESULTS.md` §2).
-- **Cited places** were read at source by the builder (`CLASSES` amendment 8).
+- **Cited places:** a place cited **by file and line** was read at source by the builder. One cited by row id only rests on the lenses' evidence lines (`RESULTS.md` §5).
 - **Second-family facts** come from `HELD.md` only.
 
 **The shape.** There is one dispatcher, the part's **family**, decided once from `mcu.part`. Five modules hang behind it, each holding one H7 sibling (tie-break j). Today the dispatcher is four or more separate string compares, each a refusal. They are the BUG trace's gates (`RESULTS.md` §4).
@@ -13,11 +13,11 @@ A proposal for the architect. Nothing here is built.
 
 | # | Module (seam tags) | Places (S / A) | Item lines | Crates (places in each) | Where it lives | `INV-08` |
 |---|---|---|---|---|---|---|
-| M1 | **Part**: the part string, package, pin names, AF table, reserved pins and pin speeds (`part`, `pinmux`) | 98 (48 / 50) | 3,396 | 9: svd-hal 25, twin 19, pincheck 18, ir 16, cli 10, evolve, chaos, eda, workflow | `aethelgard-ir::part`, with the table readers in `svd-hal` | no, if the candidate order is kept (P376, P393) |
-| M2 | **Clock and supply**: the tree, per-instance kernel clocks and buses, VOS, LDO/bypass and BOR (`clock`, `supply`) | 144 (96 / 48) | 4,775 | 5: ir 63, svd-hal 39, twin 28, cli 10, chaos 4 | `aethelgard-ir::family::h7::{clock, supply}` behind a `ClockTree` trait | no |
-| M3 | **Register facts and generated firmware**: the vendored header's facts, peripheral encodings, and the board crate, proofs and ledger emitters (`periph`, `fwgen`) | 109 (49 / 60) | 10,141 | 6: svd-hal 66, ir 15, twin 15, cli 6, chaos, evolve | `svd-hal::family::h7` | **risk** in four shared emitters (P546, P568, P581, P621): extraction must be byte-identical against the committed `boards/*` |
-| M4 | **Twin**: the platform emitter, stock instances and models, judges and Tviburi restatements (`twin`) | 74 (28 / 46) | 8,424 | 6: twin 43, cli 21, chaos 4, container 3, models 2, ci 1 | `twin::platform::<family>` | **risk**: the Tviburi release hash (F5); the emitter (P698, P701) |
-| M5 | **Ecosystem**: the hwdef emitter and pincheck's ChibiOS and ELF reading (`eco`) | 19 (5 / 14) | 1,099 | 4: pincheck 10, hwdef 5, container 2, ir 2 | `hwdef`, keyed by family | no |
+| M1 | **Part**: the part string, package, pin names, AF table, reserved pins and pin speeds (`part`, `pinmux`) | 99 (53 / 46) | 3,400 | 9: svd-hal 25, twin 20, pincheck 18, ir 16, cli 10, evolve, chaos, eda, workflow | `aethelgard-ir::part`, with the table readers in `svd-hal` | no, if the candidate order is kept (P376, P393) |
+| M2 | **Clock and supply**: the tree, per-instance kernel clocks and buses, VOS, LDO/bypass and BOR (`clock`, `supply`) | 144 (98 / 46) | 4,775 | 5: ir 63, svd-hal 39, twin 28, cli 10, chaos 4 | `aethelgard-ir::family::h7::{clock, supply}` behind a `ClockTree` trait | **risk**: `SolvedClock` is serialised into every topology (`ir/src/motor.rs:291-293`), so its H7 fields must serialise byte-identically |
+| M3 | **Register facts and generated firmware**: the vendored header's facts, peripheral encodings, and the board crate, proofs and ledger emitters (`periph`, `fwgen`) | 108 (53 / 55) | 10,137 | 6: svd-hal 65, ir 15, twin 15, cli 6, chaos, evolve | `svd-hal::family::h7` | **risk** in four shared emitters (P546, P568, P581, P621): extraction must be byte-identical against the committed `boards/*` |
+| M4 | **Twin**: the platform emitter, stock instances and models, judges and Tviburi restatements (`twin`) | 74 (31 / 43) | 8,424 | 6: twin 43, cli 21, chaos 4, container 3, models 2, ci 1 | `twin::platform::<family>` | **risk**: the Tviburi release hash (F5); the emitter (P698, P701) |
+| M5 | **Ecosystem**: the hwdef emitter and pincheck's ChibiOS and ELF reading (`eco`) | 19 (5 / 14) | 1,099 | 5: pincheck 10, hwdef 5, container 2, ir 2, twin 1 | `hwdef`, keyed by family | no |
 
 ## 2. What each module holds today, and what a second family meets
 
@@ -28,7 +28,7 @@ A proposal for the architect. Nothing here is built.
 - The twin's package match (`twin/src/guard.rs:245-251`).
 - hwdef's `mcu_row` (`hwdef/src/lib.rs:480`, inside `generate`, P252, which carries the `eco` tag).
 - pincheck's `UnsupportedPart` (`pincheck/src/lib.rs:488`).
-- `reserved_pins` holds PA13/PA14/PC14/PC15/PH0/PH1 literally (P372).
+- `RESERVED_PINS` and `reserved_pins` hold PA13/PA14/PC14/PC15, plus PH0/PH1 beside a crystal, literally (`ir/src/solve.rs:21-35`, P372).
 - The pin-name parsers `split_pin`, `pin_name` and `canonical` (P032, P505, P630).
 
 **The proposal:**
@@ -47,7 +47,7 @@ A proposal for the architect. Nothing here is built.
 - `serial::kernel_hz` keys USART1/6 to `d2ppre2` and the rest to `d2ppre1` (`ir/src/serial.rs:201-208`).
 - `motor::apb` puts TIM1/8/15–17 on APB2 (`ir/src/motor.rs:776-782`).
 - `vos::cr3_supply_bits` encodes LDOEN/BYPASS (`ir/src/vos.rs:717-724`).
-- `solve::h1_words` computes the PLL1 words (`ir/src/solve.rs:1052`).
+- `solve::h1_words` searches DIVM1 over the H7's four PLL input ranges for the PLL1 words (`ir/src/solve.rs:1052-1096`).
 
 **The proposal:**
 - A `ClockTree` trait with three parts:
@@ -79,10 +79,10 @@ A proposal for the architect. Nothing here is built.
 **Places read at source:**
 - `RENODE_FILES` pins the H7 `.repl` files by hash (`twin/src/platform.rs:37-48`).
 - `STOCK` holds 26 H7 instances.
-- `emit_opened` writes the platform (`platform.rs:712-883`), using `platforms/cpus/stm32h753.repl` at `:836`.
+- `emit_opened` writes the platform (`platform.rs:712-883`), with `using "platforms/cpus/stm32h753.repl"` at `:838`.
 - The guard's C5 (`guard.rs:245-251`).
 - The two C# models (`models/renode/AethelgardSTM32{DMA,Timer}.cs`, 1,799 lines).
-- The image fetches ten `stm32h7-*-restate.repl` (`container/Dockerfile:182-206`).
+- The image fetches ten `stm32h7-*-restate.repl` (`container/Dockerfile:182-206`, each sha256-checked).
 
 **The proposal:**
 - `twin::platform::<family>`, holding the stock file list, instances, emitter arms and judges.
@@ -98,7 +98,10 @@ A proposal for the architect. Nothing here is built.
 
 ### M5. Ecosystem
 
-**What it holds:** the hwdef emitter (ChibiOS AF labels, ADC lines, SPI divisor 256: L2R-01, L2R-02, L2R-04) and pincheck's ChibiOS header and ELF readers (P430, P431, P456).
+**What it holds:**
+- The hwdef emitter: ChibiOS AF labels and ADC lines (L2R-01, L2R-02), and the SPI divisor floor of kernel/256 (`hwdef/src/lib.rs:1304-1311`, L2R-04).
+- pincheck's ChibiOS header readers, `moder` and `afr` (`pincheck/src/header.rs:380`, `:418`).
+- pincheck's ELF/header cross-check (`pincheck/src/lib.rs:422`).
 
 **What a second family meets:**
 - **RP2350 and nRF52840:** **none**. The held ArduPilot tree `fb773567` has no RP2350 or nRF52840 target, and its ChibiOS RP port is RP2040 only (HELD.md). Such a family refuses `generate hwdef` by family. That is today's `mcu_row` refusal, under a better name.
@@ -108,13 +111,13 @@ A proposal for the architect. Nothing here is built.
 
 | Order | Module | Free adoption point | Why |
 |---|---|---|---|
-| 1 | **M1** part dispatch | **`AET-WO-4500`** (Sentinel-02's specification shape, not yet written) | It already changes the specification's shape. Deciding `Family` once at `validate` and routing the gates through it moves no verdict (every gate refuses today), and every later module needs it |
+| 1 | **M1** part dispatch | **`AET-WO-4500`** (Sentinel-02's specification shape). **Proposed, not measured:** 4500 is not yet written | It will change the specification's shape. Deciding `Family` once at `validate` and routing the gates through it moves no verdict (every gate refuses today), and every later module needs it |
 | 2 | **M4**'s identity, not its body | **`AET-WO-4420`** (the image job, live) | 4420 binds every tool by sha256, the stock `.repl` files a run loads among them, and names `twin: stock\|tviburi@<sha>`. Bind **only the files the run loads**, as a per-family list from `RENODE_FILES`. A second family's files then never enter an H7 verdict. That is the zero-cost half of F5 |
 | 3 | **M2** clock and supply | none in flight | The largest IR surface. It lands with the first work order that solves a second family's clock |
 | 4 | **M3** generator | none in flight | Biggest by lines, and `INV-08` risk. Last among the code modules, when a second generator is ordered |
 | 5 | **M5** ecosystem | none needed | For RP2350 and nRF52840 it stays a refusal |
 
-**`AET-WO-4424`** (rail monitor) adopts none. Its margin reads the device minimum from `power-parts.json` rows (D), which is already per part.
+**`AET-WO-4424`** (rail monitor) adopts none, measured: its commits edit `supervisor.rs`, `power.rs` and the IR's `lib.rs`, in `bindings`, `check_rail_monitors` and the refusal enums. They do not touch the seven S/A places in those files (`powered` P402, `reset_floor_against` P401, `mcu_consumer` P316 and four in `lib.rs`).
 
 **The open half of F5.** A family that needs a **new Tviburi release** moves every guarded H7 header, because the release hash is one value. Either a guarded header names only the H7's Tviburi members, or the release is per family. That is the architect's call (FEEDBACK Q5).
 

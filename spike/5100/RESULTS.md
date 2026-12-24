@@ -6,7 +6,7 @@
 
 ## 1. The answer
 
-**The coupling outside the IR is real, and it is concentrated.** Of 892 places, **444 (50 %) are coupled to the H7**: 226 S and 218 A. They span about **27,800 lines** of item bodies in 13 crates or trees. Most are in `svd-hal` (130 places, about 8,700 lines), the IR's solver functions (96, about 4,900) and `twin` (105, about 3,300).
+**The coupling outside the IR is real, and it is concentrated.** Of 892 places, **444 (50 %) are coupled to the H7**: 240 S and 204 A. They span about **27,800 lines** of item bodies in 13 crates or trees. Most are in `svd-hal` (129 places, about 8,700 lines), the IR's solver functions (96, about 4,900) and `twin` (106, about 3,300).
 
 **The fix:**
 - **Seams:** the coupled places fall into eight seam tags. `BOUNDARY.md` merges them into five modules.
@@ -21,16 +21,16 @@ The areas are the ones in `PREDICTIONS.md`. A recall find takes its area from it
 |---|---|---|---|---|---|---|
 | A1 IR solver and clock (functions) | 162 | 42 | 54 | 39 | 27 | 0 |
 | A2 `svd-hal` pin table and register facts | 29 | 4 | 6 | 2 | 0 | 17 |
-| A3 firmware generator (`svd-hal/src/board*`) | 178 | 67 | 54 | 33 | 14 | 10 |
+| A3 firmware generator (`svd-hal/src/board*`) | 178 | 69 | 51 | 33 | 14 | 11 |
 | A4 `emit` (eda, kicad-lib) | 28 | 0 | 2 | 13 | 9 | 4 |
-| A5 twin platform and `.repl` | 179 | 58 | 43 | 34 | 18 | 26 |
+| A5 twin platform and `.repl` | 179 | 65 | 37 | 33 | 18 | 26 |
 | A6 Tviburi binding | 9 | 2 | 2 | 3 | 0 | 2 |
 | A7 DShot and timer models | 3 | 2 | 1 | 0 | 0 | 0 |
-| A8 foreign judge and ecosystems | 152 | 28 | 36 | 42 | 31 | 15 |
+| A8 foreign judge and ecosystems | 152 | 31 | 33 | 42 | 31 | 15 |
 | A9 held data and the image | 3 | 0 | 2 | 0 | 0 | 1 |
 | A10 CI | 5 | 0 | 1 | 1 | 3 | 0 |
-| A11 the rest (cli, chaos, evolve, bridge) | 144 | 23 | 17 | 59 | 40 | 5 |
-| **Total** | **892** | **226 (25 %)** | **218 (24 %)** | **226 (25 %)** | **142 (16 %)** | **80 (9 %)** |
+| A11 the rest (cli, chaos, evolve, bridge) | 144 | 25 | 15 | 59 | 40 | 5 |
+| **Total** | **892** | **240 (27 %)** | **204 (23 %)** | **225 (25 %)** | **142 (16 %)** | **81 (9 %)** |
 
 **A2 and A3.** The scan filed all of `svd-hal/src/board*` (the generator, its proofs and its ledger) under A3. That is why A2 is small.
 
@@ -38,13 +38,13 @@ The areas are the ones in `PREDICTIONS.md`. A recall find takes its area from it
 
 | Seam | Places | S | A | Item lines |
 |---|---|---|---|---|
-| clock | 106 | 68 | 38 | 2,851 |
-| periph (register facts and peripheral encodings) | 74 | 45 | 29 | 2,004 |
-| twin | 74 | 28 | 46 | 8,424 |
-| pinmux | 65 | 42 | 23 | 1,341 |
+| clock | 106 | 70 | 36 | 2,851 |
+| periph (register facts and peripheral encodings) | 73 | 49 | 24 | 2,000 |
+| twin | 74 | 31 | 43 | 8,424 |
+| pinmux | 66 | 46 | 20 | 1,345 |
 | supply | 38 | 28 | 10 | 1,924 |
 | fwgen | 35 | 4 | 31 | 8,137 |
-| part | 33 | 6 | 27 | 2,055 |
+| part | 33 | 7 | 26 | 2,055 |
 | eco (ArduPilot, ChibiOS) | 19 | 5 | 14 | 1,099 |
 
 **Lines.** `lines` is the item's span: the lines a sibling would sit beside, not the lines it would take. It is an upper bound on what an extraction touches. The two big figures (twin 8,424 and fwgen 8,137) are a few large emitters: `board.rs`'s `emit_schedule`, the HAL emitter, the platform emitter, and the two C# Renode models (1,799 lines).
@@ -54,16 +54,16 @@ The areas are the ones in `PREDICTIONS.md`. A recall find takes its area from it
 | | Predicted | Measured | Held? |
 |---|---|---|---|
 | **P1** total | 460 (300–700) | 892 | **No.** About twice as many. There were more small consts and accessors than guessed, and 55 recall finds |
-| **P2** split | S 143, A 146, N 87, V 60, D 24 | S 226, A 218, N 226, V 142, D 80 | **No** on every count; on shares, S and A are lower and N, V and D higher |
+| **P2** split | S 143, A 146, N 87, V 60, D 24 | S 240, A 204, N 225, V 142, D 81 | **No** on every count; on shares, S and A are lower and N, V and D higher |
 | **P3** A+S | about 63 % | 49.8 % | **No.** Half, not two thirds. N (an ST name over a neutral meaning) is as common as S |
 | **P4** emit least coupled | A4 | A4: 2 of 28 coupled (7 %) | **Yes** |
 | **P5** RP2350 column | `not held` everywhere | `not held` in 425 of 444 coupled cells. The 19 eco cells read `none` from the held ArduPilot tree (amendment 4) | **Partly.** No RP2350 document is held. The ecosystem answer came from the pinned tree, not a datasheet |
 | **P5** second family | answerable in under 25 % of S and A cells, all twin or hwdef | 84 of 444 (19 %): 65 twin and 19 eco cells | **Yes** |
-| **P6** A places `inv08` no | over 85 % | 203 of 218 (93 %) | **Yes** |
+| **P6** A places `inv08` no | over 85 % | 190 of 204 (93 %) | **Yes** |
 | **P7** seams | five at most | eight tags, merged into five modules in `BOUNDARY.md` | **No** at tag grain; yes at module grain. The tags came first, and the merge is a proposal |
 | **P8** BUGs | two at most | 0 | **Yes** |
 | **P9** tests to source by ST-token lines | about 5:1 | 4,240 : 3,278 (1.3 : 1) by `places.sh tests` and `rust` | **No.** The sizing grep that gave 5:1 was not word-bounded |
-| **P10** free adoption | `4500` takes the `mcu` dispatch; `4420` and `4424` none | `4500` yes; `4424` none; **`4420` takes one**: the twin's identity (`BOUNDARY.md` §3) | **Partly** |
+| **P10** free adoption | `4500` takes the `mcu` dispatch; `4420` and `4424` none | `4500`: proposed, not measured (it is unwritten). `4424`: none, measured: its commits edit `bindings` and `check_rail_monitors`, and none of the seven S/A places in the files it touches. **`4420` takes one**: the twin's identity (`BOUNDARY.md` §3) | **Partly** |
 
 ## 4. BUG: none, traced
 
@@ -79,14 +79,16 @@ So an H7 assumption today is a **refusal**, never a wrong answer (`INV-06`). FEE
 
 ## 5. How sure the count is
 
-- **Recall: the count is a lower bound.** The token scan missed ST-specific items. Lens 1's workers found 25 among 226 unflagged items they read (11 %). A second reader of the small crates found 77 among 463 (17 %), of which **55** are new leaf places once containers and duplicates are removed (12 %). The large files (`board.rs`, `renode.rs`, `solve.rs`) were not read item by item for recall. Expect **about 10–15 % more** coupled places than counted.
+- **Recall: the count is a lower bound.** The token scan missed ST-specific items. Lens 1's workers found 25 among 226 unflagged items they read (11 %). A second reader of the small crates found 77 among 463 (17 %), of which **55** are new leaf places once containers and duplicates are removed (12 %). The large files (`board.rs`, `renode.rs`, `solve.rs`) were not read item by item for recall. Expect **about 10–15 % more** coupled places than counted. **The 55 recall rows have one lens only:** a Sonnet classer, with no blind second. They are in the seeded sample, but they were not double-read.
 - **S against A is soft.** The two blind lenses disagreed on 169 of the 481 rows both saw (35 %), mostly S against A, in both directions (S→A 44, A→S 61). Coupled against uncoupled is firmer: 58 of the 169 (12 % of 481) were N/V against S/A. Read the S:A split with that error bar. The decisions are in `overrides.tsv`, each with its reason.
-- **Rules made late.** Amendments 9–12 settle cases the lenses raised and postdate them. A sweep for each after assembly re-decided 25 rows. Amendment 12 reversed the builder's own "header readers are A" precedent, which both lenses had contradicted on the twin side, and touched 16 rows.
+- **Rules made late.** Amendments 9–12 settle cases the lenses raised and postdate them. After assembly, the builder swept every row each amendment could reach (methods and readers of S types, instance-keyed functions, literal lists, wrappers, held files). That left **60 class rulings: 41 changed a class and 19 kept one**, each with a row in `overrides.tsv`. Amendment 12 reversed the builder's own "header readers are A" precedent, which both lenses had contradicted on the twin side. Its first wording ("input or output") was too broad and was narrowed to amendment 9b's input test before this file.
 - **Samples:**
-  - **N and V** (seeded, 60 rows): no class changed.
+  - **N and V** (seeded, 60 rows): no class changed. P617, P667 and P676 were the closest calls, and each was read and kept N.
   - **Agreements** (seeded, 31 agreements and 8 lens-2-only rows): 3 changed (P736, X-A2-2, X-A2-3), all by a rule made after the lenses.
-- **Method, as it was.** Disagreements were settled from each signature and both lenses' evidence lines, which cite body lines. A full body read happened for the rows BOUNDARY cites, the samples, the BUG trace and the `INV-08` hash rows (amendment 12b).
-- **Twin cells.** `second` cells in the twin seam are routed by keyword from the place's own text to a row of HELD.md's twin-facts table. A place naming three or more peripherals points to the whole table (12). One whose text names none says so (9).
+- **Method, as it was.** Disagreements were settled from each signature and both lenses' evidence lines, which cite body lines. Full body reads happened for:
+  - the places BOUNDARY cites **by file and line** (the ones it cites by row id only rest on the lenses' evidence);
+  - the samples, the BUG trace, the `INV-08` hash rows, and the sweep rows marked "read" (amendment 12b).
+- **Twin cells.** `second` cells in the twin seam are routed by keyword from the place's own text to a row of HELD.md's twin-facts table. A place naming three or more peripherals points to the whole table (12). One whose text names none says so (9). The routing misfires where a register name crosses peripherals: P718 (`USART_CR3.DMAR/DMAT`) also gets the DMA row, and P141 (the brown-out word) gets the clock row. Read a twin cell together with its place.
 
 ## 6. `INV-08`
 
@@ -101,6 +103,8 @@ So an H7 assumption today is a **refusal**, never a wrong answer (`INV-06`). FEE
   - **The risk:** splitting a vendor out of a shared emitter must leave the H7's emitted bytes identical. The committed outputs (`boards/*`, `.repl`, hwdef, ledgers) are the test.
   - **P393 and P376:** the order in which candidates feed the solve must not change.
 - **Finding text: 3 rows.** P033, L2R-44, L2R-75. These are archived trace fields or finding strings that name ST registers. Adding a sibling leaves them alone; renaming them for neutrality would not.
+
+**Not a row, but a boundary risk.** `SolvedClock` derives `Serialize` (`ir/src/motor.rs:291-293`) and carries the H7's prescalers (`d2ppre1`, …) into every solved topology. They appear in committed `spike/4600/out/*/solve.json` and in test fixtures. BOUNDARY's M2 moves those fields into an H7 arm, so its serialised form must stay byte-identical, or that becomes a schema move.
 
 ## 7. The 1219 tally (outside this count)
 
