@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AET-WO-5100: build places.tsv from the committed lenses and decisions. bash and awk only (RUL-12). Writes stdout.
+# AET-WO-5100: build places.tsv from the committed lenses and the rulings. bash and awk only (RUL-12). Writes stdout.
 #
 # Inputs, all under spike/5100/:
 #   lens1/candidates.tsv   the scan's rows (id area path:line kind name n code lit comment tokens)
@@ -7,18 +7,19 @@
 #   lens2/l2out-*.tsv      lens 2 over every S, A and ? row (id class flag bug seam job what inv08 inv08_why)
 #   lens2/l2out-r.tsv      lens 2 over the recall finds (id span class flag bug seam job what inv08 inv08_why)
 #   lens2/l2-recall-in.tsv the recall finds' ids and places
-#   decisions.tsv          the builder's ruling on every lens disagreement, then on the sample (id class reason);
-#                          a later row for the same id overrides an earlier one
-#   seams.tsv              the builder's seam for an S or A row a lens left at text (id seam reason)
-#   inv08.tsv              the builder's ruling on an inv08 cell read at source (id inv08 reason)
+#   overrides.tsv          the builder's rulings (id field value reason), field class, inv08 or seam: every lens
+#                          disagreement, then the sample and the amendment sweeps; a later row for an id overrides
+#                          an earlier one
 #
 # A row's class: the builder's decision when the lenses disagree; else the lenses' common class; else lens 1's
 # (an N or V row lens 1 did not flag, checked by the seeded sample, CLASSES amendment 3 (ii)). The answer cells of
 # an S, A or D row come from its seam and HELD.md, never from a worker.
-# The count column (leaf places only) is added by count.awk: bash assemble.sh > p0; awk -f count.awk p0 p0 > places.tsv
+# The last column, count (leaf places only), is added by count.awk. Usage: bash assemble.sh > places.tsv
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
 
 awk -F'\t' -v OFS='\t' '
   function crate(p) { if (p ~ /^crates\//) { split(p, x, "/"); sub(/^aethelgard-/, "", x[2]); return x[2] } split(p, x, "/"); return x[1] }
@@ -64,9 +65,7 @@ awk -F'\t' -v OFS='\t' '
     L1[$1] = $4; F1[$1] = $5; B1[$1] = $6; SP[$1] = $3; W1[$1] = $8; I1[$1] = $9; ids[++n] = $1; next }
   FILENAME ~ /l2out-r/ && FNR > 1 { L2[$1] = $3; F2[$1] = $4; B2[$1] = $5; S2[$1] = $6; W2[$1] = $8; I2[$1] = $9; SP[$1] = $2; ids[++n] = $1; next }
   FILENAME ~ /l2out-/ && FNR > 1 { L2[$1] = $2; F2[$1] = $3; B2[$1] = $4; S2[$1] = $5; W2[$1] = $7; I2[$1] = $8; next }
-  FILENAME ~ /decisions/ && FNR > 1 { D[$1] = $2; DR[$1] = $3; next }
-  FILENAME ~ /inv08/ && FNR > 1 { IV[$1] = $2; next }
-  FILENAME ~ /seams/ && FNR > 1 { SM[$1] = $2; next }
+  FILENAME ~ /overrides/ && FNR > 1 { if ($2 == "class") D[$1] = $3; else if ($2 == "inv08") IV[$1] = $3; else SM[$1] = $3; next }
   END {
     print "id", "area", "path:line", "span", "kind", "name", "class", "src", "flag", "seam", "what", "rp2350", "second", "lines", "crate", "inv08", "bug"
     for (i = 1; i <= n; i++) {
@@ -86,4 +85,5 @@ awk -F'\t' -v OFS='\t' '
       ans = (c == "S" || c == "A" || c == "D") ? answer(seam, what " " TK[id] " " N[id]) : "\t"
       print id, A[id], P[id], SP[id], K[id], N[id], c, src, flag, seam, what, ans, span_lines(SP[id]), crate(P[id]), inv, bug
     }
-  }' lens1/candidates.tsv lens2/l2-recall-in.tsv lens1/out-*.tsv lens2/l2out-r.tsv lens2/l2out-[abc].tsv decisions.tsv inv08.tsv seams.tsv
+  }' lens1/candidates.tsv lens2/l2-recall-in.tsv lens1/out-*.tsv lens2/l2out-r.tsv lens2/l2out-[abc].tsv overrides.tsv > "$tmp"
+awk -f count.awk "$tmp" "$tmp"

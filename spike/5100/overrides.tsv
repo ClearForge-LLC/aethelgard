@@ -1,0 +1,201 @@
+id	field	value	reason
+P003	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P010	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P014	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P017	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P020	class	D	L1: a citation record of the ST datasheet; a second family adds its own (1219 am. 4)
+P028	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P032	class	N	L1: parses the pin name form only, as P630 (1219 tie-break b)
+P033	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P255	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P256	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P257	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P262	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P273	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P275	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P279	class	V	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P281	class	N	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P285	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P296	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P297	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P298	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P299	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P300	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P306	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P313	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P316	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P333	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P334	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P335	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P345	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P355	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P356	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P365	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P366	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P367	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P370	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P371	class	V	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P382	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P383	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P389	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P390	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P399	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P400	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P402	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P408	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P409	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P412	class	A	L2 kept: builder read the signature and both lenses against am. 9b/11a
+R-A1-3	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P246	class	D	builder: a literal list of ST pin names and their hwdef lines (am. 10b)
+P251	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P427	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P430	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P431	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P435	class	D	L2: a literal list of ChibiOS H7 symbol names (am. 10b, 11b), seam eco
+P439	class	D	L1: a literal list of port letters (am. 10b)
+P447	class	N	L1: neutral variant names; the MODER decode is its impl from_bits, classed apart
+P456	class	S	L2 kept: builder read the signature and both lenses against am. 9b/11a
+P628	class	A	L2: neutral input (a peripheral name), the gate's job is neutral; body reads RCC _EN_Pos (am. 9b)
+P630	class	N	L1: reduces the pin name's form only; does not parse the port for meaning (1219 tie-break b)
+R-A2-10	class	N	L2: reads CMSIS _Pos/_Msk, an Arm convention (1219 tie-break e); names only
+R-A2-13	class	A	L1: job neutral (a register's offset); body parses ST's "Address offset:" comment idiom, a sibling per vendor header
+P485	class	S	L2: struct (am. 6b); fields af and speed hold ST value sets
+P489	class	S	L2: struct (am. 6b); holds the USART m_bits field (1219 am. 4: USART_CR1.M)
+P490	class	N	builder: struct (am. 6b); its own fields are names and hashes; contained PinPlan classed apart (1219 tie-break g)
+P495	class	D	L2: one DS12117 figure in generic units (1219 am. 4)
+P498	class	A	L1: input is the solved HSE and sysclk, neutral (am. 9b)
+P507	class	N	L2: struct of register/offset/bit, generic register-description fields
+P518	class	A	L1: a reader of the vendored header; input held data, job "the serial port's register facts", sibling per vendor
+P519	class	A	L1: input the neutral serial plan; output ST words (am. 5, 9b)
+P520	class	S	L2: struct (am. 6b); rcc_base and RCC word counts are ST facts
+P523	class	A	L1: header reader (as P518)
+P524	class	A	L2: input a bool (bypass), output RCC_CR words (am. 5)
+P529	class	A	L1: header reader (as P518)
+P533	class	A	L1: header reader (as P518)
+P534	class	A	L1: header reader (as P518)
+P535	class	A	L1: header reader (as P518)
+R-A3-2	class	A	L1: input the neutral pin plan; returns the encoded policy
+P597	class	A	L1: header reader (as P518)
+P610	class	A	L2: whole emitter, neutral job (am. 7)
+P612	class	A	builder: template const, emitted bring-up code (am. 9a); job neutral, text ST's
+P614	class	A	builder: template const (as P612)
+P621	class	A	L2: neutral job (the written registers in bring-up order) (am. 7)
+P623	class	A	L2: input the plan, header facts and the declared level; job the firmware's reset dependencies (am. 7)
+R-A3-6	class	N	L2: a slot index in the twin's boot record, named after OPTSR
+P573	class	A	L2: emitter (am. 7)
+P574	class	A	L2: emitter (am. 7)
+P581	class	A	L2: emitter (am. 7)
+P547	class	A	L2: emitter (am. 7)
+P556	class	A	L1: oracle fed by the neutral serial plan (am. 9b)
+P558	class	A	L2: input the plan and port (am. 9b)
+P559	class	A	L2: input the plan and port; holds H7 PUPDR reset values inline (noted in what)
+P564	class	A	L1: oracle fed by the plan (am. 9b)
+X-A2-1	class	D	L1: a vendored vendor header (am. 9c)
+X-A6-1	class	A	L2: job neutral (bind the pinned twin-model release); body filters the stm32h7- model names and their count
+X-A5-5	class	A	L1: job neutral (simulate the DMA controller); body is ST's DMA1/2 (am. 7 for a model)
+X-A5-6	class	A	L1: job neutral (simulate the timers); body is ST's TIM
+X-A8-4	class	N	L2: ArduPilot image; ST only in names
+X-A9-2	class	A	builder (lens 1 was the builder): the smoke's Renode load target is the H7 board; a second target adds a line
+P043	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P044	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P082	class	S	builder: a literal list of ST register fields and their classes (am. 10b)
+P085	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P089	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P093	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P102	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P106	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P107	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P111	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P113	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P128	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P755	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P757	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+R-A6-2	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P063	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P644	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P648	class	A	builder: input the topology; builds the brown-out record (am. 9b); the BrownOut struct P644 is S
+P651	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P659	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P660	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P663	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P675	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P677	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P683	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P699	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P720	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P722	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P725	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P726	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P727	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P728	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P729	class	A	builder: input a solved pin; returns the reset words, as P559 (am. 9b)
+P730	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P732	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P733	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P738	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P739	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P744	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P745	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P753	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+R-A5-2	class	A	builder: a reader of the held DMAMUX table, as P518 (header readers A)
+R-A5-11	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P646	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P682	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P696	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P697	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P119	class	V	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P120	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P121	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P125	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P132	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P133	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P135	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P136	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P139	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P141	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P144	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P146	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P152	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P156	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P157	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P164	class	S	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P170	class	A	builder: a header reader (TDR offset), as P518
+P173	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P174	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P175	class	A	builder: input the neutral serial options; output PUPDR addresses (am. 9b)
+P179	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P181	class	A	builder: a header reader (frame bit positions), as P518
+P182	class	A	builder: a header reader (USART masks), as P518
+P183	class	A	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P184	class	N	L2 kept: builder read the signature and both lenses against am. 6b/7/9/10
+P630	class	S	builder, sample: tie-break b with a (parses port and number; callers derive the block), flagged ?; overrides the earlier N to match P505
+P032	class	S	builder, sample: as P630
+P020	class	V	builder, sample: a citation record (1219 tie-break f); overrides the earlier D
+X-A2-2	class	D	builder, sample: a vendored vendor file (am. 9c)
+X-A2-3	class	D	builder, sample: as X-A2-2
+X-A5-1	class	D	builder, sample: a held data table (rule 1, 1219 H)
+X-A5-2	class	D	builder, sample: as X-A5-1
+P736	class	N	builder, sample: a struct of register name, offset and bit, as P507 (am. 6b)
+P518	class	S	am. 12a: a header reader returns an S type (UsartFacts); lens 2 kept, the builder's earlier A reversed
+P523	class	S	am. 12a: as P518 (HseFacts)
+P529	class	S	am. 12a: as P518 (PWR facts)
+P533	class	S	am. 12a: as P518 (TimFacts)
+P534	class	S	am. 12a: as P518 (ClockFacts)
+P535	class	S	am. 12a: as P518 (SpiFacts)
+P597	class	S	am. 12a: as P518 (AdcFacts)
+P519	class	S	am. 12a: inputs SerialPlan and UsartFacts, both S; lens 2 kept
+P556	class	S	am. 12a: as P519
+R-A3-2	class	S	am. 12a: a method of PinPlan (S); lens 2 kept
+P170	class	S	am. 12a: a header reader (TDR offset), as P715 where both lenses gave S
+P181	class	S	am. 12a: as P170
+P182	class	S	am. 12a: as P170
+R-A5-2	class	S	am. 12a: a reader of the held DMAMUX table returning ST request numbers
+P628	class	S	am. 11a and 12a: derives the RCC gate from the instance name
+R-A2-13	class	S	am. 12a: parses the ST header comment idiom for an ST offset
+P365	class	N	am. 10c: only delegates to check_i2c_on (P366), classed apart
+X-A5-5	inv08	no	builder: a family adds its own model files; the H7 platform names only the models it uses (twin/src/model.rs:57-61)
+X-A5-6	inv08	no	builder: as X-A5-5
+R-A2-13	seam	periph	builder: the register-facts reader (cmsis)
+P612	seam	fwgen	builder: emitted firmware template
+P614	seam	fwgen	builder: as P612
+X-A9-2	seam	twin	builder: the smoke loads the H7 Renode board

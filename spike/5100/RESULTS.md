@@ -1,8 +1,8 @@
 # AET-WO-5100 results: the count against the predictions
 
 **Branch:** `wo/aet-5100-family-audit`, from `main` `6a74c0de` (the code is that of `2e92efa3`).
-**Rows:** `places.tsv`, assembled by `assemble.sh` and `count.awk`, using bash and awk only. Every count below is over the rows whose `count` is `yes`: leaf places only. A container whose items are themselves rows (12 rows), a duplicate (7) and a `static` declared inside a function (4) are kept in the file but not counted.
-**Rules:** `CLASSES.md` with amendments 1–12. Amendments 9–12 came after the lenses had run (§5). The rows each one moved were re-decided in `decisions.tsv`, where a later row overrides an earlier one.
+**Rows:** `places.tsv`, assembled by `bash assemble.sh > places.tsv` (bash and awk only). Every count below is over the rows whose `count` is `yes`: leaf places only. A container whose items are themselves rows (12 rows), a duplicate (7) and a `static` declared inside a function (4) are kept in the file but not counted.
+**Rules:** `CLASSES.md` with amendments 1–12. Amendments 9–12 came after the lenses had run (§5). The rows each one moved were re-decided in `overrides.tsv`, where a later row overrides an earlier one.
 
 ## 1. The answer
 
@@ -80,7 +80,7 @@ So an H7 assumption today is a **refusal**, never a wrong answer (`INV-06`). FEE
 ## 5. How sure the count is
 
 - **Recall: the count is a lower bound.** The token scan missed ST-specific items. Lens 1's workers found 25 among 226 unflagged items they read (11 %). A second reader of the small crates found 77 among 463 (17 %), of which **55** are new leaf places once containers and duplicates are removed (12 %). The large files (`board.rs`, `renode.rs`, `solve.rs`) were not read item by item for recall. Expect **about 10–15 % more** coupled places than counted.
-- **S against A is soft.** The two blind lenses disagreed on 169 of the 481 rows both saw (35 %), mostly S against A, in both directions (S→A 44, A→S 61). Coupled against uncoupled is firmer: 58 of the 169 (12 % of 481) were N/V against S/A. Read the S:A split with that error bar. The decisions are in `decisions.tsv`, each with its reason.
+- **S against A is soft.** The two blind lenses disagreed on 169 of the 481 rows both saw (35 %), mostly S against A, in both directions (S→A 44, A→S 61). Coupled against uncoupled is firmer: 58 of the 169 (12 % of 481) were N/V against S/A. Read the S:A split with that error bar. The decisions are in `overrides.tsv`, each with its reason.
 - **Rules made late.** Amendments 9–12 settle cases the lenses raised and postdate them. A sweep for each after assembly re-decided 25 rows. Amendment 12 reversed the builder's own "header readers are A" precedent, which both lenses had contradicted on the twin side, and touched 16 rows.
 - **Samples:**
   - **N and V** (seeded, 60 rows): no class changed.
