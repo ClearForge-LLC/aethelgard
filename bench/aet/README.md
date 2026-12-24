@@ -22,6 +22,7 @@ cd ~/aet-bench-kit && (cd elf && sha256sum -c ../SHA256SUMS)
 ```
 
 - **Run 3304's rows before `bor.sh`.** 3304's brown-out word predicts the part as delivered (`BOR_LEV` 00). The reference's `BOR_LEV` row predicts 11. Each is `unclear` on the wrong side of `bor.sh` (`bor.done` records that it ran).
+- **Keep `bor.done` when the kit is copied again.** It is the only record that the part's option bytes changed. A fresh copy without it would judge 3304's brown-out word against a programmed part, and would hold REF-152 as `unclear`. It would also let `bor.sh` run a second time.
 - **Nothing wired.** 3304 B2 predicts PB5–PB7, PA5, PA6 and PD14 with no breakout and no pull-up. The analyzer may stay connected.
 - **If `bor.sh` refuses with "still locked" after the keys,** the part has seen a wrong option key, or the unlock twice, since its last reset. RM0433 §4.5.1 and §4.9.7 hold `OPTCR` locked until a reset in that case. Nothing was written, and no `bor.done` was left. Run `probe-rs reset --chip STM32H753ZITx`, then `./bor.sh`.
 - **Exit status:** `run.sh` exits 0 only when every judged row agrees, and 1 otherwise, which is expected: the full run includes the `BOR_LEV` row before `bor.sh`. For `bor.sh`'s exit codes, see its header.

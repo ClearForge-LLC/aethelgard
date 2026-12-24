@@ -15,9 +15,9 @@ ok   one row runs alone, on its own ELF
 ok   no --verify flag: download, then verify
 ok   no verify at all is said, not hidden
 ok   an ELF off its sha is refused, never flashed
-ok   a read printing garbage is unclear
-ok   a read printing wrong-address is unclear
-ok   a read printing two-lines is unclear
+ok   a read printing garbage is unclear, and the note quotes it
+ok   a read printing wrong-address is unclear, and the note quotes it
+ok   a read printing two-lines is unclear, and the note quotes it
 ok   a failed download is unclear
 ok   no boot word: the boot row disagrees and the rest are not judged
 ok   T1-T8: bor.sh programs BOR_LEV and exits 0

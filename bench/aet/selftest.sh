@@ -76,7 +76,7 @@ fresh badsha; printf x >> "$K/elf/sentinel-02-bench.elf"; run badsha 3304-B2-03
 check "an ELF off its sha is refused, never flashed" '[ "$(verdict badsha 3304-B2-03)" = unclear ] && line badsha 3304-B2-03 | grep -q refused && ! grep -q "^E " "$S/journal"'
 for m in garbage wrong-address two-lines; do
   fresh "read-$m"; TWIN_READ=$m run "read-$m" 3304-B2-03
-  check "a read printing $m is unclear" '[ $rc -eq 1 ] && [ "$(verdict "read-$m" 3304-B2-03)" = unclear ]'
+  check "a read printing $m is unclear, and the note quotes it" '[ $rc -eq 1 ] && [ "$(verdict "read-$m" 3304-B2-03)" = unclear ] && line "read-$m" 3304-B2-03 | grep -q "read printed \""'
 done
 fresh dlfail; TWIN_FAIL=download run dlfail 3304-B2-03
 check "a failed download is unclear" '[ "$(verdict dlfail 3304-B2-03)" = unclear ] && line dlfail 3304-B2-03 | grep -q "download --verify failed"'
