@@ -1,0 +1,169 @@
+id	class	flag	bug	seam	job	what	inv08	inv08_why
+P043	S	? fields are raw words; variants are log kinds		twin	one line a twin hook or action logged	fields are ST register words: Cr1 TIMx_CR1 (75-80), Inject mux MODER/AFR (96-102), Gpio BSRR/MODER (119-125), Tdr USART TDR (105)	no	struct beside; H7 parse unchanged
+P044	S			twin	one serial port's injection hook for the composition	tdr: USART TDR address (343); rx: RX pin's MODER and AFR addresses (345); renode usart name (341)	no	data shape only
+P056	S			supply	FLASH_OPTSR_CUR value read on the bench	469 0x1BC6_AAF0, an ST option-byte register word (6a), RM0433 Table 21 cited 461-468	no	constant kept
+P057	S			supply	write the factory step programming the declared BOR level	input ST BOR_LEV level (483); FLASH_OPTSR/OPTKEYR/OPTCR addresses, RDP, OPTSTART (500-520); OPTKEY1/2 (488-490); NUCLEO-H753ZI (512)	no	step text unchanged for H7
+P080	S			clock	the RCC enable gates the generator writes, with model evidence	columns are ST RCC fields and registers: GPIOAEN..ADC3EN, AHB4ENR/APB1LENR/APB2ENR/APB4ENR/AHB1ENR (362-406); STM32H7_RCC.cs lines	no	table beside; rows unchanged
+P082	A	? rows-in-code; could read as D (a family adds rows)		fwgen	classify each firmware register field by its witness class	every row an ST register field: RCC selects/CR/PLL (453-1067), PWR CR3/D3CR (654-730), FLASH BOR_LEV (642), GPIO (1069-1131), I2C, SPI, USART, TIM, ADC (1133-1852)	no	sibling table beside; H7 rows kept
+P083	A			fwgen	build the ledger's rows from the generator's field list	SPI_SR_MODF from ST header facts (2045-2071); cmsis::register_facts (2014); CPACR is Arm (2022-2034)	no	H7 rows unchanged
+P085	A	? small: only FLASH_R header naming is ST's		periph	bus address of an instance's register block	FLASH to FLASH_R (ST header FLASH_R_BASE) 2106-2110; facts.base from ST CMSIS header (2111); SCB Arm (2103)	no	lookup unchanged
+P088	A			pinmux	hold each motor output's pull row to the independent rule	GPIO{port}.PUPDR / PUPD{index} from ST pin name (2384-2385); PUPDR codes 00/10 in notes (2402-2408)	no	rows unchanged
+P089	S	? could be N if callers only matched; they build GPIOx register names		pinmux	split an ST P<port><n> pin name into port and index	2421-2427 parses ST port letter and number; callers form GPIO{port}.PUPDR/BSRR (2385, 2456, 2474)	no	parse kept for H7
+P090	A			pinmux	class a pin device GPIO's pull and level ledger rows	GPIO{port}.PUPDR/PUPD{index} (2456), GPIO{port}.BSRR BS/BR{index} (2474-2475), RM0433 p. 534 note (2485)	no	rows unchanged
+P093	N			text	run the silicon checks over the solved topology	only names: check_brr (2718), UsartFinding brr; ST facts live in aethelgard_ir::silicon	no	no ST body here
+P095	D	? S if read as ST register identity, not rows		periph	registers the bench cannot read back	2820 BSRR, ICR, IFCR, EGR: ST register names, a list a family adds to (1219 am. 3)	no	list kept
+P096	A			part	write the bench sheet's register rows as markdown	2882 probe-rs read --chip STM32H753ZITx hard-coded in each emitted row	risk	chip string re-derived from part would touch emitted text
+P102	V			text	the CLI's entry point: dispatch each subcommand	only `hwdef` (ArduPilot, am. 2c) as a subcommand name (566-575); nothing ST's	no	dispatch unchanged
+P104	N			text	a boot ready to run: inputs and expectations	field names pwr (PwrRule 2056), clock (hse ClockRule 2059); types hold the ST content	no	names only
+P106	N			text	the PWR rule a boot is judged by, if any	name PWR only (2102-2112); the rule lives in twin serial::pwr_rule	no	names only
+P107	N			text	copy and check a boot's inputs before it runs	names only: FLASH_BANK1_BASE in expect (2214-2215), pwr_of/hse::clock_rule calls (2230-2234); ArduPilot clock hold is eco	no	names only
+P111	N			text	assemble the boot verdict from plan and observation	TIM{n} prefix matched against image register names (3714-3717), cr1_after (3730), PWR/HSE residual names (3743-3751)	no	names only
+P113	N			text	refuse an acknowledgement no witness ledger stands behind	4062 skips Bypass core supply (ST PWR_CR3 BYPASS mode name); pin_table(mcu.part) 4068	no	names only
+P127	A			part	every condition a package of a spec rests on	4085-4091 hard-codes PA11/PA12 as the USB pins (an H7 pin-function fact)	no	H7 text unchanged
+P128	V			text	the first readiness gap of a specification	only aethelgard_hwdef::generate (ArduPilot, am. 2c) 191-199; nothing ST's	no	no ST content
+P188	S			pinmux	format an OSPEEDR grade as its two-bit field	62-64 maps ST OSPEEDR speed grade 0-3 to 00/01/10/11	no	kept for H7
+P189	A			pinmux	the output speed check's verdict for one specification	"ospeedr" key (129), stored != Some(0) as slowest ST grade (182), requires_compensation_cell (159), rev_v/rev_y DS12117 (201-202)	risk	emitted key ospeedr would move if made neutral
+P203	A			supply	why a droop crosses no brown-out threshold	1791-1792 BOR_LEV level 0 = off; power::BOR indexed by ST level (1800); BOR level text (1803)	no	message unchanged for H7
+R-A11-1	S			supply	FLASH_OPTSR_CUR factory word from RM0433 Table 21	470 0x0006_AAF0, an ST option-byte register word (6a)	no	constant kept
+R-A11-2	S			supply	FLASH_OPTSR_CUR word Renode's model reads	471 0x0406_AAF0, an ST option-byte register word as Renode models it (6a)	no	constant kept
+P664	S	? fields are numbers; N if stream/request read as plain ids		twin	one completed DMA transfer as the twin's DMA model logs it	stream (18) and request (19) are ST DMA stream and DMAMUX request numbers; disabled_ndtr ST NDTR, RM0433 §15.3.16 (24-26)	no	data shape only
+P755	S			twin	one solved motor output as the twin observes it	alternate_function (56) ST AF number; port/index ST pin split (53-55); source gpioPort{X} Renode H7 name (59)	no	struct beside
+P756	A			twin	build each motor output's observer for the twin	TIMER_ROUTES (timer, channel, port, pin, AF) check (85), INVERTED_AF (93), gpioPort{port} source (114), ARR/PSC ticks (101)	no	H7 observers unchanged
+P757	A	? small: only a file-name prefix is H7's		twin	hold a Tviburi release to the engine's pin	178-179 selects model/ restate files by the stm32h7- prefix and -restate.repl suffix	no	H7 binding unchanged
+R-A6-1	N			text	name a solved output's observer from its pin	38-42 formats p{port}{index}obs from the ST port letter and index, a name only	no	names only
+R-A6-2	N			text	parse one DMA model transfer line	matches labels stream, req, NDTR (32-61) and parses numbers; no ST semantics applied	no	parse unchanged
+R-A6-5	S			twin	stock H7 platform's timer channel output routes	TIMER_ROUTES 158-259: column AF (ST alternate-function number) with timer, channel, port, pin of stock stm32h7.repl	no	table kept
+R-A6-6	D	? S if port/pin columns count as ST numbering		twin	stock H7 platform's GPIO input routes to timers	GPIO_TIMER_INPUTS 264-331: port, pin, Renode route string (timerN@k) of the stock H7 file; rows	no	table kept
+R-A6-7	S			twin	the stock H7 platform's inverted AF pins	INVERTED_AF 334-365: column AF (ST alternate-function number) with port and pin	no	table kept
+P061	A			clock	whether the generator can write this topology	198-206 H7 clock tree: source PLL1, d1cpre/hpre/d1ppre/d2ppre1/d2ppre2/d3ppre, timpre, VOS Scale2; 194 Bypass core supply	no	refusals unchanged for H7
+P063	V			text	the board crate's files and the twin's platform by path	272 inserts {project}.repl, Renode's file extension; emitters called are H7's but chosen elsewhere	no	no ST content here
+P637	A			part	where a firmware may load: flash and RAM	184-187 ST header macros FLASH_BANK1_BASE, FLASH_END, D1_DTCMRAM_BASE (H7 memory map names)	no	H7 regions unchanged
+P642	S			supply	the first FLASH_OPTKEYR unlock key	267 0x0819_2A3B, ST's option-byte unlock key (RM0433 §4.5.1), a bit pattern (6a)	no	constant kept
+P643	S			supply	FLASH_OPTSR_CUR as Renode resets it	275 0x0406_AAF0, ST option-byte register word with BOR_LEV 00 (6a)	no	constant kept
+P644	S			supply	the brown-out level a boot records, and where	level ST BOR_LEV (283); mask FLASH_OPTSR_BOR_LEV (286), FLASH_R_BASE (290), OPTKEYR/OPTCR/OPTSR offsets (293-296), OPTSTART (298)	no	struct beside
+P647	S			supply	the OPTSR word the twin platform presents	328-330 RENODE_OPTSR_RESET with BOR_LEV replaced by the declared level	no	word unchanged
+P648	S	? A if 'brown-out level a boot records' is neutral		supply	the BOR_LEV word and flash registers a boot must record	FLASH_OPTSR_BOR_LEV field (441), FLASH_R base (455), OPTKEYR/OPTCR/OPTSR_CUR/PRG (456-459), OPTSTART (460), ACR (462)	no	H7 values unchanged
+P651	S	? fields generic lists; cold and brown_out carry ST meaning		twin	what a boot of the topology must leave	cold = every RCC *ENR at silicon reset (834); unobservable OTYPER/TIMINGR/MOE/VOSRDY (842-848); brown_out BrownOut (853)	no	struct beside
+P652	S			clock	the RCC enable registers whose reset value is not 0	859 APB4ENR 0x0001_0000 (RTCAPBEN), an ST register reset value (6a)	no	constant kept
+P653	A			twin	each solved timer's expected registers after the boot	TIM{n} CR1/CR2/SMCR/DIER/CCMR/CCER/PSC/ARR/RCR/CCRx masks and values (898-930), OCM_PWM1 (911)	no	H7 image unchanged
+P654	A			twin	each serial port's expected USART registers after the boot	USART CR1 UE/RE/TE/PCE/PS (970-978), CR2 STOP (985-989), CR3, BRR (991-992), tag list (993-1003)	no	H7 image unchanged
+P655	S			twin	the timer CR1 counter-enable bit	1009 TIMx_CR1.CEN = 1, an ST register bit (RM0433 §38.4.1)	no	constant kept
+P656	S			twin	the output-compare mode code for PWM mode 1	1012 OCxM = 0b110, ST's CCMR encoding (RM0433 §38.4.8)	no	constant kept
+P657	S			pinmux	the MODER value for an input pin	1019 MODE_INPUT 0b00, ST GPIO MODER encoding (RM0433 §11.4.1)	no	constant kept
+P658	A			twin	the expected register image a boot of the topology leaves	GPIO MODER/AFRL/AFRH (1117-1134), ADC PCSEL/SQR1 (1136-1162), RCC *ENR cold (1199-1213), ADC1 to ADC12 gate (1087-1090), PWR/RCC unobservables (1169-1193)	no	H7 image unchanged
+P659	S			twin	one I2C pin whose output type is judged	otyper (33) offset of ST GPIO OTYPER; index (34) its bit; source a Renode H7 port name (32)	no	struct beside
+P660	S			twin	one advanced timer whose main output enable is judged	bdtr (43) offset of ST TIM BDTR; moe (44) BDTR.MOE bit; source Renode timer name (42)	no	struct beside
+P662	A			twin	the drive rule a generated boot is held to	GPIO OTYPER offset (98), TIM BDTR offset and TIM_BDTR_MOE_Pos (99-100), TIMER_SOURCES advanced timers 1/8/15/16/17 (120-121), GPIO{port} stock names (105-108)	no	H7 rule unchanged
+P663	N			text	each departure from the drive rule in the last boot	generic bit tests on rule data (154-183); OTYPER, BDTR, MOE only in finding text (157-181)	no	names only
+P670	S			clock	RCC_CR's reset value	28 0x0000_0001 (HSION), an ST register reset value (6a)	no	constant kept
+P671	S			clock	RCC_CFGR's reset value	30 0x0000_0000, an ST register reset value (6a)	no	constant kept
+P674	S			clock	the rule an HSE board's RCC and flash accesses obey	fields are ST RCC offsets and bits: cr, cfgr, hserdy, pll1rdy, sws_mask/sws_pll1, selects D2CCIP1R/D3CCIPR, enables *ENR, FLASH_ACR, PWR_D3CR (72-95)	no	struct beside
+P675	A			clock	the clock bring-up rule a generated HSE board is held to	RCC_CR HSEBYP/HSEON/CSSHSEON/PLL1ON words (142-153), PLLCKSELR/PLLCFGR/PLL1DIVR (149-151), CFGR SW_PLL1 (155-159), kernel selects (174-179), FLASH ACR, PWR D3CR (203-204)	no	H7 rule unchanged
+P677	A			clock	judge a boot's RCC, flash and PWR accesses against the clock rule	HSEON/HSECSSON/PLL1ON/SW step order (260-265), PWR D3CR first (276-279, 427-429), FLASH_ACR ordering (280-325), HSERDY/PLL1RDY/SWS reads (330-345), kernel select fields (348-374), *ENR after SWS (440-444)	no	H7 findings unchanged
+P683	S			twin	a pin device output's declared level and its registers	bsrr_at, moder_at, odr_at (72-76) addresses of ST GPIO BSRR/MODER/ODR; bit (69) the port bit	no	struct beside
+P684	S			twin	the BSRR bit that writes the declared level	81-83 ST GPIOx_BSRR layout: set bit n, reset bit n+16 (RM0433 §11.4.7)	no	kept for H7
+P685	S			twin	the BSRR bit of the other level	86-88 ST GPIOx_BSRR layout: n+16 for high, n for low	no	kept for H7
+P686	A			twin	what the twin drives and reads of the pin devices	GPIO{port} BSRR/MODER/ODR/IDR offsets (179-181, 220-238), STOCK gpioPortX names (213-219), ADCS ADC1/ADC3 Renode H7 instances (244-258), INP channels (259), ADC DR/CR (316-317)	no	H7 plan unchanged
+P692	A			periph	the DMA request line of a USART's receive	136-144 looks up ST's DMAMUX1 request input (RM0433 Table 124) for an instance from dmamux1-usart-rx.tsv	no	H7 lookup unchanged
+P693	A			periph	the DMA request line of an SPI's receive	151-153 SPI6 on DMAMUX2 has none (ST fact); 154-160 DMAMUX1 input from dmamux1-spi-rx.tsv	no	H7 lookup unchanged
+P698	A			twin	emit the simulator platform description for the solved board	836 using platforms/cpus/stm32h753.repl; ST header base/IRQ per added SPI (838-839), DMAMUX1/2 text (840-849), RegistrationPeripheralAlias (855), brown-out presentation (877)	risk	dispatch would re-derive the emitted using line and header comment
+P699	A			twin	emit the twin platform's supply-controller model	PWR CR1/CSR1/CR3/D3CR offsets (923-928), PWR_D3CR_VOS/VOSRDY, ACTVOSRDY, USB33RDY (929-935), RM0433 §6.8 script with CR1 0xF000C100 (937-968)	no	H7 script unchanged
+P700	A			twin	each instance's clock frequency the platform sets	STOCK_TIMERS (1002-1005), serial PERIPHERALS kernel clocks (1006-1013), lpuart1/lptimer1-5 on pclk4/pclk1 and dwt (1014-1021): H7 bus domains	no	H7 values unchanged
+P701	A			twin	write each clocked instance's frequency into the platform	text HSE PLL1 sys_ck (1063-1067), HSI 64 MHz RM0433 §8.7.2 (1069), dmamux1@n receive request (1089-1090)	risk	emitted comment text sits in committed .repl files
+P702	A			twin	write the HSE crystal frequency into the platform's clock model	1112-1118 writes Renode's stock STM32H7 rcc hseFrequency entry	no	H7 text unchanged
+P707	A			twin	declare own timer and DMA models for retyped DShot outputs	TIM{n} base and RegistrationPeripheralAlias (148-157), dmamux1 requests, RM0433 Table 124 (134-136), DMA1/2 mux channels (174-182), AF routes (159-167)	no	foreign-only text unchanged
+P711	A			twin	whether a Renode access-log line is one the judge never reads	gpioPort writes outside judged GPIO offsets (422-423), PWR reads but CR3 (424-425), FLASH controller, USART ISR/RDR polls (427-429)	no	filter unchanged for H7
+P712	A			clock	the access-log filter on an HSE board	keeps RCC CR and CFGR reads (443-447) for the HSE judge; Renode rcc source	no	filter unchanged
+P713	S			clock	the RCC's CR and CFGR offsets	456-458 RCC_TypeDef CR and CFGR offsets from ST's header	no	kept for H7
+P714	S			supply	PWR_CR3's offset	466-468 PWR_TypeDef CR3 offset from ST's header	no	kept for H7
+P715	S			twin	a USART's ISR and RDR offsets	482-485 USART_TypeDef ISR and RDR offsets from ST's header	no	kept for H7
+P716	S			pinmux	the GPIO word offsets the judge rebuilds	494-503 GPIO MODER, OTYPER, OSPEEDR, PUPDR, AFR[0], AFR[1] offsets from ST's header	no	kept for H7
+P717	S			twin	every USART framing tag and its bit	535-549 USART_CR1 M0/M1 and USART_CR2 RXINV/TXINV, bits from ST's header (RM0433 §48.8)	no	kept for H7
+P718	S			twin	the CR1/CR2/CR3 bits Renode's USART model stores	581-600 USART_CR1 UE..RTOIE, CR2 STOP, CR3 DMAR/DMAT positions from ST's header	no	kept for H7
+P719	S			twin	what a port's USART bring-up writes	words CR1/CR2/CR3/BRR (615), tdr (616), ue (617), tags, unstored, polled ISR/RDR (624) are ST USART fields	no	struct beside
+P720	A			twin	what a port's bring-up writes, from its framing and divisor	USART_CR1 UE/RE/TE/FIFOEN/PCE/PS (642-653), CR2 STOP (654-660), CR3 0, BRR, TDR, ISR/RDR offsets (663-678)	no	H7 words unchanged
+P721	A			twin	judge a USART's logged writes against its bring-up	TDR before UE (761-765), CR3 never written (767-770), CR1.UE as the enable point (794-797), tags at UE (799-811)	no	H7 findings unchanged
+P722	A			twin	the line options a foreign firmware's port must leave	USART_CR2 SWAP/TXINV/RXINV bits (906-909), CR1/CR2 offsets, CR1_UE (921-924), PinMux from AF (925-926)	no	H7 options unchanged
+P723	S	? fields read as generic counts plus ST CR2 words		twin	what a port's CR1/CR2 writes show against its options	judged (951) is the last ST USART_CR2 word written with CR1.UE clear (RM0433 §48.8.3); ignored CR2 words (960)	no	struct beside
+P724	S			pinmux	name a PUPDR field value	1034-1041 ST GPIO PUPDR encoding 00/01/10/11 (RM0433 §11.4.4)	no	kept for H7
+P725	N			text	the TX pin's mux words at each boot's first send	generic replay via PinWords (1060-1068); returns moder/afr pair; TDR offset compare (1063)	no	names only
+P726	N			text	the pin's words at the first write that unsolves it	generic replay via PinWords and pin.routed (1078-1094); no ST encoding here	no	names only
+P727	N			text	the TX pin's mux after it left its solved AF	1105-1110 delegates to left_solved; returns moder/afr pair	no	names only
+P728	S			pinmux	a pin's GPIO words rebuilt from the access log	fields moder, afr, config [OTYPER, OSPEEDR, PUPDR] (1131-1134): ST GPIO register words	no	struct beside
+P729	S	? MODER 0 here is the twin's never-routed, not ST reset		pinmux	a pin's words at reset	1138-1144 MODER 0, AFR 0, OTYPER/OSPEEDR/PUPDR from ST reset values (config_reset)	no	kept for H7
+P730	N			text	apply one logged write to a pin's words	1146-1165 matches offsets and stores values; no ST encoding interpreted	no	names only
+P731	A			pinmux	whether a pin is push-pull, low speed and unpulled	1173 (0,0,0) is ST's encoding for push-pull, low speed, no pull; OTYPER/OSPEEDR/PUPDR text (1175-1182)	no	H7 findings unchanged
+P732	N			text	whether all of a pin's fields hold their solved values	1189-1194 delegates to pin.routed and misconfigured	no	names only
+P733	N			text	describe a pin's state for a finding	1198-1210 formats MODER, AF, OTYPER, OSPEEDR, PUPDR values as text	no	names only
+P734	A	? small ST part: the OTYPER bit check		twin	judge a port's two pins beyond their mux	1259-1268 OT bit at pin index in OTYPER (ST layout, Renode tag); LCKR-locked refusal text (1270-1275)	no	H7 findings unchanged
+P736	S			clock	a clock gate the bring-up sets	register (1318) an ST RCC_*ENR name, offset and mask its enable bit from ST's header	no	struct beside
+P737	S			clock	what a port allows the RCC's writes to be	enables *ENR offsets (1342), gates, selects kernel-clock select words (1348), switch PLLCKSELR/PLLCFGR/PLL1DIVR/RCC_CR words (1367)	no	struct beside
+P738	A			clock	the clock-controller writes a serial port's bring-up may make	RCC *ENR not *LPENR (1385-1390), GPIO{port} gates (1392-1397), RCC_CR_PLL1ON and PLL switch words (1424-1433), SPI kernel selects (1434-1445)	no	H7 rule unchanged
+P739	A			clock	judge a boot's RCC writes against the port's rule	enable-only writes (1580-1585), kernel switch order (1517-1527), select inside PLL1 window (1532-1537), SPI gate after select (1549-1569)	no	H7 findings unchanged
+P741	S	? revision V POR (0x46) where revision Y is 0x06		supply	PWR_CR3's power-on reset value	1621 0x0000_0046, ST PWR_CR3 POR on revision V (RM0433 §6.8.4) (6a)	no	constant kept
+P742	S			supply	what a generated boot allows the PWR's writes to be	cr3/d3cr offsets (1640-1641), supply_bits under CR3_SUPPLY_MASK (1644), d3cr_word VOS Scale 2 (1646), RCC *ENR (1648)	no	struct beside
+P744	A			supply	the supply-controller rule of the generated firmware	PWR CR3/D3CR offsets (1670-1671), cr3_supply_bits of core supply (1673), D3CR_VOS_SCALE2 (1674), RCC *ENR (1675-1679)	no	H7 rule unchanged
+P745	A			supply	judge a boot's PWR writes against the supply rule	CR3 then D3CR once each (1752-1790), CR3 supply bits vs read value and PWR_CR3_POR (1720, 1772-1784), VOS Scale 2 (1786-1791), before RCC enables (1764-1768)	no	H7 findings unchanged
+P746	S			pinmux	a pin's mode and alternate-function registers	offsets MODER/AFR (1860), moder/afr names and addresses (1862-1864), alternate_function (1867), OTYPER/OSPEEDR/PUPDR offsets and resets (1870-1871)	no	struct beside
+P747	S			pinmux	the MODER value for alternate function	1875 MODE_AF 0b10, ST GPIO MODER encoding (RM0433 §11.4.1)	no	constant kept
+P748	S			pinmux	a port's OTYPER, OSPEEDR and PUPDR at reset	1882-1888 ST reset values: port A 0x0C00_0000/0x6400_0000, port B 0x0000_00C0/0x0000_0100 (debug pins)	no	values kept
+P749	S			pinmux	a pin's mux registers from its ST name and AF	1893-1922 parses port, GPIO{port} base, MODER/AFR[index/8] offsets, AFRL/AFRH names, OTYPER/OSPEEDR/PUPDR	no	kept for H7
+P750	S			pinmux	a pin's OT, OSPEEDR and PUPDR fields from its words	1927-1934 ST field layout: 1 bit OT, 2-bit OSPEEDR and PUPDR at 2*index	no	kept for H7
+P751	S			pinmux	the pin's port PUPDR name and address	1937-1943 GPIOx.PUPDR name and address from MODER base and ST offsets	no	kept for H7
+P752	S			pinmux	the pin's MODER and AFSEL fields	1947-1951 ST layout: MODER 2 bits at 2*index, AFSEL 4 bits at 4*(index%8)	no	kept for H7
+P753	S	? A if 'is the pin routed' is the neutral job; input is ST words		pinmux	whether MODER and AFR put the pin on its AF	1954-1957 mode == MODE_AF (0b10) and AFSEL == solved AF; inputs ST register words	no	kept for H7
+R-A5-2	S	? A if 'the SPI receive request table' reads as neutral		periph	the rows of the DMAMUX1 SPI receive request table	105-107 returns rows of dmamux1-spi-rx.tsv: ST DMAMUX1 request inputs (RM0433 Table 124)	no	kept for H7
+R-A5-6	A			twin	declare each motor output's observer in the platform	TIM{n}_CH{ch} and AF{af} text (1135-1144), gpioPort{port} blocks and stock input routes (1146-1170)	no	H7 text unchanged
+R-A5-7	S			supply	the second FLASH_OPTKEYR unlock key	268 OPTKEY2 0x4C5D_6E7F, ST's option-byte unlock key (RM0433 §4.5.1), a bit pattern (6a)	no	constant kept
+R-A5-11	A	? small: one Renode H7 model class name		twin	the Renode path of a modelled I2C device	1269 matches stock I2C controllers by model I2C.STM32F7_I2C (the stock H7 platform's class)	no	H7 paths unchanged
+X-A5-1	S	? D if the request number reads as a generic DMA line id		periph	SPI receive DMA request inputs on DMAMUX1	column 3 DMAMUX1 request input (ST numbering, RM0433 Table 124, rows 11-15); columns 1-2 ST instance and resource names	no	file kept
+X-A5-2	S	? D if the request number reads as a generic DMA line id		periph	USART receive DMA request inputs on DMAMUX1	column 3 DMAMUX1 request input (ST numbering, RM0433 Table 124, rows 6-13); columns 1-2 ST instance and resource names	no	file kept
+P646	S			supply	the BOR_LEV field the twin presents	322-324 level << shift: the declared ST BOR_LEV level in FLASH_OPTSR's field	no	kept for H7
+P669	A			twin	rewrite the emitted platform onto Tviburi's guards	revision V/Y (238-243), mcu STM32H753ZITx to LQFP144 (244-251), stm32h7 restate files (255), DMA1/DMA2/DMAMUX (273-277), PWR and flash option bytes (293-300)	no	H7 guarded text unchanged
+P682	S			periph	an ST ADC input's channel number	56-60 parses ST INP<n> name, 0-19 the channels an H7 ADC has	no	kept for H7
+P696	V			text	the platform text for a topology	648-650 calls emit_faulted; `.repl` (Renode) in the doc only	no	no ST content here
+P697	V			text	the platform text with a fault decision	701-707 calls emit_opened; nothing ST's in the body	no	no ST content here
+P052	D	? S or N: H7 memory-region macro names, a list a family adds to		part	the RAM regions a foreign firmware may load into	259-266 ST header macros D1_ITCMRAM_BASE, D1_DTCMRAM_BASE, D1_AXISRAM_BASE, D2_AHBSRAM_BASE, D3_SRAM_BASE, D3_BKPSRAM_BASE	no	list kept
+P053	A			part	where a foreign firmware may load	FLASH_BANK1_BASE and FLASH_END (277-283) and FOREIGN_RAM sizes (285-294) from ST's header	no	H7 regions unchanged
+P067	V			text	write the ArduPilot hwdef for a topology	calls aethelgard_hwdef::generate (62-67), file writes; hwdef is ArduPilot's (am. 2c), nothing ST's	no	no ST content here
+P118	A			part	check a foreign firmware's pinout against the topology	107 pin table of aethelgard_pincheck::PART (fixed STM32H753ZITx), not the topology's part; hwdef.h is ArduPilot's	no	refusal path unchanged for H7
+P119	V			text	the Renode monitor stimuli for pin-device inputs	39-44 Renode OnGPIO and SetVoltage commands from plan fields; nothing ST's	no	no ST content here
+P120	N			text	the monitor hooks for pin-device outputs and ADC inputs	52-70 dedups plan addresses (bsrr_at, moder_at, odr_at, cr_at, dr_at); register names only	no	names only
+P121	S	? fields mostly generic; bsrr carries an ST word		twin	what the twin showed of one GPIO signal	bsrr (81) an ST GPIOx_BSRR word; ordered relative to MODER (82)	no	struct beside
+P122	A			twin	each pin-device output's witness from the hook lines	MODER field (word >> 2*bit)&0b11 == 0b01 output mode (126-135), BSRR set/reset bits (125, 136-145, 168), ODR before MODER (152-154)	no	H7 verdicts unchanged
+P123	A	? N if one-bit-per-pin IDR reads as generic		twin	each pin-device input's witness from its IDR word	185 level is bit i.bit of ST's GPIOx_IDR word	no	H7 verdicts unchanged
+P125	N			text	the findings of every pin witness	BSRR, MODER, ODR, IDR, DR, ADSTART only in finding text (272-322)	no	names only
+P132	N			text	one boot's copies, run length and judge expectations	vector_table FLASH_BANK1_BASE (562), pwr PwrRule (594), clock hse ClockRule (600): fields name other items' ST types	no	names only
+P133	N			text	each serial port as the composition injects it	728-737 copies tdr_at and rx MODER/AFR addresses from the plan into PortHook	no	names only
+P135	N			text	every peripheral whose accesses Renode logs	823-846 USART and GPIO port sources, then RCC_RENODE and PWR_RENODE, then drive sources	no	names only
+P136	N			text	every monitor read in order	849-917 sysbus reads of addresses computed elsewhere; ICSR is Arm; IDR/DR named in a comment	no	names only
+P139	N			text	the Renode monitor commands for one boot	1141-1183 composes Renode commands; cold RCC via self.cold(), names only	no	names only
+P141	S	? most fields generic; brown_out is an ST OPTSR word		twin	what the reads gave, for the verdict	brown_out (1238) the boot record's FLASH_OPTSR_CUR word; register_expected with TIM CR1.CEN cleared (1301-1304); icsr Arm	no	struct beside
+P144	S	? fields mostly ST-typed items; tdr_at an ST address		twin	one serial port's expectations for a boot	tdr_at (1723) ST USART TDR address; tx/rx PinMux (1716-1717), bringup (1721), rcc RccRule (1726)	no	struct beside
+P145	A			twin	every serial port's expectations for the boot	TDR address from ST header base + bringup.tdr (1745-1749); Bringup::of, PinMux::of, rcc_rule (1744, 1759-1768)	no	H7 plan unchanged
+P146	S			twin	what one port's capture, pins and tags showed	rx_at_injection, tx_at_end, tx_at_send, tx_after_solved (1813-1828) are ST MODER/AFR word pairs	no	struct beside
+P148	N			text	one port's witness findings	UE, MODER 0b10 on AF, TDR only in finding text (1977-2101); routing via s.tx.routed	no	names only
+P151	A	? mostly orchestration; one ST bit		twin	judge one boot's Renode output	3257-3266 TIM{n}.CR1 bit 0 (CEN) cleared after a DShot stop; flash, PWR, RCC sources (3003-3044)	no	H7 verdicts unchanged
+P152	S	? one field: mux is ST MODER/AFR words		twin	what the injection of one port showed	mux (3826) the RX pin's ST MODER and AFR words read with the first byte	no	struct beside
+P156	N			text	each serial port's witnesses	4189 TX MODER/AFR from image addresses; routing, tags, rcc, pins delegated to twin judges (4197-4245)	no	names only
+P157	N	? D if read as rows a family adds; rows are judge rules		text	the foreign judge's rule table for the verdict	50-216 three text columns (rule, disposition, effect); ST names in prose: MODER/AFR, USART CR1/CR2/CR3/BRR, RCC, PUPDR, BOR	no	names only
+P162	A			twin	the Renode reset macro for a foreign firmware's reboot	cold RCC enable writes (501-506), RCC_RSR offset with RSR_SOFTWARE_RESET and RMVF hooks (508-513)	no	foreign-only text unchanged
+P164	S			clock	the foreign firmware's clock in the verdict	registers RCC words read back (1040), checked apb1/apb2 timer clocks (1042), declared_vos ST VOS scale (1052), vos verdict (1057)	no	struct beside
+P168	A	? APB1/APB2 is also Arm AMBA naming		clock	the foreign clock report before the run	1104-1107 apb1_timers_hz/apb2_timers_hz (H7 timer buses); conditions naming RCC_D2CCIP2R, PLL1 FRACN (1125-1129)	no	report text unchanged
+P169	A			clock	check declared timer clocks against registers read back	RccRegisters::OFFSETS names (1151-1158), SolvedClock::from_rcc decode (1160-1164), vos::judge_foreign with D3CFGR (1180), Apb1/Apb2, RM0433 Table 57 text (1192)	no	H7 findings unchanged
+P170	S			twin	a USART's TDR offset	1275-1281 USART_TypeDef TDR offset from ST's header	no	kept for H7
+P171	S			periph	the flash controller's erase facts	banks CR1/CR2 offsets and bank bases (1361), optcr and its bank-2 alias (1368), SER/BER/START/MER/OPTSTART bits, SNB field, sector size (1362-1369)	no	struct beside
+P172	S	? A if 'erase facts' reads as a neutral job		periph	read the flash controller's erase facts from ST's header	1382-1415 FLASH CR1/CR2, FLASH_BANK1/2_BASE, OPTCR alias, FLASH_CR_SER/BER/START, FLASH_OPTCR_MER/OPTSTART, SNB, FLASH_SECTOR_SIZE/TOTAL	no	kept for H7
+P173	A			periph	what flash range a logged controller write erases	1463-1477 ST semantics: OPTCR MER erases both banks, OPTSTART option change; CR START with BER bank, SER sector SNB	no	H7 findings unchanged
+P174	A	? N if dma1/dma2 and CFG2 hooks read as names only		twin	the foreign boot's Renode monitor commands	1528-1533 sysbus.dma1/dma2 log levels (stock H7 DMA), 1535 SPI CFG2 hooks, 1537 flash erase hook, 1522 cold RCC	no	H7 commands unchanged
+P175	S	? N: body only dedups pin.pupdr()		pinmux	each PUPDR a declared serial pin is in	1642-1651 the GPIO port PUPDR register name and address per TX/RX pin	no	kept for H7
+P177	A			twin	the foreign run's end reads, as monitor commands	RCC base + RccRegisters::OFFSETS (1673-1709), RCC_D3CFGR (1710-1716), PUPDR addresses (1717-1722)	no	H7 reads unchanged
+P179	A			twin	a DShot motor whose timer misses its bit rate	TIM{n}.PSC/ARR read back (1758-1766), bit period (PSC+1)(ARR+1) cycles of ST timer (1781-1782), finding text (1801-1830)	no	H7 findings unchanged
+P180	A			twin	how the foreign judge reads an image register by name	1838-1860 dispatch on ST instance names: GPIO equal, RCC at_least, USART/UART/LPUART CR1 frame and CR2, TIM/SysTick/NVIC dropped	no	rules unchanged for H7
+P181	S			twin	USART_CR1's frame bits	1864-1875 UE, TE, PS, PCE, M0, M1 positions from ST's header	no	kept for H7
+P182	S			twin	the USART fields an RC protocol search leaves unjudged	1884-1895 USART_CR1 PCE/PS/M0 and USART_CR2 STOP masks from ST's header	no	kept for H7
+P183	A			twin	the first Renode error line not exempt by the SPI rule	CFG2 MASTER bit 22 (2068, 2085), CR1 SPE bit 0 (2085), STM32H7_SPI slave-mode message (2025-2026), RM0433 §50.11	no	H7 findings unchanged
+P184	N			text	judge each foreign port's CR2 options and pulls	delegates to judge_options; CR2/CR1.UE/SWAP/TXINV/RXINV in text (2147-2181); PUPDR field via config_fields (2189-2190)	no	names only
+P185	A	? mostly orchestration; ST parts are RCC reads and register rules		twin	judge a foreign firmware's Renode run	RCC reads and D3CFGR (2392-2414), clock check (2471-2479), USART frame bits (2321), register_rule at_least (2644-2700), ICSR 0x1FF Arm (2625), RM0433 DMA/TIMx_DMAR text (2911-2930)	no	H7 verdicts unchanged
+R-A8-1	N			text	parse one hook line logging an SPI configuration write	2031-2039 splits the hook line into controller, CFG2 value and CR1; no bit interpreted	no	names only
+R-A8-2	N			text	one option bit's expectation in the report	317-320 field name (SWAP/TXINV/RXINV) and expected text	no	names only
