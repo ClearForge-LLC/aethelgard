@@ -28,15 +28,15 @@ any stand-in ran. Raw output is in `out/`. Every run was inside `~/bin/capped-ru
 | P1 | depth 100: `pass`, 0 survivors | `pass` exit 0, 0 survivors | held |
 | P2 | depth 101: ≥ 1 survivor (1) | 1 | held |
 | P3 | depth 140: `pass`, 40 ± 2, uid 65534, ppid 1 | `pass`, 40, uid 65534, the chain's head at ppid 1 | held |
-| P4 | depth 1,000: `pass`, 900 ± 5, ≤ 5 s more than depth 1 | `pass`, 900; 2,709 ms against 1,123 ms at depth 1 | held |
+| P4 | depth 1,000: `pass`, 900 ± 5, ≤ 5 s more than depth 1 | `pass`, 900; 2,657 ms against 1,200 ms at depth 1 (`out/main.txt`) | held |
 | P5 | `tree_rss_kib` misses a process > 64 generations down | a tip holding 256 MiB is counted at generation 64 (386,836 KiB) and not at 65 (118,100 KiB), 66, 70 or 200 | held (N2) |
 | P6a | one generation per pass to a fixed point: 0 survivors at 1,000, ≥ 10 s | 0 survivors at 1,000 in **4.2–4.3 s** (sleep cut to 1 ms). At **3,000 deep it hit the 10 s bound and left 2,363**; under a storm at 1,000 it left 2,684 | half held: faster than predicted, and it fails where depth × scan cost passes the bound |
-| P6b | the whole tree per pass: 0 survivors, ≤ 3 passes, < 1 s | 0 survivors at 1, 140, 1,000 (×3), 3,000, and under both storms. Each call took what the stand-in needed to build its chain (1,000 deep: 828–893 ms against 2,709 on `main`) | held. Pass count not instrumented |
+| P6b | the whole tree per pass: 0 survivors, ≤ 3 passes, < 1 s | 0 survivors at 1, 140, 1,000 (×3), 3,000, and under both storms. Each call took what the stand-in needed to build its chain (1,000 deep: 828–893 ms against 2,657 on `main`; `out/s1x-protos.txt`) | held. Pass count not instrumented |
 | P6c | cgroup: read-only in the image, the write not probed on the host | image: `/sys/fs/cgroup` mounted `ro`; host: `forge` owns its scope (`forge:forge 755`, delegated), write **not run** (Furnace forbids an agent any write under `/sys/fs/cgroup`) | held |
 | P6d | pid namespace: `rustix` has no safe `unshare`; EPERM in the image | **failed in part.** `rustix` 1.1.5 still exports a safe `unshare`, **deprecated** since 1.1.0 ("should be unsafe"); `unshare_unsafe` is the supported one. In the image `unshare --pid` is EPERM, `unshare --user --pid` works under podman. The host has `kernel.apparmor_restrict_unprivileged_userns=1` | the cost stands (below) |
-| P7 | root, symlink to a root-only file: followed, marker in stdout | `MalformedNetlist`: "net \`SECRETNET-4419329793307\` names \`U9\`, which is no component", exit 3. Control: the tool copying the same file itself gets "the exported netlist is unreadable" | held |
-| P8 | FIFO: hangs to `timeout 15` | exit 124 at 15,008 ms, as root and as a user | held |
-| P9 | 20 MiB: read whole, refused for content | read whole, refused "more than 1000000 tokens" at 149 ms | held |
+| P7 | root, symlink to a root-only file: followed, marker in stdout | `MalformedNetlist`: "net \`SECRETNET-4419628980819\` names \`U9\`, which is no component", exit 3. Control: the tool copying the same file itself gets "the exported netlist is unreadable" | held |
+| P8 | FIFO: hangs to `timeout 15` | exit 124 at 15,005 ms as root, 15,010 ms as a user | held |
+| P9 | 20 MiB: read whole, refused for content | read whole, refused "more than 1000000 tokens" at 150 ms (root), 155 ms (user) | held |
 | P10 | plain user: the link reaches past Landlock's read set | yes: the secret (in the user's home, outside the tool's read set) is printed. Control: the tool's own `cp` of it fails | held |
 | P11 | four reader functions; only `read_beneath` refuses a link at any component | four: `firmware::read_beneath` (`openat2` `BENEATH\|NO_SYMLINKS\|NO_MAGICLINKS`), `kicad::tool_file`, `fab::read_output`, `tree::regular` (each `O_NOFOLLOW\|O_NONBLOCK`, last component only) | held |
 | P12–P15 | the inventory | §2 | held |
@@ -88,7 +88,7 @@ of `fs::read`, `read_to_string`, `File::open` and `read_dir` in `aethelgard-cli/
 
 | # | Finding | Where | Type |
 |---|---|---|---|
-| N1 | The reaper never reaps what it kills. `waitpid(None, NOHANG)` is `waitpid(0, …)` in `rustix` 1.1.5 ("any child process whose process group id matches that of the calling process"). The reaper is alone in its group, so killed descendants stay zombies, are found again as children on every pass, and the loop always runs its 100 passes. **Cost:** about 1 s per tool call whose tool left a process outside its group (`main` depth 1: 1,123 ms; prototype with `wait(-1)`: 97 ms). The only `waitpid(None` in the workspace. | `run.rs:1512` | defect (cost) |
+| N1 | The reaper never reaps what it kills. `waitpid(None, NOHANG)` is `waitpid(0, …)` in `rustix` 1.1.5 ("any child process whose process group id matches that of the calling process"). The reaper is alone in its group, so killed descendants stay zombies, are found again as children on every pass, and the loop always runs its 100 passes. **Cost:** about 1 s per tool call whose tool left a process outside its group (`main` depth 1: 1,200 ms; either prototype with `wait(-1)`: 97–98 ms). The only `waitpid(None` in the workspace. | `run.rs:1512` | defect (cost) |
 | N2 | `tree_rss_kib`'s ancestor walk stops at 64. A tool can hold any memory in a process 65 or more generations down, unseen by the 1 GiB (bridge) and 1.5 GiB (Renode) caps of `RUL-13`. | `run.rs:1466` | defect (security, `RUL-13`) |
 | N3 | `read_capture` has no cap on the number of entries. Each is capped at `CAPTURE_MAX_BYTES` (64 KiB), but not their count, so memory is unbounded. | `main.rs:2430` | limit |
 | N4 | Three readers (`tool_file`, `read_output`, `tree::regular`) duplicate one mechanism, and none refuses a link in a directory component. | `kicad.rs:287`, `fab.rs:575`, `tree.rs:241` | reduction |
