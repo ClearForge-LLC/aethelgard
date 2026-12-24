@@ -688,24 +688,14 @@ jobs:
       - name: pull the tools image by its pinned digest
         run: docker pull "$(cat container/IMAGE)"
 
-      - name: build the CLI and the analog bridge, with the network
-        run: $RUN "$(cat container/IMAGE)" bash -c "cargo build --locked -p aethelgard-cli && cargo build --manifest-path bridge/Cargo.toml --locked"
+      - name: build the CLI, with the network
+        run: $RUN "$(cat container/IMAGE)" cargo build --locked -p aethelgard-cli
 
-      - name: a bound monitor the copper does not tap refuses its package by name (AET-WO-4416)
-        run: |
-          # AET-WO-4418 I4: the plant's acknowledgements take their hashes from the CLI's own refusal.
-          python3 -I ci/plant-s03-bound.py s03-bound
-          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
-            validate --file s03-bound.json > "$RUNNER_TEMP/s03-bound-drift.json" && { echo "the placeholder hashes were not refused"; exit 1; }
-          python3 -I ci/plant-s03-bound.py s03-bound "$RUNNER_TEMP/s03-bound-drift.json"
-          scenarios=$(cd s03-bound && ls scenarios/sentinel-03/*.json | sort)
-          set +e
-          # shellcheck disable=SC2086
-          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
-            verify --spec s03-bound.json --scenarios $scenarios --fab-out package > "$RUNNER_TEMP/s03-bound.json"
-          code=$?
-          set -e
-          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json bound "$code" "$RUNNER_TEMP/s03-bound.json" s03-bound/package
+      # AET-WO-4424 stage 2, R4 (proposed): Sentinel-03 itself binds U30 and U31.B, so the plant that bound them
+      # (ci/plant-s03-bound.py, AET-WO-4416) is retired, and this job judges the bound board's own copper: its fill and
+      # its supervisor windows. bench-package-s03 judges its gates and its package.
+      - name: Sentinel-03's board, emitted
+        run: $RUN --network none "$(cat container/IMAGE)" target/debug/aethelgard emit --file examples/sentinel-03.json --out s03-board > "$RUNNER_TEMP/s03-emit.json"
 
       # AET-WO-4423 A3, ruled 2026-12-17T04:30Z and 05:55Z: the sense keep-outs cost the fill islands, accepted only so.
       # A3b, ruled 15:30Z and 17:31Z (a): `check fill` has KiCad fill the board as `check drc` prepares it (under its own
@@ -714,26 +704,24 @@ jobs:
       # read as `extract` reads it, its keep-outs and their names held to the engine's own sense branches; and the fill,
       # measured exactly, is the one ci/expect/s03-bound-fill.tsv states, every zone removing islands, and every pad the
       # base's fill touched still touched but exactly the sense pins the board derives. No Python.
-      - name: the planted board's fill gives up only its sense pins (AET-WO-4423 A3)
+      - name: Sentinel-03's fill gives up only its sense pins (AET-WO-4423 A3)
         run: |
-          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" bash -c '
+          $RUN --network none "$(cat container/IMAGE)" bash -c '
             set -e
-            A=/repo/target/debug/aethelgard
-            $A emit --file s03-bound.json --out board > emit.json
-            $A check fill --board board/sentinel-03.kicad_pcb --spec s03-bound.json --expect /repo/ci/expect/s03-bound-fill.tsv > fill.json \
-              || { cat fill.json; exit 1; }'
+            target/debug/aethelgard check fill --board s03-board/sentinel-03.kicad_pcb --spec examples/sentinel-03.json \
+              --expect ci/expect/s03-bound-fill.tsv > s03-board/fill.json || { cat s03-board/fill.json; exit 1; }'
 
       # AET-WO-4424 §1 item 3 (F50 3): `verify`'s JSON carries no supervisor window, so `extract` on the same board is
       # judged: each window whole (both halves, the bounds, the bottom, the verdict and its conditions), as
       # ci/expect/sentinel-03.json states it.
-      - name: the planted board's supervisor windows are the ones its expectation states (AET-WO-4424)
+      - name: Sentinel-03's supervisor windows are the ones its expectation states (AET-WO-4424)
         run: |
           set +e
-          $RUN --network none -w /repo/s03-bound "$(cat container/IMAGE)" /repo/target/debug/aethelgard \
-            extract --board board/sentinel-03.kicad_pcb --spec s03-bound.json > "$RUNNER_TEMP/s03-bound-extract.json"
+          $RUN --network none "$(cat container/IMAGE)" target/debug/aethelgard \
+            extract --board s03-board/sentinel-03.kicad_pcb --spec examples/sentinel-03.json > "$RUNNER_TEMP/s03-extract.json"
           code=$?
           set -e
-          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json windows "$code" "$RUNNER_TEMP/s03-bound-extract.json"
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json windows "$code" "$RUNNER_TEMP/s03-extract.json"
 
   bench-package-s03:
     needs: route
@@ -768,20 +756,15 @@ jobs:
       - name: the runner's CPU, disk and memory, and the Kani peak and boot probe
         run: bash ci/probe-step.sh start
 
-      - name: Sentinel-03's verify is as ci/expect/sentinel-03.json states (AET-WO-4413 D6; AET-WO-4423 A0, RUL-22)
-        run: |
-          set +e
-          $RUN --network none "$(cat container/IMAGE)" $VERIFY_S03 > "$RUNNER_TEMP/s03-verdict.json"
-          code=$?
-          set -e
-          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json verify "$code" "$RUNNER_TEMP/s03-verdict.json"
-
-      - name: Sentinel-03's verify --fab-out is as ci/expect/sentinel-03.json states (AET-WO-4413 A1; AET-WO-4423 A0)
+      # AET-WO-4424 stage 2 (4423's A7 row): readiness passes, so `--fab-out` runs every gate; one run, judged twice
+      # from its one report: the gates as `verify` states them, then the package and the credits it carries.
+      - name: Sentinel-03's verify --fab-out is as ci/expect/sentinel-03.json states (AET-WO-4413 D6, A1; AET-WO-4423 A0; AET-WO-4424)
         run: |
           set +e
           $RUN --network none "$(cat container/IMAGE)" $VERIFY_S03 --fab-out target/sentinel-03-package > "$RUNNER_TEMP/s03-fab.json"
           code=$?
           set -e
+          python3 -I ci/s03-expect.py ci/expect/sentinel-03.json verify "$code" "$RUNNER_TEMP/s03-fab.json"
           python3 -I ci/s03-expect.py ci/expect/sentinel-03.json fab "$code" "$RUNNER_TEMP/s03-fab.json" target/sentinel-03-package
 
       - name: each Kani harness's peak against the ceiling (ci/kani-ceiling), and the boots

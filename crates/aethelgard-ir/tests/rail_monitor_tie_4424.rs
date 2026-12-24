@@ -206,7 +206,7 @@ fn a_tied_monitor_binds_two_parts_tapped_at_its_least_margin_anchor() {
     );
     let u31 = text("monitor_tap_judged:U31.B");
     assert!(
-        u31.starts_with("U31.B: credited drop-bounded, not Kelvin, off U32's tap at U30, by U32's falling minimum less two legs' drops")
+        u31.starts_with("U31.B: credited drop-bounded, not Kelvin, off U32's tap at its anchor U30 (the bound part with the least margin), by U32's falling minimum less two legs' drops")
             && u31.contains("which its tie R92 alone joins to the rail beside U30, and its ground at one of U30's ground pins (9, 19)")
             && u31.contains("the rail leg from R92's rail pad to U31.14, charged with the domain's whole load, and the ground leg from that ground pin to U31's ground pin (7)")
             && u31.contains("refuses the credit when the two drops reach the 1923 mV margin (U32's falling minimum less U31.B's)"),

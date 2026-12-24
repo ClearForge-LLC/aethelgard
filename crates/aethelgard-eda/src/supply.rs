@@ -1445,6 +1445,8 @@ pub struct Leg {
 /// as the rail leg is with the domain's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GroundLeg {
+    /// The monitor's anchor, whose tap credits the device (`U30`).
+    pub anchor: String,
     /// The anchor's tapped ground pad, `U30.9`, and the device's, `U31.7`.
     pub from: String,
     pub at: String,
@@ -1498,11 +1500,12 @@ impl Leg {
             Some(g) => {
                 let (_, guv) = g.drop.as_ref().ok()?;
                 format!(
-                    "{head}, and the ground leg's from {} to {} {} mV, together {} mV against {margin} mV of margin, each terminal pad taken as an equipotential",
+                    "{head}, and the ground leg's from {} to {} {} mV, together {} mV against {margin} mV of margin, off the tap at its anchor {}, each terminal pad taken as an equipotential",
                     g.from,
                     g.at,
                     mv(*guv),
-                    mv(self.total().ok()?)
+                    mv(self.total().ok()?),
+                    g.anchor
                 )
             }
         })
@@ -2557,6 +2560,7 @@ pub fn supplies(
                     bd.tap_part, bd.part
                 ));
                 l.ground = Some(GroundLeg {
+                    anchor: bd.tap_part.clone(),
                     from: format!("{}.{}", bd.tap_part, from.unwrap_or("?")),
                     at: format!("{}.{}", bd.part, bd.part_ground.join("/")),
                     current_milliamps: ground_ma.unwrap_or(0),

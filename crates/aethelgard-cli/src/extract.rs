@@ -166,8 +166,8 @@ fn window_findings(domain: &str, w: &aethelgard_eda::supply::Window) -> Vec<Find
                     kind: "monitor_leg_unbounded",
                     severity: "error",
                     message: format!(
-                        "{} binds {} through its tie {}, off its tap at {}: a leg to {} or {} has no bound, so its credit is refused: {why}",
-                        w.device, w.monitor, l.tie, g.from, l.at, g.at
+                        "{} binds {} through its tie {}, off its tap at its anchor {} ({}): a leg to {} or {} has no bound, so its credit is refused: {why}",
+                        w.device, w.monitor, l.tie, g.anchor, g.from, l.at, g.at
                     ),
                     cause: None,
                 }),
@@ -175,8 +175,8 @@ fn window_findings(domain: &str, w: &aethelgard_eda::supply::Window) -> Vec<Find
                     kind: "monitor_leg_over_margin",
                     severity: "error",
                     message: format!(
-                        "{} binds {} through its tie {}, off its tap at {}: the rail leg to {} at the domain's {} mA and the ground leg to {} at the ground's {} mA bound {uv} uV together, not under its {} uV margin ({}'s falling minimum less {}'s), so its credit is refused",
-                        w.device, w.monitor, l.tie, g.from, l.at, l.load_milliamps, g.at, g.current_milliamps, l.margin_microvolts, w.monitor, w.device
+                        "{} binds {} through its tie {}, off its tap at its anchor {} ({}): the rail leg to {} at the domain's {} mA and the ground leg to {} at the ground's {} mA bound {uv} uV together, not under its {} uV margin ({}'s falling minimum less {}'s), so its credit is refused",
+                        w.device, w.monitor, l.tie, g.anchor, g.from, l.at, l.load_milliamps, g.at, g.current_milliamps, l.margin_microvolts, w.monitor, w.device
                     ),
                     cause: None,
                 }),
@@ -333,6 +333,7 @@ fn supply(g: &aethelgard_eda::supply::Gate) -> Value {
                     }
                     if let Some(g) = &l.ground {
                         let mut gl = json!({
+                            "anchor": g.anchor,
                             "from": g.from,
                             "at": g.at,
                             "current_milliamps": g.current_milliamps,
@@ -1059,6 +1060,7 @@ mod tests {
                 margin_microvolts: 1_923_000,
                 drop: rail,
                 ground: Some(GroundLeg {
+                    anchor: "U30".into(),
                     from: "U30.9".into(),
                     at: "U31.7".into(),
                     current_milliamps: 900,
@@ -1076,14 +1078,14 @@ mod tests {
         assert_eq!(kinds(&under), []);
         assert_eq!(
             under.leg.as_ref().unwrap().credit().unwrap(),
-            "drop-bounded, not Kelvin: the tie R92 joins the rail about 12.3 mm from U31.14; the leg's bounded drop is 1000.000 mV, and the ground leg's from U30.9 to U31.7 922.999 mV, together 1922.999 mV against 1923.000 mV of margin, each terminal pad taken as an equipotential"
+            "drop-bounded, not Kelvin: the tie R92 joins the rail about 12.3 mm from U31.14; the leg's bounded drop is 1000.000 mV, and the ground leg's from U30.9 to U31.7 922.999 mV, together 1922.999 mV against 1923.000 mV of margin, off the tap at its anchor U30, each terminal pad taken as an equipotential"
         );
         // at the margin, by the two together: neither alone reaches it
         assert_eq!(
             kinds(&w(Ok((10, 1_000_000)), Ok((20, 923_000)))),
             [(
                 "monitor_leg_over_margin",
-                "U31.B binds U32 through its tie R92, off its tap at U30.9: the rail leg to U31.14 at the domain's 506 mA and the ground leg to U31.7 at the ground's 900 mA bound 1923000 uV together, not under its 1923000 uV margin (U32's falling minimum less U31.B's), so its credit is refused".to_owned()
+                "U31.B binds U32 through its tie R92, off its tap at its anchor U30 (U30.9): the rail leg to U31.14 at the domain's 506 mA and the ground leg to U31.7 at the ground's 900 mA bound 1923000 uV together, not under its 1923000 uV margin (U32's falling minimum less U31.B's), so its credit is refused".to_owned()
             )]
         );
         for (rail, ground) in [
@@ -1094,7 +1096,7 @@ mod tests {
                 kinds(&w(rail, ground)),
                 [(
                     "monitor_leg_unbounded",
-                    "U31.B binds U32 through its tie R92, off its tap at U30.9: a leg to U31.14 or U31.7 has no bound, so its credit is refused: no copper".to_owned()
+                    "U31.B binds U32 through its tie R92, off its tap at its anchor U30 (U30.9): a leg to U31.14 or U31.7 has no bound, so its credit is refused: no copper".to_owned()
                 )]
             );
         }

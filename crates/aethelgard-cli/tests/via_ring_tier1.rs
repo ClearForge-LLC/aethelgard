@@ -225,6 +225,75 @@ fn sentinel_03_s_expectation_agrees_with_its_specification() {
         e["verify"]["verdict"],
         if failing.is_empty() { "pass" } else { "fail" }
     );
+    // `AET-WO-4424` stage 2: a package is written exactly when `verify`
+    // passes, and it carries one credit, and `extract` one window, per part
+    // the specification binds, each through the tie the specification
+    // declares, its stated drop strictly under its stated margin
+    assert_eq!(
+        e["fab_out"]["status"] == "written",
+        e["verify"]["verdict"] == "pass"
+    );
+    let monitor = &spec["power"]["rail_monitors"][0];
+    let tie = monitor["tie"]["reference"].as_str().unwrap();
+    let mut bound: Vec<String> = spec["radio_modules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["enable"]["monitor_bound"] == true)
+        .map(|m| m["reference"].as_str().unwrap().to_owned())
+        .collect();
+    for x in spec["power"]["uart_crossings"].as_array().unwrap() {
+        if x["controls"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["monitor_bound"] == true)
+        {
+            bound.push(x["reference"].as_str().unwrap().to_owned());
+        }
+    }
+    let credits: Vec<&str> = e["fab_out"]["credits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c.as_str().unwrap())
+        .collect();
+    let windows = e["windows"].as_array().unwrap();
+    assert_eq!((credits.len(), windows.len()), (bound.len(), bound.len()));
+    let mv = |t: &str| -> u64 {
+        let (w, f) = t.split_once('.').unwrap();
+        w.parse::<u64>().unwrap() * 1000 + f.parse::<u64>().unwrap()
+    };
+    for ((c, w), part) in credits.iter().zip(windows).zip(&bound) {
+        assert!(c.starts_with(part.as_str()), "{c}");
+        assert!(
+            c.contains(&format!(
+                "credited drop-bounded, not Kelvin: the tie {tie} joins the rail"
+            )),
+            "{c}"
+        );
+        let margin = c
+            .split(" mV of margin")
+            .next()
+            .unwrap()
+            .rsplit(' ')
+            .next()
+            .unwrap();
+        let drop = c
+            .split(" mV against ")
+            .next()
+            .unwrap()
+            .rsplit(' ')
+            .next()
+            .unwrap();
+        assert!(mv(drop) < mv(margin), "{c}");
+        assert_eq!(w["monitor"], monitor["reference"], "{w}");
+        assert_eq!(w["leg"]["tie"], tie, "{w}");
+        assert!(
+            w["device"].as_str().unwrap().starts_with(part.as_str()),
+            "{w}"
+        );
+    }
 }
 
 /// `AET-WO-4423` A1, the port pads (`spike/4423/STOP.md`, M2b), on

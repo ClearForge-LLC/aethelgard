@@ -3243,7 +3243,7 @@
     {
       "id": "monitor_tap_judged:U31.B",
       "reason": "credited off U32's tap at U30: extract bounds the rail leg from R92 to U31.14 and the ground leg from U30 to U31.7 on the routed board, refusing it by name otherwise (AET-WO-4424 A7)",
-      "condition_sha256": "6dcaa56486ceaf8b168a2716ea27d844e13882ee5ecc3fab2ce309517b5a4e59"
+      "condition_sha256": "943cf0ae9fb6ea8b49069f361a72776b30f8a24e922650c0c37d15af8d9e9763"
     }
   ],
   "radio_modules": [
