@@ -1,0 +1,12 @@
+start 13:59:19Z mem=46G load=2.03 3.10 4.75
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1696813-i68792318.scope memory.max=8589934592 memory.swap.max=0 pids.max=2048
+kicad-principal            files=5     bytes=129122344   warm_s=0.05
+kicad-closure              files=133   bytes=222118656   warm_s=0.08
+renode-principal           files=4     bytes=17405368    warm_s=0.01
+renode-tree                files=1913  bytes=191037410   warm_s=0.09
+cargo-principal            files=2     bytes=36796856    warm_s=0.02
+toolchain-tree             files=173   bytes=718181603   warm_s=0.22
+kani-principal             files=4     bytes=39223192    warm_s=0.02
+kani-tree                  files=120   bytes=507989223   warm_s=0.15
+nproc=20
+end 13:59:20Z load=2.03 3.10 4.75
