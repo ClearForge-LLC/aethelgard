@@ -166,3 +166,23 @@ against a threat model written from `docs/architecture.md` §6, `RUL-13` and `IN
 sentinel-01-minimal and 9 for sentinel-03 (`target/q7-main.log`, runs 2 and 1–2). That is one file backend per stock
 USART and UART, whatever the board's ports (`renode.rs` `capture_commands`). 10 × 9 = 90, rounded up to a power of two
 is 128, and the floor makes it **256**: `renode::CAPTURE_MAX_FILES`.
+
+**F16. Q7 (a): nothing moved.** Every run below used the pinned image, ran under the suite lock and went through
+`capped-run`, one at a time. `main`'s binary is `5ffbdc67`; the branch's is built from `c6723ac7`'s code, the last
+code change. Each line carries its load average.
+- **The 25 `check` verdicts** (drc, drc-spec, erc, support, fill on five examples; `sentinel-02-bench-hse8` draws no
+  board): the branch's stdout hashes are byte-identical to both of `main`'s runs (`spike/4419/out/hashes-main-1.txt`,
+  `-2.txt`, `hashes-branch.txt`).
+- **`verify`**: it exits 7, `not_verified` / `NoCampaign`, on both binaries, since no example here declares a
+  campaign. It still emits, builds and boots each board, and reads its captures.
+
+| Example | `main` (runs) | branch | max capture files |
+|---|---|---|---|
+| sentinel-01-minimal | `d1be00ca…` (2, 3) | `d1be00ca…` | 9 / 9 |
+| sentinel-03 | `99497822…` (1, 2) | `99497822…` | 9 / 9 |
+
+`main`'s run 1 of sentinel-01-minimal is void: it refused with `BridgeUnavailable` (exit 4) because the bridge was not
+yet beside the binary. A `verify` needs `aethelgard-bridge` in the same directory. `verify.sh`'s poller `kill` failed
+once the poller had already ended; under `set -e` that ended the script after its first example. This cost the branch's
+sentinel-03 run, which was rerun alone, and `main`'s run 3, which was only for sentinel-01-minimal. Fixed in
+`d7f22ffb`. The pre-push gate (`ci/prepush.sh`) passed at `d7f22ffb`: 16 tools-only rows, exit 0.
