@@ -2,7 +2,7 @@
 # AET-WO-5100: the candidate scan (CLASSES.md §5). bash, rg and awk only (RUL-12). Reads; writes stdout only.
 #
 #   places.sh rust    one row per non-test Rust item (fn, const, static, struct, enum, type, impl, mod) whose own
-#                     lines hold an ST token: path<TAB>line<TAB>kind<TAB>name<TAB>token-lines<TAB>in-code<TAB>in-literal<TAB>in-comment<TAB>tokens
+#                     lines hold an ST token: path<TAB>line<TAB>kind<TAB>name<TAB>token-lines<TAB>in-code<TAB>in-literal<TAB>in-comment<TAB>tokens<TAB>last-line
 #                     (a nested item's lines count to the innermost item; #[cfg(test)] modules and tests/ are skipped)
 #   places.sh all     as rust, but every non-test item, flagged or not (the recall check, CLASSES.md amendment 2)
 #   places.sh files   one row per non-Rust file outside test and output trees that holds an ST token:
@@ -85,7 +85,7 @@ rust() {
           closed = (O[sp] && depth <= D[sp]) || (!O[sp] && depth == D[sp] && line ~ /;[ \t]*$/)
           if (!closed) break
           # amendment 2: a bodiless `mod x;` declaration is not a place; ALL=1 prints every item (recall check).
-          if ((C[sp] > 0 || ENVIRON["ALL"] == 1) && !(K[sp] == "mod" && !O[sp])) { tt = T[sp]; sub(/^ /, "", tt); printf "%s\t%d\t%s\t%s\t%d\t%d\t%d\t%d\t%s\n", F, L[sp], K[sp], N[sp], C[sp], CC[sp], CL[sp], CM[sp], tt }
+          if ((C[sp] > 0 || ENVIRON["ALL"] == 1) && !(K[sp] == "mod" && !O[sp])) { tt = T[sp]; sub(/^ /, "", tt); printf "%s\t%d\t%s\t%s\t%d\t%d\t%d\t%d\t%s\t%d\n", F, L[sp], K[sp], N[sp], C[sp], CC[sp], CL[sp], CM[sp], tt, FNR }
           sp--
         }
       }' - "$f"
