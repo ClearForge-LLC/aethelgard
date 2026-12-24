@@ -1,0 +1,180 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P058	crates/aethelgard-cli/src/firmware.rs:89	L89-L89	V			path of the generated cargo config file	L89 path string only; svd is a doc-comment word	no	nothing ST
+P059	crates/aethelgard-cli/src/generate.rs:28	L28-L28	V			directory name of the KiCad files in the tree	L28 doc matches .repl token only; value is "kicad"	no	false match
+P060	crates/aethelgard-cli/src/generate.rs:35	L35-L51	N			generator refusal enum with kind strings	L42-L45 HseNotGenerated variant; hse naming only	no	names only
+P061	crates/aethelgard-cli/src/generate.rs:74	L74-L102	A			refuse declarations the generator does not write	L77 core_supply bypass; L80-L84 PLL1, 64 MHz, d1cpre/hpre/d1ppre/d2ppre/d3ppre all 1, timpre, Scale2	no	sibling adds own check
+P062	crates/aethelgard-cli/src/generate.rs:128	L128-L146	N			render generator refusals as text	L134-L140 text names PLL1 at 64 MHz, VOS Scale 2, VOSRDY bypass	no	strings only
+P063	crates/aethelgard-cli/src/generate.rs:255	L255-L279	A	? dispatcher: calls the H7 board generator unconditionally		write the board crate and simulator platform files	L261 calls aethelgard_svd_hal::board::generate_with; L269 .repl platform insert	no	sibling = another call path
+P064	crates/aethelgard-cli/src/generate.rs:283	L283-L283	V			file-name suffix of the foreign platform	L283 ".foreign.repl" is a Renode file name, not ST	no	Renode, not ST
+P461	crates/aethelgard-svd-hal/src/board.rs:52	L52-L233	N			refusal enum for the board generator	L52-L233 messages cite RM0433, VOS, AF, HSI/HSE, ADC_CFGR.RES; kind strings	risk	kind strings are in committed expects
+P462	crates/aethelgard-svd-hal/src/board.rs:286	L286-L290	V			I2C mode names and SCL rates	L286-L290 UM10204 modes 100k/400k/1M; TIMINGR only in doc	no	standard (UM10204)
+P463	crates/aethelgard-svd-hal/src/board.rs:297	L297-L297	D			HSI worst-case deviation figures, ppm	L297-L298 DS12117 Table 36 sums 14,984 and 25,894 ppm	no	one ST figure
+P464	crates/aethelgard-svd-hal/src/board.rs:303	L303-L303	D			reset clock rate the generator emits for	L303 64_000_000 HSI undivided	no	one ST figure
+P465	crates/aethelgard-svd-hal/src/board.rs:306	L306-L311	N			fastest rate of a clock given HSI deviation	L306-L311 plain ppm arithmetic; name hsi only	no	neutral body
+P466	crates/aethelgard-svd-hal/src/board.rs:314	L314-L318	N			slowest rate of a clock given HSI deviation	L314-L318 plain ppm arithmetic; name hsi only	no	neutral body
+P467	crates/aethelgard-svd-hal/src/board.rs:335	L335-L480	A			run the independent rules on solved values before emit	L335 judge_generated (VOS), L352 FLASH_ACR text, L380 check_i2c TIMINGR, L430 check_brr	no	sibling calls own rules
+P468	crates/aethelgard-svd-hal/src/board.rs:546	L546-L598	A			generate the board crate file set (dispatcher)	L546 whole file set; L585 cmsis::register_facts of ST header; emit_lib/proofs/firmware calls	no	sibling beside leaves H7 path
+P469	crates/aethelgard-svd-hal/src/board.rs:734	L734-L785	A			emit shared SPI transfer helpers	L736-L785 SR.RXP, TXDR, EOT erratum delay ES0392 §2.22.6, SR_ROUND reads	no	sibling emits own helpers
+P470	crates/aethelgard-svd-hal/src/board.rs:814	L814-L824	S			reads of SR the ES0392 EOT-to-SPE erratum delay needs	L814-L824 one SCK period 2<<MBR; ES0392 erratum in doc	no	ST erratum only
+P471	crates/aethelgard-svd-hal/src/board.rs:835	L835-L961	A			emit one SPI peripheral bounded transfer	L835-L961 CR2 TSIZE, CR1 SPE/CSTART, EOTC in IFCR, BSRR chip select	no	sibling emits own sequence
+P472	crates/aethelgard-svd-hal/src/board.rs:964	L964-L982	N	? doc names MODER values		pin roles the generator knows	L964-L982 neutral variants; Input/Analog docs cite MODER 00/11	no	names only
+P473	crates/aethelgard-svd-hal/src/board.rs:985	L985-L985	S			GPIO MODER field encodings	L985-L988 0b00 input, 01 output, 10 AF, 11 analog (RM0433 §11.4.1)	no	ST register encoding
+P474	crates/aethelgard-svd-hal/src/board.rs:995	L995-L1001	A			pull setting for a declared MCU pull	L995-L1001 PUPDR 01 up, 10 down, 00 none	no	sibling has own encoding
+P475	crates/aethelgard-svd-hal/src/board.rs:1011	L1011-L1016	A			pull setting for a motor output by fitment	L1011-L1016 PUPDR 00 fitted, 10 open	no	sibling has own encoding
+P476	crates/aethelgard-svd-hal/src/board.rs:1022	L1022-L1028	S			port PUPDR at reset incl. debug-pin pulls	L1022-L1028 0x6400_0000 port A (PA13/14/15), 0x100 port B (PB4)	no	ST reset words
+P477	crates/aethelgard-svd-hal/src/board.rs:1033	L1033-L1033	S			SPI_CFG1.DSIZE code for 8-bit frames	L1033 7 = bits less one, RM0433 §50.11.3	no	ST register field
+P478	crates/aethelgard-svd-hal/src/board.rs:1105	L1105-L1107	N			role is configured by MODER alone	L1105-L1107 Input or Analog; doc names MODER	no	names only
+P479	crates/aethelgard-svd-hal/src/board.rs:1112	L1112-L1112	N			speed-check scope reason for open-drain I2C	L1112 text cites DS12117 6.3.32; pin takes 00	no	strings only
+P480	crates/aethelgard-svd-hal/src/board.rs:1124	L1124-L1125	N			speed-check scope reason for GPIO input	L1124 text says no OSPEEDR written	no	strings only
+P481	crates/aethelgard-svd-hal/src/board.rs:1126	L1126-L1126	N			speed-check scope reason for analog input	L1126 text MODER 11, RM0433 p. 539	no	strings only
+P482	crates/aethelgard-svd-hal/src/board.rs:1130	L1130-L1138	S	? struct is neutral but its field is an ST grade		one pin result of the speed check	L1135 ospeedr: u8 emitted OSPEEDR value 0 to 1	no	ST OSPEEDR numbering
+P483	crates/aethelgard-svd-hal/src/board.rs:1161	L1161-L1177	N			list every generated pin with its speed	L1161-L1177 plan walk; ospeedr cast only	no	neutral body
+P484	crates/aethelgard-svd-hal/src/board.rs:1181	L1181-L1219	A			pick a pin output drive for a signal edge rate	L1181-L1219 role scope 0b00, speeds table lookup, slowest allowed OSPEEDR	no	sibling picks own drive
+P485	crates/aethelgard-svd-hal/src/board.rs:1243	L1243-L1260	A	? fields af/OSPEEDR/PUPDR/BSRR make it S-leaning		one pin planned configuration	L1243-L1260 af, speed OSPEEDR, pull PUPDR, level BSRR	risk	Plan field layout shared
+P486	crates/aethelgard-svd-hal/src/board.rs:1271	L1271-L1276	A			BSRR bit for a GPIO output initial level	L1271-L1276 set bit bs, reset bit br	no	sibling has own bit
+P487	crates/aethelgard-svd-hal/src/board.rs:1288	L1288-L1298	V			one SPI device and its chip select	L1288-L1298 pa0 in a doc example only	no	neutral struct
+P488	crates/aethelgard-svd-hal/src/board.rs:1304	L1304-L1309	N			one timer motor outputs and its values	L1304-L1309 psc, arr, ccr per channel; timer register names	no	names only
+P489	crates/aethelgard-svd-hal/src/board.rs:1315	L1315-L1329	A			one serial port planned configuration	L1315-L1329 brr, CR1.M[1:0], CR2.STOP[1:0], PA2 doc	no	sibling has own fields
+P490	crates/aethelgard-svd-hal/src/board.rs:1340	L1340-L1411	A	? holds HsePlan/SwitchPlan beside neutral fields		the whole plan the emitters read	L1340-L1411 pins by P<port><n>, hse, switch, spi kernels, ports A-K	risk	plan shape shared by emitters
+P491	crates/aethelgard-svd-hal/src/board.rs:1538	L1538-L1655	V			judge each bridge idle against its part row	L1538-L1655 body reads pin_parts and topology; RM0433 p. 1558 only in doc	no	tokens only in comment
+P492	crates/aethelgard-svd-hal/src/board.rs:1661	L1661-L1673	S			HSE bring-up plan: solved PLL and flash words	L1661-L1673 pllckselr, pllcfgr, pll1divr, flash_acr, RCC_CR.HSEBYP	no	ST registers
+P493	crates/aethelgard-svd-hal/src/board.rs:1678	L1678-L1685	S			kernel-clock switch PLL1 plan	L1678-L1685 pllckselr/pllcfgr/pll1divr, PLL1RDY wait	no	ST registers
+P494	crates/aethelgard-svd-hal/src/board.rs:1688	L1688-L1718	S			build switch plan; decode pll1_q_ck from PLL words	L1688-L1718 bit fields at 4/6, 0/9, 16/7 of PLLCKSELR and PLL1DIVR	no	ST PLL word layout
+P495	crates/aethelgard-svd-hal/src/board.rs:1731	L1731-L1731	S			reads covering the kernel-clock mux transition	L1731 8 reads; RM0433 p. 371 two cycles of old and new clock	no	ST mux rule
+P496	crates/aethelgard-svd-hal/src/board.rs:1735	L1735-L1735	D			PLL lock time bound, us	L1735 150 us, DS12117 Table 39	no	one ST figure
+P497	crates/aethelgard-svd-hal/src/board.rs:1739	L1739-L1739	D			SWS wait bound, us	L1739 150 us engine bound over RM0433 p. 371	no	one figure
+P498	crates/aethelgard-svd-hal/src/board.rs:1746	L1746-L1776	A			HSE wait bounds in reads at HSI fastest	L1746-L1776 copies solved HSE words; start-up, lock, SWS in reads at hsi_fastest	no	sibling has own plan
+P499	crates/aethelgard-svd-hal/src/board.rs:1779	L1779-L1783	N			slowest rate of an HSE-derived clock	L1779-L1783 ppm arithmetic	no	neutral body
+P500	crates/aethelgard-svd-hal/src/board.rs:1804	L1804-L1810	N			whether the board reads the reset clock	L1804-L1810 tests timers, serials, peripherals, adcs, hse	no	names only
+P501	crates/aethelgard-svd-hal/src/board.rs:1814	L1814-L1816	N			whether bring-up selects SPI kernels	L1814-L1816 spi non-empty and hse none	no	names only
+P502	crates/aethelgard-svd-hal/src/board.rs:1820	L1820-L1824	N			core clock at its fastest	L1820-L1824 HSI or HSE plan value	no	names only
+P503	crates/aethelgard-svd-hal/src/board.rs:1833	L1833-L1833	V			map of serial nets to port and role	L1833 BRR in doc only	no	neutral alias
+P504	crates/aethelgard-svd-hal/src/board.rs:1835	L1835-L1870	N			plan the serial ports from the topology	L1835-L1870 checks serial::PERIPHERALS; copies BRR	no	names only
+P505	crates/aethelgard-svd-hal/src/board.rs:1890	L1890-L1904	S			parse P<port><n> pin names	L1890-L1904 prefix P, port letter A..K, 0 to 15, no leading zero	no	ST pin naming parsed
+P506	crates/aethelgard-svd-hal/src/board.rs:1907	L1907-L2258	A	? mixes hse/AF/d1cpre code with neutral planning		build the plan from topology and pin table	L1960-L1990 AF check vs table; L2132 core_hz d1cpre; L2142 hse plan; ADC ckmode checks	risk	plan order feeds emitted text
+P507	crates/aethelgard-svd-hal/src/board.rs:2287	L2287-L2291	S			a clock gate: RCC register, offset, bit	L2287-L2291 RCC enable register and bit	no	ST RCC gate
+P508	crates/aethelgard-svd-hal/src/board.rs:2301	L2301-L2313	S			GPIO register offsets and field widths	L2301-L2313 moder, otyper, ospeedr, pupdr, odr, bsrr, afr	no	ST GPIO layout
+P509	crates/aethelgard-svd-hal/src/board.rs:2316	L2316-L2325	S			one pin positions in GPIO registers	L2316-L2325 moder, ospeedr, pupdr, afr_index, bs, br	no	ST GPIO layout
+P510	crates/aethelgard-svd-hal/src/board.rs:2328	L2328-L2344	S			one I2C or SPI peripheral register facts	L2328-L2344 cr1 enable, config TIMINGR or CFG2, gate	no	ST register layout
+P511	crates/aethelgard-svd-hal/src/board.rs:2349	L2349-L2368	S			SPI v2 registers and bits a transfer uses	L2349-L2368 cr2, cfg1, sr, ifcr, cstart, tsize, dsize (RM0433 §50.11)	no	ST SPI layout
+P512	crates/aethelgard-svd-hal/src/board.rs:2373	L2373-L2389	S			I2C v2 registers and bits a transfer uses	L2373-L2389 cr2, isr, icr, sadd, rd_wrn, nbytes (RM0433 §48.7)	no	ST I2C layout
+P513	crates/aethelgard-svd-hal/src/board.rs:2403	L2403-L2422	S			TIM registers and field positions a start writes	L2403-L2422 ccmr[2], ccer, psc, arr, bdtr, ocm, ocpe	no	ST TIM layout
+P514	crates/aethelgard-svd-hal/src/board.rs:2426	L2426-L2426	S			PWM mode 1 OCkM code	L2426 0b110 (RM0433 §38.4.7)	no	ST register code
+P515	crates/aethelgard-svd-hal/src/board.rs:2431	L2431-L2431	N			type of RCC reset-field facts	L2431 alias of (name, offset, fields)	no	names only
+P516	crates/aethelgard-svd-hal/src/board.rs:2454	L2454-L2462	S			RCC registers and fields read at reset value 0	L2454-L2462 CR HSIDIV, CFGR SWS/TIMPRE, D1CFGR, D2CCIP1R, D2CCIP2R USART/I2C selects	no	ST RCC field table
+P517	crates/aethelgard-svd-hal/src/board.rs:2500	L2500-L2527	S			USART registers and bits configuration touches	L2500-L2527 cr1, cr2, brr, isr, rdr, tdr, ue, m0, m1	no	ST USART layout
+P518	crates/aethelgard-svd-hal/src/board.rs:2529	L2529-L2552	A			read USART register facts from the header	L2529-L2552 f.layout("USART"), CR1/CR2/BRR/ISR offsets by CMSIS name	no	sibling reads own header
+P519	crates/aethelgard-svd-hal/src/board.rs:2559	L2559-L2573	A			compute a port configuration words	L2559-L2573 CR2 STOP/TXINV/RXINV, CR1 M0/M1/PCE/PS/TE/RE/FIFOEN	no	sibling has own words
+P520	crates/aethelgard-svd-hal/src/board.rs:2576	L2576-L2604	A	? holds hse/pwr/flash facts beside neutral ones		all register facts the emitters read	L2576-L2604 rcc_base, gpio, ports, pins, peripherals, hse, pwr, flash	risk	facts shape shared by emitters
+P521	crates/aethelgard-svd-hal/src/board.rs:2612	L2612-L2631	S			registers and fields an HSE bring-up writes	L2612-L2631 HSION, HSEON, HSERDY, HSEBYP, CSSHSEON, PLL1ON/RDY, SW/SWS, FLASH_ACR	no	ST RCC fields
+P522	crates/aethelgard-svd-hal/src/board.rs:2635	L2635-L2635	S			RCC_CFGR.SW code for PLL1	L2635 0b011 (RM0433 §8.7.7)	no	ST register code
+P523	crates/aethelgard-svd-hal/src/board.rs:2638	L2638-L2662	A			read HSE bring-up facts from the header	L2638-L2662 rcc.offset CR/CFGR/PLL words, field masks by CMSIS name	no	sibling reads own header
+P524	crates/aethelgard-svd-hal/src/board.rs:2668	L2668-L2681	S			whole RCC_CR words the HSE bring-up writes	L2668-L2681 reset 1<<HSION, HSEBYP, HSEON, HSECSSON, PLL1ON	no	ST RCC_CR sequence
+P525	crates/aethelgard-svd-hal/src/board.rs:2685	L2685-L2687	S			RCC_CFGR word with SW = PLL1	L2685-L2687 SW_PLL1 << sw	no	ST register word
+P526	crates/aethelgard-svd-hal/src/board.rs:2696	L2696-L2700	S			flash controller block and FLASH_OPTSR_CUR BOR_LEV place	L2696-L2700 base, optsr_cur, bor_lev (RM0433 §4.9.8)	no	ST option byte
+P527	crates/aethelgard-svd-hal/src/board.rs:2713	L2713-L2725	S			power controller registers the bring-up touches	L2713-L2725 PWR CSR1, CR3, D3CR, SCUEN, LDOEN, BYPASS, VOS, VOSRDY	no	ST PWR layout
+P528	crates/aethelgard-svd-hal/src/board.rs:2732	L2732-L2732	S			PWR_D3CR.VOS code for Scale 2	L2732 0b10 (RM0433 §6.8.6)	no	ST VOS numbering
+P529	crates/aethelgard-svd-hal/src/board.rs:2735	L2735-L2750	A			read power-controller facts from the header	L2735-L2750 f.layout("PWR"), CSR1/CR3/D3CR, VOS, VOSRDY	no	sibling reads own header
+P530	crates/aethelgard-svd-hal/src/board.rs:2760	L2760-L2762	S			LDOEN and BYPASS compare mask	L2760-L2762 RM0433 Table 34	no	ST supply rows
+P531	crates/aethelgard-svd-hal/src/board.rs:2770	L2770-L2775	S			supply bits for a core-supply mode	L2770-L2775 LDOEN 1 or BYPASS 1, SCUEN 0	no	ST supply rows
+P532	crates/aethelgard-svd-hal/src/board.rs:2780	L2780-L2782	S			PWR_D3CR word with VOS = Scale 2	L2780-L2782 VOS_SCALE2_CODE << vos	no	ST register word
+P533	crates/aethelgard-svd-hal/src/board.rs:2785	L2785-L2817	A			read TIM register facts from the header	L2785-L2817 f.layout("TIM"), CCMR/CCER/PSC/BDTR positions	no	sibling reads own header
+P534	crates/aethelgard-svd-hal/src/board.rs:2819	L2819-L2834	A			read RCC reset-field facts from the header	L2819-L2834 clock_fields, rcc.offset, field positions	no	sibling reads own header
+P535	crates/aethelgard-svd-hal/src/board.rs:2836	L2836-L2856	A			read SPI register facts from the header	L2836-L2856 SPI_CFG1_DSIZE_Pos, CR2/CFG1/SR/IFCR/RXDR offsets	no	sibling reads own header
+P536	crates/aethelgard-svd-hal/src/board.rs:2863	L2863-L2863	S			SPI_CFG1.CRCSIZE reset value	L2863 0b0_0111 (RM0433 §50.11.3; ES0392 §2.22.5)	no	ST erratum value
+P537	crates/aethelgard-svd-hal/src/board.rs:2877	L2877-L2883	S			whole SPI CR1/CFG1/CFG2 words of a bring-up	L2877-L2883 SSI, SPE, CSTART, MBR, CRCSIZE, DSIZE, MASTER, SSM, AFCNTR	no	ST SPI words
+P538	crates/aethelgard-svd-hal/src/board.rs:2904	L2904-L2911	S			kernel select field and code per SPI peripheral	L2904-L2911 D2CCIP1R SPI123SEL 100, SPI45SEL 011, D3CCIPR SPI6SEL	no	ST clock-mux codes
+P539	crates/aethelgard-svd-hal/src/board.rs:2919	L2919-L2923	S			one whole write of a kernel select register	L2919-L2923 RCC D2CCIP1R/D3CCIPR reset 0	no	ST RCC register
+P540	crates/aethelgard-svd-hal/src/board.rs:2926	L2926-L2955	S			select writes the SPI controllers need	L2926-L2955 select_code, RCC offsets in order	no	ST clock mux
+P541	crates/aethelgard-svd-hal/src/board.rs:2957	L2957-L2965	A			look up a peripheral clock gate by name	L2957-L2965 facts.enable_bit via RCC layout	no	sibling has own gate lookup
+P542	crates/aethelgard-svd-hal/src/board.rs:2968	L2968-L3164	A	? reads RCC, PWR, FLASH, HSE and kernel facts inline		build all register facts for the plan	L2968-L3164 RCC, GPIO, GPIO_{field}0_Pos, timingr, bor_lev, hse, pwr	risk	facts order shared by emitters
+P543	crates/aethelgard-svd-hal/src/board.rs:3207	L3207-L3228	N			provenance header of generated files	L3207-L3228 literal "Pin data: STM32_open_pin_data"; cmsis constants	risk	header text is in every committed file
+P544	crates/aethelgard-svd-hal/src/board.rs:3230	L3230-L3252	V			Cargo.toml of the board crate	L3230-L3252 svd-hal named in a comment only	no	nothing ST
+P545	crates/aethelgard-svd-hal/src/board.rs:3273	L3273-L3287	V			crate root lib.rs shell	L3273-L3287 svd-hal in a doc comment only	no	nothing ST
+P546	crates/aethelgard-svd-hal/src/board.rs:3292	L3292-L4272	A	? also emits RCC gates, option byte read, VOS and HSE api inline		emit the board crate typestate API	L3292-L4272 GPIO MODER/OSPEEDR/PUPDR/AFR/BSRR, TIMINGR, RCC enables, BOR_LEV via OPTSR, calls hse_api/pwr_api	risk	extraction reorders emitted text
+P547	crates/aethelgard-svd-hal/src/board.rs:4280	L4280-L4386	S			emit the HSE start sequence (Hse::start)	L4280-L4386 contract steps 1-11: HSEON, HSERDY, PLL words, PLL1ON, FLASH_ACR, SW, SWS	no	ST clock bring-up
+P548	crates/aethelgard-svd-hal/src/board.rs:4398	L4398-L4454	A			emit css_hold: drive motor outputs low on clock fault	L4398-L4454 BSRR reset bit, MODER 01, BDTR/CSS break, HSECSSON NMI	no	sibling has own hold
+P549	crates/aethelgard-svd-hal/src/board.rs:4458	L4458-L4478	A			list one timer start writes in order	L4458-L4478 PSC, ARR, CCRk, CCMR1/2, CCER, BDTR, EGR, CR1	no	sibling has own writes
+P550	crates/aethelgard-svd-hal/src/board.rs:4484	L4484-L4517	A			emit one timer typestate and its start	L4484-L4517 writes from timer_writes, CCMR/CCER/BDTR	no	sibling emits own start
+P551	crates/aethelgard-svd-hal/src/board.rs:4521	L4521-L4567	S			emit reset_clock: read RCC fields held at reset 0	L4521-L4567 RCC reads, HSIDIV, SWS, D1CPRE... masks	no	ST reset-state check
+P552	crates/aethelgard-svd-hal/src/board.rs:4574	L4574-L4635	S			emit Pwr::scale2: supply configuration then VOS Scale 2	L4574-L4635 PWR_CR3 LDOEN/BYPASS, CSR1.ACTVOSRDY, D3CR.VOS, VOSRDY	no	ST PWR sequence
+P553	crates/aethelgard-svd-hal/src/board.rs:4640	L4640-L4746	S			emit select_spi_kernels: kernel select writes	L4640-L4746 D2CCIP1R/D3CCIPR, per_ck, hsi_ker_ck, pll1_q_ck, PLL1 switch	no	ST clock mux
+P554	crates/aethelgard-svd-hal/src/board.rs:4766	L4766-L4799	A			oracle list of one timer start writes	L4766-L4799 PSC, ARR, CCRk, CCMR, CCER, BDTR restated for the proof	no	sibling has own oracle
+P555	crates/aethelgard-svd-hal/src/board.rs:4833	L4833-L4912	A			emit one USART typestate and its bring-up	L4833-L4912 BRR, CR2, CR1, CR1|UE writes; bounded send and receive	no	sibling emits own
+P556	crates/aethelgard-svd-hal/src/board.rs:4921	L4921-L4945	A			oracle list of one port configuration writes	L4921-L4945 M0/M1, PCE, BRR words restated	no	sibling has own oracle
+P557	crates/aethelgard-svd-hal/src/board.rs:4952	L4952-L4962	A			oracle whole OTYPER of a port	L4952-L4962 OTn bit n set for I2C pins (RM0433 §11.4.2)	no	sibling has own oracle
+P558	crates/aethelgard-svd-hal/src/board.rs:4967	L4967-L4976	S			whole PUPDR word of a port as split writes it	L4967-L4976 pupdr_reset(port), 2-bit field per pin	no	ST PUPDR word
+P559	crates/aethelgard-svd-hal/src/board.rs:4990	L4990-L5003	S			oracle whole PUPDR word of a port	L4990-L5003 reset 0x6400_0000 and 0x100, PUPDRn bits 2n+1:2n	no	ST PUPDR word
+P560	crates/aethelgard-svd-hal/src/board.rs:5010	L5010-L5054	A			oracle image condition before a bridge enable write	L5010-L5054 timer CR1.CEN set, GPIO inputs MODER output	no	sibling has own oracle
+P561	crates/aethelgard-svd-hal/src/board.rs:5063	L5063-L5069	A			oracle BSRR bit a GPIO output leaves	L5063-L5069 br or bs bit by declared level	no	sibling has own oracle
+P562	crates/aethelgard-svd-hal/src/board.rs:5081	L5081-L5093	A	? OCxREF compare rule is an ST timer semantic		oracle PWM CCR from idle and ARR	L5081-L5093 low 0, high ARR+1, pulse ticks; RM0433 p. 1558	no	sibling has own oracle
+P563	crates/aethelgard-svd-hal/src/board.rs:5122	L5122-L5134	A			oracle TIMINGR word for an I2C start mode	L5122-L5134 i2c_start_mode, modes[k] TIMINGR	no	sibling has own oracle
+P564	crates/aethelgard-svd-hal/src/board.rs:5147	L5147-L5152	A			oracle select writes by RCC offset	L5147-L5152 oracle_spi kernel_select per controller	no	sibling has own oracle
+P565	crates/aethelgard-svd-hal/src/board.rs:5156	L5156-L5165	A			harness image blocks in order	L5156-L5165 rcc, pwr, flash, ports, I2C/SPI, tim blocks	no	sibling has own blocks
+P566	crates/aethelgard-svd-hal/src/board.rs:5347	L5347-L5446	A			bits an action may change in the proof	L5347-L5446 RCC gates, BSRR/ODR, PUPDR, MODER, OSPEEDR, AFR, HSE actions	no	sibling has own footprint
+P567	crates/aethelgard-svd-hal/src/board.rs:5453	L5453-L5497	N			refuse split proofs with overlapping footprints	L5453-L5497 neutral set logic; hse in strings	no	names only
+P568	crates/aethelgard-svd-hal/src/board.rs:5518	L5518-L5602	A			emit the Kani proof file	L5518-L5602 headers, rcc/pll1/hse proof calls, schedule parts	no	sibling emits own proofs
+P569	crates/aethelgard-svd-hal/src/board.rs:5612	L5612-L5612	S			RCC and FLASH register offsets of the oracle	L5612 RCC_CR 0x000, CFGR 0x010, PLLCKSELR 0x028, PLLCFGR 0x02C, PLL1DIVR 0x030, FLASH_ACR 0x000	no	ST offsets
+P570	crates/aethelgard-svd-hal/src/board.rs:5626	L5626-L5626	S			RCC_CFGR.SW mask of the oracle	L5626 0b111; 011 is PLL1	no	ST register field
+P571	crates/aethelgard-svd-hal/src/board.rs:5650	L5650-L5667	S			RCC words an HSE bring-up leaves in the image	L5650-L5667 CR with HSERDY/PLL1RDY, CFGR SW/SWS, PLL words	no	ST RCC words
+P572	crates/aethelgard-svd-hal/src/board.rs:5672	L5672-L5687	S			oracle FLASH_ACR clause on an HSE board	L5672-L5687 FLASH_ACR equals solved word	no	ST FLASH_ACR
+P573	crates/aethelgard-svd-hal/src/board.rs:5698	L5698-L5891	S			emit the HSE bring-up proof	L5698-L5891 HSERDY, PLL1RDY, SWS reads; HSEBYP/HSEON/CSS/PLL1ON order	no	ST clock bring-up
+P574	crates/aethelgard-svd-hal/src/board.rs:5901	L5901-L6039	S			emit the kernel-switch proof	L5901-L6039 PLL1RDY before select, PLL1ON clear after SWITCH_READS	no	ST clock mux
+P575	crates/aethelgard-svd-hal/src/board.rs:6044	L6044-L6044	S			FLASH_OPTSR_CUR offset of the oracle	L6044 0x01C (RM0433 §4.9.8)	no	ST option byte
+P576	crates/aethelgard-svd-hal/src/board.rs:6049	L6049-L6093	S			emit the brown-out word proof	L6049-L6093 one read of FLASH_OPTSR_CUR, BOR_LEV, no flash write	no	ST option byte
+P577	crates/aethelgard-svd-hal/src/board.rs:6101	L6101-L6101	S			PWR register offsets of the oracle	L6101 CSR1 0x004, CR3 0x00C, D3CR 0x018	no	ST offsets
+P578	crates/aethelgard-svd-hal/src/board.rs:6106	L6106-L6106	S			PWR ready bit of the oracle	L6106 1<<13 ACTVOSRDY and VOSRDY	no	ST register bit
+P579	crates/aethelgard-svd-hal/src/board.rs:6114	L6114-L6145	S			oracle PWR clause: supply and VOS Scale 2	L6114-L6145 CR3 mask, D3CR VOS rule words	no	ST PWR words
+P580	crates/aethelgard-svd-hal/src/board.rs:6160	L6160-L6340	S			emit the Pwr::scale2 proof	L6160-L6340 CR3, CSR1, D3CR order, polls, faults	no	ST PWR sequence
+P581	crates/aethelgard-svd-hal/src/board.rs:6353	L6353-L7871	S	? job is neutral (A) but body inlines PWR/HSE/switch proofs		emit the whole-schedule harness for a scope	L6353-L7871 image of RCC/PWR/FLASH/GPIO words, HSE/PLL1 steps, L6798 NUCLEO-H753ZI comment, BSRR/PUPDR/AFR rules	risk	extraction reorders emitted proof text
+P582	crates/aethelgard-svd-hal/src/board.rs:7987	L7987-L8043	A			emit bridge idle check from the image	L7987-L8043 ODR levels, timer CCR vs ARR in PWM mode 1	no	sibling has own check
+P583	crates/aethelgard-svd-hal/src/board.rs:8052	L8052-L8248	A			emit the timer and reset-clock proofs	L8052-L8248 RCC/PWR image, reset_clock proof, per-timer start proof	no	sibling has own proofs
+P584	crates/aethelgard-svd-hal/src/board.rs:8253	L8253-L8283	A			targeted harness image and setup	L8253-L8283 image fields, rcc and pwr blocks, port clocks	no	sibling has own setup
+P585	crates/aethelgard-svd-hal/src/board.rs:8296	L8296-L8491	A			emit one USART bring-up proof	L8296-L8491 RCC gates, PUPDR/MODER/OSPEEDR/AFR, BRR/CR2/CR1 writes	no	sibling has own proof
+P586	crates/aethelgard-svd-hal/src/board.rs:8500	L8500-L8880	A			emit SPI transfer proofs	L8500-L8880 ES0392 delay, EOT, BSRR chip select, SR/RXDR rules	no	sibling has own proofs
+P587	crates/aethelgard-svd-hal/src/board.rs:8887	L8887-L9068	A			emit I2C transfer proofs	L8887-L9068 ISR polls, CR2/TXDR/RXDR rules, RCC and PWR image	no	sibling has own proofs
+P588	crates/aethelgard-svd-hal/src/board/adc.rs:49	L49-L49	D			regulator start-up wait in reads	L49 650 reads = 10 us at HSI fastest (DS12117 Table 76/173)	no	one ST figure
+P589	crates/aethelgard-svd-hal/src/board/adc.rs:52	L52-L52	D			ADC calibration wait in reads	L52 2 x 165,010 ADC cycles x 8 (DS12117 Table 173)	no	one ST figure
+P590	crates/aethelgard-svd-hal/src/board/adc.rs:62	L62-L62	S			ADC_SMPRx.SMPy longest sample code	L62 0b111 = 810.5 cycles (RM0433 pp. 1019-1020)	no	ST register code
+P591	crates/aethelgard-svd-hal/src/board/adc.rs:65	L65-L65	S			ADCx_CCR.CKMODE code for adc_sclk/4	L65 0b11 (RM0433 p. 1039)	no	ST register code
+P592	crates/aethelgard-svd-hal/src/board/adc.rs:70	L70-L70	D	? count tied to ADC_SQR1 SQ1-SQ4		most inputs one ADC converts	L70 4 (SQ1-SQ4, RM0433 p. 1023)	no	one ST figure
+P593	crates/aethelgard-svd-hal/src/board/adc.rs:92	L92-L95	S			ADC instances with common block and RCC gate	L92-L95 ADC1/ADC3, ADC12_COMMON, ADC12EN shared	no	ST instances and gates
+P594	crates/aethelgard-svd-hal/src/board/adc.rs:124	L124-L132	A			ADC resolution code for a bit count	L124-L132 16/14/12/10 to RES 000..011 (RM0433 p. 1013)	no	sibling has own codes
+P595	crates/aethelgard-svd-hal/src/board/adc.rs:212	L212-L231	S			ADC bit positions by CMSIS name	L212-L231 advregen, boost, adcallin, adcal, aden, addis, adstart	no	ST ADC bits
+P596	crates/aethelgard-svd-hal/src/board/adc.rs:237	L237-L249	S			ADC_CR command bits	L237-L249 ADCAL, ADEN, ADDIS, ADSTART, ADSTP, JADSTART, JADSTP (rs bits)	no	ST ADC bits
+P597	crates/aethelgard-svd-hal/src/board/adc.rs:252	L252-L302	A			read ADC register facts from the header	L252-L302 f.layout("ADC"), ADC_Common, rcc gate	no	sibling reads own header
+P598	crates/aethelgard-svd-hal/src/board/adc.rs:306	L306-L383	A			ADC bring-up whole-word writes in order	L306-L383 ADVREGEN, BOOST, RES, SMPR, SQR1, calibration	no	sibling has own sequence
+P599	crates/aethelgard-svd-hal/src/board/adc.rs:386	L386-L431	N			emit shared ADC fault enum and bounds	L386-L431 text names ADC_CR.ADCAL; AdcFault variants	no	strings only
+P600	crates/aethelgard-svd-hal/src/board/adc.rs:434	L434-L535	A			emit one ADC typestate and bring-up	L434-L535 tADCVREG_STUP DS12117 text; ADC_CR writes; RM0433 refs	no	sibling emits own
+P601	crates/aethelgard-svd-hal/src/board/adc.rs:543	L543-L550	A			oracle ADC_CFGR.RES code	L543-L550 16/14/12 to 000/001/010	no	sibling has own oracle
+P602	crates/aethelgard-svd-hal/src/board/firmware.rs:62	L62-L62	V			boot word the firmware writes	L62 0x2100_B007 judge contract; PWR/VOS only in doc	no	judge value
+P603	crates/aethelgard-svd-hal/src/board/firmware.rs:89	L89-L89	N			boot word for HSERDY timeout	L89 name and doc cite RCC_CR.HSERDY	no	name only
+P604	crates/aethelgard-svd-hal/src/board/firmware.rs:93	L93-L93	N			boot word for SWS not taken	L93 doc cites PLL1	no	name only
+P605	crates/aethelgard-svd-hal/src/board/firmware.rs:95	L95-L95	N			boot word for HSE CSS fault	L95 doc cites HSECSSON	no	name only
+P606	crates/aethelgard-svd-hal/src/board/firmware.rs:110	L110-L110	D			bound on PWR_CSR1/D3CR ready polls	L110 1,000,000 reads, engine bound; doc cites DS12117 absence	no	one figure
+P607	crates/aethelgard-svd-hal/src/board/firmware.rs:183	L183-L203	N			provenance lines of generated firmware	L183-L203 literal "Pin data: STM32_open_pin_data"; cmsis constants	risk	text is in every committed firmware
+P608	crates/aethelgard-svd-hal/src/board/firmware.rs:410	L410-L416	V			power-up wait per part, us	L410-L416 BMP581, ICM42688P rows; STM32H753 DS only in doc	no	other-vendor data
+P609	crates/aethelgard-svd-hal/src/board/firmware.rs:422	L422-L427	N			spins that make at least us microseconds	L422-L427 core_fastest arithmetic	no	neutral body
+P610	crates/aethelgard-svd-hal/src/board/firmware.rs:543	L543-L1245	S	? job is neutral (A) but body inlines PWR scale2, HSE start, boot word		emit the reference firmware main.rs	L543-L1245 Pwr::scale2 first, rcc.reset_clock, hse.start, select kernels, BOR_LEV via OPTSR read	risk	extraction reorders emitted text
+P611	crates/aethelgard-svd-hal/src/board/firmware.rs:1249	L1249-L1287	A			emit the HSE wait constants and boot words	L1249-L1287 HSE_POLLS, PLL_POLLS, SWS_POLLS at HSI fastest, DS12117 Table 39	no	sibling emits own consts
+P612	crates/aethelgard-svd-hal/src/board/firmware.rs:1291	L1291-L1309	S			emitted HSE start in main	L1291-L1309 hse.start, ClockFault HseNotReady/Pll1NotLocked/FlashAcrNotTaken	no	ST clock bring-up
+P613	crates/aethelgard-svd-hal/src/board/firmware.rs:1316	L1316-L1326	S			emitted CSS NMI handler	L1316-L1326 HSECSSF never cleared, RM0433 §8.5.3 p. 344	no	ST CSS NMI
+P614	crates/aethelgard-svd-hal/src/board/firmware.rs:1331	L1331-L1340	S			emitted kernel selection with PLL1 switch	L1331-L1340 select_spi_kernels, PLL1 lock fault	no	ST clock mux
+P615	crates/aethelgard-svd-hal/src/board/firmware.rs:1343	L1343-L1350	N			emitted reset-clock check at start of main	L1343-L1350 rcc.reset_clock call; names only	no	names only
+P616	crates/aethelgard-svd-hal/src/board/ledger.rs:52	L52-L52	D			FLASH_ACR LATENCY reset value	L52 7 wait states (RM0433 §4.9.1)	no	one ST figure
+P617	crates/aethelgard-svd-hal/src/board/ledger.rs:64	L64-L91	N			one register field the firmware writes	L64-L91 family RCC/FLASH/GPIO; CMSIS field name	no	names only
+P618	crates/aethelgard-svd-hal/src/board/ledger.rs:102	L102-L114	V			kind of a write the ledger sees	L102-L114 Whole/Changed; RM0433 only in doc	no	tokens only in comment
+P619	crates/aethelgard-svd-hal/src/board/ledger.rs:119	L119-L126	V			a register the firmware writes	L119-L126 neutral struct; cmsis in doc	no	neutral struct
+P620	crates/aethelgard-svd-hal/src/board/ledger.rs:130	L130-L143	A			list the fields the generated firmware writes	L130-L143 Plan::new, cmsis::register_facts, registers()	no	sibling has own list
+P621	crates/aethelgard-svd-hal/src/board/ledger.rs:146	L146-L602	S	? job neutral (A) but body is the ST register list		list the registers written in bring-up order	L146-L602 RCC, PWR HSE/VOS, GPIO PUPDR/OSPEEDR/AFR/MODER/BSRR, SPI, I2C TIMINGR, USART BRR	risk	ledger rows are committed
+P622	crates/aethelgard-svd-hal/src/board/ledger.rs:608	L608-L697	N			rows of a written register by CMSIS field	L608-L697 generic walk over header fields	no	neutral body
+P623	crates/aethelgard-svd-hal/src/board/ledger.rs:756	L756-L863	S			reset fields the firmware depends on	L756-L863 RCC D2CKRDY, FLASH_OPTSR BOR_LEV, ACTVOSRDY/VOSRDY, FLASH_ACR 7 and 11	no	ST reset state
+R-A3-1	crates/aethelgard-svd-hal/src/board.rs:1074	L1074-L1083	A	found-by-reading ?		Role::policy: mode, output type, pull per role	MODER 10/01/00/11 via MODE_*, OTYPER 1 for I2C	no	sibling has own policy
+R-A3-2	crates/aethelgard-svd-hal/src/board.rs:1264	L1264-L1270	A	found-by-reading ?		PinPlan::policy: mode, output type, speed, pull	L1264 tuple of MODER, OTYPER, OSPEEDR, PUPDR values	no	sibling has own policy
+R-A3-3	crates/aethelgard-svd-hal/src/board.rs:2469	L2469-L2487	S	found-by-reading ?		RCC fields to read at reset by peripheral	L2469 D1CCIPR, D3CFGR D3PPRE, D3CCIPR I2C4SEL/SPI6SEL	no	ST RCC fields
+R-A3-4	crates/aethelgard-svd-hal/src/board.rs:2885	L2885-L2896	S	found-by-reading ?		SPI CR1/CFG1/CFG2 words from solved MBR	L2885 SSI, SPE, CSTART, MBR, CRCSIZE, DSIZE, MASTER, SSM, AFCNTR	no	ST SPI words
+R-A3-5	crates/aethelgard-svd-hal/src/board/firmware.rs:154	L154-L181	A	found-by-reading ?		memory map the linker script holds, from the header	L154 FLASH_BANK1_BASE, FLASH_BANK2_BASE, D1_DTCMRAM_BASE	no	sibling reads own map
+R-A3-6	crates/aethelgard-svd-hal/src/board/firmware.rs:119	L119-L119	S	found-by-reading ?		index of the FLASH_OPTSR_CUR word in the record area	L119 OPTSR_WORD 1 (brown-out word)	no	ST option byte
+R-A3-7	crates/aethelgard-svd-hal/src/board/adc.rs:67	L67-L67	S	found-by-reading ?		ADC_CR.BOOST code	L67 BOOST_01	no	ST register code
+R-A3-8	crates/aethelgard-svd-hal/src/board.rs:1090	L1090-L1103	N	found-by-reading		why the speed check does not judge a role pin	L1090 returns OSPEEDR-scope reasons by role	no	names only
+RECALL							read 47 unflagged items (cli firmware/generate, svd-hal helpers); added 8, all outside the 47 list except Role::scope, by reading the item list		

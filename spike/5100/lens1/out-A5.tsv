@@ -1,0 +1,144 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P631	crates/aethelgard-twin/src/boot.rs:36	L36-L36	V			boot-word magic, the twin's own contract	no ST token in code; svd only in doc comment	no	constant is the twin's own
+P632	crates/aethelgard-twin/src/boot.rs:44	L44-L44	N			failure word: PWR_CR3 supply bits not as declared	L38-44 doc names PWR_CR3; value is own code	no	name only
+P633	crates/aethelgard-twin/src/boot.rs:55	L55-L71	N			name a failed boot's PWR word	L58-75 strings name PWR_CR3, ACTVOSRDY, VOSRDY	no	strings only
+P634	crates/aethelgard-twin/src/boot.rs:78	L78-L78	N			failure word: HSERDY did not rise	L78 doc RCC_CR.HSERDY; value is own code	no	name only
+P635	crates/aethelgard-twin/src/boot.rs:82	L82-L82	N			failure word: SWS did not read PLL1	L82 doc RCC_CFGR.SWS PLL1; own code	no	name only
+P636	crates/aethelgard-twin/src/boot.rs:95	L95-L119	N			name a failed boot's HSE bring-up word	L98-115 strings name HSERDY, PLL1RDY, SWS, FLASH_ACR LATENCY	no	strings only
+P637	crates/aethelgard-twin/src/boot.rs:183	L183-L199	A			flash and RAM regions of the board	L186-189 FLASH_BANK1_BASE, FLASH_END, D1_DTCMRAM_BASE from ST header	no	sibling reads own header
+P638	crates/aethelgard-twin/src/boot.rs:209	L209-L215	V			one expected register word record	doc example GPIOA.MODER only	no	plain record
+P639	crates/aethelgard-twin/src/boot.rs:224	L224-L224	V			where the first record starts in RAM	doc only	no	own record layout
+P640	crates/aethelgard-twin/src/boot.rs:257	L257-L257	V			SPI read status word (own code)	doc cites RM0433 SPI EOT only	no	own code
+P641	crates/aethelgard-twin/src/boot.rs:263	L263-L263	D			Renode's name of the H7 flash controller	L263 const flashController, stock H7 instance name	no	one name
+P642	crates/aethelgard-twin/src/boot.rs:267	L267-L267	S			FLASH_OPTCR unlock key 1	L267 0x08192A3B, RM0433 4.5.1 key	no	ST protocol key
+P643	crates/aethelgard-twin/src/boot.rs:275	L275-L275	S			Renode's FLASH_OPTSR_CUR reset word	L275 0x0406AAF0, OPTSR layout, BOR_LEV 00	no	ST register word
+P644	crates/aethelgard-twin/src/boot.rs:282	L282-L304	A			where and what the brown-out record must be	L282-306 FLASH_OPTSR/OPTCR/OPTKEYR offsets, BOR_LEV mask and shift	no	sibling beside it
+P645	crates/aethelgard-twin/src/boot.rs:308	L308-L317	N			outcome of judging the brown-out word	L308 doc names BOR_LEV	no	name only
+P647	crates/aethelgard-twin/src/boot.rs:328	L328-L330	S			the OPTSR word the platform presents	L328 RENODE_OPTSR_RESET with BOR_LEV replaced	no	ST register word
+P648	crates/aethelgard-twin/src/boot.rs:438	L438-L466	A			the brown-out record a boot must hold	L438-465 FLASH_OPTSR_BOR_LEV, OPTSR_CUR, OPTCR_OPTSTART from header	no	sibling reads own header
+P649	crates/aethelgard-twin/src/boot.rs:511	L511-L517	V			how a device is wired (I2C or SPI)	doc names PA0 only	no	plain enum
+P650	crates/aethelgard-twin/src/boot.rs:522	L522-L527	V			name where a device is	doc names PA0 only	no	plain format
+P651	crates/aethelgard-twin/src/boot.rs:829	L829-L854	A			the expected register image of a boot	L829-857 cold RCC enables, OTYPER, TIMINGR, BDTR MOE, PWR_CSR1 fields	no	struct over ST names
+P652	crates/aethelgard-twin/src/boot.rs:859	L859-L859	S			RCC enable registers with non-zero reset	L859 APB4ENR 0x00010000 RTCAPBEN, RM0433 Tables 66-74	no	ST register values
+P653	crates/aethelgard-twin/src/boot.rs:877	L877-L933	A			each timer's registers after the boot	L877-945 CR1 CEN ARPE, CCMR OCxM, CCER, PSC, BDTR from header names	no	sibling for other timer
+P654	crates/aethelgard-twin/src/boot.rs:950	L950-L1006	A			each USART's registers after the boot	L950-1006 USART CR1 UE RE TE, BRR from header	no	sibling for other UART
+P655	crates/aethelgard-twin/src/boot.rs:1009	L1009-L1009	S			TIMx_CR1 CEN and ARPE bits	L1009 RM0433 38.4.1 bit positions	no	ST register bits
+P656	crates/aethelgard-twin/src/boot.rs:1012	L1012-L1012	S			OCxM = PWM mode 1	L1012 0b110, RM0433 38.4.8	no	ST field value
+P657	crates/aethelgard-twin/src/boot.rs:1019	L1019-L1019	S			GPIO MODER mode values	L1019-1022 MODER 00 01 10 11 RM0433 11.4.1	no	ST register values
+P658	crates/aethelgard-twin/src/boot.rs:1025	L1025-L1249	A			the expected register image of the topology	L1025-1200 GPIO MODER and AFR, RCC ENR gates, ADC12, TIMINGR via header	no	sibling per family
+P659	crates/aethelgard-twin/src/drives.rs:28	L28-L35	A			one I2C pin whose output type is judged	L28-34 OTYPER offset, RM0433 11.4.2 in doc	no	sibling per family
+P660	crates/aethelgard-twin/src/drives.rs:39	L39-L45	A			one advanced timer whose main output is judged	L39-44 BDTR offset and MOE bit	no	sibling per family
+P661	crates/aethelgard-twin/src/drives.rs:77	L77-L82	N			names of unobservable MOE tags	L77-85 format of TIMx.BDTR.MOE	no	name strings
+P662	crates/aethelgard-twin/src/drives.rs:96	L96-L131	A			rule of the generated firmware's drive settings	L96-135 OTYPER, BDTR, TIM_BDTR_MOE_Pos, timer1 8 15 16 17 sources	no	sibling per family
+P663	crates/aethelgard-twin/src/drives.rs:141	L141-L186	A			judge OTYPER and MOE words from the access log	L141-195 OTYPER open-drain check, BDTR MOE check	no	sibling per family
+P665	crates/aethelgard-twin/src/guard.rs:41	L41-L41	V			guard mode word	doc only; value is Tviburi's enforcing	no	plain string
+P666	crates/aethelgard-twin/src/guard.rs:45	L45-L47	D			order of Tviburi restate files	L45 rcc gpio timer dma flash usart i2c adc dmamux pwr	no	list of ST class names
+P667	crates/aethelgard-twin/src/guard.rs:153	L153-L176	N			drop the PWR script block from platform text	L153 matches the line pwr:	no	text edit
+P668	crates/aethelgard-twin/src/guard.rs:211	L211-L227	V			drop registration blocks from a restate file	doc names RCC only; text edit	no	text edit
+P670	crates/aethelgard-twin/src/hse.rs:28	L28-L28	S			RCC_CR reset value	L28 0x1 HSION, RM0433 8.7.2	no	ST register value
+P671	crates/aethelgard-twin/src/hse.rs:30	L30-L30	S			RCC_CFGR reset value	L30 0, RM0433 8.7.7	no	ST register value
+P672	crates/aethelgard-twin/src/hse.rs:36	L36-L36	N			residual text of the HSE verdict	L36 string names HSERDY PLL1RDY RCC	no	string
+P673	crates/aethelgard-twin/src/hse.rs:42	L42-L42	V			a register field (name position mask)	doc names RCC header	no	tuple alias
+P674	crates/aethelgard-twin/src/hse.rs:70	L70-L95	S			the HSE bring-up sequence of RCC and flash	L70-110 RCC CR HSERDY PLL1RDY SWS PLLCKSELR FLASH_ACR PWR_D3CR	no	ST clock-tree steps
+P675	crates/aethelgard-twin/src/hse.rs:117	L117-L206	S			build the HSE rule from the header	L117-205 HSEON HSEBYP CSSHSEON PLL1ON SW_PLL1 RCC registers	no	ST clock-tree steps
+P676	crates/aethelgard-twin/src/hse.rs:211	L211-L215	N			offsets judge_rcc leaves to judge_clock	L211 clock and select register offsets	no	list only
+P677	crates/aethelgard-twin/src/hse.rs:247	L247-L468	S			judge the HSE bring-up sequence against the rule	L247-460 HSEON HSECSSON PLL1ON SW, FLASH_ACR, PWR_D3CR order	no	ST clock-tree steps
+P678	crates/aethelgard-twin/src/lib.rs:60	L60-L175	N			one variant per twin refusal	L60 strings name DMAMUX1, STM32H7, .repl, ODR	no	strings only
+P679	crates/aethelgard-twin/src/lib.rs:262	L262-L266	N			split a pin name into port and index	L262 doc PB6; delegates to svd-hal pin_name	no	name matched in svd-hal
+P680	crates/aethelgard-twin/src/pins.rs:46	L46-L46	D			ADC resolution the twin measures at	L46 12 bits (RES 010); BSRR MODER in doc	no	one ST figure
+P681	crates/aethelgard-twin/src/pins.rs:52	L52-L52	D			stock ADC instances by ST name	L52 ADC1 adcM1S2, ADC3 adc3, 0x40022000 0x58026000	no	table of names
+P683	crates/aethelgard-twin/src/pins.rs:65	L65-L76	A			a pin device output the judge watches	L65-76 bsrr_at moder_at odr_at	no	sibling per family
+P684	crates/aethelgard-twin/src/pins.rs:81	L81-L83	S			BSRR bit that writes the declared level	L81 set n, reset n+16, RM0433 11.4.7	no	ST register semantics
+P685	crates/aethelgard-twin/src/pins.rs:86	L86-L88	S			BSRR bit of the other level	L86 n+16 / n	no	ST register semantics
+P686	crates/aethelgard-twin/src/pins.rs:161	L161-L338	A			plan for the pin devices' signals	L161-300 GPIO BSRR MODER ODR IDR ADC SQR offsets from header	no	sibling per family
+P687	crates/aethelgard-twin/src/platform.rs:25	L25-L25	V			Renode release the stock table was read from	L25 1.17.0; names stm32h753 only in doc	no	simulator version
+P688	crates/aethelgard-twin/src/platform.rs:37	L37-L50	D			H753 include chain with sha256	L37-51 stm32h753.repl, stm32h743.repl, stm32h7.repl hashes	no	table of files
+P689	crates/aethelgard-twin/src/platform.rs:53	L53-L53	D			path of the stock H7 platform file	L53 platforms/cpus/stm32h7.repl	no	one name
+P690	crates/aethelgard-twin/src/platform.rs:100	L100-L100	D			DMAMUX1 SPI rx request table (embedded)	L100 include_str of dmamux1-spi-rx.tsv	no	data file include
+P691	crates/aethelgard-twin/src/platform.rs:132	L132-L132	D			DMAMUX1 USART rx request table (embedded)	L132 include_str of dmamux1-usart-rx.tsv	no	data file include
+P692	crates/aethelgard-twin/src/platform.rs:136	L136-L144	A			DMA request line of a USART's receive	L136-147 reads the DMAMUX1 table, refuses a USART with no row	no	sibling reads own table
+P693	crates/aethelgard-twin/src/platform.rs:150	L150-L161	A			DMA request line of an SPI's receive	L150-163 SPI6 => None (DMAMUX2, Table 128); reads DMAMUX1 table	no	sibling reads own table
+P694	crates/aethelgard-twin/src/platform.rs:439	L439-L448	V			one SPI device as wired	doc names PA0 only	no	plain record
+P695	crates/aethelgard-twin/src/platform.rs:571	L571-L578	N			instances for every solved peripheral	L571-578 calls register_facts and instance	no	calls only
+P698	crates/aethelgard-twin/src/platform.rs:712	L712-L883	A			emit the simulator platform description	L838 using platforms/cpus/stm32h753.repl; L846 DMARecieve -> dmamux1@n; RM0433 Table 124	risk	emitted bytes are committed
+P699	crates/aethelgard-twin/src/platform.rs:920	L920-L971	S			replacement PWR script for the simulator	L920-985 PWR_CR1 CSR1 CR3 D3CR, VOS, ACTVOSRDY, USB33RDY, RM0433 6.8	risk	emitted script is committed
+P700	crates/aethelgard-twin/src/platform.rs:1001	L1001-L1024	A			frequency each clocked instance is set to	L1001-1022 timerN, USARTs, lpuart1, lptimer1-5, dwt stock names	risk	emitted lines are committed
+P701	crates/aethelgard-twin/src/platform.rs:1051	L1051-L1094	A			emit the clock as update entries	L1051-1100 per-instance frequency, ReceiveDmaRequest -> dmamux1@n, reset-clock HSI 64 MHz text	risk	emitted lines are committed
+P702	crates/aethelgard-twin/src/platform.rs:1110	L1110-L1120	A			emit the HSE frequency into the stock RCC	L1110-1121 rcc: hseFrequency entry	risk	emitted lines are committed
+P703	crates/aethelgard-twin/src/platform.rs:1197	L1197-L1255	N			platform instance of a solved peripheral	L1197-1245 looks up STOCK, header address check, SPI model	no	table lookup
+P704	crates/aethelgard-twin/src/retype.rs:34	L34-L34	D			Renode type of our own timer model	L34 Timers.AethelgardSTM32Timer	no	one name
+P705	crates/aethelgard-twin/src/retype.rs:41	L41-L59	D			stock timer declarations word for word	L41-61 limit and nvic lines of TIM1-5 8 15-17 from stm32h7.repl	risk	re-emitted text
+P706	crates/aethelgard-twin/src/retype.rs:63	L63-L72	D			stock DMA declarations word for word	L63-76 dma1 dma2 address, alias, nvic lines, DMAMUX1 channel	risk	re-emitted text
+P707	crates/aethelgard-twin/src/retype.rs:116	L116-L203	A			emit own timer and DMA models by cancel-and-restate	L116-195 TIMn DMA request, dmamux1 routes, RegistrationPeripheralAlias	no	foreign platforms only
+P708	crates/aethelgard-twin/src/serial.rs:35	L35-L35	V			bytes a port sends after its label	doc names MODER AFR svd only	no	own contract
+P709	crates/aethelgard-twin/src/serial.rs:323	L323-L332	V			one logged register access	doc names RCC only	no	plain record
+P710	crates/aethelgard-twin/src/serial.rs:393	L393-L393	N			Renode's log text for a locked GPIO pin	L393 string, MODER in doc	no	string
+P711	crates/aethelgard-twin/src/serial.rs:420	L420-L433	A			log filter: which accesses the judge never reads	L420-437 gpioPort, PWR_CR3, ISR RDR, MODER OTYPER OSPEEDR PUPDR AFRL AFRH	no	sibling per family
+P712	crates/aethelgard-twin/src/serial.rs:441	L441-L448	A			log filter variant for HSE boards	L441-449 keeps RCC CR and CFGR reads	no	sibling per family
+P713	crates/aethelgard-twin/src/serial.rs:452	L452-L459	S			RCC CR and CFGR offsets	L452-460 layout RCC CR CFGR	no	ST register layout
+P714	crates/aethelgard-twin/src/serial.rs:463	L463-L469	S			PWR_CR3 offset	L463-470 layout PWR CR3	no	ST register layout
+P715	crates/aethelgard-twin/src/serial.rs:479	L479-L486	S			USART ISR and RDR offsets	L479-489 layout USART ISR RDR	no	ST register layout
+P716	crates/aethelgard-twin/src/serial.rs:491	L491-L505	S			GPIO word offsets the judge rebuilds	L491-506 MODER OTYPER OSPEEDR PUPDR AFR 0 AFR 1	no	ST register layout
+P717	crates/aethelgard-twin/src/serial.rs:532	L532-L550	S			USART tags the framing may set	L532-575 CR1 M0 M1, CR2 RXINV TXINV, RM0433 48.8	no	ST register fields
+P718	crates/aethelgard-twin/src/serial.rs:578	L578-L601	S			USART bits Renode stores	L578-612 CR1 UE RE TE RXNEIE PS PCE OVER8 RTOIE, CR2 STOP, CR3 DMAR DMAT	no	ST register fields
+P719	crates/aethelgard-twin/src/serial.rs:613	L613-L628	S			the USART bring-up's expected words	L613-630 CR1 CR2 CR3 BRR words, ISR RDR offsets	no	ST register words
+P720	crates/aethelgard-twin/src/serial.rs:631	L631-L684	S			build the USART bring-up words	L631-730 CR1 UE RE TE M0 M1 OVER8 BRR via header	no	ST register words
+P721	crates/aethelgard-twin/src/serial.rs:731	L731-L854	A			judge USART writes against the bring-up	L731-900 word-by-word write order, tags apart	no	sibling per family
+P722	crates/aethelgard-twin/src/serial.rs:902	L902-L929	S			USART options from topology	L902-945 CR2 SWAP TXINV RXINV bits	no	ST register bits
+P723	crates/aethelgard-twin/src/serial.rs:946	L946-L964	S			judgement of CR1 and CR2 writes	L946-1032 CR2 write rule UE=0, RM0433 48.8.3 p.2075	no	ST register rule
+P724	crates/aethelgard-twin/src/serial.rs:1034	L1034-L1041	S			name a PUPDR field	L1034-1040 PUPDR 00 01 10 11, RM0433 11.4.4	no	ST register encoding
+P725	crates/aethelgard-twin/src/serial.rs:1053	L1053-L1071	A			TX pin MODER and AFR at first TDR write	L1053-1076 rebuild MODER AFR from logged writes	no	sibling per family
+P726	crates/aethelgard-twin/src/serial.rs:1077	L1077-L1095	A			first write that leaves the solved pin state	L1077-1103 MODER AFR rebuild	no	sibling per family
+P727	crates/aethelgard-twin/src/serial.rs:1105	L1105-L1110	A			TX pin state after it was solved	L1105-1118 MODER AFR rebuild	no	sibling per family
+P728	crates/aethelgard-twin/src/serial.rs:1130	L1130-L1135	A			pin words rebuilt from the access log	L1130-1136 MODER AFR OTYPER OSPEEDR PUPDR words	no	sibling per family
+P729	crates/aethelgard-twin/src/serial.rs:1138	L1138-L1144	A			reset words of a pin	L1138-1144 MODER 0, AFR 0, config reset	no	sibling per family
+P730	crates/aethelgard-twin/src/serial.rs:1146	L1146-L1165	A			apply a logged write to the pin words	L1146-1167 MODER AFR OTYPER OSPEEDR PUPDR offsets	no	sibling per family
+P731	crates/aethelgard-twin/src/serial.rs:1169	L1169-L1185	A			whether a pin is push-pull, low speed, no pull	L1169-1187 OTYPER OSPEEDR PUPDR zero check	no	sibling per family
+P732	crates/aethelgard-twin/src/serial.rs:1189	L1189-L1194	A			whether every field holds its solved value	L1189-1196 MODER on AF, AFSEL solved	no	sibling per family
+P733	crates/aethelgard-twin/src/serial.rs:1198	L1198-L1210	A			describe the pin state for a finding	L1198-1215 PA9 MODER AF7 OTYPER OSPEEDR PUPDR text	no	sibling per family
+P734	crates/aethelgard-twin/src/serial.rs:1237	L1237-L1305	A			judge the serial pins' mux and config	L1237-1310 MODER AF, OSPEEDR PUPDR, AF7 text	no	sibling per family
+P735	crates/aethelgard-twin/src/serial.rs:1311	L1311-L1311	D			Renode's name of the RCC	L1311 const rcc (STM32H7_RCC at 0x58024400)	no	one name
+P736	crates/aethelgard-twin/src/serial.rs:1316	L1316-L1321	S			a clock gate the bring-up sets	L1316-1321 RCC_xENR register, offset, bit	no	ST register fields
+P737	crates/aethelgard-twin/src/serial.rs:1337	L1337-L1368	S			what the port's RCC writes may be	L1337-1370 ENR registers AHB3ENR..APB4ENR, kernel select words, HSE PLL1	no	ST clock registers
+P738	crates/aethelgard-twin/src/serial.rs:1372	L1372-L1456	S			build the RCC rule of a port	L1372-1480 RCC layout, *ENR not *LPENR, spi_words selects, HSE	no	ST clock registers
+P739	crates/aethelgard-twin/src/serial.rs:1482	L1482-L1607	S			judge the RCC writes of a boot	L1482-1612 enable bits, kernel select switch, PLL1	no	ST clock registers
+P740	crates/aethelgard-twin/src/serial.rs:1614	L1614-L1614	D			Renode's name of the PWR	L1614 const pwr (0x58024800)	no	one name
+P741	crates/aethelgard-twin/src/serial.rs:1621	L1621-L1621	S			PWR_CR3 power-on value, revision V	L1621 0x46, RM0433 6.8.4 p.307; Nucleo die rev V	no	ST register value
+P742	crates/aethelgard-twin/src/serial.rs:1635	L1635-L1649	S			what the PWR writes may be	L1635-1653 PWR_CR3 supply bits, PWR_D3CR VOS word, RCC order	no	ST power registers
+P743	crates/aethelgard-twin/src/serial.rs:1654	L1654-L1654	N			residual text of the PWR verdict	L1654 string names ACTVOSRDY VOSRDY LDOEN	no	string
+P744	crates/aethelgard-twin/src/serial.rs:1657	L1657-L1680	S			build the PWR rule of a topology	L1657-1698 vos::cr3_supply_bits, D3CR_VOS_SCALE2, PWR layout	no	ST power registers
+P745	crates/aethelgard-twin/src/serial.rs:1699	L1699-L1801	S			judge the PWR writes of a boot	L1699-1850 PWR_CR3 once, PWR_D3CR once, before RCC enable writes	no	ST power registers
+P746	crates/aethelgard-twin/src/serial.rs:1854	L1854-L1872	S			a pin's MODER and AFR mux	L1854-1873 MODER AFR offsets, OTYPER OSPEEDR PUPDR offsets	no	ST register layout
+P747	crates/aethelgard-twin/src/serial.rs:1875	L1875-L1875	S			MODER = alternate function	L1875 0b10, RM0433 11.4.1	no	ST register value
+P748	crates/aethelgard-twin/src/serial.rs:1882	L1882-L1888	S			OTYPER OSPEEDR PUPDR reset words of a port	L1882-1890 port A 0x0C000000 0x64000000, port B 0xC0 0x100, RM0433 11.4.2-4	no	ST reset values
+P749	crates/aethelgard-twin/src/serial.rs:1892	L1892-L1923	S			a pin's mux from the header layout	L1892-1925 GPIO layout, AFRL AFRH word index/8, OSPEEDR PUPDR offsets	no	ST register layout
+P750	crates/aethelgard-twin/src/serial.rs:1927	L1927-L1934	S			a pin's OT OSPEEDR PUPDR fields	L1927-1935 1-bit and 2-bit field positions	no	ST register fields
+P751	crates/aethelgard-twin/src/serial.rs:1937	L1937-L1943	S			a pin's PUPDR name and address	L1937-1945 GPIOx.PUPDR	no	ST register layout
+P752	crates/aethelgard-twin/src/serial.rs:1947	L1947-L1951	S			a pin's MODER and AFSEL fields	L1947-1952 2 bits per pin, 4 bits per AFR pin	no	ST register fields
+P753	crates/aethelgard-twin/src/serial.rs:1954	L1954-L1957	A			whether a pin is routed on its solved AF	L1954-1958 MODER == AF and AF equal	no	sibling per family
+P754	crates/aethelgard-twin/src/serial.rs:1960	L1960-L1963	N			describe a pin's mux for a finding	L1960 format PA10 MODER AF7	no	string
+R-A5-1	crates/aethelgard-twin/src/platform.rs:58	L58-L91	D	found-by-reading		the 26 stock H7 instances (ST name, Renode name, model, address)	L58-91 GPIOA-K I2C1-4 SPI4 USART/UART ADC1 ADC3 with 0x4000..0x5800.. addresses	risk	names feed emitted text and order
+R-A5-2	crates/aethelgard-twin/src/platform.rs:105	L105-L107	A	found-by-reading		DMAMUX1 SPI rx rows from the embedded table	L105-107 reads dmamux1-spi-rx.tsv rows	no	sibling reads own table
+R-A5-3	crates/aethelgard-twin/src/platform.rs:249	L249-L249	D	found-by-reading		Renode model name of an added SPI instance	L249 SPI.STM32H7_SPI	risk	emitted in the platform
+R-A5-4	crates/aethelgard-twin/src/platform.rs:252	L252-L252	D	found-by-reading		Renode model name of the stock timers	L252 Timers.STM32_Timer	risk	emitted in the platform
+R-A5-5	crates/aethelgard-twin/src/platform.rs:256	L256-L259	D	found-by-reading		Renode names of the stock timers	L256-259 timer1 .. timer17 for TIM1 .. TIM17	risk	emitted in the platform
+R-A5-6	crates/aethelgard-twin/src/platform.rs:1127	L1127-L1175	A	found-by-reading ? it emits H7 AF numbers and gpioPortX routes		emit each motor output's pin observer	L1133-1170 gpioPort routes, AF{af}, Miscellaneous.LED on stock timer pin	risk	emitted lines are committed
+R-A5-7	crates/aethelgard-twin/src/boot.rs:268	L268-L268	S	found-by-reading		FLASH_OPTCR unlock key 2	L268 0x4C5D6E7F, RM0433 4.5.1	no	ST protocol key
+R-A5-8	crates/aethelgard-twin/src/boot.rs:80	L80-L80	N	found-by-reading		failure word: PLL1RDY did not rise	L80 doc RCC_CR.PLL1RDY; own code	no	name only
+R-A5-9	crates/aethelgard-twin/src/boot.rs:46	L46-L46	N	found-by-reading		failure word: ACTVOSRDY did not rise	L46 doc PWR_CSR1.ACTVOSRDY; own code	no	name only
+R-A5-10	crates/aethelgard-twin/src/model.rs:79	L79-L90	D	found-by-reading		our own DMA and timer model files with sha256	L79-90 DMA.AethelgardSTM32DMA, Timers.AethelgardSTM32Timer pins	risk	names and hashes are emitted
+R-A5-11	crates/aethelgard-twin/src/platform.rs:1266	L1266-L1275	N	found-by-reading ? matches an ST I2C model type string		Renode path of a modelled device on a bus	L1266-1280 STOCK entry with model I2C.STM32F7_I2C	no	table lookup
+X-A5-1	crates/aethelgard-twin/data/dmamux1-spi-rx.tsv:1	L1-L12	S	? the third column is ST's DMAMUX1 request numbering; the other two name ST peripherals		DMAMUX1 request input of each SPI's receive	SPI1-5 rows 37 39 61 83 85, RM0433 Table 124 p.697	no	rows read only on foreign boards
+X-A5-2	crates/aethelgard-twin/data/dmamux1-usart-rx.tsv:1	L1-L13	S	? as above		DMAMUX1 request input of each USART's receive	USART1-6 UART4,5,7,8 rows 41 .. 81, RM0433 Table 124	no	read only on foreign boards
+X-A5-3	crates/aethelgard-twin/data/rest.tsv:1	L1-L7	D	part is Bosch (other-vendor)		rest noise of each pressure part	BMP581 row: amplitude, period, Bosch datasheet citation	no	Bosch row, none ST
+X-A5-4	crates/aethelgard-twin/data/mavlink-messages.tsv:1	L1-L22	D	std (MAVLink)		MAVLink messages the foreign judge reads	11 rows from ArduPilot's common.xml; no ST token	no	standard rows
+X-A5-5	models/renode/AethelgardSTM32DMA.cs:1	L1-L557	A			Renode model of a DMA controller paced by timer requests	STM32H7 DMA1/2 streams, SxCR, DMAMUX1 channel, RM0433 Table 124	no	foreign boards only
+X-A5-6	models/renode/AethelgardSTM32Timer.cs:1	L1-L1242	A			Renode model of a timer with DMA burst	STM32 timer registers CCMR CCER BDTR DCR DMAR, UpdateDmaRequest	no	foreign boards only
+X-A5-7	models/renode/BMP581.cs:1	L1-L584	V	other-vendor		Renode model of a Bosch barometer	no ST token (Bosch BMP581)	no	other vendor
+X-A5-8	models/renode/ICM42688P.cs:1	L1-L957	V	other-vendor		Renode model of a TDK IMU	no ST token (TDK ICM-42688-P)	no	other vendor
+P646	crates/aethelgard-twin/src/boot.rs:322	L322-L324	A	? job reads neutral (a level field); body is the BOR_LEV position		the brown-out field value the twin presents	L322-326 level shifted to the BOR_LEV position	no	shift is arithmetic
+P669	crates/aethelgard-twin/src/guard.rs:232	L232-L440	A	? H743 gets a named refusal at the package match; RUL-08 treats it as the same target		rewrite the platform for Tviburi guards (H7 class map)	L245-248 STM32H753ZITx => LQFP144; L260 stm32h7-NAME-restate.repl; guards rcc dmamux pwr syscfg	no	only guarded path changes
+P682	crates/aethelgard-twin/src/pins.rs:56	L56-L60	A	? INP prefix and n <= 19 are an H7 ADC's; job reads neutral		ADC input channel number from INPn	L56-62 INP prefix, n <= 19	no	ST naming and limit
+P696	crates/aethelgard-twin/src/platform.rs:648	L648-L650	A			emit the simulator platform description	L648-650 delegates to emit_faulted; text is H753 .repl	risk	emitted bytes are committed
+P697	crates/aethelgard-twin/src/platform.rs:701	L701-L707	A			emit the platform with a fault decision	L701-708 delegates to emit_opened	risk	emitted bytes are committed
+RECALL						unflagged items read	read 40 unflagged items (recall-A5.tsv), added 11 as R-A5-1..11; X-A5-1..8 are the 4 data files (kind data) and 4 .cs files (kind file)		
