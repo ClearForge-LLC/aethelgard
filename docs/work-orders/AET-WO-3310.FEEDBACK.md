@@ -45,7 +45,7 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Then, by the 21:30
 
 | Path | What |
 |---|---|
-| `spike/3310/rows.tsv`, `collect.sh`, `build-elfs.sh`, `ref-bench-rows-*.md`, `SHA256SUMS`, `README.md` | (1) the 202 rows, cut from the sheets by line before any script; the ELFs built from main in the pinned image |
+| `spike/3310/rows.tsv`, `collect.sh`, `build-elfs.sh`, `ref-bench-rows-*.md`, `SHA256SUMS`, `README.md` | (1) the 202 rows (226 after F19 and F22), cut from the sheets by line before any script; the ELFs built from main in the pinned image |
 | `bench/aet/run.sh`, `probe.sh`, `rows.tsv`, `SHA256SUMS`, `README.md` | (2) the kit: flash (`download --verify` when the help offers it), reset, settle, read, and one verdict line per row |
 | `bench/aet/bor.sh`, `spike/3310/BOR-PREDICTIONS.md`, `BOR-DRY-RUN.md`, `m-lock.*`, `m-relock2.*`, `twin-bor-*.log` | (3) `BOR_LEV` by FAB-NOTES' procedure, guarded; its predictions (committed before the script) and its twin dry run |
 | `bench/aet/selftest.sh`, `bench/aet/twin/probe-rs`, `spike/3310/selftest.log`, `twin-all-unattended.md`, `TWIN-DISAGREES.md` | (4) every script path against the twin on Furnace, no silicon |
@@ -58,7 +58,7 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Then, by the 21:30
 **Delivered** to `/home/forge/aet-bench-kit/`, each checked with `sha256sum -c` and `cmp`:
 - 20:16Z, `KIT-COMMIT` `2f7d3f98`: run.sh, probe.sh, rows.tsv, SHA256SUMS, README.md and `elf/`, without `bor.sh` (F16);
 - 21:17Z, `eac50b4c`: the boot gate fixed (F18), and `bor.sh`;
-- KIT3_LINE
+- 22:38Z, `088a9220`: the fix's ELF and its control, with their 24 rows. `bor.sh` and `probe.sh` are unchanged from what the architect read.
 
 ## Rows left out, and why
 
@@ -282,17 +282,23 @@ Reduction pass (diff): −2 lines net · 2 duplicates removed · 2 dead paths re
 
 ## Cost
 
-- **Lines:** 2,525 added over 29 files, none removed outside them (`git diff --shortstat origin/main...HEAD`, before this file). 809 are scripts: the kit, the twin stand-in, the self-test and the spike tooling. The rest is the row table, the dumps, the logs and the notes.
+- **Lines:** 3,178 added and 28 removed over 47 files (`git diff --shortstat origin/main...HEAD`, before this commit).
+  - 880 are scripts: the kit, the twin stand-in, the self-test and the spike tooling.
+  - 85 added and 28 removed are F19's, in `crates/` and the regenerated `boards/`.
+  - The rest is the row tables, the dumps, the logs and the notes.
 - **Wall time on Furnace:**
-  - the full self-test, about 22 min (run beside the mutants), because each read with a new address starts Renode (about 3 s);
-  - the mutant pass, about 22 min at four streams;
-  - the ELF build from main, once.
+  - the full self-test, about 22 min, because each read with a new address starts Renode (about 3 s). It ran three times after the F19 ruling: st15, st16, and a mutant case;
+  - the kit's mutant pass, about 22 min at four streams;
+  - F19's Kani harness, three proofs, about 1 min (cached build);
+  - the ELF builds, from main once and from this branch once.
 - **Silicon:** about 30 s for all 202 rows (architect, 20:48Z).
-- **Disk:** `/scratch/forge/aet-3310-work`, 3.3 GiB (the target, cargo home and the self-test runs), rebuildable and never committed.
-- **CI:** no crate changed. `bench/` is classed as code by `ci/route.sh`, so this PR runs the full gate for nothing it can test. The self-test needs Renode and is run by hand, not by CI (backlog: a CI job, if the architect wants one).
+- **Disk:** `/scratch/forge/aet-3310-work`, 15 GiB (targets, cargo home, the self-test runs), rebuildable and never committed.
+- **CI:** F19 changes `crates/`, so the full gate is meaningful here.
+  - The fix moves the committed bench package (F25), which costs a second CI pass: the `write` dispatch.
+  - The self-test needs Renode and is run by hand, not by CI (backlog: a CI job, if the architect wants one).
 - **Deferred:**
-  - the `TXTFC` fix (F19, outside the fence);
-  - the twin's TXTF gate (F19);
+  - the specs' `acknowledge_unwitnessed` reasons and FAB-NOTES L148 (F23, ruled a follow-up);
+  - the Tviburi TXTF fault row (F19, proposed);
   - Renode's `OPTLOCK` note (F6);
   - P06's live-stdin case;
-  - the results docs PR for both sheets (the WO's own deferral).
+  - the results docs PR for both sheets (the WO's own deferral), with the fix's and the control's silicon.
