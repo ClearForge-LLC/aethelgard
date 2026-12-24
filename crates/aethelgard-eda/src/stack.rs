@@ -426,7 +426,7 @@ impl Stack {
                 .into_iter()
                 // one ground branch per monitor: at its tied anchor's pads
                 // when it binds several (`AET-WO-4424` A7)
-                .filter(|b| b.tap_part == b.part)
+                .filter(|b| b.is_anchor())
                 .map(|b| crate::route::Sense {
                     monitor: b.monitor,
                     pin: b.monitor_gnd,

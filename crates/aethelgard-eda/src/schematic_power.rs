@@ -587,7 +587,7 @@ fn rail_monitor(
         let binding = aethelgard_ir::supervisor::bindings(b.spec)
             .map_err(|e| refuse(&t.reference, e.to_string()))?
             .into_iter()
-            .find(|x| x.monitor == m.reference && x.tap_part == x.part)
+            .find(|x| x.monitor == m.reference && x.is_anchor())
             // belt-and-suspenders: `validate` refuses a tie on a monitor that
             // binds no part (`RailMonitorTieInvalid`); a tie is never drawn
             // unanchored

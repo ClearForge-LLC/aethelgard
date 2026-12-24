@@ -2515,7 +2515,7 @@ pub fn supplies(
             // anchor adds the ground leg, from the anchor's tapped ground pad
             // to its own, charged with the ground net's whole current.
             if let Some(l) = leg.as_mut()
-                && bd.tap_part != bd.part
+                && !bd.is_anchor()
             {
                 let from = tap.ground.at.as_deref();
                 let device: Vec<&Pad> = bd

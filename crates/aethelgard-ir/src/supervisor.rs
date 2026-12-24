@@ -189,6 +189,14 @@ pub struct Binding {
     pub tap_ground: Vec<String>,
 }
 
+impl Binding {
+    /// Whether the monitor is tapped at this part's own pads: its anchor
+    /// (`AET-WO-4424` A7), as every untied binding is.
+    pub fn is_anchor(&self) -> bool {
+        self.tap_part == self.part
+    }
+}
+
 /// Every declared binding, in the order [`held`] finds them, each with its
 /// monitor's pins from the power parts table (a row without a `VDD` and a
 /// `GND` pin is refused, `PowerPartUnknown`).
@@ -1225,7 +1233,7 @@ fn check_rail_monitors(
             let margin = b
                 .margin_mv
                 .map_or_else(|| "no".to_owned(), |m| format!("{m} mV"));
-            if b.tap_part != b.part {
+            if !b.is_anchor() {
                 out.push((
                     tap_condition(&b.device),
                     format!(
