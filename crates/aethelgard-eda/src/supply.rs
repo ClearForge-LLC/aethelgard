@@ -1480,18 +1480,17 @@ impl Leg {
     /// and the margin exact, in mV to the µV: nothing rounds toward a pass.
     pub fn credit(&self) -> Option<String> {
         let (_, uv) = self.drop.as_ref().ok()?;
-        let mv = |v: u64| format!("{}.{:03}", v / 1000, v % 1000);
-        let margin = {
-            let m = i128::from(self.margin_microvolts);
-            let sign = if m < 0 { "-" } else { "" };
-            format!("{sign}{}.{:03}", m.abs() / 1000, m.abs() % 1000)
+        let mv = |v: i128| {
+            let sign = if v < 0 { "-" } else { "" };
+            format!("{sign}{}.{:03}", v.abs() / 1000, v.abs() % 1000)
         };
+        let margin = mv(i128::from(self.margin_microvolts));
         let head = format!(
             "drop-bounded, not Kelvin: the tie {} joins the rail about {:.1} mm from {}; the leg's bounded drop is {} mV",
             self.tie,
             self.distance_um as f64 / 1000.0,
             self.at,
-            mv(*uv)
+            mv(i128::from(*uv))
         );
         Some(match &self.ground {
             None => format!(
@@ -1503,8 +1502,8 @@ impl Leg {
                     "{head}, and the ground leg's from {} to {} {} mV, together {} mV against {margin} mV of margin, off the tap at its anchor {}, each terminal pad taken as an equipotential",
                     g.from,
                     g.at,
-                    mv(*guv),
-                    mv(self.total().ok()?),
+                    mv(i128::from(*guv)),
+                    mv(i128::from(self.total().ok()?)),
                     g.anchor
                 )
             }

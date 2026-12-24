@@ -405,8 +405,11 @@ fn sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone() {
     );
     let ladder = &report["capacitance_ladder"];
     let margin = &ladder["smallest_margin"];
-    // the fixture's golden, measured at `AET-WO-4423` A1 (the ground split
-    // adopted, the board re-placed): rung 7, a bounded via cost of 320,
+    // the fixture's golden, measured at `AET-WO-4424` stage 2 (U32 tied by
+    // R92, U30 and U31.B bound; the board re-placed): rung 3, a bounded via
+    // cost of 320, bounded nets not first, nearest at EXT_SCL, 71 777 fF of
+    // 100 000, the pour ladder at step 1. Measured at `AET-WO-4423` A1 (the
+    // ground split adopted, the board re-placed): rung 7, a bounded via cost of 320,
     // bounded nets first, nearest at EXT_SCL, 70 368 fF of 100 000, the pour
     // ladder at step 1. Measured at `AET-WO-4413` (U32 and C95 drawn, R90
     // and C90 gone): the same rung, cost and step, bounded nets first,
@@ -432,11 +435,11 @@ fn sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone() {
     // via cost of 320, nearest at EXT_SDA, 75 697 fF. At `AET-WO-1315` it
     // was rung 5 (cost 48), nearest at I2C_SCL, 74 937 fF; at `AET-WO-1314` rung 7,
     // nearest at IMU_SCK, 24 945 fF of 30 000.
-    assert_eq!(ladder["rung"], 7, "{ladder}");
+    assert_eq!(ladder["rung"], 3, "{ladder}");
     assert_eq!(ladder["bounded_via_cost"], 320, "{ladder}");
-    assert_eq!(ladder["bounded_first"], true, "{ladder}");
+    assert_eq!(ladder["bounded_first"], false, "{ladder}");
     assert_eq!(margin["net"], "EXT_SCL", "{ladder}");
-    assert_eq!(margin["c_bound_femtofarads"], 70_368, "{ladder}");
+    assert_eq!(margin["c_bound_femtofarads"], 71_777, "{ladder}");
     assert_eq!(ladder["pour_step"], 1, "{ladder}");
     // `extract`, on its own: its verdict and findings are what
     // `ci/expect/sentinel-03.json` states (`AET-WO-4423` A0, judged by

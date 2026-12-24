@@ -399,7 +399,7 @@ fn assert_loops(spec: &Specification, solved: &SolvedTopology, table: &PinTable,
 /// Re-pin it only with the change that moves it, named in that change's
 /// FEEDBACK.
 const FIXTURE_PLACEMENT_SHA256: &str =
-    "6a589e04652a0b63ea0d43de6a27fc5f510833cad4a3715b8cc3a6e812b811b6";
+    "a78e36271aec8f6612bb095e08f05f99f1a8d7ba123d841939abf56dd0b7f364";
 
 /// `AET-WO-1313c` §2: the fixture places at its measured outline, with
 /// every placer gap and every loop rule kept after compaction: 85.25 x
@@ -416,14 +416,16 @@ const FIXTURE_PLACEMENT_SHA256: &str =
 /// (U31 and its bypasses drawn, measured), 85.90 x 99.75 mm since
 /// `AET-WO-4413` (U32 and C95 drawn, R90 and C90 gone, measured), 98.40 x
 /// 99.55 mm since `AET-WO-4423` A1 (the ground split adopted: the power
-/// ground's strip on the west edge and its port row on the bottom, measured).
+/// ground's strip on the west edge and its port row on the bottom, measured),
+/// 98.40 x 97.70 mm since `AET-WO-4424` stage 2 (R92 and U32's sense net
+/// drawn, U30 and U31.B bound, measured).
 #[test]
 fn the_fixture_places_at_the_spikes_outline_with_every_gap_kept() {
     use sha2::{Digest, Sha256};
     let (spec, solved, table, e) =
         emitted("the fixture places at the spike's outline with every gap kept");
     let o = outline_nm(&e.board);
-    assert_eq!((o.x1 - o.x0, o.y1 - o.y0), (98_400_000, 99_550_000));
+    assert_eq!((o.x1 - o.x0, o.y1 - o.y0), (98_400_000, 97_700_000));
     let digest: String = Sha256::digest(name_free(&e.board).join("\n").as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -531,25 +533,32 @@ fn placement_writes_no_copper_and_refuses_as_emit_does() {
 #[test]
 fn each_size_sample_places_with_its_gaps_or_is_refused_by_name() {
     let mut samples: Vec<_> = [
-        (1, "97.700 x 100.300 mm, over by 0.000 x 0.300 mm"),
-        (2, "99.000 x 100.700 mm, over by 0.000 x 0.700 mm"),
-        (6, "106.000 x 104.550 mm, over by 6.000 x 4.550 mm"),
-        (8, "112.250 x 107.050 mm, over by 12.250 x 7.050 mm"),
+        (1, "97.700 x 100.800 mm, over by 0.000 x 0.800 mm"),
+        (2, "100.650 x 100.300 mm, over by 0.650 x 0.300 mm"),
+        (6, "106.750 x 104.550 mm, over by 6.750 x 4.550 mm"),
+        (8, "111.000 x 108.050 mm, over by 11.000 x 8.050 mm"),
     ]
     .into_iter()
     .map(|(len, least)| (len.to_string(), rename::sized(&fixture(), len), None, least))
     .collect();
-    // `AET-WO-4423` A1 (Q1, ruled): the pass branch's carrier, size 2 of the
-    // forward turn with the sense off ADC1, which also passes every tier-2
-    // gate, DRC included (`board_tier2`'s size samples).
+    // `AET-WO-4423` A1 (Q1, ruled): the pass branch's carrier was size 2 of
+    // the forward turn with the sense off ADC1; A1b (Q2, ruled) made size 1
+    // of the same turn a carrier too, and it passes every tier-2 gate, DRC
+    // included (`board_tier2`'s size samples). Since `AET-WO-4424` stage 2
+    // (R92 and the sense net drawn, measured) size 2 is refused and size 1
+    // carries the branch alone.
+    let forward = common::sense::keep_off_adc1(turned(fixture(), "forward"));
+    samples.push((
+        "1, forward turn".into(),
+        rename::sized(&forward, 1),
+        Some((97_900_000, 99_650_000)),
+        "",
+    ));
     samples.push((
         "2, forward turn".into(),
-        rename::sized(
-            &common::sense::keep_off_adc1(turned(fixture(), "forward")),
-            2,
-        ),
-        Some((98_650_000, 99_550_000)),
-        "",
+        rename::sized(&forward, 2),
+        None,
+        "98.650 x 101.400 mm, over by 0.000 x 1.400 mm",
     ));
     for (len, v, placed, least) in samples {
         let (spec, solved, table) = solved(&v);
@@ -611,34 +620,20 @@ fn turned(mut v: Value, x: &str) -> Value {
 /// height, its FEEDBACK): the right and left turns no longer place whole,
 /// each refused by name over by 0.300 mm in height (measured, all nine
 /// seeds); the forward and aft turns place, and are judged as before.
+///
+/// `AET-WO-4424` stage 2 (R92 and the sense net drawn): every turn places
+/// again, the right and left at 97.90 x 99.80 mm (measured); the refusal
+/// by name stays carried by the size samples.
 #[test]
 fn a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound() {
-    for (x, rotation, refused) in [
-        (
-            "right",
-            "0",
-            Some("95.750 x 100.300 mm, over by 0.000 x 0.300 mm"),
-        ),
-        ("forward", "90", None),
-        (
-            "left",
-            "180",
-            Some("95.750 x 100.300 mm, over by 0.000 x 0.300 mm"),
-        ),
-        ("aft", "270", None),
+    for (x, rotation) in [
+        ("right", "0"),
+        ("forward", "90"),
+        ("left", "180"),
+        ("aft", "270"),
     ] {
         let (spec, solved, table) = solved(&common::sense::keep_off_adc1(turned(fixture(), x)));
         let emitted = schematic::emit(&spec, &solved, &table);
-        if let Some(least) = refused {
-            let e = emitted.map(|_| ()).unwrap_err();
-            assert_eq!(e.kind(), "OutlineUnreachable", "{x}: {e}");
-            assert!(
-                e.to_string()
-                    .contains(&format!("the placer's best outline is {least}")),
-                "{x}: {e}"
-            );
-            continue;
-        }
         let e = emitted.unwrap();
         let tree = sexpr::parse(&e.board).unwrap();
         let u5 = tree
@@ -840,7 +835,10 @@ fn a_reseeded_placement_is_deterministic_and_name_free() {
 /// 74,872 of 100,000 fF on rung 3, and since `AET-WO-4413` (U32 drawn, R90
 /// and C90 gone) EXT_SCL at 79,270 of 100,000 fF on rung 2, and since
 /// `AET-WO-4423` A1 (the ground split adopted) EXT_SCL at 70,092 of 100,000
-/// fF on rung 6, rungs 0-3 leaving a net unrouted (measured). The committed
+/// fF on rung 6, rungs 0-3 leaving a net unrouted, and since `AET-WO-4424`
+/// stage 2 (R92 and U32's sense net drawn) EXT_SCL at 70,553 of 100,000 fF
+/// on rung 7, the pour ladder at step 4, rungs 0-3 leaving a net unrouted
+/// (measured). The committed
 /// board keeps U5 `x: right` (D9), whose IMU_SCK is 21,478 fF (`extract`).
 #[test]
 fn the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound() {
@@ -851,12 +849,12 @@ fn the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound() {
     );
     let e = schematic::emit(&spec, &solved, &table).unwrap();
     let ladder = e.ladder.unwrap();
-    assert_eq!(ladder.rung, 6);
+    assert_eq!(ladder.rung, 7);
     assert_eq!(
         ladder.smallest,
-        Some(("EXT_SCL".to_owned(), 70_092, 100_000))
+        Some(("EXT_SCL".to_owned(), 70_553, 100_000))
     );
-    assert_eq!(ladder.pour.as_ref().map(|p| p.0), Some(1));
+    assert_eq!(ladder.pour.as_ref().map(|p| p.0), Some(4));
     // rungs 0-3 leave a net unrouted, as on the fixture since the split
     // (`AET-WO-4423` (1), F9)
     assert_eq!(ladder.unrouted, [0, 1, 2, 3]);

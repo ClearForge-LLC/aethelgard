@@ -51,24 +51,22 @@ fn verify_fab_out(spec: &str, scenarios: &str) -> (Option<i32>, Value) {
 /// port's RX open, `AET-WO-4411`), `battery` (a tolerated sag),
 /// CONSOLE, CRSF, MAVLINK, SENSORS, FLASH and IMU; `EXT` has no device.
 /// Since `AET-WO-4300k` D10 its ledger is acknowledged (it was 280 rows,
-/// measured on `ee835bde`). The readiness gate refuses it by name: U30 and
-/// U31's B side, which U32 drives but does not sense at (`AET-WO-4413`, ruled
-/// 21:31Z A1 (i)).
+/// measured on `ee835bde`). No precondition refuses it: since `AET-WO-4424`
+/// stage 2 U32 senses at U30's and U31.B's pins (credited off its tie R92),
+/// so readiness passes and `verify` goes on to its first gate, whose KiCad
+/// this test's empty `PATH` withholds. Nothing is written.
 #[test]
 fn sentinel_03_s_scenarios_cover_every_row_and_no_package_precondition_refuses_it() {
     let (code, v) = verify_fab_out("examples/sentinel-03.json", "scenarios/sentinel-03");
-    // `AET-WO-4413`, ruled 21:31Z A1 (i): U32 drives U30 and U31's B side
-    // but does not sense at their pins, so the readiness gate refuses the
-    // board by name, after its scenarios cover every row. Nothing is written.
-    assert_eq!(code, Some(2), "{v}");
-    assert_eq!(v["error"]["kind"], "FabricationNotReady", "{v}");
-    let m = v["error"]["message"].as_str().unwrap();
+    assert_eq!(code, Some(4), "{v}");
+    assert_eq!(v["error"]["kind"], "ToolMissing", "{v}");
+    assert_eq!(v["error"]["id"], "kicad-cli", "{v}");
     assert!(
-        m.contains("2 powered part(s)")
-            && m.contains("U30 (")
-            && m.contains("U31.B (")
-            && m.contains("monitored by U32"),
-        "{m}"
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("gate `erc`:"),
+        "{v}"
     );
 }
 

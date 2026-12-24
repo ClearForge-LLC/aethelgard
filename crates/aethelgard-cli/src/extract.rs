@@ -184,26 +184,26 @@ fn window_findings(domain: &str, w: &aethelgard_eda::supply::Window) -> Vec<Find
             }
         } else {
             match &l.drop {
-            Err(why) => out.push(Finding {
-                kind: "monitor_leg_unbounded",
-                severity: "error",
-                message: format!(
-                    "{} binds {} through its tie {}: the leg to {} has no bound, so its credit is refused: {why}",
-                    w.device, w.monitor, l.tie, l.at
-                ),
-                cause: None,
-            }),
-            Ok((r, uv)) if l.holds() != Some(true) => out.push(Finding {
-                kind: "monitor_leg_over_margin",
-                severity: "error",
-                message: format!(
-                    "{} binds {} through its tie {}: the leg to {} bounds {r} uOhm, so {uv} uV at the domain's {} mA, not under its {} uV margin ({}'s falling minimum less {}'s), so its credit is refused",
-                    w.device, w.monitor, l.tie, l.at, l.load_milliamps, l.margin_microvolts, w.monitor, w.device
-                ),
-                cause: None,
-            }),
-            Ok(_) => {}
-        }
+                Err(why) => out.push(Finding {
+                    kind: "monitor_leg_unbounded",
+                    severity: "error",
+                    message: format!(
+                        "{} binds {} through its tie {}: the leg to {} has no bound, so its credit is refused: {why}",
+                        w.device, w.monitor, l.tie, l.at
+                    ),
+                    cause: None,
+                }),
+                Ok((r, uv)) if l.holds() != Some(true) => out.push(Finding {
+                    kind: "monitor_leg_over_margin",
+                    severity: "error",
+                    message: format!(
+                        "{} binds {} through its tie {}: the leg to {} bounds {r} uOhm, so {uv} uV at the domain's {} mA, not under its {} uV margin ({}'s falling minimum less {}'s), so its credit is refused",
+                        w.device, w.monitor, l.tie, l.at, l.load_milliamps, l.margin_microvolts, w.monitor, w.device
+                    ),
+                    cause: None,
+                }),
+                Ok(_) => {}
+            }
         }
     }
     if let Some(b) = w.bottom_microvolts()
@@ -484,6 +484,25 @@ fn probe_conditions(read: &bound::ReadBoard, lines: &[LineBound]) -> Vec<String>
         }
     }
     out
+}
+
+/// `AET-WO-4424` §5: a tie the board marks off the built board (off the BOM,
+/// off the placement file, not placed, or not in the schematic) joins
+/// nothing on the board as built, so its monitor senses nothing there.
+fn tie_unfitted(
+    b: &aethelgard_ir::supervisor::Binding,
+    unfitted: &std::collections::BTreeMap<String, Vec<String>>,
+) -> Option<String> {
+    let tie = b.tie.as_ref()?;
+    let marks = unfitted.get(tie)?;
+    Some(format!(
+        "its tie {tie} is marked {} on the board, so the board as built has no tie",
+        marks
+            .iter()
+            .map(|m| format!("`{m}`"))
+            .collect::<Vec<_>>()
+            .join(" and ")
+    ))
 }
 
 /// `aethelgard extract --board <pcb> --spec <spec>`.
@@ -861,6 +880,18 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
     let mut taps: Vec<Value> = Vec::new();
     for b in &bindings {
         let t = aethelgard_eda::tap::judge(&read.board, &read.routed, b);
+        let off = tie_unfitted(b, &read.unfitted);
+        if let Some(why) = &off {
+            findings.push(Finding {
+                kind: "monitor_untapped",
+                severity: "error",
+                message: format!(
+                    "{} binds {} (`monitor_bound`), and {why}, so its credit is refused",
+                    t.device, t.monitor
+                ),
+                cause: None,
+            });
+        }
         if !t.tapped() {
             let side = |name: &str, s: &aethelgard_eda::tap::Side| {
                 s.why.as_ref().map(|w| format!("{name}: {w}"))
@@ -896,7 +927,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
             "part": t.part,
             "rail": side(&t.rail),
             "ground": side(&t.ground),
-            "verdict": if t.tapped() { "pass" } else { "fail" },
+            "verdict": if t.tapped() && off.is_none() { "pass" } else { "fail" },
         }));
     }
     let oscillator: Vec<Value> = oscillator.iter().map(oscillator_net).collect();
@@ -973,6 +1004,40 @@ mod tests {
 
     fn row(rows: &[Ran], gate: &str) -> Ran {
         rows.iter().find(|r| r.gate == gate).unwrap().clone()
+    }
+
+    /// `AET-WO-4424` §5: a tie the board marks off the built board is named,
+    /// with its marks, for every part bound through it; an unmarked tie, or a
+    /// mark on another part, refuses nothing.
+    #[test]
+    fn a_tie_marked_off_the_built_board_is_refused_by_name() {
+        let s = spec("../../../../examples/sentinel-03.json", |_| ());
+        let bindings = aethelgard_ir::supervisor::bindings(&s).unwrap();
+        assert_eq!(bindings.len(), 2);
+        let marked = |r: &str, m: &[&str]| {
+            std::collections::BTreeMap::from([(
+                r.to_owned(),
+                m.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>(),
+            )])
+        };
+        for b in &bindings {
+            assert_eq!(
+                tie_unfitted(b, &marked("R92", &["exclude_from_bom"])).as_deref(),
+                Some(
+                    "its tie R92 is marked `exclude_from_bom` on the board, so the board as built has no tie"
+                ),
+                "{}",
+                b.device
+            );
+            assert_eq!(
+                tie_unfitted(b, &marked("R92", &["dnp", "exclude_from_pos_files"])).as_deref(),
+                Some(
+                    "its tie R92 is marked `dnp` and `exclude_from_pos_files` on the board, so the board as built has no tie"
+                )
+            );
+            assert_eq!(tie_unfitted(b, &marked("R91", &["dnp"])), None);
+            assert_eq!(tie_unfitted(b, &Default::default()), None);
+        }
     }
 
     /// `AET-WO-4424` R2, R3: a tied monitor's leg credits only strictly under

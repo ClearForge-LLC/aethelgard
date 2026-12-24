@@ -282,6 +282,62 @@ The ruling, verbatim:
   - `bench-package-s03-bound` keeps its name, so the `tools` check's needs and `fab_tier1`'s gate-logic test are unchanged. It now emits Sentinel-03, runs `check fill --expect`, and runs `extract` judged by `s03-expect.py windows`. It needs no bridge and no `verify`.
   - `bench-package-s03` is one `verify --fab-out` (4423's A7 row), judged twice from its one report: `verify` mode, then `fab` mode.
 - **The alternatives, not built:**
-  - **(a) Fold everything into `bench-package-s03`.** Locally that is 1,394 s of `verify` plus 1,059 s of `extract` plus the fill, about 45 minutes at load 10. I have not measured how much slower a CI runner is on these steps, so this PR's CI times are the evidence. A separate job keeps each step's time apart and runs beside the other.
+  - **(a) Fold everything into `bench-package-s03`.** Locally that is 1,394 s of `verify` plus 1,059 s of `extract` plus the fill, about 45 minutes at load 10. `ci.yml` records one ratio: Sentinel-03's `verify` ran past 37 minutes on CI against 16 on Furnace (`AET-WO-4300k` (8)), about 2.3 times. At that ratio, one job would need about 100 minutes, over its 90-minute limit. Split, `bench-package-s03` needs about 55 and `bench-package-s03-bound` about 45. This PR's CI times are the evidence.
   - **(b) Keep the plant as a regression board.** It would need rewriting for the tied Sentinel-03: U33 binding U31.B against a U32 that is already bound. It would cost about 45 runner-minutes per PR to re-prove what tier 1 holds.
 - **CI's times** are in the PR, from its own run.
+
+### F15. The values the A6 predictions did not state, ruled to stand as measured (2026-12-24T17:21Z)
+
+The predictions covered emit, DRC/ERC, U11, U30's leg, the findings, U30's window, readiness and time. The values below moved when the tie was added and placement re-ran. I flagged them under §7 before opening the PR, and the architect ruled at 17:21Z that they stand. Nothing was tuned.
+
+| Value | 4423 (main) | Stage 2 |
+|---|---|---|
+| Outline | 98.40 × 99.55 mm | 98.40 × 97.70 mm |
+| VDD_3V3 drop bound | 70,400 µV | 70,219 µV |
+| VDD_3V3_RF drop bound | 88,089 µV | 96,550 µV |
+| U31.B's legs | (not bound) | 236.666 mV against 1,923 mV |
+| Fill, as emitted | 142 islands, 685.059 mm² (4423's a3) | 147 islands, 1,092.913 mm² |
+
+**The fill, against 4423's:**
+- **A change of method.** `ci/expect/s03-bound-fill.tsv`'s `base` is now Sentinel-03's own board with its one sense keep-out removed and nothing else (`spike/4424/s2/strip-sense.py`). 4423's `base` was an earlier engine's board. So `a3` against `base` is the keep-out's cost and nothing else.
+- **The cost:**
+  - `base` has 135 islands and 709.913 mm².
+  - `a3` has 147 islands and 1,092.913 mm².
+  - The keep-out at U32.1 strands 12 GND F.Cu regions, 383.0 mm² in all. The largest is 247.2 mm² at (98.7, 58.9); the chain runs from x 76 to 113 mm.
+  - It removes one contact, U32.1 on GND F.Cu, which is by design: the monitor's ground is its own fenced branch (A4b).
+  - KiCad drops those islands, so nothing floats.
+- **Beside it, 4423's planted board:** 8 islands and 203.007 mm² beyond its margin board.
+
+**Backlog (ruled 17:21Z):** a fill's area is pinned in `ci/expect` but judged by no gate. `check fill` judges counts and contacts only. The backlog item: a bound on a net's pour lost to a keep-out.
+
+**More re-placement values** (found by the CLI suite and posted on the bus; all measured, nothing tuned):
+- **The capacitance ladder:** rung 3 (was 7), bounded nets not first (was first), and the nearest net EXT_SCL at 71,777 fF of 100,000 (was 70,368). The via cost (320) and pour step (1) did not move. `extract`'s smallest line margin is the same net and figure.
+- **`outline_tier1`'s size samples:** each is still refused by name, at a new least-over outline:
+
+  | Size | Least-over outline (mm) |
+  |---|---|
+  | 1 | 97.70 × 100.80 |
+  | 2 | 100.65 × 100.30 |
+  | 6 | 106.75 × 104.55 |
+  | 8 | 111.00 × 108.05 |
+
+- **The size tests' pass carrier.** 4423 A1 (Q1) ruled size 2 of the forward turn the carrier; it no longer places (98.650 × 101.400, over by 1.400 mm). Size 1 of the same turn, which 4423 A1b (Q2) ruled a carrier too, places at 97.90 × 99.65. It now carries the branch alone, in `outline_tier1` and `board_tier2`. `board_tier2` is tier 2, so CI first judges size 1 through DRC on this engine.
+- **The turned IMU:** all four turns now place. The right and left turns are 97.90 × 99.80; at 4423 they were refused, over by 0.300 mm. The test's refusal branch had no case left, so it is removed. Refusal by name stays carried by the size samples.
+- **The PC0 forward turn:** rung 7, EXT_SCL at 70,553 fF, pour step 4. The fixture's placement digest moves too.
+- **The hwdef fixtures** (topology, `hwdef.dat`, `defaults.parm`) move by the specification's sha256 alone.
+- **Tests planted on Sentinel-03 unbound** (`supply_tier1`'s untapped binding, `readiness_tier1`'s 103-condition refusal and its keep-out cases) now plant on Sentinel-03 with its tie and both bindings removed. That is main's board, so every figure in their messages is unchanged. `readiness_tier1` gains the acceptance: Sentinel-03 as committed passes readiness with 105 conditions, U31.B's naming its anchor.
+
+### F16. §5's plants, all six, each refused by name
+
+| Plant | Refused by | Where |
+|---|---|---|
+| A sense net joined at two points | stage 1 (F9) | `monitor_tap_tier1` |
+| A join whose leg carries a second source or load, or whose drop reaches the margin | `DomainWithTwoSources`, `SupplySinkUncounted`, `monitor_leg_over_margin` (stage 1); for a non-anchor, both legs together (A7) | IR tests, `supply_tier1`, `extract`'s `a7_both_legs_together_against_the_margin` |
+| A sense branch reaching the rail upstream of the pad | stage 1 | `monitor_tap_tier1` |
+| A sense net with no join | stage 1 | `monitor_tap_tier1` |
+| **A 0 Ω part removed from the BOM but left on the board** | `monitor_untapped`: "… and its tie R92 is marked `exclude_from_bom` on the board, so the board as built has no tie, so its credit is refused" | `readiness_tier1`'s `a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted` (Sentinel-03's emitted board, R92's `attr` marked each of four ways); `extract`'s `a_tie_marked_off_the_built_board_is_refused_by_name` |
+| **A net-tie footprint that tries KiCad's waiver token** | `BoardWaiver` from the gates' board preparation, naming R92 and `net_tie_pad_groups`; `extract`'s reader does not read the token, naming R92 | `readiness_tier1`'s `a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name` |
+
+**The off-BOM plant found a hole, now closed.** `extract`'s reader accepted a footprint's `attr` without reading it. So a tie marked `dnp`, `exclude_from_bom`, `exclude_from_pos_files` or `board_only` (off the BOM, off the placement file, not placed, or not in the schematic) was still credited: the copper is drawn, but the board as built has no tie.
+- **The fix:** the reader records each footprint so marked (`ReadBoard.unfitted`), and `extract` refuses a marked tie as `monitor_untapped`, naming the mark. The tap's verdict fails. There is no new kind. I named the guard on the bus before building it.
+- **Not planted:** the netlist side, R92 marked on its symbol only. KiCad's schematic parity in `check drc` is what holds a symbol's marks to its footprint's, and I did not measure it here (no routed run). The package's BOM is the emitter's, written from the specification, so a mark on the board alone does not remove R92 from it; `extract` refuses the board.

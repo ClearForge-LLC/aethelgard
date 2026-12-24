@@ -657,26 +657,17 @@ jobs:
   # bench-package: it ran past 37 min on CI (run 45428821122, cancelled by bench-package's
   # 45-min limit) against 16 min on Furnace. `tools` counts it: skipped, cancelled or failed on
   # a code pull request is red.
-  # AET-WO-4413, ruled 2026-11-27T19:18Z D6: its package is withdrawn until the ground split's
-  # follow-up, so the job asserts both refusals on every run, a dispatch with `write` too:
-  # `verify` fails by `extract`'s two supply drop limits alone, each by name and figure, every
-  # other gate passing; `verify --fab-out` is refused by readiness, U30 and U31.B named (U32
-  # does not sense at their pins, ruled 21:31Z A1 (i)); nothing is written. A change that moves
-  # either, or passes the board, turns it red on the pull request that makes it.
-  # AET-WO-4416 (2), ruled 2026-11-29T12:52Z: a bound monitor whose copper does not tap it fails
-  # `verify --fab-out` by `monitor_untapped`, and nothing is written. Sentinel-03 is planted
-  # (ci/plant-s03-bound.py) with U30 bound to U32 and U31's OE driven by, and bound to, a second
-  # monitor U33, so readiness credits both (each on its stated condition) and the gates run;
-  # `extract` refuses both taps by name, beside its two drop limits, every other gate passing.
-  # Its own job: one more full verify (37.7 min on CI for the plain one) would crowd
-  # bench-package-s03's 90 minutes.
+  # AET-WO-4413, ruled 2026-11-27T19:18Z D6: its package was withdrawn until the ground split and the monitors'
+  # sensing (U32 does not sense at U30's and U31.B's pins, ruled 21:31Z A1 (i)); the job asserted both refusals.
+  # AET-WO-4416 (2) planted Sentinel-03 (ci/plant-s03-bound.py) to prove `monitor_untapped` on a routed board, in its
+  # own job beside bench-package-s03's 90 minutes.
   # AET-WO-4423 A0 (RUL-22): every result both jobs expect is in ci/expect/sentinel-03.json, written by hand only,
   # and ci/s03-expect.py judges each run against it; via_ring_tier1 compares the same file with extract on the
   # emitted board and with the specification's own drop limits.
-  # AET-WO-4423 A1: Sentinel-03 adopts its ground split (spike/4415/4415h/BOUNDS-S03.md), so D6's two drop limits no
-  # longer fail: `verify` passes every gate, `verify --fab-out` is still refused by readiness (U30 and U31.B), and the
-  # planted binding is refused by its two untapped monitors alone. The file states each; the refusals the drop limits
+  # AET-WO-4423 A1: Sentinel-03 adopts its ground split (spike/4415/4415h/BOUNDS-S03.md); the refusals its drop limits
   # pinned are held on main's board frozen as crates/aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json.
+  # AET-WO-4424 stage 2: Sentinel-03 binds U30 and U31.B through U32's tie R92 and writes its package, so the plant
+  # above is retired (R4, proposed) and this job judges Sentinel-03's own board, as its steps say.
   bench-package-s03-bound:
     needs: route
     if: needs.route.outputs.class == 'code'

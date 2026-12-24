@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 mod power_table;
 use power_table::{assert_power, refused, sentinel_03_unbound as sentinel_03, spec};
 
-/// Sentinel-03 with U30 bound to U32 and U32 tied by R92, as
-/// `ci/plant-s03-bound.py` plants it.
+/// Sentinel-03 before stage 2, with U30 bound to U32 and U32 tied by R92
+/// (`AET-WO-4424` A6, stage 1's plant).
 fn tied() -> Value {
     let mut v = sentinel_03();
     v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);

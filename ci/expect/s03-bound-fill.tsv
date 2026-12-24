@@ -11,7 +11,8 @@
 # Islands KiCad drops (removal always against never), the exact sum of integer nm2 (each row's area is rounded to
 # three decimals, so the rows sum to 709.915 and 1092.916):
 #   base    135 island(s), 709.913 mm2
-#   a3      147 island(s), 1092.913 mm2: the keep-out gives up 12 GND F.Cu islands, 383.000 mm2, and one contact,
+#   a3      147 island(s), 1092.913 mm2 (AET-WO-4423's a3: 142, 685.059): the keep-out strands 12 GND F.Cu islands,
+#           383.000 mm2, and takes one contact,
 #           U32.1 on GND F.Cu. AET-WO-4423's planted board: 8 islands, 203.007 mm2, against its margin board
 # Counts per net and layer are gated; areas are reported.
 base	mode	GND	In1.Cu	always
