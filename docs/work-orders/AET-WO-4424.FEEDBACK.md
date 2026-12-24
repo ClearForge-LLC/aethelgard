@@ -174,3 +174,17 @@ The ruling (10:43Z): every figure recomputed on the built board, never copied fr
   - With no held minimum, `Leg` shows a 0 margin and a 0 distance beside an `Err` drop. Nothing is credited, but the zeros are sentinels.
   - Proposal 4, folding `window_findings`' guard into `Leg::holds`, saves at most 2 lines: not taken.
 - **The proof:** after the reduction, the suites are green and all eight mutants are killed in their own suites.
+
+### F9. For the architect, and what stage 1 leaves to CI
+
+- **Two new finding kinds:** `monitor_leg_unbounded` and `monitor_leg_over_margin`, in `extract`'s window findings. The roadmap lists `extract`'s kinds. It is a steering document, so it is not edited here. The two kinds are for the architect to add.
+- **Two guards fail only in CI's planted job, which is where they are judged:**
+  - `SupplySinkUncounted`'s exemption for a declared tie;
+  - the leg's charge on the built board.
+
+  Both are judged by `bench-package-s03-bound`: its `extract` step and `ci/s03-expect.py windows` against `planted_binding.windows`. No Rust test builds a board big enough to carry them. Their mutants are not in stage 1's mutant set, so these are claims about CI, not proven locally.
+- **CI time:** on the built board, at load 10–14:
+  - `extract` took 1,096 s;
+  - the planted `verify --fab-out` took 1,451 s, refusing by U31.B alone as `ci/expect` states.
+  - The job comes to about 62 of its 90 minutes, under the 75-minute flag.
+- **R4 (the planted job's fate)** is deferred to the stage-2 PR, as ruled.
