@@ -12,7 +12,7 @@ Written 2026-12-20, from the practice of the first three months, ahead of a chan
 | **Architect** | Work orders; rulings on every stop; changes to the steering documents (through a docs PR of its own); review of every builder PR; the merge, once the owner's approval path allows it | Builds feature code on a work order's branch; merges a PR that is red or unreviewed; widens a work order silently |
 | **Builder** | One work order (or one stage of one) on its own branch: the code, the tests, the measurements, the adversarial and reduction passes, the FEEDBACK file, one PR | Merges; edits a steering document, `README.md`, a licence or a protected path; decides a fork the work order did not delegate; pushes outside its branch |
 
-Up to three builders at once, one per project (the owner, 2026-12-24; one at a time from 2026-12-07 until then). A builder's question is answered by the architect; a question only the owner can answer goes to the owner with a recommendation.
+As many builders at once as the architect can keep reviewed (the owner, 2026-12-24: "as many builders as you are reasonably able to maintain … be careful not to let the builders get off into the weeds and burn tokens"; one at a time from 2026-12-07 until then). Two builders share a project only on work orders whose code does not overlap. A builder's question is answered by the architect; a question only the owner can answer goes to the owner with a recommendation.
 
 ## 2. The documents and their order
 
