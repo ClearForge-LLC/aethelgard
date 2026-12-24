@@ -807,7 +807,7 @@ struct Filtered {
 
 /// The most record lines a guarded run keeps past its log budget
 /// ([`LogFilter::records`]): its witnesses and ends, two per guarded instance
-/// (34 under Tviburi v0.1.0), and one refusal, with room to spare. Past it a
+/// (34 under Tviburi v0.3.0), and one other record, with room to spare. Past it a
 /// record is cut, counted, and the run refused by name.
 pub const MAX_RECORDS_PAST_BUDGET: usize = 256;
 

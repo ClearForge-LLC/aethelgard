@@ -1,5 +1,5 @@
 //! The class map (`AET-WO-4417c`, ruled 2026-11-29T18:59Z and 20:52Z): an
-//! emitted platform rewritten for Tviburi v0.1.0's guards, from the release's
+//! emitted platform rewritten for Tviburi v0.3.0's guards, from the release's
 //! `MANIFEST` and its ten restate files, as `spike/4417` measured it
 //! (`RESULTS.md` §3–§4).
 //!
@@ -39,12 +39,6 @@ use crate::TwinError;
 
 /// Every guard's mode: a pass needs an enforcing witness (consumer item A3).
 pub const MODE: &str = "enforcing";
-
-/// The restate files in the order they apply: each after the guards it
-/// names (Tviburi `replay-1301.sh`'s order).
-pub const ORDER: [&str; 10] = [
-    "rcc", "gpio", "timer", "dma", "flash", "usart", "i2c", "adc", "dmamux", "pwr",
-];
 
 /// A release's class map, as the caller read it.
 pub struct ClassMap<'a> {
@@ -257,9 +251,16 @@ pub fn guard(
             .map(|(_, t)| t.as_str())
             .ok_or_else(|| refuse(format!("no restate file for `{name}`")))
     };
+    // The restate files in the order they apply, the `MANIFEST`'s `file`
+    // lines' (`AET-WO-4420`): the core (rcc, gpio, dmamux) first, then the
+    // units, each after the guards it names.
+    let order: Vec<&str> = crate::tviburi::restates(map.manifest)
+        .into_iter()
+        .filter_map(|(f, _)| f.strip_prefix("stm32h7-")?.strip_suffix("-restate.repl"))
+        .collect();
     // The guards: variable, type and stock name, by file.
     let mut decls: BTreeMap<&str, Vec<(String, String, String)>> = BTreeMap::new();
-    for name in ORDER {
+    for &name in &order {
         decls.insert(name, declarations(file(name)?));
     }
     let cancelled_by_us: BTreeSet<String> = platform
@@ -274,11 +275,6 @@ pub fn guard(
             .find(|d| d.2 == inst)
             .map_or_else(|| inst.to_owned(), |d| d.0.clone())
     };
-    if skip.contains("dma") && own_var("dma1") == "dma1" {
-        return Err(refuse(
-            "DMA1/DMA2 left unrestated on a platform that declares no DMA model of its own: the DMAMUX guard's routes would land on the stock DMA's absent `dmamux` property",
-        ));
-    }
     let mut renames = BTreeMap::new();
     let mut unrestated = BTreeMap::new();
     for (name, ds) in &decls {
@@ -350,7 +346,7 @@ pub fn guard(
         own.push_str(&format!("{inst}:\n    mode: \"{MODE}\"\n"));
     }
     let mut out = own.clone();
-    for name in ORDER {
+    for &name in &order {
         if skip.contains(name) {
             continue;
         }

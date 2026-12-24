@@ -59,11 +59,21 @@ jobs:
       - name: smoke with --network none
         run: docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" bash /container/smoke.sh
 
-      # AET-WO-4417b: the Tviburi release the image carries is bound to container/TVIBURI's hashes; a byte of the tarball,
-      # of its extracted overlay or of a restate file changed, or another release or ledger hash, is refused, each by its
-      # own check (check-tviburi.sh planted).
+      # AET-WO-4417b, format 3 by AET-WO-4420: the Tviburi release the image carries is bound to container/TVIBURI's
+      # hashes, and each planted change is refused by its own check (check-tviburi.sh planted): v0.1.0's real tarball (the
+      # format-2 plant, ruled Q5, fetched here by its digest), a member missing or out of order, a byte of the tarball, of
+      # its extracted overlay, of a restate file or of a stock platform file, a schema-2 ledger, another release or ledger.
       - name: the Tviburi release, bound by its hash
-        run: docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" sh /container/check-tviburi.sh planted /opt/renode/tviburi /container/TVIBURI /opt/renode
+        run: |
+          mkdir -p "$RUNNER_TEMP/plants"
+          curl -fsSLo "$RUNNER_TEMP/plants/tviburi-0.1.0.tar" https://github.com/ClearForge-LLC/tviburi/releases/download/v0.1.0/tviburi-release.tar
+          echo "f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1  $RUNNER_TEMP/plants/tviburi-0.1.0.tar" | sha256sum -c -
+          docker run --rm --network none -v "$PWD/container:/container:ro" -v "$RUNNER_TEMP/plants:/plants:ro" "$IMAGE" sh /container/check-tviburi.sh planted /opt/renode/tviburi /container/TVIBURI /opt/renode /plants/tviburi-0.1.0.tar
+
+      # AET-WO-4420 (Q1 (a)): every file each executed tool runs or loads is the image's manifest's, its sets are
+      # container/TOOLS', and each planted change is refused by its own check (tool-manifest.sh planted).
+      - name: the tools, bound by their bytes
+        run: docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" sh /container/tool-manifest.sh planted /TOOLS-MANIFEST /container/TOOLS
 
       # AET-WO-4403: the labels point at the written source offer, and
       # /SOURCES.md names what this image holds.
@@ -112,6 +122,9 @@ jobs:
       # The image pushed is the image smoke-tested here, not a rebuild of it.
       - name: smoke the image about to be published
         run: docker run --rm --network none -v "$PWD/container:/container:ro" "$TAG" bash /container/smoke.sh
+
+      - name: the tools of the image about to be published, bound by their bytes
+        run: docker run --rm --network none -v "$PWD/container:/container:ro" "$TAG" sh /container/tool-manifest.sh check /TOOLS-MANIFEST /container/TOOLS
 
       # AET-WO-4407 (4403 Q3): the pin is tied to its commit by this label too.
       - name: the revision label is the commit published

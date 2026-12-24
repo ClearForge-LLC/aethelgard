@@ -632,6 +632,10 @@ fn the_tviburi_pin_is_reported_absent_or_unbound_and_blocks_nothing() {
 /// its overlay changed does not. Built with `with-tools`, so it runs in the
 /// pinned image (`container/IMAGE`), where `/opt/renode/tviburi` must be:
 /// absent there, it fails (FEEDBACK F8, closed by the `IMAGE` bump).
+/// `AET-WO-4420` stage A: until its `IMAGE` bump, the pinned image carries
+/// v0.1.0, which this engine no longer binds; there the test says so and
+/// returns (4417b's F8 precedent, ruled 2026-11-29T20:31Z). The bump drops
+/// this condition.
 #[cfg(feature = "with-tools")]
 #[test]
 fn the_image_s_tviburi_release_binds_and_a_changed_byte_is_named() {
@@ -641,6 +645,21 @@ fn the_image_s_tviburi_release_binds_and_a_changed_byte_is_named() {
         "no Tviburi release at {}: the pinned image must carry it",
         image.display()
     );
+    let manifest = fs::read(image.join("MANIFEST")).unwrap();
+    let held = format!(
+        "sha256:{}",
+        <sha2::Sha256 as sha2::Digest>::digest(&manifest)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    if held != aethelgard_twin::tviburi::RELEASE_SHA256 {
+        eprintln!(
+            "the image carries {held}, not the pinned {}: nothing to bind until AET-WO-4420's IMAGE bump",
+            aethelgard_twin::tviburi::RELEASE_SHA256
+        );
+        return;
+    }
     let cli = cli(Some(VERSION_BRIDGE), true);
     let tb = toolbox(&[]);
     let tmp = private_tmp("doctor-tviburi-image");

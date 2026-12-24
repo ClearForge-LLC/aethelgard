@@ -12,7 +12,7 @@ tviburiAdc3: Tviburi.GuardedSTM32H7_ADC @ {
     } as "adc3"
     referenceVoltage: 3.3
     externalEventFrequency: 1000
-    dmaPeripheral: dmamux1
+    dmaPeripheral: tviburiDmamux1
     dmaChannel: 115
     -> exti@75
 
@@ -24,7 +24,7 @@ tviburiAdc12: Tviburi.GuardedSTM32H7_ADC @ {
     } as "adcM1S2"
     referenceVoltage: 3.3
     externalEventFrequency: 1000
-    dmaPeripheral: dmamux1
+    dmaPeripheral: tviburiDmamux1
     dmaChannel: 9
     -> nvic@18
 

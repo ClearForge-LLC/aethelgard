@@ -1,5 +1,7 @@
-modf-records.log: the 81 Tviburi record lines (33 witnesses, 15 refusals, 33 ends) of AET-WO-4417 part (1)'s guarded run of
-Sentinel-02-bench with the SPI1 MODF scar (spike/4417, run modf-1-full), under Tviburi v0.1.0
-(sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003), taken from its Renode console as written,
-one carriage return included. Its 33 guarded instances are spike/4417/out/modf-1-full/want.manifest's: the MANIFEST's
-restate and retype instances less spi2, which the bench does not declare. renode.rs's tests read it (AET-WO-4417d2).
+modf-records.log: the 96 Tviburi record lines (33 witnesses, 15 refusals, 15 acknowledged, 33 ends) of a guarded run of
+Sentinel-02-bench with the SPI1 MODF scar under Tviburi v0.3.0
+(sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7), re-recorded by AET-WO-4420 stage A (ruled
+2026-12-24T15:37Z, Q14): the CLI's guarded run in the pinned tools image with v0.3.0 laid over /opt/renode/tviburi, its
+record lines as the CLI read them, one carriage return included (spike/4420/out/stage-a, hand2.sh). Its 33 guarded
+instances are the MANIFEST's restate and retype instances less spi2, which the bench does not declare. renode.rs's tests
+read it (AET-WO-4417d2).

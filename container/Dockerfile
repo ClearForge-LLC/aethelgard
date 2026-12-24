@@ -174,44 +174,31 @@ RUN curl -fsSLo /tmp/renode.tar.gz https://github.com/renode/renode/releases/dow
 # (AET-WO-1605): Renode 1.17.0 with upstream's NVIC fixes, named by its build
 # string. The asset's sha256 above still checks every other byte.
 COPY --from=renode-nvic --chown=0:0 --chmod=0644 /out/Infrastructure.dll /out/Renode.dll /opt/renode/
-# Tviburi v0.1.0 (AET-WO-4417b, ruled 2026-11-29T18:59Z), beside the Renode build it is made for (its MANIFEST's
-# `build` lines name the two assemblies above): the GitHub Release asset, checked by its digest and kept whole, its four
-# files extracted; and the ten restate files from the release commit, each checked against the MANIFEST `source` line
-# that names it, so the pinned release hash binds them. container/TVIBURI holds the hashes; check-tviburi.sh binds the
-# whole on the built image (tools-image.yml).
+# Tviburi v0.3.0 (AET-WO-4417b, moved by AET-WO-4420, ruled 2026-12-24T14:48Z), beside the Renode build it is made for
+# (its MANIFEST's `build` lines name the two assemblies above, its `stock` lines the platform files it restates): the
+# GitHub Release asset, checked by its digest and kept whole, its members extracted, the restate files its `file` lines
+# name into model/. container/TVIBURI holds the hashes; check-tviburi.sh binds the whole on the built image
+# (tools-image.yml).
 RUN mkdir -p /opt/renode/tviburi/model \
- && curl -fsSLo /opt/renode/tviburi/tviburi-release.tar https://github.com/ClearForge-LLC/tviburi/releases/download/v0.1.0/tviburi-release.tar \
- && echo "f364ecc7668ade34d2bcb89aba5d2711633d0a11372c380294ea2aa0b4fb76c1  /opt/renode/tviburi/tviburi-release.tar" | sha256sum -c - \
+ && curl -fsSLo /opt/renode/tviburi/tviburi-release.tar https://github.com/ClearForge-LLC/tviburi/releases/download/v0.3.0/tviburi-release.tar \
+ && echo "672842c2e08e06e79061c047bf308ca5a718ddbf84c572e7dee5e24e850d4c1d  /opt/renode/tviburi/tviburi-release.tar" | sha256sum -c - \
  && tar -xf /opt/renode/tviburi/tviburi-release.tar -C /opt/renode/tviburi --no-same-owner \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-adc-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-adc-restate.repl \
- && echo "10f40e740c9036d9382e315239dedff4ac1db9e0c5b6a638bc073e962906452c  /opt/renode/tviburi/model/stm32h7-adc-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-dma-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-dma-restate.repl \
- && echo "567944970aa57f64dc59fb51a6a729e5396721bc97f00246779b628f720cd56c  /opt/renode/tviburi/model/stm32h7-dma-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-dmamux-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-dmamux-restate.repl \
- && echo "74a022be21cddb73df8a742d81cb5c057f51574540a12d69f905c9cb92b90fba  /opt/renode/tviburi/model/stm32h7-dmamux-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-flash-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-flash-restate.repl \
- && echo "492432340662afac4e31da9196958d50ffbc42e9901d42f24ffc6a033d0c00c3  /opt/renode/tviburi/model/stm32h7-flash-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-gpio-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-gpio-restate.repl \
- && echo "b924004aafe3306acd22f9abff9a8e85ce804de62eb84a65387ad2a397e6da4e  /opt/renode/tviburi/model/stm32h7-gpio-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-i2c-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-i2c-restate.repl \
- && echo "303de8c5473a3c23a6da87bd9958d6328af6a8748fb9bc51fca4763b78e3ba89  /opt/renode/tviburi/model/stm32h7-i2c-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-pwr-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-pwr-restate.repl \
- && echo "3f679ed21d9612a6e75d0aee79a5864f0c4e222bf45c901234b4c7dc24d678db  /opt/renode/tviburi/model/stm32h7-pwr-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-rcc-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-rcc-restate.repl \
- && echo "9e637db96e8435760260bcfdc966e39f92bd2a9e695cbb2e4c35e717cb408cee  /opt/renode/tviburi/model/stm32h7-rcc-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-timer-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-timer-restate.repl \
- && echo "9e2486c632b0b45e65a727a5aa7aea5354915d8c71407eca54d0f81fbe0e21bb  /opt/renode/tviburi/model/stm32h7-timer-restate.repl" | sha256sum -c - \
- && curl -fsSLo /opt/renode/tviburi/model/stm32h7-usart-restate.repl https://raw.githubusercontent.com/ClearForge-LLC/tviburi/53478facc2aff62d1591a86c2bdb8de422259fd9/model/stm32h7-usart-restate.repl \
- && echo "c3db8c7a15e32edb1f05f779a9b2842250e0d100e837d983680c1900314586e9  /opt/renode/tviburi/model/stm32h7-usart-restate.repl" | sha256sum -c - \
+ && mv /opt/renode/tviburi/stm32h7-*-restate.repl /opt/renode/tviburi/model/ \
  && chmod -R go-w /opt/renode/tviburi
 
-# Rust 1.99.1 (rust-toolchain.toml) through rustup-init 1.29.1 from the
+# Rust 1.99.1 (rust-toolchain.toml) through rustup-init 1.29.4 from the
 # versioned archive, checked against static.rust-lang.org's published sha256.
 # The thumbv7em-none-eabihf target links the twin's firmware (AET-WO-2100, R4).
-RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.29.1/x86_64-unknown-linux-gnu/rustup-init \
- && echo "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71  /tmp/rustup-init" | sha256sum -c - \
+# rustup-init installs its own bytes as the cargo, rustc and rustup proxies,
+# and a later `rustup toolchain install` (cargo kani setup's) updated them to
+# the channel's newest rustup: 1.29.3 in the image #514 pinned, 1.29.4 in its
+# CI build (AET-WO-4420 STOP-A-IMAGE). Self-update is off from here on, so
+# the proxy is the binary checked here (architect, 12-24T19:19Z).
+RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-unknown-linux-gnu/rustup-init \
+ && echo "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13  /tmp/rustup-init" | sha256sum -c - \
  && chmod +x /tmp/rustup-init \
  && /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.99.1 --component rustfmt,clippy --target thumbv7em-none-eabihf \
+ && rustup set auto-self-update disable \
  && rm /tmp/rustup-init
 
 # Kani 0.68.0: the driver from crates.io (cargo checks the registry checksum)
@@ -220,11 +207,18 @@ RUN curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.2
 # its builder's uid (1001), so every toolchain tree is made root's and writable
 # by no one else in this same step (AET-WO-1601 A1: a tool's uid boundary means
 # nothing if another uid can replace the tool; smoke.sh check 10).
+# rustup installs a toolchain's components concurrently and writes each name to
+# lib/rustlib/components as it lands, so the file's order is download timing
+# (#514's CI build swapped cargo and clippy). Both toolchains' files are sorted
+# here, once both are in, so TOOLS can pin them (architect, 12-24T19:19Z); the
+# two paths are tool-manifest.sh's STABLE and NIGHTLY.
 RUN cargo install --locked kani-verifier --version 0.68.0 \
  && curl -fsSLo /tmp/kani.tar.gz https://github.com/model-checking/kani/releases/download/kani-0.68.0/kani-0.68.0-x86_64-unknown-linux-gnu.tar.gz \
  && echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  /tmp/kani.tar.gz" | sha256sum -c - \
  && cargo kani setup --use-local-bundle /tmp/kani.tar.gz \
  && rm /tmp/kani.tar.gz \
+ && LC_ALL=C sort -o /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components \
+ && LC_ALL=C sort -o /opt/rustup/toolchains/nightly-2026-08-21-x86_64-unknown-linux-gnu/lib/rustlib/components /opt/rustup/toolchains/nightly-2026-08-21-x86_64-unknown-linux-gnu/lib/rustlib/components \
  && chown -R root:root /opt/rustup /opt/cargo /opt/kani \
  && chmod -R a+rX,go-w /opt/rustup /opt/cargo /opt/kani
 
@@ -246,3 +240,6 @@ COPY TOOLS-DEBIAN-GPL2.tsv /SOURCES-debian-gpl2.tsv
 RUN dpkg-query -W -f '${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\thttps://snapshot.debian.org/package/${source:Package}/${source:Version}/\n' > /tmp/dpkg.tsv \
  && LC_ALL=C sort -o /SOURCES-debian.tsv /tmp/dpkg.tsv \
  && rm /tmp/dpkg.tsv
+# AET-WO-4420 (Q1 (a), ruled 2026-12-24T14:48Z): every file each executed tool runs or loads, with its sha256, written
+# last so it names exactly what the image holds. tools-image.yml holds it to container/TOOLS (tool-manifest.sh).
+RUN --mount=type=bind,source=tool-manifest.sh,target=/tmp/tool-manifest.sh sh /tmp/tool-manifest.sh write /TOOLS-MANIFEST

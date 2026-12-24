@@ -1,0 +1,76 @@
+# AET-WO-4420 stage A, the image fix (architect 2026-12-24T19:19Z): two local builds, both --no-cache
+# Build 1 sorted the components files in a `for ...; done` loop; check-pins.sh refuses a `;` in a RUN, so the commit
+# names the two files, each sorted with &&. Build 2 is of the tree at this commit; its manifest is byte-identical to build 1's.
+# Build 1 follows; build 2 is at the end.
+# podman build --isolation=chroot --no-cache --layers=false, MemoryMax=16G swap 0, 19:23Z-19:25Z, load 9.5-12.9 at start; image id 1e8cc934f5b8
+# build log: rustup-init 1.29.4 checked OK; 'info: auto-self-update mode set to disable'; no self-update line in the Kani step
+## in the image
+rustup 1.29.4 (373310ae7 2026-12-15)
+/opt/cargo/bin/cargo dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 (1.29.4's published rustup-init sha256)
+settings.toml: auto_self_update = "disable"
+both toolchains' components files sorted (LC_ALL=C)
+## file lines against the pinned image 5072d92f (tools-manifest-5072d92f.txt): only the two culprit files
+2259c2259
+< file cargo b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /opt/cargo/bin/cargo
+---
+> file cargo dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 /opt/cargo/bin/cargo
+2278c2278
+< file cargo 0230c109175942c085374b7d46863bfc440e4b5ee7a861047945c5dc3d7defcf /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components
+---
+> file cargo 6a01741fa7e7268aec8e77b6fc66bed7922f675b612ea0a5c03f8acb474297a0 /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components
+2447c2447
+< file rustc b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /opt/cargo/bin/rustc
+---
+> file rustc dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 /opt/cargo/bin/rustc
+2466c2466
+< file rustc 0230c109175942c085374b7d46863bfc440e4b5ee7a861047945c5dc3d7defcf /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components
+---
+> file rustc 6a01741fa7e7268aec8e77b6fc66bed7922f675b612ea0a5c03f8acb474297a0 /opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/components
+2636c2636
+< file cargo-kani b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /opt/cargo/bin/cargo
+---
+> file cargo-kani dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 /opt/cargo/bin/cargo
+## planted, 19:26Z, load 25.8-29.2 (other builders' runs)
+TVIBURI BOUND: release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7, ledger sha256:30b0c11fe57e182536eb463e6176ace1817f0b2439ea72935828ea37cfe38d14, the tarball's 14 members in order, 10 restate files, /opt/renode's assemblies and 3 stock files
+planted format refused by its own check: TVIBURI UNBOUND: the MANIFEST's format: its first line is not tviburi-release-manifest 3
+planted members-missing refused by its own check: TVIBURI UNBOUND: the tarball's members are not the four files and the file lines' restates, in that order, each once
+planted members-order refused by its own check: TVIBURI UNBOUND: the tarball's members are not the four files and the file lines' restates, in that order, each once
+planted manifest refused by its own check: TVIBURI UNBOUND: the MANIFEST is sha256:77f2095d99585b36e0726a789b2cb427f0996c6099afc83ac48ab718953921ca, not the pinned sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7
+planted overlay refused by its own check: TVIBURI UNBOUND: Tviburi.cs's first 1167156 bytes
+planted extracted refused by its own check: TVIBURI UNBOUND: /tmp/tmp.QhRtQgGGh1/d/Tviburi.cs is not the tarball's
+planted restate-member refused by its own check: TVIBURI UNBOUND: the tarball's stm32h7-rcc-restate.repl is not its file line's
+planted restate-model refused by its own check: TVIBURI UNBOUND: /tmp/tmp.QhRtQgGGh1/d/model/stm32h7-rcc-restate.repl is not the tarball's
+planted model-extra refused by its own check: TVIBURI UNBOUND: /tmp/tmp.QhRtQgGGh1/d/model holds other than the tarball's restate files
+planted schema refused by its own check: TVIBURI UNBOUND: LEDGER.jsonl's first line does not name the release at schema 3
+planted release refused by its own check: TVIBURI UNBOUND: the MANIFEST is sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7, not the pinned sha256:0000000000000000000000000000000000000000000000000000000000000000
+planted ledger refused by its own check: TVIBURI UNBOUND: LEDGER.jsonl is not the pinned sha256:0000000000000000000000000000000000000000000000000000000000000000
+planted stock refused by its own check: TVIBURI UNBOUND: /tmp/tmp.QhRtQgGGh1/root/platforms/cpus/stm32h7.repl is not the stock file the release was made from
+TVIBURI PLANTED: the release bound, and each planted change refused by its own check
+tviburi exit 0
+TOOLS BOUND: 6 sets, 2928 files, each equal to /container/TOOLS
+planted format refused by its own check: TOOLS UNBOUND: /tmp/tmp.T9xseumuQe/m's first line is not the format
+planted file-bytes refused by its own check: TOOLS UNBOUND: kicad-cli: a file's bytes are not the ones /tmp/tmp.T9xseumuQe/m lists
+planted file-dropped refused by its own check: TOOLS UNBOUND: kicad-cli's files on disk are not the ones /tmp/tmp.T9xseumuQe/m lists
+planted set-line refused by its own check: TOOLS UNBOUND: kicad-cli's set line does not follow from its files
+planted pins refused by its own check: TOOLS UNBOUND: /tmp/tmp.T9xseumuQe/m's set lines are not /tmp/tmp.T9xseumuQe/pins'
+planted components-order refused by its own check: TOOLS UNBOUND: /tmp/tmp.T9xseumuQe/m's set lines are not /container/TOOLS'
+TOOLS PLANTED: the image bound, and each planted change refused by its own check
+(tool-manifest planted: 32 s, container included)
+## mutants of the components-order plant (stage-a/mutants-components.py), each in a fresh container: 3 of 3 killed
+no-change (sort for sort -r): script rc 1, PLANTED components-order WROTE NO CHANGE
+no-restore (the cp back removed): script rc 1, PLANTED components-order NOT PUT BACK
+components-unbound (cargo's roots skip components; manifest and pins written by the mutant): script rc 1, PLANTED components-order REFUSED BUT NOT AS cargo's AND rustc's SETS
+## smoke.sh on the image, --network none, 19:32Z, 8 s, load 36.9-37.5: rc 0, 'smoke: all checks passed'
+## build 2, the tree at this commit: podman build --isolation=chroot --no-cache --layers=false, MemoryMax=16G swap 0,
+## 19:33:07-19:34:55Z, load 31.9 -> 28.3; image id e411e9418616
+/TOOLS-MANIFEST: cmp-identical to build 1's (tools-manifest-fix.txt)
+smoke.sh: rc 0, smoke: all checks passed
+check-tviburi.sh planted: TVIBURI PLANTED: the release bound, and each planted change refused by its own check
+tool-manifest.sh planted: TOOLS BOUND: 6 sets, 2928 files, each equal to /container/TOOLS; the 6 plants each refused by
+  its own check (components-order: "set lines are not /container/TOOLS'"); TOOLS PLANTED
+(the three, one container, 35 s, load 27.2 -> 25.7)
+## build 2, the image's own tests, --network none, as the user, the runtime dir on tmpfs (img.sh's mounts), 19:39:48-19:41:48Z,
+## load 23.9 -> 17.8: cargo test -p aethelgard-cli --test doctor_tier1 --test tviburi_class_map_tier1 --test tviburi_pin_tier1 -- --nocapture
+doctor_tier1 16 passed (120.13 s); tviburi_class_map_tier1 5 passed; tviburi_pin_tier1 1 passed
+no "nothing to bind" line: the_image_s_tviburi_release_binds_and_a_changed_byte_is_named took its whole path on a real
+v0.3.0 image (until now it had run whole only with v0.3.0 laid over the pinned image)

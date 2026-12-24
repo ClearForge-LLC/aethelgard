@@ -17,7 +17,12 @@
 //!   an end naming the release, with its sequence unbroken from 0;
 //! - a record from a source that is not guarded, a record that cannot be
 //!   framed, and a malformed one each fail: any of them could be a refusal
-//!   read past.
+//!   read past;
+//! - an acknowledged record (Tviburi v0.3.0, `TVI-WO-1309` S5: the firmware
+//!   wrote a field the release declares stock-wrong or acknowledges by name)
+//!   is read as the others are, in sequence and of the pinned release, and
+//!   named as an info finding with its count, never a failure (`AET-WO-4420`
+//!   Q11 (a), ruled 2026-12-24T15:37Z).
 //!
 //! The guarded set, each instance with its guard's type, is the class map's
 //! own output (`aethelgard_twin::guard::Guarded::guarded`), never the sources the run
@@ -50,6 +55,10 @@ pub const RECORDS_CUT: &str = "tviburi_records_cut";
 /// A record that cannot be framed or read, out of sequence, after its end,
 /// a second witness, or from a source that is not guarded.
 pub const RECORD_INVALID: &str = "tviburi_record_invalid";
+/// The fields a guard recorded as acknowledged, one per instance, class,
+/// register and field, with its count: an info finding, never a failure
+/// (`AET-WO-4420` Q11 (a)).
+pub const ACKNOWLEDGED: &str = "tviburi_acknowledged";
 
 /// One failure of the records contract, under its finding kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,10 +169,11 @@ pub fn guard_name(ty: &str) -> Option<&str> {
 
 /// The faults of a guarded run's output against the pinned `release`
 /// (`sha256:…`) and the instances the class map guarded, each to its guard's
-/// type (`Tviburi.<guard>`). Empty only if every guarded instance gave one
-/// enforcing witness of `release` from its own guard and an end of
-/// `release`, in sequence, and nothing refused. Refusals come first, in log
-/// order.
+/// type (`Tviburi.<guard>`). None but [`ACKNOWLEDGED`] only if every guarded
+/// instance gave one enforcing witness of `release` from its own guard and
+/// an end of `release`, in sequence, and nothing refused. Refusals come
+/// first, in log order; the acknowledged fields last, in the order each was
+/// first recorded.
 pub fn judge<'l>(
     lines: impl IntoIterator<Item = &'l str>,
     release: &str,
@@ -171,6 +181,11 @@ pub fn judge<'l>(
 ) -> Vec<Fault> {
     let mut refusals = Vec::new();
     let mut faults = Vec::new();
+    // Each acknowledged field, by instance, class, register and field: its
+    // count and its first record's value, PC and citation. A map, so a run of
+    // many distinct fields costs log time per record, not linear (change
+    // review F2).
+    let mut acknowledged: BTreeMap<String, (u64, String)> = BTreeMap::new();
     let mut channels: BTreeMap<&str, Channel> = BTreeMap::new();
     for (instance, ty) in guarded {
         let guard = guard_name(ty);
@@ -286,6 +301,35 @@ pub fn judge<'l>(
                 ch.witness = true;
             }
             "refusal" => {}
+            "acknowledged" => {
+                let (Some(class @ ("stock-wrong" | "acknowledged")), Some(register), Some(field)) = (
+                    text(&record, "class"),
+                    text(&record, "register"),
+                    text(&record, "field"),
+                ) else {
+                    fail(
+                        RECORD_INVALID,
+                        format!(
+                            "{source}: an acknowledged record without its class, register and field"
+                        ),
+                    );
+                    continue;
+                };
+                if text(&record, "model_version") != Some(release) {
+                    fail(
+                        RELEASE_MISMATCH,
+                        format!(
+                            "{source}: an acknowledged record names {}, not the pinned {release}",
+                            text(&record, "model_version").unwrap_or("no release")
+                        ),
+                    );
+                }
+                let key = format!("{source}: {class} {register} {field}");
+                acknowledged
+                    .entry(key)
+                    .or_insert_with(|| (0, acknowledged_first(&record)))
+                    .0 += 1;
+            }
             "end" => {
                 if text(&record, "model_version") != Some(release) {
                     fail(
@@ -323,14 +367,36 @@ pub fn judge<'l>(
         }
     }
     refusals.extend(faults);
+    refusals.extend(acknowledged.into_iter().map(|(key, (n, first))| Fault {
+        kind: ACKNOWLEDGED,
+        message: format!("{key}, recorded {n} time(s), the first {first}"),
+    }));
     refusals
+}
+
+/// An acknowledged record's value, the access's PC, and what the release
+/// says the field behaves as and on what authority.
+fn acknowledged_first(r: &serde_json::Map<String, Value>) -> String {
+    let field = |key: &str| text(r, key).unwrap_or("absent");
+    let pc = r
+        .get("access")
+        .and_then(|a| a.get("pc"))
+        .map_or("absent".to_owned(), |v| {
+            v.as_str().map_or_else(|| v.to_string(), str::to_owned)
+        });
+    format!(
+        "{} at pc {pc}: behaves as {} ({})",
+        field("value"),
+        field("behaves_as"),
+        field("citation"),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const V: &str = "sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003";
+    use aethelgard_twin::tviburi::RELEASE_SHA256 as V;
 
     fn rec(level: &str, src: &str, body: &str) -> String {
         format!("[00:00:00.000016880] [{level}] {src}: {body}")
@@ -390,6 +456,63 @@ mod tests {
         // A carriage return the console leaves is not part of the line.
         let crlf = [witness("spi1", 0) + "\r", end("spi1", 1) + "\r"];
         assert_eq!(run(&crlf, &["spi1"]), []);
+    }
+
+    fn acknowledged(src: &str, seq: u32, class: &str, field: &str, version: &str) -> String {
+        rec(
+            "INFO",
+            src,
+            &format!(
+                r#"{{"tviburi":"acknowledged","seq":{seq},"class":"{class}","peripheral":"{src}","register":"RCC_CFGR","field":"{field}","value":"010","reset":"twin","reset_value":"000","row":"r","behaves_as":"stored","citation":"RM0433 8.7.7","model_version":"{version}","access":{{"offset":"0x10","value":"0x8908800","width":32,"pc":"0x081088B8","virtual_time":"00:00:00.000000000"}}}}"#
+            ),
+        )
+    }
+
+    /// `AET-WO-4420` Q11 (a): an acknowledged record is an info finding, one
+    /// per instance, class, register and field with its count, after every
+    /// fault; it is read in sequence and of the pinned release like any other.
+    #[test]
+    fn acknowledged_fields_are_named_once_each_with_their_count_and_never_fail() {
+        let log = [
+            witness("rcc", 0),
+            acknowledged("rcc", 1, "stock-wrong", "MCO1", V),
+            acknowledged("rcc", 2, "stock-wrong", "MCO1", V),
+            acknowledged("rcc", 3, "acknowledged", "MCO2", V),
+            end("rcc", 4),
+        ];
+        let f = run(&log, &["rcc"]);
+        assert_eq!(kinds(&f), [ACKNOWLEDGED, ACKNOWLEDGED]);
+        assert!(
+            f[0].message
+                .starts_with("rcc: acknowledged RCC_CFGR MCO2, recorded 1 time(s)")
+        );
+        assert_eq!(
+            f[1].message,
+            "rcc: stock-wrong RCC_CFGR MCO1, recorded 2 time(s), the first 010 at pc 0x081088B8: behaves as stored (RM0433 8.7.7)"
+        );
+        // Another release, another class, or a field absent: each fails by name.
+        let other = "sha256:".to_owned() + &"0".repeat(64);
+        for (record, kind) in [
+            (
+                acknowledged("rcc", 1, "stock-wrong", "MCO1", &other),
+                RELEASE_MISMATCH,
+            ),
+            (acknowledged("rcc", 1, "modeled", "MCO1", V), RECORD_INVALID),
+            (
+                acknowledged("rcc", 1, "stock-wrong", "MCO1", V).replace(r#""field":"MCO1","#, ""),
+                RECORD_INVALID,
+            ),
+        ] {
+            let log = [witness("rcc", 0), record, end("rcc", 2)];
+            assert!(kinds(&run(&log, &["rcc"])).contains(&kind), "{kind}");
+        }
+        // One cut from the sequence is a gap, as any record's is.
+        let gap = [
+            witness("rcc", 0),
+            acknowledged("rcc", 2, "stock-wrong", "MCO1", V),
+            end("rcc", 3),
+        ];
+        assert!(kinds(&run(&gap, &["rcc"])).contains(&RECORD_INVALID));
     }
 
     #[test]

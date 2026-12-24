@@ -393,7 +393,11 @@ pub fn guards(plan: &BootPlan<'_>, out: &Output) -> Vec<Finding> {
     let mut f: Vec<Finding> =
         aethelgard_cli::records::judge(out.text().lines(), &g.release, &g.guarded)
             .into_iter()
-            .map(|f| Finding::plain(f.kind, f.message))
+            .map(|f| match f.kind {
+                // Q11 (a): the twin naming where it knowingly differs.
+                aethelgard_cli::records::ACKNOWLEDGED => Finding::info(f.kind, f.message),
+                _ => Finding::plain(f.kind, f.message),
+            })
             .collect();
     // D6: a cut record is never judged, so the cut fails the run by name.
     if out.records_cut > 0 {
@@ -428,21 +432,26 @@ pub fn undisturbed(
 }
 
 /// A boot's judgement with its guards' findings: added to its findings, or,
-/// where the run was stopped, named in the stop, so no stop hides a refusal.
+/// where the run was stopped, its failures named in the stop, so no stop
+/// hides a refusal (an info finding goes with the stopped run's findings).
 pub fn with_guards<T>(
     judged: Result<T, Stop>,
     guards: Vec<Finding>,
     findings: impl FnOnce(&mut T) -> &mut Vec<Finding>,
 ) -> Result<T, Stop> {
-    if guards.is_empty() {
-        return judged;
-    }
     match judged {
         Ok(mut t) => {
             findings(&mut t).extend(guards);
             Ok(t)
         }
         Err(mut stop) => {
+            let guards: Vec<_> = guards
+                .into_iter()
+                .filter(|f| f.severity != "info")
+                .collect();
+            if guards.is_empty() {
+                return Err(stop);
+            }
             let refused = guards
                 .iter()
                 .filter(|f| f.kind == aethelgard_cli::records::REFUSAL)
@@ -9020,7 +9029,7 @@ mod tests {
     fn modf() -> (String, aethelgard_cli::records::GuardedRun) {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
         let log = std::fs::read_to_string(dir.join("tviburi-records/modf-records.log")).unwrap();
-        let manifest = std::fs::read_to_string(dir.join("tviburi-0.1.0/MANIFEST")).unwrap();
+        let manifest = std::fs::read_to_string(dir.join("tviburi-0.3.0/MANIFEST")).unwrap();
         let words = |l: &str| l.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
         let class: std::collections::BTreeMap<String, String> = manifest
             .lines()
@@ -9044,8 +9053,9 @@ mod tests {
     }
 
     /// `AET-WO-4417d2` (`D2`, `D3`): the scar's fifteen refusals are named,
-    /// rule, register and PC; nothing else is wrong with its records. A stock
-    /// boot reads none.
+    /// rule, register and PC; nothing else is wrong with its records. Its
+    /// fifteen acknowledged fields are info findings, after them
+    /// (`AET-WO-4420` Q11 (a)). A stock boot reads none.
     #[test]
     fn a_guarded_boot_names_each_refusal_and_a_stock_boot_reads_no_record() {
         let (log, g) = modf();
@@ -9055,20 +9065,24 @@ mod tests {
         assert!(guards(&p, &out).is_empty());
         p.tviburi = Some(&g);
         let f = guards(&p, &out);
-        assert_eq!(
-            f.len(),
-            15,
+        let (refused, acknowledged) = f.split_at(15);
+        assert!(
+            refused
+                .iter()
+                .all(|f| f.kind == aethelgard_cli::records::REFUSAL && f.severity == "error"),
             "{:?}",
             f.iter().map(|f| &f.message).collect::<Vec<_>>()
         );
+        assert_eq!(acknowledged.len(), 15);
         assert!(
-            f.iter()
-                .all(|f| f.kind == aethelgard_cli::records::REFUSAL && f.severity == "error")
+            acknowledged
+                .iter()
+                .all(|f| f.kind == aethelgard_cli::records::ACKNOWLEDGED && f.severity == "info")
         );
         assert!(
             f[0].message
                 .starts_with("spi1: TVI-SPI-MODF (unmodeled) on SPI_CR1 / SPI_CFG2")
-                && f[0].message.contains("pc 0x08000C92"),
+                && f[0].message.contains("pc 0x08000CA6"),
             "{}",
             f[0].message
         );
@@ -9090,9 +9104,17 @@ mod tests {
         p.tviburi = Some(&g);
         let (word, f) = undisturbed(&p, &output(ran.into_bytes(), 0), wall).unwrap();
         assert_eq!(word, None);
-        assert_eq!(f.len(), 15);
-        assert!(f.iter().all(|f| f.kind == aethelgard_cli::records::REFUSAL
-            && f.message.starts_with("the undisturbed boot: ")));
+        assert_eq!(f.len(), 30);
+        assert!(
+            f.iter()
+                .all(|f| f.message.starts_with("the undisturbed boot: "))
+        );
+        assert_eq!(
+            f.iter()
+                .filter(|f| f.kind == aethelgard_cli::records::REFUSAL)
+                .count(),
+            15
+        );
         assert!(
             f[0].message
                 .starts_with("the undisturbed boot: spi1: TVI-SPI-MODF")
@@ -9182,7 +9204,20 @@ mod tests {
         let Ok((f, _, _)) = with_guards(judged, guards(&p, &out), |t| &mut t.0) else {
             panic!("a verdict stays one");
         };
-        assert_eq!(f.len(), 15);
+        assert_eq!(f.len(), 30);
+        // Q11 (a): a stopped run's acknowledged fields alone name nothing in
+        // its stop; they are never a failure.
+        let infos: Vec<Finding> = guards(&p, &out)
+            .into_iter()
+            .filter(|f| f.severity == "info")
+            .collect();
+        assert_eq!(infos.len(), 15);
+        let alone = with_guards(
+            judge_boot(0, &out, &plan(&image, &[]), &Captured::default()),
+            infos,
+            |t| &mut t.0,
+        );
+        assert_eq!(alone.err().expect("a stop").message, bare);
     }
 
     /// `AET-WO-4417d2` (`A2`, `D6`): a guarded boot includes its overlay

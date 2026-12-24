@@ -1,0 +1,11 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1680392-i68786790.scope memory.max=4294967296 memory.swap.max=0 pids.max=1024
+image platforms/cpus/stm32h7.repl b85cb4af7a7e98f784ed822941ddc2ec4ddc0c3928c3efe7ef7bb4702764251e
+image platforms/cpus/stm32h743.repl 86b2c2c5f524a3f2b65da8ce20101c7a83690b1fb8c98a8cff96d399c15f231c
+image platforms/cpus/stm32h753.repl 13c5571ea3c2a66d23d7dc5e49d09c6013d31c946abdbfc450aebb08929d10ce
+v0.1.0 MANIFEST first line: tviburi-release-manifest 2
+stock 13c5571ea3c2a66d23d7dc5e49d09c6013d31c946abdbfc450aebb08929d10ce platforms/cpus/stm32h753.repl
+stock 86b2c2c5f524a3f2b65da8ce20101c7a83690b1fb8c98a8cff96d399c15f231c platforms/cpus/stm32h743.repl
+stock b85cb4af7a7e98f784ed822941ddc2ec4ddc0c3928c3efe7ef7bb4702764251e platforms/cpus/stm32h7.repl
+v0.1.0 ledger line 1: {"ledger":"tviburi","release":"sha256:0b9fff7e499374d5687b98da1546cdd5c563608cc9c1a6f590aaf0e689676003","schema":2}
+v0.1.0 ledger line 2 keys: field files guarded_by instances peripheral register row state 
+v0.1.0 ledger rows: 1947
