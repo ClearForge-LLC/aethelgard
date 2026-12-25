@@ -90,7 +90,7 @@ crates/aethelgard-cli/src/ledger.rs	fn port_index	1
 crates/aethelgard-cli/src/ledger.rs	fn register_rows	2
 crates/aethelgard-cli/src/ledger.rs	fn silicon	3
 crates/aethelgard-cli/src/ledger.rs	fn silicon_failures	12
-crates/aethelgard-cli/src/ledger.rs	fn table	96
+crates/aethelgard-cli/src/ledger.rs	fn table	97
 crates/aethelgard-cli/src/ledger.rs	struct Entry	1
 crates/aethelgard-cli/src/ledger.rs	struct LedgerRow	1
 crates/aethelgard-cli/src/ledger.rs	struct Silicon	1
