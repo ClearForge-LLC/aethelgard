@@ -85,3 +85,70 @@ Base: main `67c22bcb`. The work order is read at `89db335b` (#528, amended 10:10
 - 45 + 3 under the old selector rule became 48 judged under the amended rule (addendum): **hit**.
 - Records and the supply rows: **hit**, row for row.
 - Totals, 52 judged (addendum): **hit**. **MISS, in my own arithmetic:** the first prediction's "3 + 5 + 1 = 9 record or not a row" miscounts its own rows: 3 selectors, 5 record words, 1 not-a-row word and `CR3` make 10. Under the amended rule, the 7 left are 6 record and 1 not a row, row for row as predicted.
+
+## 3. The ledger rows
+
+**Measured** by a scratch test, never committed. It is `crates/aethelgard-cli/tests/zz_3311_step0.rs`, which solves each spec as `ledger_tier1.rs:36-46` does, then runs `ledger::build`, `ledger::bench_rows` and `ledger::on_the_bench`. Host cargo, debug profile, base `67c22bcb`. Its dumps are committed as `spike/3311/dumps/<spec>.bench-rows.md` (the sheet) and `<spec>.ledger.tsv` (every row, with its class, judged, family, access, value and on-the-bench).
+
+| Spec | Ledger rows | Judged | Other | `bench_rows` |
+|---|---:|---:|---:|---:|
+| `sentinel-01` | 404 | 197 | 207 | **167** |
+| `sentinel-01-minimal` | 351 | 168 | 183 | 153 (equal to `3310`'s `REF-` set row for row) |
+| `sentinel-02-bench` | 330 | 161 | 169 | **139** |
+
+**By family and class, on the bench:**
+- `sentinel-01`:
+  - GPIO: 61 same-source, 32 ignored-by-model;
+  - USART: 32 ignored, 9 same;
+  - I2C: 14 same;
+  - RCC: 8 ignored, 1 same, 2 silicon-only;
+  - FLASH: 3 silicon-only;
+  - SPI: 2 ignored;
+  - CORE: 2 same;
+  - PWR: 1 silicon-only.
+- `sentinel-02-bench`:
+  - GPIO: 65 same, 48 ignored;
+  - I2C: 7 same;
+  - RCC: 8 ignored, 1 same, 2 silicon-only;
+  - FLASH: 3;
+  - SPI: 2;
+  - CORE: 2;
+  - PWR: 1.
+- No bench row in any of the three has a run-time value.
+
+**The audit's count reproduces exactly, on `examples/sentinel-01.json`'s whole ledger** at the base: 404 rows, 197 judged (independent-rule 126 + observed 71), 207 other. Every cell of the audit's family-by-class table (`docs/reviews/2026-12-14-cx.md:102-112`) is equal. GPIO 93 and USART 41 make the 134. Prediction "not exactly, within ±10 %": **MISS** (it is exact).
+
+**Kernel-clock rows:** 4 in each set (`D1CCIPR` `CKPERSEL`, and `D2CCIP2R` `USART16SEL`, `USART28SEL`, `I2C123SEL`). Under the amended rule each is a selector read-back, so judged. **No row judges a mux's behaviour.** Addendum prediction (0): **hit**. The first prediction's "3–6 rows" was right in count, under the old rule.
+
+**Joined against `bench/aet/rows.tsv`** on register (field), address, mask and expected:
+
+| Spec | Equal to a kit row | On which ELF | Not in the kit |
+|---|---:|---|---:|
+| `sentinel-01` | 151 | `sentinel-01-minimal.elf` (`REF-`) | 16: I2C2 (`CR1.PE`, `CR2` ×6), `APB1LENR.I2C2EN`, PB10/PB11 `MODER`, `AFRH`, `OTYPER`, `OSPEEDR` |
+| `sentinel-01-minimal` | 153 | `sentinel-01-minimal.elf` | 0 |
+| `sentinel-02-bench` | 99 | `sentinel-01-minimal.elf` (`REF-`), none on a `sentinel-02-bench` ELF. One more matches a `3304-` row on address, mask and expected only | 39: GPIOD (PD14's mode and speed, `OTYPER` ×16, `PUPDR` ×16, `GPIODEN`), PB5's mode, AF and speed, PA5's speed, and `FLASH.OPTSR_CUR` `BOR_LEV` expected `00` |
+
+- **None of the 167 has run on the package ELF.** Prediction (≥ 100 on `REF-`, none on the package ELF): **hit**.
+- `sentinel-02-bench` "30 or more match a `3304-` or `3310-` row": **MISS**. One does. Its 99 shared rows match `REF-` rows, which ran on another ELF.
+- **A row the kit can never judge on this Nucleo:** `sentinel-02-bench`'s `FLASH.OPTSR_CUR` `BOR_LEV` predicts `00`, the part as delivered. This Nucleo is at `11` since `bor.sh` (`3310` F16), so the row is `bor-unprogrammed`, and on this part it reads `unclear` forever. Listed, not guessed.
+- **`4425`'s `:1570` refusal:** `ledger::build` built all three at the base without error, so it does not reach either specification today.
+
+## The binding test's time (amended stop)
+
+The scratch test solves and builds all three ledgers and their bench rows in **0.24 s** (libtest's "finished in"). Each spec: solve 0.017–0.026 s, `ledger::build` 0.055–0.067 s, `bench_rows` 0.001 s (`times.tsv`, host, debug). The binding test does that work plus string compares, so it is two orders under `P3_SECONDS` (10 s). **No weight row, no stop.** Prediction 2–8 s: **MISS** (faster). The CI runner is slower than Furnace's host, but not 40-fold.
+
+## 5. The rank
+
+`spike/3311/RANK.md`, made by `spike/3311/rank.sh`, whose header gives the rule. GPIO rows are R1 only for the pins the package configures, and only on a Sentinel-01 build. Otherwise B2's whole-word `OTYPER`/`PUPDR` masks would make every pin of a port a pass line, which is what a first run did (130 of 167 R1).
+
+| Spec | R1 | R2 | R3 |
+|---|---:|---:|---:|
+| `sentinel-01` (A1) | 86 | 59 | 22 |
+| `sentinel-01-minimal` | 72 | 59 | 22 |
+| `sentinel-02-bench` (B) | 21 | 53 | 65 |
+
+Prediction "R1 15–35": **MISS**. Every configured pin's `MODER`/`AFR`/`OTYPER`/`PUPDR`/`OSPEEDR` is under a B2 row, as are both I2C `CR2` masks and `USART1.CR1`'s bits, so R1 holds 86. Posted, not a stop. I build to this ranking unless it is re-ordered.
+
+## 6. The fence
+
+No worktree on Furnace, and no unmerged remote branch, changes `crates/aethelgard-cli/tests/bench_board_tier1.rs`, `docs/work-orders/AET-WO-3302.bench.md` or `AET-WO-3304.bench.md` against `origin/main`. Read with `git diff --name-only $(git merge-base …) -- <files>` for each of the 16 worktrees (`git worktree list`), and for each `origin/*` branch ahead of main. Prediction: **hit**. No stop.
