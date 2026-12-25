@@ -1,0 +1,2219 @@
+{
+ "new": [
+  {
+   "id": "board:Sourced.cites",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:299"
+  },
+  {
+   "id": "lib:McuWire.reset_supervisor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:1235"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:38"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:39"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.pull_up",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:40"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.bypass",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:41"
+  },
+  {
+   "id": "power:Placed.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:259"
+  },
+  {
+   "id": "power:Placed.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:260"
+  },
+  {
+   "id": "lib:McuWire.reserved_pins",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:1236"
+  },
+  {
+   "id": "lib:ReservedPin.pin",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:488"
+  },
+  {
+   "id": "lib:ReservedPin.reason",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:489"
+  },
+  {
+   "id": "lib:VoltageDomain.fanout_max_um",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:544"
+  },
+  {
+   "id": "board:Stackup.fabricator",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:147"
+  },
+  {
+   "id": "board:Fabricator.name",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:307"
+  },
+  {
+   "id": "board:Fabricator.documents",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:308"
+  },
+  {
+   "id": "board:FabDocument.id",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:315"
+  },
+  {
+   "id": "board:FabDocument.title",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:316"
+  },
+  {
+   "id": "board:FabDocument.url",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:317"
+  },
+  {
+   "id": "board:FabDocument.read",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:319"
+  },
+  {
+   "id": "board:FinishedThickness.cites",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:256"
+  },
+  {
+   "id": "board:Dielectric.cites",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/board.rs:274"
+  },
+  {
+   "id": "classes:NetClass.neck",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/classes.rs:78"
+  },
+  {
+   "id": "classes:Neck.width_um",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/classes.rs:88"
+  },
+  {
+   "id": "classes:Neck.max_length_um",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/classes.rs:89"
+  },
+  {
+   "id": "classes:Neck.parts",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/classes.rs:91"
+  },
+  {
+   "id": "motor:MotorOutput.pull",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:176"
+  },
+  {
+   "id": "motor:MotorPull.resistor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:193"
+  },
+  {
+   "id": "motor:MotorPull.link",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:194"
+  },
+  {
+   "id": "motor:MotorPullLink.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:204"
+  },
+  {
+   "id": "motor:MotorPullLink.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:205"
+  },
+  {
+   "id": "motor:MotorPull.fitment",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:195"
+  },
+  {
+   "id": "motor:MotorPull.source",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:196"
+  },
+  {
+   "id": "power:PowerIn.protection",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:236"
+  },
+  {
+   "id": "power:Protection.fuse",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:246"
+  },
+  {
+   "id": "power:Protection.fet",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:247"
+  },
+  {
+   "id": "power:Protection.zener",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:248"
+  },
+  {
+   "id": "power:Protection.gate_resistor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:249"
+  },
+  {
+   "id": "power:Protection.source",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:252"
+  },
+  {
+   "id": "power:Junction.loss_at_milliamps",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:344"
+  },
+  {
+   "id": "power:Control.after",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:368"
+  },
+  {
+   "id": "power:After.regulator",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:389"
+  },
+  {
+   "id": "power:After.pull_up",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:390"
+  },
+  {
+   "id": "power:After.source",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:391"
+  },
+  {
+   "id": "power:Control.monitor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:377"
+  },
+  {
+   "id": "power:Control.monitor_bound",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:382"
+  },
+  {
+   "id": "power:Power.uart_crossings",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:153"
+  },
+  {
+   "id": "power:UartCrossing.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:491"
+  },
+  {
+   "id": "power:UartCrossing.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:492"
+  },
+  {
+   "id": "power:UartCrossing.serial_port",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:493"
+  },
+  {
+   "id": "power:UartCrossing.a_domain",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:494"
+  },
+  {
+   "id": "power:UartCrossing.b_domain",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:495"
+  },
+  {
+   "id": "power:UartCrossing.external",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:496"
+  },
+  {
+   "id": "power:UartCrossing.controls",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:497"
+  },
+  {
+   "id": "power:Power.rail_monitors",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:167"
+  },
+  {
+   "id": "supervisor:RailMonitor.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:55"
+  },
+  {
+   "id": "supervisor:RailMonitor.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:56"
+  },
+  {
+   "id": "supervisor:RailMonitor.rail",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:57"
+  },
+  {
+   "id": "supervisor:RailMonitor.bypass",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:58"
+  },
+  {
+   "id": "supervisor:RailMonitor.tie",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:70"
+  },
+  {
+   "id": "power:Power.ground_split",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:176"
+  },
+  {
+   "id": "ground_split:GroundSplit.net",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:26"
+  },
+  {
+   "id": "ground_split:GroundSplit.members",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:27"
+  },
+  {
+   "id": "ground_split:Members.input",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:40"
+  },
+  {
+   "id": "ground_split:Members.regulators",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:43"
+  },
+  {
+   "id": "ground_split:GroundSplit.tie",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:29"
+  },
+  {
+   "id": "ground_split:GroundSplit.source",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:30"
+  },
+  {
+   "id": "power:Power.port_budgets",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:180"
+  },
+  {
+   "id": "port_budget:PortBudget.domain",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:33"
+  },
+  {
+   "id": "port_budget:PortBudget.connectors",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:35"
+  },
+  {
+   "id": "port_budget:PortBudget.port_milliamps",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:37"
+  },
+  {
+   "id": "port_budget:PortBudget.milliamps",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:39"
+  },
+  {
+   "id": "port_budget:PortBudget.source",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:40"
+  },
+  {
+   "id": "lib:Specification.acknowledge_conditions",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:267"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.id",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:314"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.reason",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:315"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.condition_sha256",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:320"
+  },
+  {
+   "id": "lib:Specification.radio_modules",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/lib.rs:288"
+  },
+  {
+   "id": "radio:RadioModule.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:40"
+  },
+  {
+   "id": "radio:RadioModule.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:42"
+  },
+  {
+   "id": "radio:RadioModule.serial_port",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:46"
+  },
+  {
+   "id": "radio:RadioModule.supply",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:50"
+  },
+  {
+   "id": "radio:RadioModule.enable",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:52"
+  },
+  {
+   "id": "radio:Enable.resistor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:70"
+  },
+  {
+   "id": "radio:Enable.capacitor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:72"
+  },
+  {
+   "id": "radio:Capacitor.reference",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:96"
+  },
+  {
+   "id": "radio:Capacitor.part",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:97"
+  },
+  {
+   "id": "radio:Enable.monitor",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:74"
+  },
+  {
+   "id": "radio:Enable.monitor_bound",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:82"
+  },
+  {
+   "id": "radio:RadioModule.straps",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:55"
+  },
+  {
+   "id": "radio:RadioModule.decoupling",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/radio.rs:58"
+  },
+  {
+   "id": "R:VariantMissing",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1616"
+  },
+  {
+   "id": "R:StackupSourceUncited",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1639"
+  },
+  {
+   "id": "R:ConditionAcknowledgementMalformed",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1641"
+  },
+  {
+   "id": "R:StackupSourceForeign",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1645"
+  },
+  {
+   "id": "R:ClearanceNotBelowReliefGap",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1661"
+  },
+  {
+   "id": "R:NeckNotNarrower",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1724"
+  },
+  {
+   "id": "R:NeckLengthZero",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1730"
+  },
+  {
+   "id": "R:NeckNoParts",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1732"
+  },
+  {
+   "id": "R:NeckPartTwice",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1734"
+  },
+  {
+   "id": "R:ZeroFanoutCap",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1774"
+  },
+  {
+   "id": "R:FanoutCapUnjudged",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1778"
+  },
+  {
+   "id": "R:FanoutCapNoPlane",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1782"
+  },
+  {
+   "id": "R:UnjudgedDomainConstraint",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:1926"
+  },
+  {
+   "id": "R:PullUpAboveRiseCeiling",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:2064"
+  },
+  {
+   "id": "R:MotorPullMismatch",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:2118"
+  },
+  {
+   "id": "R:ForeignClockNotArduPilots",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:2240"
+  },
+  {
+   "id": "R:ForeignClockOscillatorUnsupported",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/lib.rs:2250"
+  },
+  {
+   "id": "R:DropLimitUndeclared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:620"
+  },
+  {
+   "id": "R:RegulatedDomainUnloaded",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:622"
+  },
+  {
+   "id": "R:SupplyCurrentNotCounted",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:626"
+  },
+  {
+   "id": "R:ControlAfterInvalid",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:630"
+  },
+  {
+   "id": "R:RadioRailUnsequenced",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:633"
+  },
+  {
+   "id": "R:LineLevelUnmet",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:637"
+  },
+  {
+   "id": "R:CrossingOeUnheld",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:640"
+  },
+  {
+   "id": "R:RadioSupplyBelowMinimum",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:643"
+  },
+  {
+   "id": "R:DoubledPackOverAbsoluteMaximum",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:646"
+  },
+  {
+   "id": "R:BatteryInputUnprotected",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:648"
+  },
+  {
+   "id": "R:ProtectionPartOutOfRange",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:651"
+  },
+  {
+   "id": "R:FuseMeltsOnHotPlug",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:654"
+  },
+  {
+   "id": "R:FuseInMotorPath",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:656"
+  },
+  {
+   "id": "R:EscUndeclared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:660"
+  },
+  {
+   "id": "R:PeakCurrentOverLimit",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:663"
+  },
+  {
+   "id": "R:SupervisorBelowDeviceFloor",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:666"
+  },
+  {
+   "id": "R:SupervisorAboveRail",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:669"
+  },
+  {
+   "id": "R:SupervisorOutOfRange",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:672"
+  },
+  {
+   "id": "R:RailMonitorInvalid",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:676"
+  },
+  {
+   "id": "R:RailMonitorTieInvalid",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:679"
+  },
+  {
+   "id": "R:GroundSplitNetName",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:685"
+  },
+  {
+   "id": "R:GroundSplitMemberUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:686"
+  },
+  {
+   "id": "R:GroundSplitMemberTwice",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:688"
+  },
+  {
+   "id": "R:GroundSplitGateReturn",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:689"
+  },
+  {
+   "id": "R:GroundSplitNoMembers",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:690"
+  },
+  {
+   "id": "R:GroundSplitTieUnheld",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:691"
+  },
+  {
+   "id": "R:GroundSplitTieOverRated",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:692"
+  },
+  {
+   "id": "R:GroundSplitPlaneNet",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:693"
+  },
+  {
+   "id": "R:GroundSplitTwoLayers",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:694"
+  },
+  {
+   "id": "R:PortBudgetDomain",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:699"
+  },
+  {
+   "id": "R:PortBudgetConnector",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:700"
+  },
+  {
+   "id": "R:PortBudgetUnrated",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:701"
+  },
+  {
+   "id": "R:PortBudgetOverContact",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:702"
+  },
+  {
+   "id": "R:PortBudgetOverLoad",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/power.rs:703"
+  },
+  {
+   "id": "R:NoDshotDmaRequest",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/solve.rs:195"
+  },
+  {
+   "id": "R:MotorPullNotDown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:48"
+  },
+  {
+   "id": "R:MotorPullOutsideBound",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:49"
+  },
+  {
+   "id": "R:MotorPullFloorUnreachable",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:52"
+  },
+  {
+   "id": "R:MotorPullBoundEmpty",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:54"
+  },
+  {
+   "id": "R:ReservedPinTwice",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:58"
+  },
+  {
+   "id": "R:ReservedPinEngineReserved",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:59"
+  },
+  {
+   "id": "R:ConnectorPinNotFt",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:60"
+  },
+  {
+   "id": "R:MotorPinResetPull",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/offboard.rs:62"
+  },
+  {
+   "id": "R:RadioTableMalformed",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:438"
+  },
+  {
+   "id": "R:RadioPartUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:439"
+  },
+  {
+   "id": "R:RadioPortUndeclared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:440"
+  },
+  {
+   "id": "R:RadioPortRole",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:441"
+  },
+  {
+   "id": "R:RadioPortShared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:442"
+  },
+  {
+   "id": "R:RadioSupplyUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:443"
+  },
+  {
+   "id": "R:RadioSupplyOutOfRange",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:444"
+  },
+  {
+   "id": "R:RadioEnableNotPulled",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:445"
+  },
+  {
+   "id": "R:RadioStrapUndeclared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:446"
+  },
+  {
+   "id": "R:RadioStrapUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:447"
+  },
+  {
+   "id": "R:RadioStrapUndriven",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:448"
+  },
+  {
+   "id": "R:RadioStrapWrongLevel",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:449"
+  },
+  {
+   "id": "R:RadioStrapPullTo",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:450"
+  },
+  {
+   "id": "R:RadioDecouplingUndeclared",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:451"
+  },
+  {
+   "id": "R:RadioPassivePartUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:452"
+  },
+  {
+   "id": "R:RadioBoardLayers",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:453"
+  },
+  {
+   "id": "R:RadioModuleTwice",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:454"
+  },
+  {
+   "id": "R:RadioSupplyUnsourced",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:455"
+  },
+  {
+   "id": "R:RadioPullTooWeak",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:456"
+  },
+  {
+   "id": "R:RadioEnableTooFast",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:457"
+  },
+  {
+   "id": "R:RadioDecouplingShort",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/radio.rs:458"
+  },
+  {
+   "id": "R:KernelClockDeadSwitch",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:688"
+  },
+  {
+   "id": "R:KernelClockNotRunning",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:700"
+  },
+  {
+   "id": "R:KernelClockUnknown",
+   "unit": "R",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:709"
+  },
+  {
+   "id": "H:radio-parts.json",
+   "unit": "Ht",
+   "at": "crates/aethelgard-ir/src/radio.rs:278"
+  },
+  {
+   "id": "H:ardupilot_clock:TABLE_TSV",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:18"
+  },
+  {
+   "id": "H:ardupilot_clock:HSI_HZ",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:21"
+  },
+  {
+   "id": "H:ardupilot_clock:D1CPRE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:23"
+  },
+  {
+   "id": "H:ardupilot_clock:D1HPRE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:24"
+  },
+  {
+   "id": "H:connectors:JST_GH_CONTACT",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/connectors.rs:80"
+  },
+  {
+   "id": "H:connectors:JST_GH_OPENING",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/connectors.rs:106"
+  },
+  {
+   "id": "H:ground_split:CITE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/ground_split.rs:19"
+  },
+  {
+   "id": "H:kernel_clock:RULE_PAGES",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:44"
+  },
+  {
+   "id": "H:kernel_clock:SPI123SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:73"
+  },
+  {
+   "id": "H:kernel_clock:SPI45SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:89"
+  },
+  {
+   "id": "H:kernel_clock:SPI6SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:105"
+  },
+  {
+   "id": "H:kernel_clock:I2C123SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:121"
+  },
+  {
+   "id": "H:kernel_clock:I2C4SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:135"
+  },
+  {
+   "id": "H:kernel_clock:USART16SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:149"
+  },
+  {
+   "id": "H:kernel_clock:USART234578SEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:165"
+  },
+  {
+   "id": "H:kernel_clock:ADCSEL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:182"
+  },
+  {
+   "id": "H:kernel_clock:NO_MUX_TIMERS",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:194"
+  },
+  {
+   "id": "H:kernel_clock:NO_MUX_PAGES",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:198"
+  },
+  {
+   "id": "H:kernel_clock:HSI_HZ",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:234"
+  },
+  {
+   "id": "H:kernel_clock:PLL1RGE_HZ",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:238"
+  },
+  {
+   "id": "H:kernel_clock:WIDE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:260"
+  },
+  {
+   "id": "H:kernel_clock:MEDIUM",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:270"
+  },
+  {
+   "id": "H:kernel_clock:FROM_RESET",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:566"
+  },
+  {
+   "id": "H:motor:RCC_D3CFGR",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/motor.rs:634"
+  },
+  {
+   "id": "H:motor:UP_REQUESTS",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/motor.rs:754"
+  },
+  {
+   "id": "H:port_budget:CITE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/port_budget.rs:26"
+  },
+  {
+   "id": "H:power:BATTERY_IN_NET",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/power.rs:86"
+  },
+  {
+   "id": "H:power:BATTERY_FUSED_NET",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/power.rs:89"
+  },
+  {
+   "id": "H:power:RULE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/power.rs:2640"
+  },
+  {
+   "id": "H:radio:RADIO_COPPER_LAYERS",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/radio.rs:302"
+  },
+  {
+   "id": "H:radio:RADIO_PARTS_SCHEMA_VERSION",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/radio.rs:305"
+  },
+  {
+   "id": "H:radio:TABLE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/radio.rs:307"
+  },
+  {
+   "id": "H:radio:CELL",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/radio.rs:312"
+  },
+  {
+   "id": "H:silicon:HSI",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/silicon.rs:54"
+  },
+  {
+   "id": "H:solve:ENGINE_RESERVED",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/solve.rs:38"
+  },
+  {
+   "id": "H:solve:ADC_CKMODE_SCLK_DIV4",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/solve.rs:1031"
+  },
+  {
+   "id": "H:solve:RANGES",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/solve.rs:1141"
+  },
+  {
+   "id": "H:supervisor:RULE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:939"
+  },
+  {
+   "id": "H:supervisor:RULE",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:1306"
+  },
+  {
+   "id": "H:supervisor:BOUND",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/supervisor.rs:940"
+  },
+  {
+   "id": "H:thermal:THERMAL_GAP_UM",
+   "unit": "Hs",
+   "at": "crates/aethelgard-ir/src/thermal.rs:33"
+  },
+  {
+   "id": "H:parts.json|parts:RawPart.supply_by_read_clock",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/parts.rs:717"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.read_clock_max_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/parts.rs:875"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.min",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/parts.rs:876"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.max",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/parts.rs:877"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTheta.outer_copper_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1333"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTheta.inner_copper_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1334"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vcca_operating_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1392"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vccb_operating_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1393"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.supplies",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1394"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.vcca_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1406"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.vccb_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1407"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tpd_a_to_b_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1408"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tpd_b_to_a_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1409"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tmax_a_to_b_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1410"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tmax_b_to_a_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1411"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.uart_only",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1412"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.levels",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1396"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.supply_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1418"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_high_below_supply_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1419"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_low_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1420"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_load_max_microamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1421"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_high_min_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1422"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_low_max_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1423"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_current_max_nanoamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1424"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1425"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.lower_band",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1427"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.supply_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1433"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.input_high_min_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1434"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.input_low_max_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1435"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.assumption",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1436"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.unused_inputs_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1397"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcu.released_vdd_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1533"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcu.bor_falling_min_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1537"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillators",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1631"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.oscillator_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1638"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1639"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1641"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuIo.motor_pull_bound",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1559"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.pull_up_max_ohms",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1574"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.input_high_min_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1575"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.input_low_max_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1576"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.leakage_max_nanoamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1577"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_input_current_nanoamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1578"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawChosen.value",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1587"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawChosen.basis",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1588"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.margin_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1579"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1580"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_tolerance_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1581"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuIo.output",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1560"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.high_below_supply_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1566"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.low_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1567"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.load_microamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1568"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawJumper.max_milliohms",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1297"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawJumper.max_milliamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1298"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.vds_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1247"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.vgs_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1248"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.id_max_milliamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1249"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.rds_on_max",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1250"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRdsOn.vgs_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1258"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRdsOn.max_milliohms",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1259"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.advance_information",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1252"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawZener.vz_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1265"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawZener.izt_microamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1266"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.rated_milliamps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1272"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.voltage_max_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1273"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.resistance_typ_microohms",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1274"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.resistance_tolerance_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1275"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.melting_i2t_milliamp2_seconds",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1276"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.melting_condition",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1277"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.kept_at_85c_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1278"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.falling_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1284"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.hysteresis_typ_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1285"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.vdd_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1286"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.output",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1287"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.pull_up_ohms",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1289"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.delay_overdrive_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1290"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.delay_min_microseconds",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1291"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.schema_version",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:279"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.documents",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:280"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.title",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:127"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.revision",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:128"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.sha256",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:129"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.url",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:130"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.modules",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:281"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.part",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:247"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.u_fl_variant",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:249"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.lifecycle",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:250"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Status.status",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:136"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Status.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:137"
+  },
+  {
+   "id": "H:radio-parts.json|radio:At.document",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:120"
+  },
+  {
+   "id": "H:radio-parts.json|radio:At.section",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:121"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.symbol",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:251"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.footprint",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:252"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.supply",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:253"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.pin",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:143"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.number",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:144"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.min_mv",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:145"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.max_mv",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:146"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:147"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.supply_current_min_ma",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:254"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Cited.value",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:153"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Cited.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:154"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.input_leakage_na",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:255"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.decoupling_min_pf",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:256"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.tx_peak_ma_typical",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:257"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.ground_pins",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:258"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.thermal_vias",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:261"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.pad",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1089"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.columns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1090"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.rows",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1091"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.pitch_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1092"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.drill_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1093"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.ring_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1094"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.sources",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1095"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.count",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/thermal.rs:55"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.pitch",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/thermal.rs:56"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.drill",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/thermal.rs:57"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.ring",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/thermal.rs:58"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.layers",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/thermal.rs:59"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.enable",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:262"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.pin",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:160"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.number",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:161"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.release_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:163"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.stable_us",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:165"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:166"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.straps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:263"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.pin",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:190"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.number",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:191"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.internal",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:192"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.spi_boot",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:193"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:194"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.uart",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:264"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.tx",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:200"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.tx_number",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:201"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.rx",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:202"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.rx_number",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:203"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:204"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vih_over_supply_mv",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:207"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vih_min_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:209"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vil_max_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:210"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.voh_min_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:213"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vol_max_permille",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:214"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.rom_output",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:266"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.antenna",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:267"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.area_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:231"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.x0",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:221"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.y0",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:222"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.x1",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:223"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.y1",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:224"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.area_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:232"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.clearance_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:234"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.clearance_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:235"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.feed_edge_max_um",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:238"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.feed_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:239"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.placement_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/radio.rs:240"
+  },
+  {
+   "id": "motor:SolvedClock.kernel_switch",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:328"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pllckselr",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/clock.rs:193"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pllcfgr",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/clock.rs:195"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pll1divr",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/clock.rs:197"
+  },
+  {
+   "id": "motor:SolvedClock.adc",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:335"
+  },
+  {
+   "id": "clock:SolvedAdcClock.ckmode",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/clock.rs:208"
+  },
+  {
+   "id": "motor:SolvedMotorOutput.pull",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:823"
+  },
+  {
+   "id": "motor:SolvedMotorPull.fitment",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:834"
+  },
+  {
+   "id": "motor:SolvedMotorPull.resistor",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:835"
+  },
+  {
+   "id": "motor:SolvedMotorPull.ohms",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:836"
+  },
+  {
+   "id": "motor:SolvedMotorPull.link",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:837"
+  },
+  {
+   "id": "motor:SolvedMotorPull.floor_ohms",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:838"
+  },
+  {
+   "id": "motor:SolvedMotorPull.ceiling_ohms",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/motor.rs:839"
+  },
+  {
+   "id": "lib:SolvedSense.top_ohms",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/lib.rs:880"
+  },
+  {
+   "id": "lib:SolvedSense.bottom_ohms",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/lib.rs:881"
+  },
+  {
+   "id": "kernel_clock:Selector.name",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:52"
+  },
+  {
+   "id": "kernel_clock:Selector.register",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:53"
+  },
+  {
+   "id": "kernel_clock:Selector.bits",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:54"
+  },
+  {
+   "id": "kernel_clock:Selector.codes",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:57"
+  },
+  {
+   "id": "kernel_clock:Selector.pages",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:58"
+  },
+  {
+   "id": "kernel_clock:WordFault.<tag fault>",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:286"
+  },
+  {
+   "id": "kernel_clock:WordFault.pllsrc",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:288"
+  },
+  {
+   "id": "kernel_clock:WordFault.rge",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:293"
+  },
+  {
+   "id": "kernel_clock:WordFault.slowest_hz",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:294"
+  },
+  {
+   "id": "kernel_clock:WordFault.fastest_hz",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:295"
+  },
+  {
+   "id": "kernel_clock:WordFault.min_hz",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:296"
+  },
+  {
+   "id": "kernel_clock:WordFault.max_hz",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:297"
+  },
+  {
+   "id": "kernel_clock:WordFault.vco",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:301"
+  },
+  {
+   "id": "kernel_clock:WordFault.pages",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:306"
+  },
+  {
+   "id": "kernel_clock:WordFault.vos",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:319"
+  },
+  {
+   "id": "kernel_clock:WordFault.field",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:334"
+  },
+  {
+   "id": "kernel_clock:WordFault.code",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:334"
+  },
+  {
+   "id": "kernel_clock:NotRunning.<tag why>",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:519"
+  },
+  {
+   "id": "kernel_clock:NotRunning.fault",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:528"
+  },
+  {
+   "id": "kernel_clock:NotRunning.field",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:534"
+  },
+  {
+   "id": "kernel_clock:DeadInput.input",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:608"
+  },
+  {
+   "id": "kernel_clock:DeadInput.why",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:609"
+  },
+  {
+   "id": "kernel_clock:Unknown.<tag why>",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:615"
+  },
+  {
+   "id": "kernel_clock:Unknown.kernel",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:623"
+  },
+  {
+   "id": "kernel_clock:Unknown.selector",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:624"
+  },
+  {
+   "id": "kernel_clock:Unknown.ckmode",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:629"
+  },
+  {
+   "id": "kernel_clock:Unknown.other",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:638"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.<tag kind>",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:681"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.peripheral",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:689"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.selector",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:690"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.from",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:691"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.to",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:692"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.dead",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:693"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.pages",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:694"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.input",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:703"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.why",
+   "unit": "T",
+   "at": "crates/aethelgard-ir/src/kernel_clock.rs:704"
+  }
+ ],
+ "changed": [
+  {
+   "id": "motor:MotorOutput.esc",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/motor.rs:175",
+   "what": [
+    "variants"
+   ]
+  },
+  {
+   "id": "power:Power.drop_limits",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:161",
+   "what": [
+    "rust_type"
+   ]
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRow.kind",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1221",
+   "what": [
+    "variants"
+   ]
+  }
+ ],
+ "gone": [
+  {
+   "id": "power:Junction.copper_square_centimetres",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:257"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawEffective.on_shortfall",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1330"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vcca_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1057"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vccb_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1058"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tpd_a_to_b_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1059"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tpd_b_to_a_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1060"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tmax_a_to_b_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1061"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tmax_b_to_a_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1062"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillator_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1229"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillator_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1230"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.spi_kernel_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1232"
+  }
+ ],
+ "shared_ids": [
+  {
+   "id": "H:solve:RANGES",
+   "unit": "Hs",
+   "at": [
+    "crates/aethelgard-ir/src/solve.rs:1053",
+    "crates/aethelgard-ir/src/solve.rs:1141"
+   ],
+   "at_1219": [
+    "crates/aethelgard-ir/src/solve.rs:908"
+   ]
+  },
+  {
+   "id": "H:supervisor:RULE",
+   "unit": "Hs",
+   "at": [
+    "crates/aethelgard-ir/src/supervisor.rs:939",
+    "crates/aethelgard-ir/src/supervisor.rs:1306"
+   ],
+   "at_1219": []
+  }
+ ]
+}

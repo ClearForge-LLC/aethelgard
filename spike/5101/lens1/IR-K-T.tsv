@@ -1,0 +1,144 @@
+id	class	flag	tags	value_at	reason
+board:Sourced.cites	V		std	board.rs:328	Citation of a stackup bound: fabricator document id, named standard or condition id; what is cited is data (tie-break f)
+lib:McuWire.reset_supervisor	N			-	Voltage supervisor on the MCU reset line; meaning is generic electronics, only the NRST name is ST vocabulary, judged against a BOR floor
+supervisor:ResetSupervisor.reference	V			lib.rs:3376	Board reference designator of the supervisor part
+supervisor:ResetSupervisor.part	V			supervisor.rs:1298	Row key of the held power parts table, checked as a supervisor row (tie-break c)
+supervisor:ResetSupervisor.pull_up	V			-	Pull-up resistor on the open-drain output, reference and part
+supervisor:ResetSupervisor.bypass	V			-	Supply bypass capacitor of the supervisor, reference and part
+power:Placed.reference	V			power.rs:1089	Board reference designator of a placed part
+power:Placed.part	V			power.rs:1091	Row key of the held power parts table (tie-break c)
+lib:McuWire.reserved_pins	V			-	List of pins the board keeps for itself with a reason; container, each key classed on its own (tie-break g)
+lib:ReservedPin.pin	N			solve.rs:1757	Pin name in P<port><n> form only matched against the MCU pin table, never parsed; ST pin name, neutral meaning (tie-break b)
+lib:ReservedPin.reason	V			lib.rs:4545	Free-text reason, checked as a source string
+lib:VoltageDomain.fanout_max_um	V			lib.rs:4131	Longest routed pin exit to a plane in micrometres; generic layout limit, zero refused
+board:Stackup.fabricator	V			-	Board fabricator and the documents its bounds cite; data
+board:Fabricator.name	V			board.rs:434	Fabricator name, free source text
+board:Fabricator.documents	V			-	List of fabricator documents, at least one required
+board:FabDocument.id	V			board.rs:445	Plain identifier a bound cites a document by; citation data (tie-break f)
+board:FabDocument.title	V			board.rs:446	Document title, source text
+board:FabDocument.url	V			board.rs:447	Document URL, source text
+board:FabDocument.read	V			board.rs:448	Date the document was read, source text
+board:FinishedThickness.cites	V		std	board.rs:328	Citation of a stackup bound; citation is data (tie-break f)
+board:Dielectric.cites	V		std	board.rs:328	Citation of a stackup bound; citation is data (tie-break f)
+classes:NetClass.neck	V			classes.rs:176	Narrowed track width at listed parts, generic layout rule
+classes:Neck.width_um	V			classes.rs:178	Track width in micrometres, must be under the class width
+classes:Neck.max_length_um	V			classes.rs:189	Necked length bound in micrometres, zero refused
+classes:Neck.parts	V			classes.rs:193	Part references where the class necks, non-empty and unique
+motor:MotorOutput.esc	V			motor.rs:224	What the output drives: no ESC, or an ESC fed through the board battery copper; no ST concept
+motor:MotorOutput.pull	V			-	External pull-down on a motor line, generic electronics
+motor:MotorPull.resistor	V			-	Pull-down resistor to GND, reference part and ohms
+motor:MotorPull.link	V			-	Series zero-ohm jumper between motor net and pull node
+motor:MotorPullLink.reference	V			lib.rs:4616	Reference designator of the link jumper
+motor:MotorPullLink.part	V			lib.rs:4619	Row key of held jumper rows, checked PowerPartUnknown (tie-break c)
+motor:MotorPull.fitment	V			motor.rs:214	Whether the link is fitted or open (DNP); two generic values
+motor:MotorPull.source	V			lib.rs:4620	Source text of where the ohms come from
+power:PowerIn.protection	V			-	Input protection: fuse, FET, zener, gate resistor; generic electronics
+power:Protection.fuse	V			power.rs:1089	Placed fuse part, reference and held part row
+power:Protection.fet	V			power.rs:1089	Placed FET part, reference and held part row
+power:Protection.zener	V			power.rs:1089	Placed zener part, reference and held part row
+power:Protection.gate_resistor	V			power.rs:1094	Gate resistor, reference part ohms
+power:Protection.source	V			power.rs:1087	Source text
+power:Junction.loss_at_milliamps	V			power.rs:1172	Output current in mA the loss is stated at, 1 to 100000
+power:Control.after	V			power.rs:1134	Enable held by another regulator power-good; generic regulator sequencing
+power:After.regulator	V			power.rs:1135	Reference of the regulator whose power-good holds the enable
+power:After.pull_up	V			power.rs:1136	Pull-up resistor of the open-drain power-good
+power:After.source	V			power.rs:1137	Source text
+power:Control.monitor	V			power.rs:1117	Name of a rail monitor driving this control pin; matched against declared monitors
+power:Control.monitor_bound	V			power.rs:1062	Boolean: monitor bound at the part pins
+power:Power.uart_crossings	V		std	-	Level translators on a serial port; generic electronics, UART is a standard
+power:UartCrossing.reference	V			power.rs:1319	Reference designator of the translator
+power:UartCrossing.part	V			power.rs:1320	Row key of held power parts table
+power:UartCrossing.serial_port	V			power.rs:1321	User label of a declared serial_ports entry, not an instance name
+power:UartCrossing.a_domain	V			power.rs:1322	Voltage domain id, matched against declared domains
+power:UartCrossing.b_domain	V			power.rs:1323	Voltage domain id, matched against declared domains
+power:UartCrossing.external	V			-	Translator inputs tied externally
+power:UartCrossing.controls	V			-	Translator control pins and their ties
+power:Power.drop_limits	V			-	Per-domain drop limits with sources; generic supply budget
+power:Power.rail_monitors	V			-	Push-pull supervisors on rails other than the MCU one; generic
+supervisor:RailMonitor.reference	V			power.rs:1307	Reference designator of the monitor
+supervisor:RailMonitor.part	V			supervisor.rs:1166	Row key of held power parts table, supervisor row
+supervisor:RailMonitor.rail	V			power.rs:1158	Voltage domain id of the monitored rail
+supervisor:RailMonitor.bypass	V			-	Supply bypass capacitor of the monitor
+supervisor:RailMonitor.tie	V			-	Zero-ohm tie joining the sense net to the rail; jumper row
+power:Power.ground_split	V			-	Power ground net joined to GND by one tie; generic grounding
+ground_split:GroundSplit.net	V			ground_split.rs:82	Net name, plain identifier, not GND, not a plane layer net
+ground_split:GroundSplit.members	V			-	Parts whose ground pins go to the power ground
+ground_split:Members.input	V			ground_split.rs:119	Boolean: input connector is a member
+ground_split:Members.regulators	V			ground_split.rs:134	Regulator references, matched against declared regulators
+ground_split:GroundSplit.tie	V			-	Declared jumper row joining the power ground to GND
+ground_split:GroundSplit.source	V			ground_split.rs:80	Source text
+power:Power.port_budgets	V			-	Ports sharing a domain current; generic
+port_budget:PortBudget.domain	V			port_budget.rs:60	Voltage domain id, one budget per domain
+port_budget:PortBudget.connectors	V			port_budget.rs:112	Connector references, matched against declared connectors
+port_budget:PortBudget.port_milliamps	V			port_budget.rs:76	Per-port current in mA, nonzero
+port_budget:PortBudget.milliamps	V			port_budget.rs:76	Total current in mA, nonzero
+port_budget:PortBudget.source	V			port_budget.rs:55	Source text
+lib:Specification.acknowledge_conditions	V			lib.rs:4436	List of acknowledged conditions; board process data
+lib:ConditionAcknowledgement.id	V			lib.rs:4437	Condition id, checked as identifier
+lib:ConditionAcknowledgement.reason	V			lib.rs:4451	Reason, source text
+lib:ConditionAcknowledgement.condition_sha256	V			lib.rs:4452	64-character SHA-256 hex digest of the condition text
+lib:Specification.radio_modules	V		other-vendor	-	Radio module declarations; the radio part is another vendor
+radio:RadioModule.reference	V		other-vendor	radio.rs:586	Reference designator of the radio module
+radio:RadioModule.part	V		other-vendor	radio.rs:41	Row key of the radio parts table, held; the radio part is another vendor (tie-break c)
+radio:RadioModule.serial_port	V		other-vendor	radio.rs:587	User label of a declared serial_ports entry with role mavlink, not an instance name
+radio:RadioModule.supply	V		other-vendor	radio.rs:792	Voltage domain id on the radio part supply pin, matched against regulators
+radio:RadioModule.enable	V		other-vendor	-	Enable pin of the radio part: RC delay or rail monitor
+radio:Enable.resistor	V		other-vendor	radio.rs:591	Pull-up resistor of the radio enable RC
+radio:Enable.capacitor	V		other-vendor	-	Enable capacitor to ground of the radio enable RC
+radio:Capacitor.reference	V		other-vendor	radio.rs:613	Reference designator of a capacitor
+radio:Capacitor.part	V		other-vendor	radio.rs:613	Row key of held power parts table, capacitor row
+radio:Enable.monitor	V		other-vendor	radio.rs:595	Name of a rail monitor driving the radio enable
+radio:Enable.monitor_bound	V		other-vendor	supervisor.rs:947	Boolean: monitor bound at the radio part pins
+radio:RadioModule.straps	V		other-vendor	radio.rs:109	Each strap pin of the radio part row to open or resistor; held-row pin names
+radio:RadioModule.decoupling	V		other-vendor	radio.rs:893	Decoupling capacitors beside the radio part, at least one
+motor:SolvedClock.kernel_switch	S			-	PLL1 run from the HSI across kernel-clock selects, RM0433 Rev 9 §8.5.10 and §8.7.11-13 RCC words
+clock:SolvedKernelSwitch.pllckselr	S			none found	RM0433 §8.7.11 RCC_PLLCKSELR word, offset 0x028
+clock:SolvedKernelSwitch.pllcfgr	S			none found	RM0433 §8.7.12 RCC_PLLCFGR word, offset 0x02C
+clock:SolvedKernelSwitch.pll1divr	S			none found	RM0433 §8.7.13 RCC_PLL1DIVR word, offset 0x030
+motor:SolvedClock.adc	S			-	ADC clock choice via ADCx_CCR.CKMODE, RM0433 §25.4.3 p. 920
+clock:SolvedAdcClock.ckmode	S			kernel_clock.rs:800	ADCx_CCR.CKMODE 2-bit code, RM0433 §25.7.2 p. 1039; 00 takes the ADCSEL kernel
+motor:SolvedMotorOutput.pull	V			-	Solved copy of the declared pull-down
+motor:SolvedMotorPull.fitment	V			motor.rs:214	Fitted or open; two generic values
+motor:SolvedMotorPull.resistor	V			none found	Reference designator of the pull resistor
+motor:SolvedMotorPull.ohms	V			none found	Resistance in ohms
+motor:SolvedMotorPull.link	V			none found	Reference designator of the link jumper
+motor:SolvedMotorPull.floor_ohms	V			none found	Least admitted pull in ohms, computed from a held bound
+motor:SolvedMotorPull.ceiling_ohms	V			none found	Most admitted pull in ohms, computed from a held bound
+lib:SolvedSense.top_ohms	V			none found	Divider top resistance in ohms
+lib:SolvedSense.bottom_ohms	V			none found	Divider bottom resistance in ohms
+kernel_clock:Selector.name	S			kernel_clock.rs:73	ST kernel-clock mux name such as SPI123SEL, RM0433 §8.7.20
+kernel_clock:Selector.register	S			kernel_clock.rs:75	ST RCC register name such as RCC_D2CCIP1R, RM0433 p. 413
+kernel_clock:Selector.bits	S			kernel_clock.rs:76	ST register bit field of the select, RM0433 §8.7.20
+kernel_clock:Selector.codes	S			kernel_clock.rs:73	ST select code to kernel input table, RM0433 §8.7.20 p. 414
+kernel_clock:Selector.pages	V			kernel_clock.rs:73	Page citation string; citation is data (tie-break f)
+kernel_clock:WordFault.<tag fault>	S			kernel_clock.rs:286	PLL1 word fault kinds named by RCC fields PLLSRC, DIVM1, PLL1RGE, DIVQ1EN, RM0433 §8.7.11-13
+kernel_clock:WordFault.pllsrc	S			kernel_clock.rs:414	RCC_PLLCKSELR.PLLSRC field value, RM0433 p. 399
+kernel_clock:WordFault.rge	S			kernel_clock.rs:446	RCC_PLLCFGR.PLL1RGE field code, RM0433 p. 402
+kernel_clock:WordFault.slowest_hz	V			none found	Frequency in Hz of the slowest reference
+kernel_clock:WordFault.fastest_hz	V			none found	Frequency in Hz of the fastest reference
+kernel_clock:WordFault.min_hz	V			none found	Range minimum in Hz
+kernel_clock:WordFault.max_hz	V			none found	Range maximum in Hz
+kernel_clock:WordFault.vco	S			kernel_clock.rs:260	PLL VCO range name wide or medium, RCC_PLLCFGR.PLL1VCOSEL, DS12117 Table 40
+kernel_clock:WordFault.pages	V			none found	Page citation string; citation is data (tie-break f)
+kernel_clock:WordFault.vos	S			vos.rs:35	ST VOS voltage scale 0 to 3
+kernel_clock:WordFault.field	S			kernel_clock.rs:429	PLL1DIVR field name DIVN1, DIVP1 or DIVR1, RM0433 p. 403-404
+kernel_clock:WordFault.code	S			kernel_clock.rs:429	PLL1DIVR field code the manual does not allow, RM0433 p. 403-404
+kernel_clock:NotRunning.<tag why>	S			kernel_clock.rs:519	Why a kernel input does not run: PLL1, HSE tree, RCC_PLLCFGR enable; RM0433 p. 371, 401
+kernel_clock:NotRunning.fault	S			kernel_clock.rs:286	PLL1 word fault, RM0433 §8.7.11-13
+kernel_clock:NotRunning.field	S			kernel_clock.rs:589	Enable bit name such as DIVQ1EN, RCC_PLLCFGR p. 401
+kernel_clock:DeadInput.input	S			kernel_clock.rs:568	Kernel mux input name such as pll1_q_ck, RM0433 §8.7.20 p. 414
+kernel_clock:DeadInput.why	S			kernel_clock.rs:519	Why an RCC kernel input does not run, RM0433 p. 371
+kernel_clock:Unknown.<tag why>	S			kernel_clock.rs:615	Why a kernel clock cannot be judged; most kinds name RCC select, CKMODE or kernel_switch, RM0433 p. 371
+kernel_clock:Unknown.kernel	S			lib.rs:812	SPI kernel input per_ck, hsi_ker_ck, pll1_q, pclk: ST kernel mux inputs, RM0433 §8.7.20
+kernel_clock:Unknown.selector	S			kernel_clock.rs:73	ST select name such as SPI123SEL, RM0433 §8.7.20
+kernel_clock:Unknown.ckmode	S			kernel_clock.rs:805	ADC CKMODE value that is not a 2-bit code, RM0433 §25.7.2 p. 1039
+kernel_clock:Unknown.other	S			kernel_clock.rs:204	Peripheral instance name; code derives its select from the name (SPI1-3 share SPI123SEL), amendment 3
+kernel_clock:KernelClockRefusal.<tag kind>	S			kernel_clock.rs:681	Kernel-clock refusal kinds: the RM0433 §8.5.10 p. 371 clock-switch rule over RCC selects
+kernel_clock:KernelClockRefusal.peripheral	S			kernel_clock.rs:204	Peripheral instance name; code maps its number to an RCC select (SPI4/5 to SPI45SEL), amendment 3
+kernel_clock:KernelClockRefusal.selector	S			kernel_clock.rs:73	ST select name such as USART16SEL, RM0433 §8.7.20-22
+kernel_clock:KernelClockRefusal.from	S			kernel_clock.rs:73	Reset input of an ST kernel mux, code 0, RM0433 p. 413-418
+kernel_clock:KernelClockRefusal.to	S			kernel_clock.rs:73	Selected input of an ST kernel mux, RM0433 §8.7.20
+kernel_clock:KernelClockRefusal.dead	S			kernel_clock.rs:608	Kernel inputs that do not run across the select writes, RM0433 p. 371
+kernel_clock:KernelClockRefusal.pages	V			none found	Page citation string; citation is data (tie-break f)
+kernel_clock:KernelClockRefusal.input	S			kernel_clock.rs:568	Kernel mux input name such as pll1_q_ck, RM0433 p. 414
+kernel_clock:KernelClockRefusal.why	S			kernel_clock.rs:519	Why an RCC kernel input does not run, RM0433 p. 371

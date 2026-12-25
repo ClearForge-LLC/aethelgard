@@ -1,0 +1,152 @@
+path:line	kind	name	verdict	evidence	class	flag	bug	seam	job	what	inv08	inv08_why
+crates/aethelgard-ir/src/solve.rs:21	const	RESERVED_PINS	place	"L21: pub const RESERVED_PINS: [&str; 4] = [""PA13"", ""PA14"", ""PC14"", ""PC15""];"	D			part	List pins the engine never assigns (SWD, LSE)	L21 literal PA13 PA14 PC14 PC15: ST port names, SWDIO/SWCLK and LSE roles	no	H7 path unchanged by a sibling list
+crates/aethelgard-ir/src/solve.rs:27	fn	reserved_pins	counted	L28: let mut pins = RESERVED_PINS.to_vec();								
+crates/aethelgard-ir/src/solve.rs:38	const	ENGINE_RESERVED	neutral	"L38: const ENGINE_RESERVED: &str = ""debug port or oscillator"";"								
+crates/aethelgard-ir/src/solve.rs:43	fn	all_reserved	counted	L44: let mut pins = reserved_pins(spec.mcu.hse.as_ref());								
+crates/aethelgard-ir/src/solve.rs:51	fn	reserved_refusal	counted	L52: let reason = match spec.mcu.reserved_pins.iter().find(|r| r.pin == pin								
+crates/aethelgard-ir/src/solve.rs:72	fn	analog_pads	counted	L73: let table = crate::power_parts::table()?;								
+crates/aethelgard-ir/src/solve.rs:84	const	NODE_LIMIT	neutral	L84: pub const NODE_LIMIT: u64 = 10_000_000;								
+crates/aethelgard-ir/src/solve.rs:88	enum	SolveError	place	"L172: ""`{net}` drives a pin device's input from `{pin}`, which the MCU pulls"	N	? 1219 classed refusal kinds; only message strings are ST (RM0433, TIMINGR, HSI)		text	Name each refusal of the pin solver	L172,L237,L245,L259 error strings cite RM0433 sections, DS12117, TIMINGR, PA13/PA15/PB4	no	sibling adds variants; existing text kept
+crates/aethelgard-ir/src/solve.rs:277	fn	quoted	neutral	L278: names								
+crates/aethelgard-ir/src/solve.rs:285	impl	SolveError	neutral	L286: /// The variant name, as the CLI's refusal envelope carries it. An								
+crates/aethelgard-ir/src/solve.rs:288	fn	kind	neutral	L289: match self {								
+crates/aethelgard-ir/src/solve.rs:329	fn	id	neutral	L330: match self {								
+crates/aethelgard-ir/src/solve.rs:368	fn	claimants	neutral	L369: match self {								
+crates/aethelgard-ir/src/solve.rs:413	fn	solve	neutral	L414: spec: &Specification,								
+crates/aethelgard-ir/src/solve.rs:425	fn	solve_with_limit	neutral	L426: spec: &Specification,								
+crates/aethelgard-ir/src/solve.rs:449	fn	solve_admitting	neutral	L450: spec: &Specification,								
+crates/aethelgard-ir/src/solve.rs:472	fn	solve_inner	counted	L473: spec: &Specification,								
+crates/aethelgard-ir/src/solve.rs:816	fn	pin_speeds	neutral	L817: let mut out = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:825	fn	solved_pins	neutral	L826: t.assignments								
+crates/aethelgard-ir/src/solve.rs:833	fn	pin_speed	counted	L834: let Some(line) = t.spi_lines.get(net) else {								
+crates/aethelgard-ir/src/solve.rs:856	fn	solved_port	neutral	L857: label: &str,								
+crates/aethelgard-ir/src/solve.rs:875	fn	serial_timing	counted	L876: label: &str,								
+crates/aethelgard-ir/src/solve.rs:900	fn	port_on	counted	L901: label: &str,								
+crates/aethelgard-ir/src/solve.rs:970	fn	solved_clock	counted	L971: match &mcu.hse {								
+crates/aethelgard-ir/src/solve.rs:981	fn	hse_clock	counted	L982: use crate::clock::{HseRefusal, SolvedHse, declared_budget, source_hz};								
+crates/aethelgard-ir/src/solve.rs:1017	fn	flash_acr_vos2	counted	L1018: const ROWS: [(u64, u32, u32); 4] = [								
+crates/aethelgard-ir/src/solve.rs:1031	const	ADC_CKMODE_SCLK_DIV4	place	L1031: const ADC_CKMODE_SCLK_DIV4: u32 = 0b11;	S			clock	ADC clock mode value the bring-up writes	L1031 0b11 = ADCx_CCR.CKMODE 11 (adc_sclk/4), RM0433 p.1039	no	H7 value kept beside a sibling
+crates/aethelgard-ir/src/solve.rs:1035	const	H1_SYS_HZ	place	L1035: const H1_SYS_HZ: u64 = 64_000_000;	D			clock	The 64 MHz system clock of the HSE plan	L1035 64_000_000: the H7 HSI reset frequency used as sys_ck	no	H7 figure unchanged
+crates/aethelgard-ir/src/solve.rs:1052	fn	h1_words	counted	L1053: const RANGES: [(u64, u64); 4] = [								
+crates/aethelgard-ir/src/solve.rs:1103	fn	kernel_switch	counted	L1104: spi: &BTreeMap<String, crate::SolvedSpiController>,								
+crates/aethelgard-ir/src/solve.rs:1140	fn	hsi_switch_words	counted	L1141: const RANGES: [(u64, u64, u32); 3] = [								
+crates/aethelgard-ir/src/solve.rs:1182	fn	spi_kernel	counted	L1183: let hsi = 64_000_000;								
+crates/aethelgard-ir/src/solve.rs:1199	fn	kernel_budget	counted	L1200: match kernel {								
+crates/aethelgard-ir/src/solve.rs:1209	fn	solve_mbr	counted	L1210: let fast = budget.fastest_hz(kernel_hz);								
+crates/aethelgard-ir/src/solve.rs:1216	fn	spi_controller	place	L1224: bus: bus.to_owned(),	A	? thin body over spi_kernel and solve_mbr; MBR and the /256 floor are ST register facts		clock	Solve an SPI bus controller kernel and divider	L1224 spi_kernel call; L1232 solve_mbr; L1239 floor_hz fast>>8 = MBR 111; L1240 mbr field	no	H7 path stays byte for byte
+crates/aethelgard-ir/src/solve.rs:1253	fn	i2c_kernel_hz	counted	L1254: let ppre = match peripheral {								
+crates/aethelgard-ir/src/solve.rs:1266	const	I2C_CR1	place	L1266: pub(crate) const I2C_CR1: u32 = 0;	S			periph	I2C_CR1 word the bring-up writes	L1266 0 = every I2C_CR1 field clear (ANFOFF, DNF, NOSTRETCH), RM0433 s47.9.1	no	H7 word kept
+crates/aethelgard-ir/src/solve.rs:1273	type	I2cMode	neutral	L1273: type I2cMode = (&'static str, u64, u64, u64, u64, u64, u64, u64, u64);								
+crates/aethelgard-ir/src/solve.rs:1274	const	I2C_MODES	place	L1274: const I2C_MODES: [I2cMode; 3] = [	D	? tLOW/tHIGH/tr/tf rows are the I2C standard (V); only the least-kernel column is ST		periph	Hold I2C mode timing figures and least kernel	L1274-1298 three mode rows; last column 2/8/17 MHz least kernel from RM0433 Table 390	no	H7 rows kept; sibling adds rows
+crates/aethelgard-ir/src/solve.rs:1302	const	I2C_AF_MIN_NS	place	L1302: const I2C_AF_MIN_NS: u64 = 50;	D			periph	The I2C analog filter shortest delay figure	L1302 50 ns tAF(min), DS12117 Table 94 rev Y / 192 rev V	no	H7 figure unchanged
+crates/aethelgard-ir/src/solve.rs:1320	fn	synthesize_timingr	counted	L1321: let &(_, scl_hz, t_low, t_high, tr, tf, t_su, t_hd, kernel_min) =								
+crates/aethelgard-ir/src/solve.rs:1358	fn	i2c_controller	counted	L1359: bus: &str,								
+crates/aethelgard-ir/src/solve.rs:1390	fn	motor_timing	counted	L1391: spec: &Specification,								
+crates/aethelgard-ir/src/solve.rs:1468	fn	idle_us	neutral	L1469: match p.idle {								
+crates/aethelgard-ir/src/solve.rs:1478	fn	analog_lines	neutral	L1479: let mut out = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:1505	fn	i2c_devices	neutral	L1506: let mut out = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:1535	fn	spi_devices	neutral	L1536: let mut out = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:1567	fn	spi_lines	neutral	L1568: let supply = spec								
+crates/aethelgard-ir/src/solve.rs:1604	fn	i2c_ceilings	neutral	L1605: let mut out = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:1624	enum	Kind	neutral	L1625: I2c,								
+crates/aethelgard-ir/src/solve.rs:1629	impl	Kind	neutral	L1630: fn prefix(self) -> &'static str {								
+crates/aethelgard-ir/src/solve.rs:1630	fn	prefix	neutral	L1631: match self {								
+crates/aethelgard-ir/src/solve.rs:1638	fn	signals	neutral	L1639: match self {								
+crates/aethelgard-ir/src/solve.rs:1649	struct	Sig	neutral	L1650: name: &'static str,								
+crates/aethelgard-ir/src/solve.rs:1656	struct	Bus	neutral	L1657: kind: Kind,								
+crates/aethelgard-ir/src/solve.rs:1666	struct	Motor	neutral	L1667: label: &'s str,								
+crates/aethelgard-ir/src/solve.rs:1680	fn	dma_served	neutral	L1681: protocol.bit_rate().is_none() || crate::motor::up_request(timer).is_so								
+crates/aethelgard-ir/src/solve.rs:1685	type	Channel	place	L1685: type Channel<'t> = (u32, u32, &'t str, u8);	S	? tuple (timer, channel, pin, af): af is the ST alternate-function number		pinmux	Type of a timer channel on a pin	L1685 u8 af in (u32,u32,&str,u8): ST AF numbering	no	type shape only; H7 path unchanged
+crates/aethelgard-ir/src/solve.rs:1689	struct	Uart	neutral	L1690: label: &'s str,								
+crates/aethelgard-ir/src/solve.rs:1698	type	UartPlaced	place	L1698: type UartPlaced<'t> = (&'static str, (&'t str, u8), (&'t str, u8));	S	? tuple (peripheral,(pin,af),(pin,af)): af is the ST alternate-function number		pinmux	Type of a placed serial port	L1698 (&str,(&str,u8),(&str,u8)) pin and AF pairs	no	type shape only
+crates/aethelgard-ir/src/solve.rs:1700	struct	Model	place	L1717: /// Per (instance, signal): the analog pads carrying it, which	N	? candidates holds (pin, af u8); S if the AF tuple types are counted S		pinmux	Hold the solver model of buses, motors, ports	L1717-1718 candidates: BTreeMap of (pin, u8 af); L1715 channels timer/pin	no	state type; H7 path unchanged
+crates/aethelgard-ir/src/solve.rs:1728	fn	instances	neutral	L1729: let mut found: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:1750	impl	<'s, 't> Model<'s, 't>	neutral	L1751: /// Builds the model and runs the checks before the search, in the								
+crates/aethelgard-ir/src/solve.rs:1754	fn	new	counted	L1755: // Each declared reservation is a pin of the table (`AET-WO-4300i`								
+crates/aethelgard-ir/src/solve.rs:2023	fn	instances_of	neutral	L2024: match kind {								
+crates/aethelgard-ir/src/solve.rs:2030	fn	pins_for	neutral	L2031: self.candidates								
+crates/aethelgard-ir/src/solve.rs:2040	fn	offered	counted	L2041: &'a self,								
+crates/aethelgard-ir/src/solve.rs:2054	fn	withheld_note	counted	L2055: let pads = self								
+crates/aethelgard-ir/src/solve.rs:2073	fn	check_peripherals	neutral	L2074: let mut taken: BTreeMap<&str, String> = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:2107	fn	check_each_bus	neutral	L2108: let alone = Search::new(self, (0..self.buses.len()).collect(), false);								
+crates/aethelgard-ir/src/solve.rs:2156	fn	check_motors	place	"L2187: format!(""pin `{h}` carries no timer channel (`TIMn_CH1` to `TIMn_CH4`)"	N	? only the TIMn_CH1..4 and TIM{t} naming in strings is ST		text	Check motor outputs can take timer channels	"L2187 ""`TIMn_CH1` to `TIMn_CH4`""; L2179 format!(""TIM{t}"") names ST timers in refusals"	no	refusal text kept
+crates/aethelgard-ir/src/solve.rs:2252	fn	motors_fit	neutral	L2253: let mut search = Search::beside_hand_pins(self);								
+crates/aethelgard-ir/src/solve.rs:2279	fn	check_serial	neutral	L2280: let alone = Search::beside_hand_pins(self);								
+crates/aethelgard-ir/src/solve.rs:2343	fn	serial_fit	neutral	L2344: let mut search = Search::beside_hand_pins(self);								
+crates/aethelgard-ir/src/solve.rs:2354	fn	budget_error	neutral	L2355: SolveError::BudgetExceeded {								
+crates/aethelgard-ir/src/solve.rs:2370	fn	minimal_set	neutral	L2371: let mut i = 0;								
+crates/aethelgard-ir/src/solve.rs:2407	struct	Budget	neutral	L2408: spent: u64,								
+crates/aethelgard-ir/src/solve.rs:2414	const	MOTORS	neutral	L2414: const MOTORS: usize = usize::MAX;								
+crates/aethelgard-ir/src/solve.rs:2416	const	SERIAL	neutral	L2416: const SERIAL: usize = usize::MAX - 1;								
+crates/aethelgard-ir/src/solve.rs:2419	type	Placed	place	L2419: type Placed<'t> = (String, Vec<(&'t str, u8)>);	S	? tuple (instance, Vec<(pin,af)>): af is the ST alternate-function number		pinmux	Type of a placed bus	L2419 (String, Vec<(&str,u8)>) pin and AF pairs	no	type shape only
+crates/aethelgard-ir/src/solve.rs:2422	struct	Search	neutral	L2423: model: &'m Model<'s, 't>,								
+crates/aethelgard-ir/src/solve.rs:2450	impl	<'m, 's, 't> Search<'m, 's, 't>	neutral	L2451: fn new(model: &'m Model<'s, 't>, active: Vec<usize>, forced: bool) -> 								
+crates/aethelgard-ir/src/solve.rs:2451	fn	new	counted	L2452: let mut used = BTreeMap::new();								
+crates/aethelgard-ir/src/solve.rs:2497	fn	beside_hand_pins	neutral	L2498: let mut s = Self::new(model, Vec::new(), false);								
+crates/aethelgard-ir/src/solve.rs:2508	fn	run	neutral	L2509: self.budget = Budget {								
+crates/aethelgard-ir/src/solve.rs:2519	fn	tick	neutral	L2520: self.budget.spent += 1;								
+crates/aethelgard-ir/src/solve.rs:2527	fn	free	neutral	L2528: self.used.get(pin).is_none_or(|o| o == owner)								
+crates/aethelgard-ir/src/solve.rs:2532	fn	pins	neutral	L2533: self.model								
+crates/aethelgard-ir/src/solve.rs:2539	fn	has_pin	neutral	L2540: self.pins(sig, inst).next().is_some()								
+crates/aethelgard-ir/src/solve.rs:2543	fn	placeable	neutral	L2544: let bus = &self.model.buses[b];								
+crates/aethelgard-ir/src/solve.rs:2555	fn	consistent	neutral	L2556: let rest = &self.active[from..];								
+crates/aethelgard-ir/src/solve.rs:2587	fn	forced_instances	neutral	L2588: let mut rows: Vec<Vec<&str>> = Vec::new();								
+crates/aethelgard-ir/src/solve.rs:2614	fn	bus	neutral	L2615: if pos == self.active.len() {								
+crates/aethelgard-ir/src/solve.rs:2639	fn	channels_for	neutral	L2640: let motor = &self.model.motors[m];								
+crates/aethelgard-ir/src/solve.rs:2661	fn	motor	neutral	L2662: if pos == self.motor_active.len() {								
+crates/aethelgard-ir/src/solve.rs:2701	fn	uart_options	neutral	L2702: let port = &self.model.serial[u];								
+crates/aethelgard-ir/src/solve.rs:2726	fn	uart_reason	neutral	L2727: for sig in [&port.tx, &port.rx] {								
+crates/aethelgard-ir/src/solve.rs:2757	fn	serial	neutral	L2758: if pos == self.serial_active.len() {								
+crates/aethelgard-ir/src/solve.rs:2790	fn	signal	neutral	L2791: let model = self.model;								
+crates/aethelgard-ir/src/solve.rs:2830	fn	matching	neutral	L2831: fn augment<'a>(								
+crates/aethelgard-ir/src/board.rs:32	const	FLOOR_UM	neutral	L32: pub const FLOOR_UM: u32 = 200;								
+crates/aethelgard-ir/src/board.rs:34	const	VIA_DRILL_UM	neutral	L34: pub const VIA_DRILL_UM: u32 = 300;								
+crates/aethelgard-ir/src/board.rs:35	const	VIA_DIAMETER_UM	neutral	L35: pub const VIA_DIAMETER_UM: u32 = 600;								
+crates/aethelgard-ir/src/board.rs:38	const	MAX_THICKNESS_UM	neutral	L38: pub const MAX_THICKNESS_UM: u32 = 10_000;								
+crates/aethelgard-ir/src/board.rs:40	const	MAX_PERMITTIVITY_PERMILLE	neutral	L40: pub const MAX_PERMITTIVITY_PERMILLE: u32 = 100_000;								
+crates/aethelgard-ir/src/board.rs:43	const	MAX_SOURCE	neutral	L43: pub const MAX_SOURCE: usize = 200;								
+crates/aethelgard-ir/src/board.rs:47	const	MAX_OUTLINE_UM	neutral	L47: pub const MAX_OUTLINE_UM: u32 = 1_000_000;								
+crates/aethelgard-ir/src/board.rs:50	const	LAYER_COUNTS	neutral	L50: pub const LAYER_COUNTS: [u8; 2] = [2, 4];								
+crates/aethelgard-ir/src/board.rs:54	fn	copper_names	neutral	"L55: let mut out = vec![""F.Cu"".to_owned()];"								
+crates/aethelgard-ir/src/board.rs:63	struct	Board	neutral	L64: pub copper_layers: u8,								
+crates/aethelgard-ir/src/board.rs:101	fn	drawn	neutral	L102: true								
+crates/aethelgard-ir/src/board.rs:105	fn	is_drawn	neutral	L106: *drawn								
+crates/aethelgard-ir/src/board.rs:113	struct	OutlineBound	neutral	L114: pub width: u32,								
+crates/aethelgard-ir/src/board.rs:120	struct	CopperLayer	neutral	L121: pub name: String,								
+crates/aethelgard-ir/src/board.rs:130	enum	LayerRole	neutral	L131: Signal,								
+crates/aethelgard-ir/src/board.rs:137	struct	Stackup	neutral	L138: /// The one fabricator every bound cites (`AET-WO-4300k` (b)): its nam								
+crates/aethelgard-ir/src/board.rs:199	struct	FabTolerances	neutral	L200: /// A hole's centre anywhere within this of its pad's, per axis, µm.								
+crates/aethelgard-ir/src/board.rs:242	struct	FinishedThickness	neutral	L243: /// What the board file declares as its thickness.								
+crates/aethelgard-ir/src/board.rs:261	struct	Dielectric	neutral	L262: /// The two copper layers it separates, upper first.								
+crates/aethelgard-ir/src/board.rs:288	struct	Sourced	neutral	L289: pub value: u32,								
+crates/aethelgard-ir/src/board.rs:306	struct	Fabricator	neutral	L307: pub name: String,								
+crates/aethelgard-ir/src/board.rs:314	struct	FabDocument	neutral	L315: pub id: String,								
+crates/aethelgard-ir/src/board.rs:328	enum	Cites	neutral	L329: Fabricator(String),								
+crates/aethelgard-ir/src/board.rs:335	enum	Standard	neutral	"L336: #[serde(rename = ""IPC-4101"")]"								
+crates/aethelgard-ir/src/board.rs:344	fn	bounds	neutral	L345: let mut out = vec![(								
+crates/aethelgard-ir/src/board.rs:405	fn	conditions	neutral	L406: bounds(s)								
+crates/aethelgard-ir/src/board.rs:421	fn	one_fabricator	neutral	L422: let Some(fab) = &s.fabricator else {								
+crates/aethelgard-ir/src/board.rs:478	struct	DesignRules	neutral	L479: pub clearance_um: u32,								
+crates/aethelgard-ir/src/board.rs:485	impl	Board	neutral	L486: /// Each plane, top to bottom, as (layer name, net).								
+crates/aethelgard-ir/src/board.rs:487	fn	planes	neutral	L488: self.layers.iter().filter_map(|l| match (l.role, &l.net) {								
+crates/aethelgard-ir/src/board.rs:495	impl	Board	neutral	L496: /// Step 13 of `Specification::validate`, in this order: the layer cou								
+crates/aethelgard-ir/src/board.rs:502	fn	validate	neutral	L503: use IrValidationError as E;								
+crates/aethelgard-ir/src/board.rs:795	fn	present	neutral	L796: d: D,								
+crates/aethelgard-ir/src/board.rs:801	fn	bounded	neutral	L802: if value == 0 || value > max {								
+crates/aethelgard-ir/src/board.rs:811	fn	source	neutral	L812: let b = value.as_bytes();								
+crates/aethelgard-eda/src/board.rs:23	enum	BoardRefusal	neutral	"L24: #[error(""the board is not one KiCad S-expression: {0}"")]"								
+crates/aethelgard-eda/src/board.rs:46	impl	From<strict::Refusal> for BoardRefusal	neutral	L47: fn from(r: strict::Refusal) -> Self {								
+crates/aethelgard-eda/src/board.rs:47	fn	from	neutral	L48: match r {								
+crates/aethelgard-eda/src/board.rs:56	impl	BoardRefusal	neutral	L57: /// The refusal's `kind` in the CLI's envelope.								
+crates/aethelgard-eda/src/board.rs:58	fn	kind	neutral	L59: match self {								
+crates/aethelgard-eda/src/board.rs:72	fn	id	neutral	L73: match self {								
+crates/aethelgard-eda/src/board.rs:86	struct	Within	neutral	L87: label: String,								
+crates/aethelgard-eda/src/board.rs:96	const	MAX_CHAIN_BYTES	neutral	L96: const MAX_CHAIN_BYTES: usize = 4 * strict::MAX_ECHO_BYTES;								
+crates/aethelgard-eda/src/board.rs:101	fn	render	neutral	L102: let mut out = String::new();								
+crates/aethelgard-eda/src/board.rs:122	fn	name	neutral	L123: use strict::shown;								
+crates/aethelgard-eda/src/board.rs:152	fn	admitted_keepout	neutral	"L153: if item.head() != Some(""zone"")"								
+crates/aethelgard-eda/src/board.rs:181	fn	waives	neutral	"L182: let yes = || item.arg(1) == Some(""yes"");"								
+crates/aethelgard-eda/src/board.rs:198	fn	read	neutral	L199: Ok(strict::board(text)?)								
+crates/aethelgard-eda/src/board.rs:203	fn	prepare	neutral	L204: prepare_read(&read(text)?, text, setup)								
+crates/aethelgard-eda/src/board.rs:210	fn	prepare_read	neutral	L211: let root = tree.root();								
+TOTAL				read 150 items, found 13 places (A=1, D=4, N=3, S=5), lines solve.rs 1-2856, ir/board.rs 1-end, eda/board.rs 1-306								

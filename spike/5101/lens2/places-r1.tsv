@@ -1,0 +1,65 @@
+id	span	class	flag	bug	seam	job	what	inv08	inv08_why
+Q002	L1021-L1021	S			pinmux	MODER alternate-function mode value for the expected image	L1021 MODER field value 0b10 (RM0433 §11.4.1)	no	sibling consts sit beside it
+Q004	L333-L343	S	? judge job test (am. 7) vs ST BOR level input (9b)		supply	judge recorded BOR_LEV against the declared level	L335-L339 masks word with FLASH_OPTSR BOR_LEV mask and shift, compares ST BOR level	no	H7 judge unchanged by a sibling
+Q006	L3198-L3205	A			fwgen	name a pin's typestate in the generated crate	L3203 writes AlternateFunction<{p.af}>, the ST AF number	no	sibling emitter beside it
+Q008	L6103-L6103	S			clock	oracle's PWR_D3CR offset, the VOS register	L6103 PWR_D3CR offset 0x018 (RM0433 §6.8.6)	no	sibling consts sit beside it
+Q010	L5630-L5630	S			clock	oracle's FLASH_ACR wait-state field mask	L5630 FLASH_ACR LATENCY bits 3:0 and WRHIGHFREQ bits 5:4, 0x3F	no	sibling consts sit beside it
+Q012	L5634-L5645	S			clock	oracle's RCC_CR words in bring-up write order	L5635-L5643 builds RCC_CR HSEBYP, HSEON, HSECSSON, PLL1ON words over reset value	no	H7 oracle unchanged
+Q014	L637-L729	A			fwgen	emit an I2C peripheral's bounded transfer method	L676-L713 CR2 SADD/NBYTES/START/AUTOEND writes, ISR TXIS/TC/RXNE/STOPF polls, ICR clears, from I2cFacts	no	sibling emitter beside it
+Q016	L198-L200	V			-	read a KiCad board strictly; nothing ST-specific	none: delegates to strict::board	no	no ST content
+Q018	L87-L93	D			twin	Renode names of the advanced timers the platform emits	L88-L92 TIM1, 8, 15, 16, 17 to timerN: ST advanced-timer instances	no	second family adds its own rows
+Q020	L111-L129	S	? addresses are generic; ADSTART and INP channel make it ST		twin	a pin device's ADC input as the twin sets and witnesses it	L118 channel (ST INP numbering), L124 dr_at, L128 cr_at ADC CR witnessed by ADSTART	no	sibling type beside it
+Q022	L1022-L1022	S			pinmux	MODER analog mode value for the expected image	L1022 MODER field value 0b11 (RM0433 §11.4.1)	no	sibling consts sit beside it
+Q024	L2134-L2170	N			text	an output observer's witness judged against the timer model	L2160-L2169 anchor and cen_rises name TIMx_CR1.CEN; fields are counts and ns	no	names only
+Q026	L3519-L3587	A	? CEN bit-0 decode is light; could be N		twin	each hooked timer's witness window from the boot's hooks	L3530-L3532 Hook::Cr1 value&1 rise is TIMx_CR1.CEN bit 0; L3556 cleared cr1	no	H7 judge path unchanged
+Q028	L111-L118	S			pinmux	decode a MODER field into a pin mode	L112-L117 bits&3: 0 input, 1 output, 2 alternate, 3 analog (MODER encoding)	no	sibling decoder beside it
+Q030	L216-L227	V			-	kind of a solved peripheral; variants are neutral, nothing ST	none: Gpio, I2c, Spi, Timer, Serial, Adc; doc names ADC1, ADC3 only	no	no ST content
+Q032	L884-L899	S			twin	a serial port's USART_CR2 options as firmware must leave them	L894 SWAP/TXINV/RXINV names and bits; L896-L898 CR1, CR2 offsets and CR1.UE bit	no	sibling type beside it
+Q034	L229-L259	S	? 11a: parses GPIOx, I2Cn, SPIn, TIMn prefixes for the kind		periph	classify a peripheral instance name into its kind	L235-L248 GPIO+letter and I2C/SPI/TIM+digits prefix parse; L249-L252 table matches	no	a sibling adds arms, H7 names keep kinds
+Q036	L44-L58	N			text	Renode name of a serial peripheral from the stock table	L50-L53 matches peripheral against platform::STOCK; usart1 in doc	no	table lookup only
+Q038	L84-L84	N			text	boot-word sentinel the clock security NMI handler writes	L84 sentinel 0x2100_B0F7; HSE CSS names ST's clock security system	no	names only
+Q040	L5613-L5613	S			clock	oracle's RCC_CFGR offset	L5613 RCC_CFGR offset 0x010 (RM0433 §8.7.7)	no	sibling consts sit beside it
+Q042	L5627-L5627	S			clock	oracle's RCC_CFGR.SWS field mask	L5627 RCC_CFGR.SWS bits 5:3, 0b111<<3	no	sibling consts sit beside it
+Q044	L25-L25	S	? 11b eco const; derives ST 11-port, 7-register layout		eco	byte size of ChibiOS's gpio_default_config symbol	L25 PORTS.len()*7*4: ST ports A to K, seven GPIO registers each	no	sibling const beside it
+Q046	L2419-L2419	S			pinmux	a placed bus: its instance and per-signal pin and AF	L2419 u8 af field is the ST alternate-function number	no	sibling type beside it
+Q048	L2346-L2367	N			text	finding for a motor output's failed level witness	L2355 message names the timer's CEN rise; motor_who TIM label	no	message text only
+Q050	L94-L106	N	? idr_at is the ST GPIO IDR address		text	a pin device's input signal and where its level is read	L98 renode gpioPortA name; L105 idr_at GPIO IDR address; else neutral	no	names only
+Q052	L122-L146	V			-	human name for a KiCad board item; nothing ST-specific	none: footprint, pad and zone labels	no	no ST content
+Q054	L346-L348	N			text	drop unjudged Renode access lines on an HSE board	L347 delegates to twin is_unjudged_access_hse; HSE in the name only	no	thin wrapper, names only
+Q056	L686-L691	V			-	earliest instant serial frames go in; nothing ST-specific	none: serial check and last boot start	no	no ST content
+Q058	L249-L249	N			text	status word: an I2C transmit-ready wait expired	L249 sentinel 0x2202_0001 named after ST I2C_ISR.TXIS	no	names only
+Q060	L298-L298	D			clock	HSI worst-case slow deviation, ppm	L292-L298 DS12117 Table 36 HSI deviations summed: 25,894 ppm	no	one ST figure in ppm
+Q062	L418-L432	V			-	undisturbed boot's word and guard findings; nothing ST-specific	none: guard findings and boot word	no	no ST content
+Q064	L473-L473	N			text	cache of the stock USARTs' Renode names	L473 OnceLock of stock_uarts(): ST USART instance names	no	names only
+Q066	L351-L371	S	? emitter (am. 7 A) but its job names the option byte		twin	emit twin init block presenting the declared BOR level	L353-L369 FLASH_OPTKEYR keys, OPTSR_PRG word with BOR_LEV, OPTSTART, relock OPTCR	no	sibling emitter beside it
+Q068	L450-L481	A	? 11a S: maps ADC1/ADC2 to adcM1S2; ADC2 shares ADC1's guard		twin	an ADC guard's declared levels string for the twin	L456-L459 ADC1/ADC2 to adcM1S2, ADC3 to adc3; L469 strips ST INP channel prefix	no	sibling beside it, H7 text unchanged
+Q070	L933-L941	A	? returns ST CR2 field triple; input neutral (am. 5, 9b)		twin	expected line-inversion options for a port's role	L937-L939 [SWAP, TXINV, RXINV] order; RC roles leave RXINV unjudged	no	sibling beside it
+Q072	L528-L528	N	? Renode's text; flashController is the stock H7 instance		text	Renode's answer line to the flash log command	L528 flashController: stock STM32H7 platform instance name	no	names only
+Q074	L5622-L5622	S			clock	oracle's RCC_CR.HSECSSON bit	L5622 RCC_CR.HSECSSON bit 19	no	sibling consts sit beside it
+Q076	L1273-L1273	V	? least-kernel column is an RM0433 figure		-	column schema of an I2C mode's timings, generic units	L1273 name, Hz and ns fields: I2C standard timings and kernel Hz	no	no ST meaning in columns
+Q078	L1302-L1302	D			clock	analog filter's shortest delay, ns	L1302 tAF(min) 50 ns (DS12117 Table 94)	no	one ST figure in ns
+Q080	L1031-L1031	S			clock	ADC clock mode word: synchronous clock divided by 4	L1031 ADCx_CCR.CKMODE 0b11 (RM0433 p. 1039)	no	sibling const beside it
+Q082	L2539-L2541	V			-	whether a signal has a free pin on an instance; neutral	none: delegates to pins()	no	no ST content
+Q084	L5620-L5620	S			clock	oracle's RCC_CR.HSERDY bit	L5620 RCC_CR.HSERDY bit 17	no	sibling consts sit beside it
+Q086	L6102-L6102	S			supply	oracle's PWR_CR3 offset, the supply register	L6102 PWR_CR3 offset 0x00C (RM0433 §6.8.4)	no	sibling consts sit beside it
+Q088	L152-L175	V			-	admit a KiCad footprint keepout zone; nothing ST-specific	none: KiCad zone, keepout and connect_pads	no	no ST content
+Q090	L2753-L2755	S			supply	PWR_CR3 bits the supply write sets	L2754 SCUEN, LDOEN, BYPASS bit positions from the PWR facts	no	sibling beside it
+Q092	L130-L139	S	? port index feeds register words; tie-break b		pinmux	parse a P<port><n> pin name into port index and pin	L132 port index from PORTS A to K; L137 n below 16	no	sibling parser beside it
+Q094	L1010-L1010	S			periph	TIMx_CR1 auto-reload preload bit	L1010 TIMx_CR1.ARPE bit 7 (RM0433 §38.4.1)	no	sibling const beside it
+Q096	L5614-L5614	S			clock	oracle's RCC words the HSE bring-up writes	L5614 RCC CR, CFGR, PLLCKSELR, PLLCFGR, PLL1DIVR offsets	no	sibling consts sit beside it
+Q098	L103-L128	V			-	list the pinned own Renode model files; nothing ST-specific	none: iterates OWN and OWN_PERIPHERALS	no	no ST content
+Q100	L38-L38	D			part	the GPIO port letters, A to K	L38 "ABCDEFGHIJK": ST port letters (RM0433 Table 8)	no	second family adds its own list
+Q102	L1624-L1627	V			-	bus kind, I2C or SPI: published standards	none: variants I2c, Spi	no	no ST content
+Q104	L252-L252	N			text	status word: the I2C stop wait expired	L252 sentinel 0x2202_0004 named after ST STOPF	no	names only
+Q106	L5197-L5208	N			text	human text for a schedule action	L5199-L5206 GPIO{p}, TIM{n}, SPI kernel-clock selection names	no	message text only
+Q108	L152-L160	N	? pin below 16 and A to K check is ST port layout		eco	translate ChibiOS PAL_LINE(GPIOx,n) to a pin name	L156 strips GPIO prefix; L159 port in PORTS A to K, pin below 16	no	names only
+Q110	L4072-L4072	N			text	finding kind for PWR and RCC access notes	L4072 "pwr_access": PWR names ST's power controller	no	names only
+Q112	L63-L63	D			twin	Renode name of the stock LPUART instance	L63 "lpuart1": ST LPUART1 in the stock platform	no	second family adds its own rows
+Q114	L362-L365	N	? 10b D vs 11b N; ArduPilot list of ST peripheral prefixes		eco	ArduPilot label prefixes that trigger an AF lookup	L363-L364 USART to MCO: ArduPilot af_labels naming ST peripherals	no	match only
+Q116	L4405-L4436	V			-	finding for a read record Renode logged differently; nothing ST	none: bus word, device and witness lines	no	no ST content
+Q118	L141-L143	S			pinmux	every pin of every port	L142 PORTS A to K times 16 pins per port	no	sibling beside it
+Q120	L2300-L2343	N			text	judge an output at a static level from its timer anchor	L2291-L2299 doc names CEN anchor; body uses period, quantum and edges	no	names only
+Q122	L123-L126	S	? fields are indices; value set is ST's ports A to K, 16 pins		pinmux	a pin as port index and number	L124-L125 port index into A to K, n 0 to 15	no	sibling type beside it
+Q124	L603-L633	A			fwgen	emit the shared I2C wait bound, error type and bounded poll	L604-L621 ISR poll, NBYTES 8-bit length cap, Txis/Tc/Rxne/Stop errors from ST flags	no	sibling template beside it
+Q126	L254-L254	N			text	status word: an SPI receive wait expired	L254 sentinel 0x2202_0005 named after ST SPI SR.RXP	no	names only
+Q128	L2369-L2371	N			text	label a motor observer for findings	L2370 TIM{n}_CH{m}: ST timer-channel naming	no	message text only

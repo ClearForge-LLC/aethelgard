@@ -1,0 +1,10 @@
+id	class	flag	tags	value_at	reason
+H:ardupilot-h7-clock.tsv	S				RULES §3: S because its PLL divider columns (pll1_divm, pll1_divn, pll1_divp, pll2_divm, pll2_divn, pll2_divq) are S. Six rows, one per OSCILLATOR_HZ stm32h7_mcuconf.h supports; rows cite the header's lines, not pages.
+H:ardupilot-h7-clock.tsv|oscillator_hz	V			ardupilot_clock.rs:54	The crystal frequency in Hz; 0 means no crystal. Matched as a key only (tree). Same class as 1219's RawMcuArduPilot.oscillator_hz.
+H:ardupilot-h7-clock.tsv|pll1_divm	S			ardupilot_clock.rs:61	RCC PLL1 prescaler DIVM1 (RM0433 RCC_PLLCKSELR), as ArduPilot's STM32_PLL1_DIVM_VALUE; ardupilot_clock.rs:61 runs RM0433's PLL arithmetic on it.
+H:ardupilot-h7-clock.tsv|pll1_divn	S			ardupilot_clock.rs:61	RCC PLL1 multiplier DIVN1 (RM0433 RCC_PLL1DIVR); an ST clock-tree register field (rule 2).
+H:ardupilot-h7-clock.tsv|pll1_divp	S			ardupilot_clock.rs:61	RCC PLL1 P divider DIVP1 (RM0433 RCC_PLL1DIVR), the system clock's PLL output; an ST clock-tree register field (rule 2).
+H:ardupilot-h7-clock.tsv|pll2_divm	S			ardupilot_clock.rs:65	RCC PLL2 prescaler DIVM2 (RM0433 RCC_PLLCKSELR); an ST clock-tree register field (rule 2).
+H:ardupilot-h7-clock.tsv|pll2_divn	S			ardupilot_clock.rs:65	RCC PLL2 multiplier DIVN2 (RM0433 RCC_PLL2DIVR); an ST clock-tree register field (rule 2).
+H:ardupilot-h7-clock.tsv|pll2_divq	S			ardupilot_clock.rs:65	RCC PLL2 Q divider DIVQ2 (RM0433 RCC_PLL2DIVR), the USART kernel clock's source; an ST clock-tree register field (rule 2).
+H:ardupilot-h7-clock.tsv|lines	V			ardupilot_clock.rs:48	Citation: the rows' line numbers in the held stm32h7_mcuconf.h (tie-break f).

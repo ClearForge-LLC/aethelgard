@@ -1,0 +1,65 @@
+id	span	class	flag	bug	seam	job	what	inv08	inv08_why
+Q001	L251-L251	N			text	status word: I2C read's receive-flag wait expired	L251 name RXNE is ST I2C_ISR flag; value 0x2202_0003 is the crate's own contract	no	own constant, H7 bytes untouched
+Q003	L971-L1031	A			twin	judge a foreign boot's serial swap/inversion options from its writes	L971-1031 rebuilds CR1.UE and last CR2 word written with UE clear (RM0433 USART rule); offsets o.cr1/o.cr2	no	sibling judge beside it
+Q005	L986-L986	S			pinmux	MODER output value	L986 MODE_OUTPUT 0b01, ST MODER bit pattern (RM0433 §11.4.1)	no	constant stays
+Q007	L1216-L1247	A			clock	solve an SPI controller's divisor for a declared bus speed	L1232 solve_mbr ST MBR code; L1244-1245 kernel_hz >> (mbr+1), ST MBR formula; L1222 spi_kernel per instance	no	sibling solver beside it
+Q009	L2273-L2283	N			text	kind of a peripheral from its instance name	L2276-2277 matches name against header prefix I2C/SPI plus digits; refuses others	no	name match only
+Q011	L96-L98	N	? V by 10a if PORTS-sized array not counted		text	ChibiOS reset GPIO config, port A first	L97 ports: [PortRegisters; PORTS.len()]; inner PortRegisters classed on its own (10a)	no	container only
+Q013	L4803-L4827	A			fwgen	emit board crate's shared bounded USART send wait	L4807-4825 emitted text polls USART ISR for TXFNF at u.isr; TxeTimeout	no	sibling emitter beside it
+Q015	L163-L169	S	? A if ioline decode job counted neutral		eco	name the pin a ChibiOS ELF ioline_t value refers to	L164-168 derives ST port letter from GPIO_BASE 0x5802_0000, GPIO_STEP 0x400, PORTS A-K address map	no	reads ELF, writes no output
+Q017	L21-L21	D			part	engine-reserved pins: SWD and LSE	L21 literal list PA13, PA14, PC14, PC15: ST pin names a second family adds its own of	no	list unchanged
+Q019	L5624-L5624	S			clock	RCC_CR PLL1RDY bit	L5624 1 << 25, ST RCC_CR bit position	no	constant stays
+Q021	L988-L988	S			pinmux	MODER analog value	L988 MODE_ANALOG 0b11, ST MODER bit pattern	no	constant stays
+Q023	L5623-L5623	S			clock	RCC_CR PLL1ON bit	L5623 1 << 24, ST RCC_CR bit position	no	constant stays
+Q025	L468-L480	N			text	validate a topology pin name and refuse SWD pins	L469 delegates PinId::parse; L473 matches pin against SWD table	no	match only
+Q027	L5615-L5615	S			clock	FLASH_ACR register offset for the oracle	L5615 0x000, offset of ST FLASH_ACR (RM0433 §4.9.1)	no	constant stays
+Q029	L1468-L1473	V			-	pulse idle length of a PWM timing	nothing ST: matches motor::Idle variants	no	nothing ST
+Q031	L5619-L5619	S			clock	RCC_CR HSEON bit	L5619 1 << 16, ST RCC_CR bit position	no	constant stays
+Q033	L1274-L1298	D			clock	I2C mode timing minima and least kernel clock	L1274-1298 rows of standard I2C timings plus least kernel Hz from RM0433 Table 390; no ST-only column	no	rows unchanged
+Q035	L2405-L2478	N			text	motor output's witness findings in its window	L2411-2412 message names ARR and CCR ticks; logic neutral	no	text unchanged
+Q037	L229-L229	N			text	offset of the brown-out word in the boot record	L229 value 4 is engine layout; doc L226 names FLASH_OPTSR_CUR	no	own layout constant
+Q039	L101-L110	A			part	build the part's pin table from its pinned source files	L102-103 hash MCU_FILE STM32H753ZITx.xml and GPIO file; L105-107 STM32_open_pin_data source; L109 parse	no	sibling reader beside it
+Q041	L987-L987	S			pinmux	MODER alternate-function value	L987 MODE_AF 0b10, ST MODER bit pattern	no	constant stays
+Q043	L698-L729	A	? N if TIMn.CR1 lookup is name match only		twin	hook each motor timer for the twin's anchor	L707-713 finds register TIM{n}.CR1 as the enable hook; L715-720 TIM{n}. prefix registers	no	sibling beside it
+Q045	L1222-L1384	A			eco	write the ecosystem board definition's SPI lines	L1248-1257 ST pin, signal (SPIx_SCK), PUSHPULL FLOATING, speed grade; L1300 kernel /256 divider	no	sibling emitter beside it
+Q047	L1649-L1654	V			-	one bus signal or chip select of the solve model	fields name, net, hand, path: nothing ST	no	nothing ST
+Q049	L1698-L1698	S			pinmux	a placed serial port: peripheral and TX/RX pin with AF	L1698 (pin, u8) AF numbers, ST's alternate-function numbering	no	type stays
+Q051	L781-L810	A			eco	write the ecosystem board definition's battery sense lines	L784 hard-coded ADC1 instance; L786 ADC1 INP channel; ADC1-only enforced elsewhere (refused L199)	no	sibling emitter beside it
+Q053	L48-L48	S			supply	boot word: PWR_D3CR.VOSRDY did not rise	L45-48 word names ST PWR_D3CR.VOSRDY (VOS numbering) timeout	no	constant stays
+Q055	L202-L205	N			text	boot word address: first word of RAM	L203 delegates memory(); L204 expect string names D1_DTCMRAM_BASE	no	thin wrapper
+Q057	L553-L570	A			twin	register tags a serial framing needs set	L554 framing.m_bits() ST USART_CR1.M encoding; L561-565 maps to M0, M1, RXINV, TXINV tags	no	sibling beside it
+Q059	L36-L36	D			twin	Renode type of the twin's own DMA model	L36 DMA.AethelgardSTM32DMA: one model name a second family adds its own of	no	row unchanged
+Q061	L1035-L1035	D			clock	H1 system clock frequency	L1035 64_000_000 Hz, one ST reset-tree figure in generic units	no	value unchanged
+Q063	L5215-L5228	V			-	whole-board action scope from the plan	copies plan pins, ports, peripherals, timers: nothing ST	no	nothing ST
+Q065	L68-L75	A			twin	list every stock serial peripheral's simulator name	L70-72 filters H7 stock platform::STOCK by kind; L73 adds ST lpuart1	no	sibling list beside it
+Q067	L482-L512	A			part	collect the topology's named pins for the check	L483 package.part != PART single-part gate; L496 carries ST alternate_function number	no	sibling beside it
+Q069	L3642-L3794	A			twin	judge each motor timer's anchor and window	L3718 c & 1 is ST TIMx_CR1.CEN bit 0; L3656, L3726 TIM{n} prefix; CEN messages	no	sibling judge beside it
+Q071	L40-L40	V			-	largest relative permittivity accepted	L40 engine arithmetic limit 100_000: nothing ST	no	nothing ST
+Q073	L1123-L1126	V			-	probe instant for a release	L1124-1125 delegates power::probe_ns: nothing ST	no	nothing ST
+Q075	L1266-L1266	S			periph	I2C_CR1 word the bring-up writes	L1266 0, ST I2C_CR1 bit pattern (ANFOFF, DNF, NOSTRETCH clear)	no	constant stays
+Q077	L88-L275	N			text	solver refusal set	fields neutral; messages L114, L182, L246-251, L257 cite RM0433, DS12117, MBR, TIMINGR	no	messages unchanged
+Q079	L51-L56	S			twin	what the board declares to the simulator guards	L52-53 revision value set V or Y, ST silicon revisions	no	struct stays
+Q081	L173-L178	N			text	where a firmware may load: flash and RAM regions	fields Region; doc L174, L176 name FLASH_BANK1_BASE, D1_DTCMRAM_BASE	no	names only
+Q083	L1020-L1020	S			pinmux	MODER output value for the expected image	L1020 MODE_OUTPUT 0b01, ST MODER bit pattern	no	constant stays
+Q085	L87-L87	S			clock	boot word: FLASH_ACR LATENCY/WRHIGHFREQ not taken	L85-87 word names ST FLASH_ACR LATENCY, WRHIGHFREQ readback failure	no	constant stays
+Q087	L398-L404	N			text	which source refused a locked-pin write in the log	L399-403 parses Renode WARNING line; doc L390-391 names MODER, LCKR, AFSEL	no	log parse only
+Q089	L4755-L4766	N			text	verdict name of a record's status	L4758-4763 maps TXIS, TC, RXNE, STOPF, RXP, EOT stage names to strings	no	H7 strings unchanged
+Q091	L322-L324	V			-	read reset GPIO configuration from an ELF	L323 delegates read_admitting: nothing ST in body	no	thin wrapper
+Q093	L4739-L4750	V			-	Renode build string from its version output	parses build: line: nothing ST	no	nothing ST
+Q095	L5621-L5621	S			clock	RCC_CR HSEBYP bit	L5621 1 << 18, ST RCC_CR bit position	no	constant stays
+Q097	L5139-L5142	N			text	oracle's SPI words for a controller	L5140 delegates silicon::spi_words; L5141 expect string names select code	no	thin wrapper
+Q099	L386-L433	S	? A under am.7 if job is judge the brown-out record		supply	judge the flash controller's access log of each boot	L404-410 any read but FLASH_OPTSR_CUR whole is a fault; L416-428 one OPTSR_CUR read, recorded word equals it	no	sibling judge beside it
+Q101	L5618-L5618	S			clock	RCC_CR reset value	L5618 1, ST RCC_CR reset value (HSION)	no	constant stays
+Q103	L1685-L1685	S			pinmux	a timer channel on a pin	L1685 (timer, channel, pin, u8 af): AF is ST alternate-function numbering	no	type stays
+Q105	L2156-L2248	A			periph	validate the motor outputs before the search	L2163-2176 DShot needs timer update DMA request (dma_served); L2180, L2188 TIMn_CHx text	no	sibling beside it
+Q107	L45-L50	N			text	one register word write of the clock bring-up	fields register, offset, word, what: generic; doc L42 names RCC	no	names only
+Q109	L52-L56	N			text	one writer of a register in ecosystem source	fields at, text, mask generic; doc names SYSCFG->PMCR	no	names only
+Q111	L4077-L4086	N			text	finding of drives Renode does not store	L4083 message names advanced timers' MOE	no	text unchanged
+Q113	L37-L37	D			periph	address step between GPIO port blocks	L37 0x400 bytes, one ST memory-map figure (RM0433 Table 8)	no	value unchanged
+Q115	L5628-L5628	S			clock	RCC_CFGR.SW value selecting PLL1	L5628 0b011, ST clock-mux position	no	constant stays
+Q117	L1700-L1724	S	? AF only inside candidates tuple; else N		pinmux	the solve's model of buses, motors, ports and pins	L1718 candidates value (pin, u8) holds ST AF numbers; L1720 FT pins; Channel classed apart	no	struct stays
+Q119	L2830-L2850	V			-	Hall's condition by augmenting paths	pure bipartite matching: nothing ST	no	nothing ST
+Q121	L524-L524	A	? N if flashController counts as a name only		twin	turn on the simulator's flash controller access log	L524 Renode command on stock H7 sysbus.flashController, for the OPTSR_CUR judge	no	sibling command beside it
+Q123	L1849-L1853	N			text	whether a serial pattern counts	L1850-1852 neutral; doc names AF and TDR	no	names only
+Q125	L671-L683	N			text	what a record's status word says of a read	L675-681 decodes status words to TXIS, TC, RXNE, STOPF, RXP, EOT names	no	decode only
+Q127	L285-L288	V			-	bound on a Renode load	wall and rss bounds: nothing ST	no	nothing ST

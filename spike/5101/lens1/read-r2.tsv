@@ -1,0 +1,76 @@
+path:line	kind	name	verdict	evidence	class	flag	bug	seam	job	what	inv08	inv08_why
+crates/aethelgard-svd-hal/src/board.rs:4521	fn	emit_reset_clock	counted	4544: read mid-body, in5100 P551								
+crates/aethelgard-svd-hal/src/board.rs:4574	fn	pwr_api	counted	4604: read mid-body, in5100 P552								
+crates/aethelgard-svd-hal/src/board.rs:4640	fn	emit_select_kernels	counted	4693: read mid-body, in5100 P553								
+crates/aethelgard-svd-hal/src/board.rs:4749	fn	count_word	neutral	4750: digit to word table								
+crates/aethelgard-svd-hal/src/board.rs:4766	fn	timer_oracle	counted	4782: read mid-body, in5100 P554								
+crates/aethelgard-svd-hal/src/board.rs:4803	fn	emit_usart_shared	place	4811: emitted usart_wait polls ISR with isr offset	A	? emitted text only names ISR/TXFNF; body otherwise neutral, could be N		fwgen	emit shared USART wait helper for board crate	4811-4821: emits ISR poll with u.isr offset; docs name ISR.TXFNF	no	extra family adds sibling emitter
+crates/aethelgard-svd-hal/src/board.rs:4833	fn	emit_usart	counted	4872: read mid-body, in5100 P555								
+crates/aethelgard-svd-hal/src/board.rs:4921	fn	usart_oracle	counted	4933: read mid-body, in5100 P556								
+crates/aethelgard-svd-hal/src/board.rs:4952	fn	oracle_otyper	counted	4957: read mid-body, in5100 P557								
+crates/aethelgard-svd-hal/src/board.rs:4967	fn	port_pupdr	counted	4971: read mid-body, in5100 P558								
+crates/aethelgard-svd-hal/src/board.rs:4990	fn	oracle_pupdr	counted	4996: read mid-body, in5100 P559								
+crates/aethelgard-svd-hal/src/board.rs:5010	fn	oracle_enable_ready	counted	5032: read mid-body, in5100 P560								
+crates/aethelgard-svd-hal/src/board.rs:5063	fn	oracle_level_bit	counted	5066: read mid-body, in5100 P561								
+crates/aethelgard-svd-hal/src/board.rs:5081	fn	oracle_idle_word	counted	5087: read mid-body, in5100 P562								
+crates/aethelgard-svd-hal/src/board.rs:5096	fn	oracle_mask	neutral	5097: width/pos mask arithmetic								
+crates/aethelgard-svd-hal/src/board.rs:5105	fn	expect_field	neutral	5106: accumulates mask and value per register								
+crates/aethelgard-svd-hal/src/board.rs:5122	fn	oracle_timingr	counted	5128: read mid-body, in5100 P563								
+crates/aethelgard-svd-hal/src/board.rs:5139	fn	oracle_spi	place	5140: wraps silicon::spi_words	N	? thin delegate, could be neutral		clock	oracle SPI words for a controller	5140-5141: delegates to silicon::spi_words (kernel select), ST vocabulary only	no	thin wrapper unchanged
+crates/aethelgard-svd-hal/src/board.rs:5147	fn	oracle_selects	counted	5149: read mid-body, in5100 P564								
+crates/aethelgard-svd-hal/src/board.rs:5156	fn	image_fields	counted	5160: read mid-body, in5100 P565								
+crates/aethelgard-svd-hal/src/board.rs:5172	struct	Scope	neutral	5173: part/pins/ports/peripherals/timers								
+crates/aethelgard-svd-hal/src/board.rs:5184	enum	Action	neutral	5185: schedule action variants								
+crates/aethelgard-svd-hal/src/board.rs:5196	impl	Action	neutral	5196: container, no own consts/types								
+crates/aethelgard-svd-hal/src/board.rs:5197	fn	describe	neutral	5199: prose label per action								
+crates/aethelgard-svd-hal/src/board.rs:5212	type	Footprint	neutral	5212: map (block,offset) to bit mask								
+crates/aethelgard-svd-hal/src/board.rs:5214	impl	Scope	neutral	5214: container, no own consts/types								
+crates/aethelgard-svd-hal/src/board.rs:5215	fn	whole	neutral	5216: selects non-serial pins, ports, timers								
+crates/aethelgard-svd-hal/src/board.rs:5230	fn	unit	neutral	5231: scope of one unit from its pins								
+crates/aethelgard-svd-hal/src/board.rs:5241	fn	suffix	neutral	5242: _part suffix string								
+crates/aethelgard-svd-hal/src/board.rs:5249	fn	type_suffix	neutral	5250: type name of part								
+crates/aethelgard-svd-hal/src/board.rs:5257	fn	actions	neutral	5258: orders actions; selects_kernels, ResetClock								
+crates/aethelgard-svd-hal/src/board.rs:5295	fn	parts	neutral	5300: one scope per peripheral/timer/gpio								
+crates/aethelgard-svd-hal/src/board.rs:5347	fn	footprint	counted	5396: read mid-body, in5100 P566								
+crates/aethelgard-svd-hal/src/board.rs:5453	fn	check_parts	counted	5475: read mid-body, in5100 P567								
+crates/aethelgard-svd-hal/src/board.rs:5500	fn	disjoint	neutral	5504: pairwise footprint mask overlap								
+crates/aethelgard-svd-hal/src/board.rs:5518	fn	emit_proofs	counted	5560: read mid-body, in5100 P568								
+crates/aethelgard-svd-hal/src/board.rs:5612	const	ORACLE_RCC_CR	counted	5612: read mid-body, in5100 P569								
+crates/aethelgard-svd-hal/src/board.rs:5613	const	ORACLE_RCC_CFGR	place	5613: RCC_CFGR offset 0x010	S			clock	oracle copy of an ST register offset or bit	5613: RCC_CFGR offset 0x010	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5614	const	ORACLE_RCC_HSE_WORDS	place	5614: RCC offsets of HSE bring-up words	S			clock	oracle copy of an ST register offset or bit	5614: RCC offsets of HSE bring-up words	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5615	const	ORACLE_FLASH_ACR	place	5615: FLASH_ACR offset 0x000	S			clock	oracle copy of an ST register offset or bit	5615: FLASH_ACR offset 0x000	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5618	const	ORACLE_CR_RESET	place	5618: RCC_CR reset value (HSION)	S			clock	oracle copy of an ST register offset or bit	5618: RCC_CR reset value (HSION)	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5619	const	ORACLE_CR_HSEON	place	5619: RCC_CR.HSEON bit 16	S			clock	oracle copy of an ST register offset or bit	5619: RCC_CR.HSEON bit 16	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5620	const	ORACLE_CR_HSERDY	place	5620: RCC_CR.HSERDY bit 17	S			clock	oracle copy of an ST register offset or bit	5620: RCC_CR.HSERDY bit 17	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5621	const	ORACLE_CR_HSEBYP	place	5621: RCC_CR.HSEBYP bit 18	S			clock	oracle copy of an ST register offset or bit	5621: RCC_CR.HSEBYP bit 18	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5622	const	ORACLE_CR_HSECSSON	place	5622: RCC_CR.HSECSSON bit 19	S			clock	oracle copy of an ST register offset or bit	5622: RCC_CR.HSECSSON bit 19	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5623	const	ORACLE_CR_PLL1ON	place	5623: RCC_CR.PLL1ON bit 24	S			clock	oracle copy of an ST register offset or bit	5623: RCC_CR.PLL1ON bit 24	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5624	const	ORACLE_CR_PLL1RDY	place	5624: RCC_CR.PLL1RDY bit 25	S			clock	oracle copy of an ST register offset or bit	5624: RCC_CR.PLL1RDY bit 25	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5626	const	ORACLE_CFGR_SW	counted	5626: read mid-body, in5100 P570								
+crates/aethelgard-svd-hal/src/board.rs:5627	const	ORACLE_CFGR_SWS	place	5627: RCC_CFGR.SWS bits 5:3	S			clock	oracle copy of an ST register offset or bit	5627: RCC_CFGR.SWS bits 5:3	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5628	const	ORACLE_CFGR_PLL1	place	5628: RCC_CFGR SW code 011 = PLL1	S			clock	oracle copy of an ST register offset or bit	5628: RCC_CFGR SW code 011 = PLL1	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5630	const	ORACLE_ACR_MASK	place	5630: FLASH_ACR LATENCY/WRHIGHFREQ mask	S			clock	oracle copy of an ST register offset or bit	5630: FLASH_ACR LATENCY/WRHIGHFREQ mask	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:5634	fn	oracle_cr_words	place	5636: RCC_CR word sequence HSEBYP..PLL1ON	S	? A under am.5 if HsePlan input counts neutral		clock	oracle RCC_CR words in bring-up order	5637-5643: HSEBYP/HSEON/HSECSSON/PLL1ON words from ORACLE_CR_* bit consts	no	oracle only; H7 path unchanged
+crates/aethelgard-svd-hal/src/board.rs:5650	fn	oracle_hse_words	counted	5658: read mid-body, in5100 P571								
+crates/aethelgard-svd-hal/src/board.rs:5672	fn	emit_flash_clause	counted	5679: read mid-body, in5100 P572								
+crates/aethelgard-svd-hal/src/board.rs:5698	fn	emit_hse_proof	counted	5794: read mid-body, in5100 P573								
+crates/aethelgard-svd-hal/src/board.rs:5901	fn	emit_switch_proof	counted	5970: read mid-body, in5100 P574								
+crates/aethelgard-svd-hal/src/board.rs:6044	const	ORACLE_OPTSR_CUR	counted	6044: read mid-body, in5100 P575								
+crates/aethelgard-svd-hal/src/board.rs:6049	fn	emit_flash_proof	counted	6071: read mid-body, in5100 P576								
+crates/aethelgard-svd-hal/src/board.rs:6101	const	ORACLE_PWR_CSR1	counted	6101: read mid-body, in5100 P577								
+crates/aethelgard-svd-hal/src/board.rs:6102	const	ORACLE_PWR_CR3	place	6102: PWR_CR3 offset 0x00C	S			supply	oracle copy of an ST register offset or bit	6102: PWR_CR3 offset 0x00C	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:6103	const	ORACLE_PWR_D3CR	place	6103: PWR_D3CR offset 0x018	S			supply	oracle copy of an ST register offset or bit	6103: PWR_D3CR offset 0x018	no	oracle const; sibling beside, H7 unchanged
+crates/aethelgard-svd-hal/src/board.rs:6106	const	ORACLE_PWR_READY	counted	6106: read mid-body, in5100 P578								
+crates/aethelgard-svd-hal/src/board.rs:6114	fn	emit_pwr_clause	counted	6129: read mid-body, in5100 P579								
+crates/aethelgard-svd-hal/src/board.rs:6160	fn	emit_pwr_proof	counted	6250: read mid-body, in5100 P580								
+crates/aethelgard-svd-hal/src/board.rs:6353	fn	emit_schedule	counted	7112: read mid-body, in5100 P581								
+crates/aethelgard-svd-hal/src/board.rs:7881	const	FINAL_STATEMENTS_MAX	neutral	7881: bound 80 statements per Kani part								
+crates/aethelgard-svd-hal/src/board.rs:7887	fn	final_statements	neutral	7893: splits at top-level kani::assert statements								
+crates/aethelgard-svd-hal/src/board.rs:7915	fn	split_final	neutral	7933: divides check and harness into parts								
+crates/aethelgard-svd-hal/src/board.rs:7987	fn	emit_bridge_idle	counted	8015: read mid-body, in5100 P582								
+crates/aethelgard-svd-hal/src/board.rs:8052	fn	emit_timer_proofs	counted	8150: read mid-body, in5100 P583								
+crates/aethelgard-svd-hal/src/board.rs:8253	fn	harness_setup	counted	8268: read mid-body, in5100 P584								
+crates/aethelgard-svd-hal/src/board.rs:8296	fn	emit_usart_proof	counted	8393: read mid-body, in5100 P585								
+crates/aethelgard-svd-hal/src/board.rs:8500	fn	emit_spi_transfer_proofs	counted	8690: read mid-body, in5100 P586								
+crates/aethelgard-svd-hal/src/board.rs:8887	fn	emit_transfer_proofs	counted	8977: read mid-body, in5100 P587								
+TOTAL				read 74 items, found 18 places ({'A': 1, 'N': 1, 'S': 16}); lines 4501-9070								
