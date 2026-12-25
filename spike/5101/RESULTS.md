@@ -1,10 +1,12 @@
 # AET-WO-5101 results: the refreshed counts
 
-The base is `main` at `675a8163`. The IR units are classed by `spike/1219/RULES.md`, and the places by `spike/5100/CLASSES.md`, both unchanged; the method choices are in `AMENDMENTS.md` A1–A9. The detail is in `NEW.md`, `COUNT.md`, `LIST.md` and `places-recall.tsv`.
+The base is `main` at `675a8163`. The IR units are classed by `spike/1219/RULES.md`, and the places by `spike/5100/CLASSES.md`, both unchanged; the method choices are in `AMENDMENTS.md` A1–A10. The detail is in `NEW.md`, `COUNT.md`, `LIST.md` and `places-recall.tsv`.
 
 ## The answer
 
-- **The IR:** it now has 1,844 units under 1,842 ids, against `1219`'s 1,433: 422 new, 3 changed and 11 gone. Two ids each name two source items (§1, `AMENDMENTS.md` A8).
+- **The IR:** it now has 1,844 units under 1,842 ids, against `1219`'s 1,433: 420 new ids (422 entries; A8), 4 changed ids and 11 gone.
+  - **By the WO's definition** (a changed entry is the same id with a different `json`), `H:solve:RANGES` counts as changed. By entry, its `1219` entry is unchanged and a second `RANGES` is new.
+  - **Two ids each name two source items** (§1, `AMENDMENTS.md` A8).
   - **The acceptance count** (K, R, H) is 993, with S at 95 (9.6 %), against `1219`'s 778, with S at 79 (10.2 %). The IR's schema stays shallowly coupled: of the 176 new or changed keys and refusal kinds, one is S.
   - **Where the new coupling went:** into the solved topology's types (T S 68 → 99) and into held ST tables in source (H S 33 → 48). Of the 48 new S units, 38 are in `kernel_clock.rs` and 4 in `clock.rs`.
 - **The engine outside the IR:** 946 places, against `5100`'s 892.
@@ -38,11 +40,11 @@ From `spike/1219/COUNT.md` and `spike/5101/COUNT.md`, which `reader.py` generate
 - **The 92 new or changed specification keys:** 90 are V and 2 are N (`lib:McuWire.reset_supervisor` and `lib:ReservedPin.pin`). None is S.
 - **The 84 new refusal kinds:** one is S, `R:ConnectorPinNotFt` (the FT pin structure). The rest are V or N.
 - **The new S:** 48 units. 38 are in `kernel_clock.rs` (`AET-WO-4240e`): its RCC selector tables and VCO ranges (11 H), and its refusal and solved types (27 T). Four are in `clock.rs`: the register words that `SolvedClock`'s new fields hold. They are `SolvedKernelSwitch.pllckselr`, `.pllcfgr` and `.pll1divr`, and `SolvedAdcClock.ckmode`. The fields themselves are not S: `kernel_switch` is N and `adc` is V, as ruled.
-- **Step 2, `ardupilot-h7-clock.tsv`:** six rows and eight columns. Its two neutral columns are V (`oscillator_hz` and `lines`), and its six PLL divider factors are N, so the table is **D** (`NEW.md` §5). It is tallied apart, because it is not a reader unit.
+- **Step 2, `ardupilot-h7-clock.tsv`:** six rows and eight columns. Its two neutral columns are V (`oscillator_hz` and `lines`), and its six PLL divider columns are S. The table is **D**, because its rows are data (RULES rule 1; the architect's Q2 ruling, `AMENDMENTS.md` A10) (`NEW.md` §5). It is tallied apart, because it is not a reader unit.
 - **Lens agreement on IR units:**
   - **S and `?` rows:** lens 2 agreed with lens 1's class on 43 of 62. All 19 disagreements are ruled in `overrides.tsv`: 14 to N or V, and 5 to S `?`.
   - **The seeded sample:** lens 2 agreed on all 30 of lens 1's N, V and D rows, so lens 1 missed no S in the sample.
-  - **The clock table:** the two lens-2 workers split with each other on the PLL dividers (N; S `?`). It is ruled N (`FEEDBACK` F5).
+  - **The clock table:** the two lens-2 workers split with each other on the PLL dividers (N; S `?`). The architect ruled them S, with the table D (`FEEDBACK` F5, A10).
 
 ## 2. Places: `5100` against now
 

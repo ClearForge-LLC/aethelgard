@@ -181,8 +181,11 @@ for i, r in c1.items():
         sys.exit("an unruled clock-table disagreement: " + i)
 s_cols = [i.split("|", 1)[1] for i, r in final.items() if r[1] == "S"]
 t = "H:ardupilot-h7-clock.tsv"
-final[t] = [t, "S" if s_cols else "D", "", "", "-", ("RULES §3: S columns " + ", ".join(s_cols)) if s_cols else
-            "RULES §3: every column V or N; a second oscillator adds a row"]
+if t in over:  # the architect's Q2 ruling (AMENDMENTS.md A10): rows are data, rule 1
+    final[t] = [t, over[t][2], "", "", "-", "Ruling: " + over[t][3] + ("; S columns " + ", ".join(s_cols) if s_cols else "")]
+else:
+    final[t] = [t, "S" if s_cols else "D", "", "", "-", ("RULES §3: S columns " + ", ".join(s_cols)) if s_cols else
+                "RULES §3: every column V or N; a second oscillator adds a row"]
 with open(here / "clock-classes.tsv", "w") as fh:
     fh.write("\t".join(["id", "class", "flag", "tags", "value_at", "reason"]) + "\n")
     for i in [t] + sorted(x for x in final if x != t):

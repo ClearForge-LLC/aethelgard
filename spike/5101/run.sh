@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# AET-WO-1219: build the serde dump in scratch, dump every committed
-# specification, then run the reader. Scratch: ~/.cache/aet-1219.
+# AET-WO-5101 (a copy of spike/1219/run.sh): build the serde dump in scratch,
+# dump every committed specification, then run the reader. Scratch: ~/.cache/aet-5101.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)

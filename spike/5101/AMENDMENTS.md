@@ -14,8 +14,8 @@ Each amendment says what it changes and why. None changes `spike/1219/` or `spik
 - **At `8225ebd1`, none of the additions fires,** since no literal row, `NEW_ENUMS` file or `NEW_TABLE_ROOTS` data file exists there.
 
 **Regression proof:**
-- **The run:** `bash spike/5101/regress.sh <checkout of 8225ebd1> <scratch>` runs the copy at `8225ebd1` with `1219`'s own dump, `~/.cache/aet-1219/dump.jsonl` (sha256 `c50da70c…`).
-- **The path rewrite:** the dump records `1219`'s worktree path, `/home/forge/aethelgard-1219`, which is gone. In a scratch copy of the dump, the script rewrites only that prefix.
+- **The run:** `bash spike/5101/regress.sh <checkout of 8225ebd1> <scratch>` builds the dump at the checkout, as `run.sh` does, with `dump.rs` (byte-identical to `1219`'s). It then runs the copy at `8225ebd1`, so anyone can rerun it without a file from `1219`'s session (the architect's fix 3, 2026-12-25T02:20Z).
+- **Its first form** used `1219`'s own dump, `~/.cache/aet-1219/dump.jsonl` (sha256 `c50da70c…`), with that dump's worktree prefix `/home/forge/aethelgard-1219` rewritten in a scratch copy. The independent review rebuilt the dump fresh at `8225ebd1` and got the same inventory sha. The script now does the same: one build, 16.7 s wall.
 - **The result:** `out/inventory.json` is byte-identical to `spike/1219/out/inventory.json` (sha256 `0c2236e6…`). That holds with `1219`'s `citations.tsv` and with `5101`'s.
 - **A baseline first:** `1219`'s unchanged reader reproduces the same file the same way, so the proof compares like with like.
 
@@ -130,11 +130,11 @@ Each amendment says what it changes and why. None changes `spike/1219/` or `spik
      spec_item = crate.get("Specification", "lib.rs")
 ```
 
-## A2 · `spike/5101/citations.tsv`: six resolved rows
+## A2 · `spike/5101/citations.tsv`: nine resolved rows
 
 **Ruled:** by the architect, 2026-12-25T00:45Z (Q2: yes). These are citations, not classed rows, so they don't count toward the 600-row spend line.
 
-**What they are:** six page-less row citations added since `1219`, each resolved from a held document whose sha256 was checked on disk. They follow `1219`'s format and method.
+**What they are:** nine citations added since `1219`, each resolved from a held document whose sha256 was checked on disk. They follow `1219`'s format and method. Six are page-less row citations in the held data files, listed first. Three are page citations for new source items that the join requires (RULES §3), listed last. Q2 covers all nine (the architect, 2026-12-25T02:20Z).
 - **Four from `power-parts.json`:** the 16 MHz HSE oscillator rows of `ardupilot.oscillators[1]`.
   - one `AP_STM32H7_MCUCONF` row;
   - three `CHIBIOS_HAL_LLD_TYPE1` rows: SPI1-3, SPI4-5 and SPI6.
@@ -149,11 +149,18 @@ Each amendment says what it changes and why. None changes `spike/1219/` or `spik
 - **One from `power-parts.json`:** `DIODES_DS37198`, "every page's text layer carries ADVANCE INFORMATION". It is resolved to pp. 1–6. The held text layer, split at each page's "N of 6" footer, carries the phrase on all six pages.
 - **One from `radio-parts.json`:** the `ESPRESSIF-PRODUCTS` lifecycle row. The held JSON capture is one file (p. 1 of 1), with the row at `results[68]`; mpn `ESP32-C3-WROOM-02-N4`, status "Mass Production", checked in Python.
 
+- **Three from `ardupilot_clock.rs`, the new source items classed D:**
+  - `H:ardupilot_clock:HSI_HZ`: RM0433 Rev 9 p. 341 (the HSI predivider gives 8, 16, 32 or 64 MHz by HSIDIV), with the held `stm32h7_mcuconf.h` line 104 (`STM32_HSIDIV_DIV1`);
+  - `H:ardupilot_clock:D1CPRE`: p. 394 (`RCC_D1CFGR` `D1CPRE[3:0]`, the D1 domain core prescaler), with the header's line 289 (`STM32_D1CPRE_DIV1`);
+  - `H:ardupilot_clock:D1HPRE`: p. 394 (`RCC_D1CFGR` `HPRE[3:0]`), with the header's line 290 (`STM32_D1HPRE_DIV2`).
+
+  The pages were found with `spike/1219/pagefind.py` in the held text (`~/.cache/aet-1211/ds/rm0433-rev9.txt`, sha256 `672a9433…`), and each was read on its page. The header is held at `~/.cache/aet-4400h/src/ap/libraries/AP_HAL_ChibiOS/hwdef/common/stm32h7_mcuconf.h`. Its sha256, `67f48e5f…`, is the one `ardupilot-h7-clock.tsv` names.
+
 **A correction:** my 00:07Z post and stop commit `e0a24fb9` said 67. That was wrong. The probe ran with no `citations.tsv` beside its output, so it re-listed the 61 that `1219` had already resolved.
 
-## A3 · `spike/5101/run.sh`: one line differs from `1219`'s
+## A3 · `spike/5101/run.sh`: its scratch line and header comment differ from `1219`'s
 
-The scratch path is `~/.cache/aet-5101`. The output, `$here/out`, is already `spike/5101/out`. The reader, `$here/reader.py`, is now the A1 copy. The architect's ruling supersedes the WO's "`$here/../1219/reader.py`".
+The scratch path is `~/.cache/aet-5101`, and lines 2–3 of the header comment name AET-WO-5101 and that path (the architect's fix 5, 2026-12-25T02:20Z). The output, `$here/out`, is already `spike/5101/out`. The reader, `$here/reader.py`, is now the A1 copy. The architect's ruling supersedes the WO's "`$here/../1219/reader.py`".
 
 ## A4 · "Changed" reads the value set, not its bookkeeping
 
@@ -213,3 +220,16 @@ Giving each such entry its own id is a reader change; it is `FEEDBACK` F6's reco
 - it does not nest in another new place.
 
 `renode.rs` changed after `5100`'s base, so its `5100` rows are moved to their item's span at the base by kind and name. One cannot be moved: P139 `commands`, a name two functions share (L109–118 and L1150–1192). Neither of those spans holds a new place. The other four files are unchanged since `5100`'s base, and their rows are used as they are.
+
+## A10 · The clock table's PLL divider columns are S; the table stays D
+
+**Ruled:** by the architect, 2026-12-25T02:20Z (Q2), replacing my ruling of N.
+
+**The reason, the architect's:**
+- **The columns are S.** From ST's side alone (RULES rule 2), a divider column's valid value set is ST's: DIVN's range, and DIVP's even-only values.
+- **The table is D.** Its rows are data, which is rule 1, unchanged.
+
+**The rule as applied:**
+- **The columns:** `overrides.tsv` puts the six columns (`pll1_divm`, `pll1_divn`, `pll1_divp`, `pll2_divm`, `pll2_divn`, `pll2_divq`) at S.
+- **The table:** an `overrides.tsv` row puts it at D. RULES §3's mechanical step (a table with an S column is S) gives way to this ruling for this table, and `assemble.py` takes a table-level override where one exists.
+- **The counts:** the clock table is tallied apart, not as a reader unit. So the IR counts in `COUNT.md` and `RESULTS.md` §1 do not move: the table's columns go from 2 V / 6 N to 2 V / 6 S, and the table stays D.
