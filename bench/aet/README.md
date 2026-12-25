@@ -1,4 +1,4 @@
-# The Nucleo bench's no-hands rows (AET-WO-3310)
+# The Nucleo bench's no-hands rows (AET-WO-3310, second kit AET-WO-3311)
 
 A kit for the NUCLEO-H753ZI on the bench machine. It flashes, resets, reads, and prints one result line per row in the sheets' result format. Every verdict is **agree**, **disagree** or **unclear**, and none is a guess toward agree. A row the sheet does not predict prints **record**. Nothing needs a tty or a hand.
 
@@ -6,8 +6,10 @@ A kit for the NUCLEO-H753ZI on the bench machine. It flashes, resets, reads, and
 |---|---|
 | `run.sh` | the rows: `--all-unattended`, `ROW...` or `--list` |
 | `bor.sh` | programs `BOR_LEV` to 11 by `FAB-NOTES`' procedure, guarded; once only, unless `--again` |
-| `rows.tsv` | 226 rows, cut from the sheets (`spike/3310/README.md` says how). Columns: id, ELF, source line, register, address, mask, expected, kind, precondition, in-120, the sheet's words |
-| `SHA256SUMS` | the four ELFs; `run.sh` refuses one that differs |
+| `rows.tsv` | 451 rows: 3310's 226, cut from the sheets (`spike/3310/README.md` says how), then the package ELF's 225 (`spike/3311/collect.sh`). Columns: id, ELF, source line, register, address, mask, expected, kind, precondition, in-120, the sheet's words (a B2 row's open `BI:` or `BI-r:`) |
+| `rank.tsv` | each ledger row's rank, R1-R3 (`spike/3311/RANK.md`); `run.sh` runs R1 first |
+| `SHA256SUMS` | the four ELFs built for 3304 and 3310; `run.sh` refuses one that differs |
+| `MANIFEST.json`, `manifest.sh` | the package's manifest, copied from `fab/sentinel-01-bench/package/` at delivery (never committed here), and its reader: the only sha256 of `sentinel-01-bench.elf` the kit holds |
 | `elf/` | the ELFs (in the delivered kit; not in the repository) |
 | `probe.sh` | the `probe-rs` calls both scripts share |
 | `selftest.sh`, `twin/` | the self-test against the twin on Furnace (`twin/probe-rs` stands in for `probe-rs` there) |
@@ -16,6 +18,16 @@ A kit for the NUCLEO-H753ZI on the bench machine. It flashes, resets, reads, and
 
 ```
 cd ~/aet-bench-kit && (cd elf && sha256sum -c ../SHA256SUMS)
+./run.sh --all-unattended      # R1, R2, R3, then 3304's and 3310's rows; bor.done says BOR_LEV is 11
+```
+
+**This part's `BOR_LEV` is programmed** (`bor.done`, from the 2026-12-24 sitting). Rows predicting 11 are judged; 3304's brown-out word (00) reads `unclear`, and a ledger row predicting 00 is `record`. Do not run `bor.sh` again.
+
+**The pin preconditions** of the package ELF on this Nucleo are in `AET-WO-3311.FEEDBACK.md` (PA7 on the PHY's `CRS_DV`, PA9 on `USB_FS_VBUS`): the sitting's approval names them.
+
+The first kit's run order, for the record:
+
+```
 ./run.sh --all-unattended      # 3304 B1/B2 (49), the reference's 153, the TXTF fix's 12, its control's 12
 ./bor.sh                       # BOR_LEV 00 -> 11; prints OPTSR_CUR before and after
 ./run.sh REF-152               # the reference's BOR_LEV row, judged now that bor.sh has run
@@ -51,3 +63,7 @@ The held ELF and its rows are unchanged.
 - `PROBE_RS_PROBE`: passes through to `probe-rs`.
 
 **One unit:** `run.sh 3304-B2-03` flashes that row's ELF and judges that row alone.
+
+## What the twin cannot show
+
+- **`OPTLOCK`:** Renode 1.17.0's `FLASH_OPTCR.OPTLOCK` takes a write of 1 only after a read since reset has shown it 0 (`STM32H7_FlashController.cs` L86–94: its `valueProviderCallback` refreshes the stored bit, and `changeCallback` fires only on a change; AET-WO-3310 F6). On silicon the bit is plain read/set (RM0433 §4.9.7). `twin/probe-rs` replays FLASH-block reads for that reason. A twin test of any option-byte change that relocks without such a read sees the lock stay open, which silicon does not.
