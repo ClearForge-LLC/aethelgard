@@ -2310,8 +2310,8 @@ pub fn verify(
         .map(|(p, t)| (p.clone(), tree::sha256(t.as_bytes())))
         .collect();
     // The ledger before any gate: a field it cannot class is refused, never
-    // guessed (`AET-WO-4230` §1.7, §5.4). A stale acknowledgement is refused
-    // as `validate` refuses it; every unwitnessed row is then marked (R1).
+    // guessed (`AET-WO-4230` §1.7, §5.4). A stale acknowledgement was refused
+    // by `checks`, on this ledger; every unwitnessed row is then marked (R1).
     let (mut ledger, twin_limits) =
         match aethelgard_cli::ledger::build(&topology, &table).and_then(|l| {
             let mut limits = aethelgard_cli::ledger::twin_limits(&topology)?;
@@ -2321,14 +2321,6 @@ pub fn verify(
             Ok(l) => l,
             Err(e) => return refuse(e.kind(), e.id(), e.message(), EXIT_INTERNAL),
         };
-    if let Some(s) = aethelgard_cli::ledger::stale(&ledger, &spec) {
-        return refuse(
-            aethelgard_cli::ledger::Stale::KIND,
-            Some(&s.register),
-            s.message(),
-            EXIT_INVALID_SPEC,
-        );
-    }
     // `AET-WO-4300k` (d): an acknowledged condition no condition produces is
     // refused as a stale ledger entry is, in every mode.
     let conditions = match aethelgard_cli::readiness::conditions(&spec) {
@@ -2342,15 +2334,6 @@ pub fn verify(
             format!(
                 "`acknowledge_conditions` names `{id}`, which no condition of this specification produces"
             ),
-            EXIT_INVALID_SPEC,
-        );
-    }
-    // `AET-WO-4418` I4: an acknowledgement holds for its condition's text.
-    if let Some((id, message)) = aethelgard_cli::readiness::drifted(&spec, &conditions) {
-        return refuse(
-            aethelgard_cli::readiness::DRIFTED,
-            Some(&id),
-            message,
             EXIT_INVALID_SPEC,
         );
     }
