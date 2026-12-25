@@ -1,0 +1,86 @@
+shard	kind	binary	names	finished_s	ran	passed	rc	wall_s	cpu
+0	family	tests/supply_tier1.rs	each_load_row_s_resistor_is_the_part_its_row_describes,a_specification_without_a_drop_limit_has_no_supplies,each_input_the_gate_reads_is_refused_by_name_when_absent,sentinel_03_on_rule_sized_vias_bounds_every_return	814.65	4	4	0	817.2	AMD EPYC 9V45 96-Core Processor
+0	alone	tests/readiness_tier1.rs	a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted	170.51	1	1	0	172.6	AMD EPYC 9V45 96-Core Processor
+0	alone	tests/readiness_tier1.rs	empty_net_classes_with_power_declared_is_a_gap_named_for_the_key	0.04	1	1	0	2.0	AMD EPYC 9V45 96-Core Processor
+1	family	tests/supply_four_layer_tier1.rs	the_four_layer_board_bounds_every_supply_pin_within_its_limit,a_drop_over_its_limit_fails_with_the_pitch_note,a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing,a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper	347.95	4	4	0	351.2	AMD EPYC 7763 64-Core Processor
+1	alone	tests/outline_tier1.rs	check_drc_judges_the_declared_outline_on_the_board	298.23	1	1	0	301.5	AMD EPYC 7763 64-Core Processor
+1	alone	tests/readiness_tier1.rs	a_zone_the_specification_does_not_declare_is_refused_as_planes_disagree	293.87	1	1	0	296.7	AMD EPYC 7763 64-Core Processor
+1	alone	tests/readiness_tier1.rs	the_base_without_its_rail_monitor_names_u30_and_u31_b_as_held_by_none	0.06	1	1	0	2.9	AMD EPYC 7763 64-Core Processor
+10	alone	tests/pour_ladder_tier1.rs	a_board_with_no_buck_takes_step_0_and_moves_no_byte	20.48	1	1	0	23.2	INTEL(R) XEON(R) PLATINUM 8573C
+10	alone	tests/via_ring_tier1.rs	a_board_no_rung_fits_is_refused_with_every_net_over_its_bound	504.84	1	1	0	507.5	INTEL(R) XEON(R) PLATINUM 8573C
+10	alone	tests/emit_tier1.rs	every_motor_net_carries_its_declared_pull_down_in_the_emitted_files	279.09	1	1	0	281.7	INTEL(R) XEON(R) PLATINUM 8573C
+10	alone	tests/readiness_tier1.rs	a_missing_acknowledgement_is_a_gap_named_for_that_condition	0.05	1	1	0	2.6	INTEL(R) XEON(R) PLATINUM 8573C
+10	alone	tests/readiness_tier1.rs	an_imu_with_no_orientation_is_a_hwdef_gap_naming_the_refusal	0.05	1	1	0	2.6	INTEL(R) XEON(R) PLATINUM 8573C
+10	alone	tests/outline_tier1.rs	validate_refuses_a_bound_that_cannot_hold_the_parts	0.56	1	1	0	3.2	INTEL(R) XEON(R) PLATINUM 8573C
+11	alone	tests/via_ring_tier1.rs	sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone	1674.43	1	1	0	1676.5	Intel(R) Xeon(R) 6975P-C
+11	alone	tests/via_ring_tier1.rs	a_board_without_tolerances_is_routed_as_before	19.07	1	1	0	21.1	Intel(R) Xeon(R) 6975P-C
+11	alone	tests/readiness_tier1.rs	a_connector_turned_to_face_into_the_board_is_judged_inward_and_named	203.12	1	1	0	205.0	Intel(R) Xeon(R) 6975P-C
+11	alone	tests/twin_tier2.rs	m1_a_core_that_slept_without_its_boot_word_is_cpu_halted	0.58	1	0	101	0.8	Intel(R) Xeon(R) 6975P-C
+11	alone	tests/readiness_tier1.rs	empty_loads_is_a_gap_named_for_the_key	0.04	1	1	0	1.9	Intel(R) Xeon(R) 6975P-C
+12	alone	tests/twin_tier2.rs	battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats	289.45	1	0	101	289.8	AMD EPYC 7763 64-Core Processor
+12	alone	tests/via_ring_tier1.rs	a_board_extract_cannot_judge_is_routed_as_today_and_named	9.86	1	1	0	12.7	AMD EPYC 7763 64-Core Processor
+12	alone	tests/hot_plug_tier1.rs	the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards	325.76	1	1	0	329.1	AMD EPYC 7763 64-Core Processor
+12	alone	tests/supply_four_layer_tier1.rs	a_hot_plug_bulk_across_the_tie_and_a_control_on_the_power_ground_are_refused	0.06	1	1	0	3.2	AMD EPYC 7763 64-Core Processor
+12	alone	tests/readiness_tier1.rs	absent_fab_tolerances_is_a_gap_named_for_the_key	0.06	1	1	0	3.2	AMD EPYC 7763 64-Core Processor
+12	alone	tests/readiness_tier1.rs	the_base_is_refused_only_for_the_two_parts_its_monitor_does_not_sense_with_103_conditions_none_stale	0.06	1	1	0	3.3	AMD EPYC 7763 64-Core Processor
+13	alone	tests/pour_ladder_tier1.rs	a_need_no_step_clears_is_refused_by_name	673.84	1	1	0	676.7	AMD EPYC 7763 64-Core Processor
+13	alone	tests/supply_four_layer_tier1.rs	a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper	13.52	1	1	0	16.4	AMD EPYC 7763 64-Core Processor
+13	alone	tests/supply_four_layer_tier1.rs	a_member_left_on_gnd_and_the_tie_removed_are_charged_or_refused_by_name	627.37	1	1	0	630.2	AMD EPYC 7763 64-Core Processor
+13	alone	tests/readiness_tier1.rs	the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_back	390.86	1	1	0	393.7	AMD EPYC 7763 64-Core Processor
+14	alone	tests/pour_ladder_tier1.rs	sentinel_03_needs_a_later_step_and_settles_with_every_buck_at_its_need	236.74	1	1	0	239.2	AMD EPYC 9V74 80-Core Processor
+14	alone	tests/supply_four_layer_tier1.rs	the_four_layer_board_bounds_every_supply_pin_within_its_limit	217.92	1	1	0	220.3	AMD EPYC 9V74 80-Core Processor
+14	alone	tests/supply_four_layer_tier1.rs	a_placed_power_ground_is_read_from_the_copper_and_written	37.18	1	0	101	37.5	AMD EPYC 9V74 80-Core Processor
+14	alone	tests/readiness_tier1.rs	the_bucks_join_at_least_their_floor_of_copper_on_exactly_the_three_layers	241.71	1	1	0	244.1	AMD EPYC 9V74 80-Core Processor
+15	alone	tests/supply_tier1.rs	a_binding_the_copper_does_not_tap_is_refused_by_name	611.52	1	1	0	614.6	AMD EPYC 7763 64-Core Processor
+15	alone	tests/via_ring_tier1.rs	every_reader_of_a_board_refuses_a_partial_tolerance_block_by_name	289.51	1	1	0	292.6	AMD EPYC 7763 64-Core Processor
+15	alone	tests/outline_tier1.rs	order_only_renamings_place_the_fixture_the_same_way	301.17	1	1	0	304.0	AMD EPYC 7763 64-Core Processor
+15	alone	tests/readiness_tier1.rs	a_board_with_no_pours_joins_no_ground_pad_to_anything	3.05	1	1	0	5.9	AMD EPYC 7763 64-Core Processor
+16	alone	tests/supply_tier1.rs	a_declared_pair_gets_each_conductors_bound_and_its_mismatch_named	0.61	1	1	0	2.6	AMD EPYC 9V45 96-Core Processor
+16	alone	tests/supply_tier1.rs	sentinel_03_on_rule_sized_vias_bounds_every_return	771.38	1	1	0	773.4	AMD EPYC 9V45 96-Core Processor
+16	alone	tests/outline_tier1.rs	the_fixture_fits_its_bound_with_connectors_on_the_side_edges	431.41	1	1	0	433.6	AMD EPYC 9V45 96-Core Processor
+16	alone	tests/board_tier2.rs	radio_planted_boards_are_refused_by_name	40.71	1	1	0	42.6	AMD EPYC 9V45 96-Core Processor
+17	alone	tests/supply_tier1.rs	a_limit_on_a_domain_the_load_does_not_use_is_refused	289.93	1	1	0	292.5	INTEL(R) XEON(R) PLATINUM 8573C
+17	alone	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states	1932.50	1	1	0	1935.2	INTEL(R) XEON(R) PLATINUM 8573C
+17	alone	tests/outline_tier1.rs	the_fixture_places_at_the_spikes_outline_with_every_gap_kept	279.31	1	1	0	282.1	INTEL(R) XEON(R) PLATINUM 8573C
+17	alone	tests/supply_four_layer_tier1.rs	a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged	483.19	1	1	0	485.7	INTEL(R) XEON(R) PLATINUM 8573C
+18	alone	tests/supply_tier1.rs	a_specification_without_a_drop_limit_has_no_supplies	249.77	1	1	0	253.5	AMD EPYC 9V74 80-Core Processor
+18	alone	tests/via_ring_tier1.rs	sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it	247.34	1	1	0	250.4	AMD EPYC 9V74 80-Core Processor
+18	alone	tests/outline_tier1.rs	a_bound_the_placer_cannot_reach_is_refused_by_name_never_a_partial_board	1.90	1	1	0	4.4	AMD EPYC 9V74 80-Core Processor
+18	alone	tests/readiness_tier1.rs	check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board	185.73	1	1	0	188.2	AMD EPYC 9V74 80-Core Processor
+19	alone	tests/supply_tier1.rs	a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy	587.00	1	1	0	590.3	AMD EPYC 9V74 80-Core Processor
+19	alone	tests/supply_tier1.rs	the_two_layer_power_fixture_on_the_pc0_sense_keeps_its_vias_regions_apart	56.40	1	1	0	59.5	AMD EPYC 9V74 80-Core Processor
+19	alone	tests/outline_tier1.rs	a_reseeded_placement_is_deterministic_and_name_free	1.62	1	1	0	4.5	AMD EPYC 9V74 80-Core Processor
+19	alone	tests/readiness_tier1.rs	every_connector_opens_off_the_board_on_the_emitted_sentinel_03	303.65	1	1	0	306.6	AMD EPYC 9V74 80-Core Processor
+2	family	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states,sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it,sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone,every_reader_of_a_board_refuses_a_partial_tolerance_block_by_name	1641.81	4	4	0	1644.4	INTEL(R) XEON(R) PLATINUM 8573C
+2	alone	tests/via_ring_tier1.rs	a_class_via_under_the_ring_is_refused_by_name	0.06	1	1	0	2.6	INTEL(R) XEON(R) PLATINUM 8573C
+2	alone	tests/readiness_tier1.rs	a_pour_keep_out_moved_missing_extra_misnamed_or_widened_is_refused_by_name	317.40	1	1	0	319.6	INTEL(R) XEON(R) PLATINUM 8573C
+2	alone	tests/readiness_tier1.rs	a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named	0.04	1	1	0	2.2	INTEL(R) XEON(R) PLATINUM 8573C
+2	alone	tests/readiness_tier1.rs	empty_drop_limits_is_a_gap_named_for_the_key	0.04	1	1	0	2.2	INTEL(R) XEON(R) PLATINUM 8573C
+3	family	tests/outline_tier1.rs	the_fixture_fits_its_bound_with_connectors_on_the_side_edges,the_fixture_places_at_the_spikes_outline_with_every_gap_kept,order_only_renamings_place_the_fixture_the_same_way,check_drc_judges_the_declared_outline_on_the_board	763.58	4	4	0	766.5	AMD EPYC 7763 64-Core Processor
+3	alone	tests/supply_four_layer_tier1.rs	a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing	457.07	1	1	0	460.0	AMD EPYC 7763 64-Core Processor
+3	alone	tests/outline_tier1.rs	the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound	453.29	1	1	0	456.2	AMD EPYC 7763 64-Core Processor
+3	alone	tests/readiness_tier1.rs	a_bounded_device_above_the_reset_floor_is_a_gap_named_for_the_device	0.06	1	1	0	2.9	AMD EPYC 7763 64-Core Processor
+3	alone	tests/readiness_tier1.rs	absent_fabricator_is_a_gap_named_for_the_key	0.06	1	1	0	2.9	AMD EPYC 7763 64-Core Processor
+3	alone	tests/outline_tier1.rs	a_version_14_file_is_refused_by_its_version_before_its_shape	0.01	1	1	0	2.8	AMD EPYC 7763 64-Core Processor
+4	family	tests/readiness_tier1.rs	the_bucks_join_at_least_their_floor_of_copper_on_exactly_the_three_layers,smd_ground_pads_join_the_pour_solid_and_small_passives_keep_a_relief,every_connector_opens_off_the_board_on_the_emitted_sentinel_03,a_connector_turned_to_face_into_the_board_is_judged_inward_and_named,a_zone_the_specification_does_not_declare_is_refused_as_planes_disagree,the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_back,check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board,a_pour_keep_out_moved_missing_extra_misnamed_or_widened_is_refused_by_name,every_fill_zone_the_emitter_writes_removes_its_islands,a_tie_off_the_bom_but_on_the_board_is_read_as_unfitted,a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name	600.38	11	11	0	603.4	AMD EPYC 9V74 80-Core Processor
+4	alone	tests/supply_tier1.rs	the_two_layer_power_fixture_refuses_its_ground_return_by_name	35.46	1	1	0	38.4	AMD EPYC 9V74 80-Core Processor
+4	alone	tests/outline_tier1.rs	placement_writes_no_copper_and_refuses_as_emit_does	2.61	1	1	0	5.5	AMD EPYC 9V74 80-Core Processor
+4	alone	tests/readiness_tier1.rs	smd_ground_pads_join_the_pour_solid_and_small_passives_keep_a_relief	301.68	1	1	0	304.6	AMD EPYC 9V74 80-Core Processor
+5	family	tests/readiness_tier1.rs	sentinel_03_passes_readiness_with_u30_and_u31_b_credited_through_u32_s_tie,the_base_is_refused_only_for_the_two_parts_its_monitor_does_not_sense_with_103_conditions_none_stale,the_base_without_its_rail_monitor_names_u30_and_u31_b_as_held_by_none,absent_fab_tolerances_is_a_gap_named_for_the_key,absent_fabricator_is_a_gap_named_for_the_key,an_empty_dc_bias_derating_is_a_gap_named_for_the_key,empty_loads_is_a_gap_named_for_the_key,empty_net_classes_with_power_declared_is_a_gap_named_for_the_key,empty_drop_limits_is_a_gap_named_for_the_key,a_bounded_device_above_the_reset_floor_is_a_gap_named_for_the_device,a_missing_acknowledgement_is_a_gap_named_for_that_condition,an_acknowledgement_no_condition_produces_is_stale,a_module_bound_to_its_monitor_is_credited_and_u31_b_stays_named	0.05	13	13	0	2.2	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/supply_tier1.rs	each_load_row_s_resistor_is_the_part_its_row_describes	170.81	1	1	0	172.9	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/supply_four_layer_tier1.rs	a_drop_over_its_limit_fails_with_the_pitch_note	171.91	1	1	0	173.9	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/outline_tier1.rs	removing_one_declared_part_never_stops_a_bounded_board_fitting	10.60	1	1	0	12.5	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/twin_tier2.rs	the_serial_dshot_9600_board_is_witnessed_in_its_100_ms_boot	0.63	1	0	101	0.9	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/readiness_tier1.rs	an_empty_dc_bias_derating_is_a_gap_named_for_the_key	0.03	1	1	0	2.0	AMD EPYC 9V45 96-Core Processor
+5	alone	tests/supply_tier1.rs	the_routers_junction_rule_is_on_where_the_gate_runs	0.04	1	1	0	2.0	AMD EPYC 9V45 96-Core Processor
+6	alone	tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name	385.60	1	0	101	385.8	AMD EPYC 7763 64-Core Processor
+7	alone	tests/supply_tier1.rs	each_input_the_gate_reads_is_refused_by_name_when_absent	273.07	1	1	0	275.7	INTEL(R) XEON(R) PLATINUM 8573C
+7	alone	tests/supply_four_layer_tier1.rs	the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd	1.32	1	1	0	3.9	INTEL(R) XEON(R) PLATINUM 8573C
+7	alone	tests/readiness_tier1.rs	an_acknowledgement_no_condition_produces_is_stale	0.05	1	1	0	2.6	INTEL(R) XEON(R) PLATINUM 8573C
+7	alone	tests/via_ring_tier1.rs	sentinel_03_s_expectation_agrees_with_its_specification	0.00	1	1	0	2.6	INTEL(R) XEON(R) PLATINUM 8573C
+8	alone	tests/outline_tier1.rs	each_size_sample_places_with_its_gaps_or_is_refused_by_name	202.85	1	1	0	205.8	AMD EPYC 7763 64-Core Processor
+8	alone	tests/readiness_tier1.rs	a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name	289.42	1	1	0	292.3	AMD EPYC 7763 64-Core Processor
+8	alone	tests/readiness_tier1.rs	sentinel_03_passes_readiness_with_u30_and_u31_b_credited_through_u32_s_tie	0.06	1	1	0	2.9	AMD EPYC 7763 64-Core Processor
+9	alone	tests/via_ring_tier1.rs	each_input_the_ring_rule_needs_is_refused_by_name	0.13	1	1	0	2.2	Intel(R) Xeon(R) 6973P-C
+9	alone	tests/outline_tier1.rs	a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound	710.75	1	1	0	712.9	Intel(R) Xeon(R) 6973P-C
+9	alone	tests/readiness_tier1.rs	every_fill_zone_the_emitter_writes_removes_its_islands	357.18	1	1	0	359.3	Intel(R) Xeon(R) 6973P-C
