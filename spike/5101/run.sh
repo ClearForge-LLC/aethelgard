@@ -27,4 +27,4 @@ nice -n 10 cargo build -q --release --offline --manifest-path "$scratch/dump/Car
 # Every tracked JSON file (the reader keeps those with an `mcu` object).
 mapfile -t files < <(git -C "$repo" ls-files '*.json' | sed "s|^|$repo/|")
 "$scratch/target/release/aet-1219-dump" "${files[@]}" > "$scratch/dump.jsonl"
-python3 -I "$here/../1219/reader.py" --repo "$repo" --dump "$scratch/dump.jsonl" --out "$here/out" "$@"
+python3 -I "$here/reader.py" --repo "$repo" --dump "$scratch/dump.jsonl" --out "$here/out" "$@"
