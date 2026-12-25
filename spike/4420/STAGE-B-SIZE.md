@@ -67,11 +67,13 @@ editing. The estimates count new or changed code plus tests; each range is my un
 - Six set lines move (each set grows), but no file the campaign header hashes moves. So the bump in B1b moves no
   verdict.
 
-**Measured before B1a's push** on the local build:
-- diff the old and new manifests' `file` lines;
-- hash the sysroot tree in both images;
-- rerun `probe-opens.py` against the new manifest. The residue should be only the image-wide files, the fonts, and
-  the path aliases named in `cr-h1.md`.
+**Measured before B1a's push,** with B1a's script in the pinned image, not a local image build. The Dockerfile is
+unchanged above the manifest layer.
+- The old and new manifests' `file` lines, diffed: 47 added, and 1 removed, libngspice's `/usr/lib` line (its
+  `/lib` line is among the added).
+- `probe-opens.py` rerun against the new manifest, on both traces.
+- The rest is CI's `check` on the built image. The cargo and rustc sets hold every file of the sysroot, so a rebuild
+  that moves one is refused there.
 
 **Before B1a fixes the roots, Sentinel-03 is traced too.** It drives more of Renode, so it is the run most likely to
 open code the Sentinel-01 run did not, and a root found after B1a would cost another publish and bump.

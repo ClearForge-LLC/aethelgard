@@ -95,3 +95,17 @@ CA bundle and `openssl.cnf`): the image's digest binds them, and they are no too
 
 **Not measured:** a run that uses KiCad's other gates or plugins, or Renode's other platforms. This is one verify of
 one board. Stage B should rerun the probe on Sentinel-03's package as well, since it drives more of Renode.
+
+## Sentinel-03, traced before B1a fixed the roots (2026-12-25)
+
+- **The run:** `VERIFY_S03` (ci.yml's `bench-package-s03`) under strace, in the pinned image (7db85923), as root,
+  `--network none`. It ran 15:04:40Z–15:31:57Z, at load 10.8 rising to 21.2, with rc 0. Every one of the 47 gates
+  passed, across 4,199 processes.
+- **What it opened beyond the Sentinel-01 run:** nothing outside the sets, apart from fonts
+  (`cr-h1-s03-opens.tsv`, `cr-h1-s03-summary.txt`). So the roots below are complete for both packages.
+- **Under B1a's manifest,** written with B1a's `tool-manifest.sh` in the pinned image, both traces' residue is only:
+  - the image-wide files: ld.so.cache, gconv-modules.cache, passwd, nsswitch.conf, localtime, the CA bundles and
+    openssl.cnf;
+  - fonts and directories;
+  - the leftovers excluded at 15:35Z: Kani's `toolchain/bin/cargo` alias, `libc.so`'s ld script, `kicad.mo` and
+    the API schema.
