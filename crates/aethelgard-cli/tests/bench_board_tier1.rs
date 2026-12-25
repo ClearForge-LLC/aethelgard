@@ -740,11 +740,14 @@ mod kit_binding {
 
     /// The kit's ledger-cut sets: the id prefix, the ELF its rows run on, and
     /// the specification whose `ledger::bench_rows` they are.
-    const SETS: [(&str, &str, &str); 1] = [(
-        "REF-",
-        "sentinel-01-minimal.elf",
-        "examples/sentinel-01-minimal.json",
-    )];
+    const SETS: [(&str, &str, &str); 2] = [
+        (
+            "REF-",
+            "sentinel-01-minimal.elf",
+            "examples/sentinel-01-minimal.json",
+        ),
+        ("PKG-L-", PACKAGE_ELF, super::SPEC),
+    ];
 
     /// A row of the kit's `rows.tsv`, as the binding compares it.
     #[derive(Clone, Debug, PartialEq)]
@@ -873,6 +876,93 @@ mod kit_binding {
 
     fn kit(file: &str) -> String {
         fs::read_to_string(root().join(KIT).join(file)).unwrap()
+    }
+
+    /// The kit's rows cut from `BENCH.md` by line: each names its line, and
+    /// that line still says what the row does, so a row whose line moved under
+    /// an edit above it is refused. A B2 row's four cells must equal its own;
+    /// a record's line must carry its address, a supply row's its register.
+    fn sheet_lines(kit: &[Row], sheet: &str) -> Result<usize, String> {
+        let lines: Vec<&str> = sheet.lines().collect();
+        let mut n = 0;
+        for r in kit
+            .iter()
+            .filter(|r| r.id.starts_with("PKG-") && !r.id.starts_with("PKG-L-"))
+        {
+            let src = kit_source(&r.id);
+            let at: usize = src
+                .strip_prefix(&format!("{}:", super::BENCH))
+                .and_then(|l| l.parse().ok())
+                .ok_or(format!(
+                    "{}: source {src} is not a line of {}",
+                    r.id,
+                    super::BENCH
+                ))?;
+            let line = lines.get(at - 1).copied().unwrap_or("");
+            let cells: Vec<String> = line
+                .split('|')
+                .map(|c| c.trim().replace('`', "").to_lowercase().replace('_', ""))
+                .collect();
+            let ok = if r.id.starts_with("PKG-B2-") {
+                cells.len() > 4
+                    && cells[1] == r.register.to_lowercase().replace('_', "")
+                    && [&r.address, &r.mask, &r.expected]
+                        .iter()
+                        .zip(&cells[2..5])
+                        .all(|(h, c)| *h == c)
+            } else if r.id.starts_with("PKG-W") {
+                cells.len() > 2 && cells[2] == r.address
+            } else {
+                let name = r
+                    .register
+                    .split(' ')
+                    .next()
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .replace('_', "");
+                cells.len() > 2
+                    && cells[1].starts_with(&name)
+                    && cells[2].starts_with("after the boot")
+            };
+            if !ok {
+                return Err(format!(
+                    "{}: {}:{at} no longer says this row: {line:?}",
+                    r.id,
+                    super::BENCH
+                ));
+            }
+            n += 1;
+        }
+        Ok(n)
+    }
+
+    fn kit_source(id: &str) -> String {
+        kit("rows.tsv")
+            .lines()
+            .find(|l| l.split('\t').next() == Some(id))
+            .map(|l| l.split('\t').nth(2).unwrap().to_owned())
+            .unwrap()
+    }
+
+    #[test]
+    fn the_kit_s_bench_md_rows_are_the_lines_they_name() {
+        let rows = kit_rows(&kit("rows.tsv"));
+        let sheet = fs::read_to_string(root().join(super::BENCH)).unwrap();
+        // 48 B2 rows, 7 record words, 3 supply rows (step 0 item 2, ruled 10:00Z).
+        assert_eq!(sheet_lines(&rows, &sheet), Ok(58));
+        // A line inserted above B2 shifts every row: the first is refused by name.
+        let shifted = sheet.replacen(
+            "## B2. The register image",
+            "an edit above\n## B2. The register image",
+            1,
+        );
+        let e = sheet_lines(&rows, &shifted).unwrap_err();
+        assert!(e.contains("PKG-B2-01"), "{e}");
+        // A B2 row's expected word edited in the sheet: refused by name.
+        let edited = sheet.replacen("| `0x10c7123c` |", "| `0x10c7123d` |", 1);
+        assert_ne!(edited, sheet);
+        let e = sheet_lines(&rows, &edited).unwrap_err();
+        assert!(e.contains("I2C1.TIMINGR") || e.contains("PKG-B2-"), "{e}");
     }
 
     #[test]

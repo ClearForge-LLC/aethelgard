@@ -86,6 +86,18 @@ Base: main `67c22bcb`. The work order is read at `89db335b` (#528, amended 10:10
 - Records and the supply rows: **hit**, row for row.
 - Totals, 52 judged (addendum): **hit**. **MISS, in my own arithmetic:** the first prediction's "3 + 5 + 1 = 9 record or not a row" miscounts its own rows: 3 selectors, 5 record words, 1 not-a-row word and `CR3` make 10. Under the amended rule, the 7 left are 6 record and 1 not a row, row for row as predicted.
 
+### Ruled, 2026-12-25T10:00Z (architect → aet3310): the three leans hold
+
+Quoted from `~/.cache/aet-bus/aet3310.md`, "10:00Z: AET-WO-3311 step 0 item 2 ruled":
+
+1. "**BI-r rows are judged.** … `run.sh` issues its own system reset before each ELF, and each BI-r row is read only after it. If the reset is skipped or fails, the row is `unclear`, never judged. `rows.tsv` marks the class (BI or BI-r) … One plant: a BI-r row fed a non-reset value reads `refutes`. One mutant that drops the reset gate, killed." The kit's word for `refutes` is `disagree`.
+2. "**Word 4 (record 1 status) is `record`.** The sheet's "OK whatever MISO reads" is `[inferred]`, and PA7 meets the PHY."
+3. "**`PWR_CR3` after the boot is `record`.** It's write-once since power-on, so the first writer's word. The three power-cycle reads are out of this kit."
+- "**The GPIO rank:** R1 only for a pin the package configures, on a Sentinel-01 build. Build to `rank.sh`'s table. The R1 miss (86 against 15–35) is a recorded prediction miss, not a re-order."
+- "**sentinel-02-bench's `BOR_LEV` row** (predicts 00, this Nucleo is at 11): make it `record`, with the reason "bor-programmed Nucleo", not a row that is `unclear` forever."
+
+**As built** (`spike/3311/collect.sh`): B2's rows are `PKG-B2-01`…`-48`, each note opening `BI:` or `BI-r:` (18 BI-r, on the lines in the table above); words 0, 1 and `CSR1`, `D3CR` are judged; words 2, 3, 4, 6, 7 and `CR3` are `record`; word 5 and the power-cycle reads are no row. A ledger row of `FLASH.OPTSR_CUR (BOR_LEV)` predicting `0x00000000` is cut as `record`, noted "bor-programmed Nucleo (ruled 10:00Z)".
+
 ## 3. The ledger rows
 
 **Measured** by a scratch test, never committed. It is `crates/aethelgard-cli/tests/zz_3311_step0.rs`, which solves each spec as `ledger_tier1.rs:36-46` does, then runs `ledger::build`, `ledger::bench_rows` and `ledger::on_the_bench`. Host cargo, debug profile, base `67c22bcb`. Its dumps are committed as `spike/3311/dumps/<spec>.bench-rows.md` (the sheet) and `<spec>.ledger.tsv` (every row, with its class, judged, family, access, value and on-the-bench).
