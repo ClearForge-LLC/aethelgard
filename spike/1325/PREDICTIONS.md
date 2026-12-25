@@ -59,3 +59,26 @@ The shape proposed, under `board`, each optional. Absent means today's board. An
 
 - **C1.** About 2,000 to 2,600 changed lines outside the split commit: IR about 600 with tests, placer and router about 700, the drc judge and drills about 400, the rows about 300, and tests and plants the rest.
 - **C2.** The split commit moves about 8,000 lines with about 150 lines of `use` and visibility changes.
+
+## 6. Addendum, still before any measurement
+
+Added after a second read of the grounds, and before anything was emitted or validated. Inputs read for it: which committed specifications declare `test_points` (`jq`), and cli `main.rs:3950-3963` (read only).
+
+- **Which specifications row `1237` covers:** six of the 39 declare test points.
+  - Unbounded: `examples/sentinel-01.json` (14), `examples/sentinel-01-ext-bmp581.json` (14), `cli/tests/fixtures/sentinel-01-bench.json` (12).
+  - Bounded at 100 × 100 mm: `examples/sentinel-03.json` and the fixtures `sentinel-03-radio` and `sentinel-03-unsplit` (22 each).
+- **The sample (a deviation, stated):** "every order" of 12 to 22 test points is 12! to 22! orders. Step 0 measures the declared order, the reversed order, and 8 seeded shuffles (seeds 1–8, a fixed SplitMix64) per specification. `extract` runs only on an order whose board's bytes differ from the declared order's.
+- **R3 magnitudes:**
+  - On `examples/sentinel-01.json`, reversed, the worst SPI line's bound moves by at least 3 pF. `3401` F1 measured 18.6/24.6 pF adopted (that order is "reversed" relative to §2.1's list, so the committed order is already the reversal of the first). Across the 8 shuffles, the SPI bounds span at least 20.8–28 pF.
+  - The I2C worst stays within 50–60 pF.
+  - On the bounded boards the margins do not move, because the board does not.
+- **R4. The planted hole.** A hand-planted mounting-hole footprint, one plated round pad, no net, in an emitted 2-layer board (`sentinel-01-minimal`) and a 4-layer one (`four-layer`), at the base:
+  - without `board_only`: `check drc --schematic` refuses it by KiCad parity (an extra footprint);
+  - with `board_only`: refused by `parity.rs` (`:177`) before KiCad;
+  - `route::read` (extract, fab) reads it as a part with one drilled pad and refuses nothing about it. `drills` counts it as a `Pad` hole;
+  - `check fill` at 4 layers: the plane gives the hole's pad its clearance with no change to `pour.rs`.
+  - `support`: nothing, since it reads the netlist.
+- **R5. Where the refusals land.** Three of the exit gate's refusals need footprint geometry, so they are `EmitError`s, not `IrValidationError`s: an exact outline too small for the parts; a fixed part on a hole's keep-out; a fixed part on another fixed part.
+  - The first reaches `validate` through `Drawing::bound_holds` as `OutlineTooSmall`, with no cli edit (`main.rs:3955-3963`).
+  - The other two reach `validate` only if returned as that kind. Otherwise they refuse at `emit` and `generate` only. **A question:** a new kind refused at `validate` needs the cli's `outline_holds`, which is `4425`'s.
+  - Everything that needs no footprint is IR: the bounds, off-board, overlapping hole keep-outs, an unknown reference, the drill range, an unknown layer.
