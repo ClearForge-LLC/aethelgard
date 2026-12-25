@@ -1,0 +1,76 @@
+# AET-WO-4420 slice H: tools-image.yml's new steps, dry-run on Furnace at 42e355df (podman for docker; capped-run 16 GiB, swap 0)
+# Scripts: the session's dry.sh and dry2.sh; clones a (the image job's checkout) and b (a shard's), both at 42e355df.
+
+== 06:27:44Z load 7.32 7.23 6.78 mem 43.1G: build image
+== 06:29:23Z load 10.00 8.56 7.32 mem 45.3G: save
+-rw-rw-r-- 1 forge forge 1437279150 Dec 25 06:29 /scratch/forge/aet-4420-h/image/image.tar.zst
+id=fa94b0638887f9a8299def1d55be05816305a301a8d9a7e81011db92402f2421
+== 06:29:34Z load 10.32 8.67 7.37 mem 45.2G: load
+Getting image source signatures
+Copying config sha256:fa94b0638887f9a8299def1d55be05816305a301a8d9a7e81011db92402f2421
+Writing manifest to image destination
+Loaded image: localhost/aet-4420-h:ci
+image fa94b0638887f9a8299def1d55be05816305a301a8d9a7e81011db92402f2421 (the ID check holds)
+== 06:29:44Z load 10.28 8.72 7.40 mem 44.2G: clone a (the image job's checkout)
+42e355df AET-WO-4420 slice H: the tools image's tests sharded in the image it builds (Amendment 2, (A))
+== 06:29:45Z load 10.18 8.72 7.41 mem 44.2G: shard.sh build, with the network
+== 06:31:42Z load 14.53 11.27 8.53 mem 45.9G: pack
+tree=56356f71f9184b143d7d601559a24fb7bd73838f
+image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38
+sha256=e37da39b1bc687a4f65a605b6bb21a4a1fc791a13317696594a40d2f460c541c
+-rw-rw-r-- 1 forge forge 1642272277 Dec 25 06:31 /scratch/forge/aet-4420-h/tb/target.tar.zst
+== 06:31:46Z load 14.09 11.23 8.53 mem 45.3G: clone b (a shard's checkout), unpack
+unpacked: tree=56356f71f9184b143d7d601559a24fb7bd73838f image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 sha256=e37da39b1bc687a4f65a605b6bb21a4a1fc791a13317696594a40d2f460c541c 
+== 06:31:53Z load 13.44 11.15 8.52 mem 46.1G: plan, --network none
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2991848-i103637849.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+shard 0: 267 tests, planned 965 s
+shard 1: 11 tests, planned 1857 s
+shard 2: 13 tests, planned 1821 s
+shard 3: 10 tests, planned 1560 s
+shard 4: 1 tests, planned 1239 s
+shard 5: 9 tests, planned 1133 s
+shard 6: 3 tests, planned 1125 s
+shard 7: 261 tests, planned 965 s
+shard 8: 267 tests, planned 965 s
+shard 9: 279 tests, planned 965 s
+shard 10: 265 tests, planned 965 s
+shard 11: 283 tests, planned 965 s
+shard 12: 280 tests, planned 965 s
+shard 13: 267 tests, planned 965 s
+shard 14: 295 tests, planned 965 s
+shard 15: 269 tests, planned 965 s
+shard 16: 267 tests, planned 965 s
+shard 17: 269 tests, planned 965 s
+shard 18: 284 tests, planned 965 s
+shard 19: 273 tests, planned 965 s
+guard ok: 3873 test names, 3881 listed occurrences, 20 shards
+== 06:31:56Z load 13.16 11.13 8.53 mem 45.9G: done to plan
+
+# shard 7, first try: one test refused HOME=/cache, a group-writable (775) mount of this harness's (ScratchUnsafe, the CLI's own guard); chmod 700, then:
+== 06:32:54Z load 10.85 10.79 8.56 mem 45.8G: shard 7, --network none
+shard 7 rc=0
+ANSWER 2100: turn: attribute held it 0.02 s
+ANSWER 2100: turn: propose held it 0.09 s
+ANSWER 2100: turn: simulate held it 1.36 s
+shard=7 expected=263 passed=263 tier2=14
+== 06:42:39Z load 8.64 9.38 8.86 mem 45.6G: shard 7 done
+
+# fmt and clippy --offline in clone a, after the pack (06:32:16Z-06:32:41Z): fmt ok, clippy ok
+
+# the refusals, planted (the shard step's ID check, the aggregate's floor read):
+same ID: held; another ID: refused; an empty ID: refused
+ci.yml as is: floor 226; a second TIER2_MIN line: refused; an unquoted one: refused
+
+# Not run here: the other 19 shards and the aggregate (ci/test-shard.sh covers aggregate on fixtures). The old step passed 3,629 tests on #523 (run 51710273382; default features, no doc-tests).
+
+# The Tviburi-sensitive tier-2 binaries and doctor_tier1, clone b, offline, in the same image (06:52:05Z-07:11:47Z, load 7.3 -> 19.4):
+rc=0
+     Running tests/campaign_tier2.rs (target/debug/deps/campaign_tier2-141773efd2fe6b2c)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 158.65s
+     Running tests/doctor_tier1.rs (target/debug/deps/doctor_tier1-53b2535ae2c42f4f)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.13s
+     Running tests/models_tier2.rs (target/debug/deps/models_tier2-371d9683b4922e82)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.72s
+     Running tests/twin_tier2.rs (target/debug/deps/twin_tier2-54fdba86e09d914c)
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 890.36s
+(nothing compiled)
