@@ -2,7 +2,7 @@
 
 **Repo:** `ClearForge-LLC/aethelgard` · **Base:** `main` at the merge of the docs PR that adds this file (written against `67c22bcb`). Pin its sha in the FEEDBACK's first line.
 **Branch:** `wo/aet-3311-second-kit`.
-**Author:** Claude (architect), **DRAFT for the architect's review** · **Builder:** `aet3310`, strong tier, with a full adversarial pass and a reduction pass.
+**Author:** Claude (architect) · **Builder:** `aet3310`, strong tier, with a full adversarial pass and a reduction pass.
 **Phase:** P3's bench clause (`3302`, `3304`, and Sentinel-01's `BENCH.md`), and the audit's evidence row (`roadmap.md:1576`).
 **Cadence:** step 0 measures first, commits its predictions, and posts its tables on the bus. Step 0 **stops once**, at item 2 (which of `BENCH.md`'s predictions count on a Nucleo), because that reads a prediction written for another board. Every other step-0 item is posted and the build goes on. The build ends in **one PR**.
 
@@ -115,7 +115,7 @@ Commit `spike/3311/PREDICTIONS.md` **before** any measurement. Then measure on t
 - **Nothing committed outside the fence moves a byte:** a sha256 list of `boards/*`, `fab/*`, `examples/*`, `ci/expect/*` before and after. `ORDERED.sha256` holds 10 of 10.
 - **The sheets' diffs touch no prediction cell.**
 - **`bash ci/prepush.sh` passes on Furnace, and full CI is green** on the PR's head.
-- **Silicon is not this PR's gate.** The architect runs the kit after delivery; its results go in the FEEDBACK if they come before the PR, else in a later docs PR, as `3310`'s did.
+- **Silicon is not this PR's gate, and nothing in this work order waits for a board.** Running the kit on silicon, Sentinel-01's package ELF included, needs a bench sitting the owner chooses and approves for this kit. The owner packed the bench up on 2026-12-25 and was told no Aethelgard bench work was needed, so no sitting is assumed. The architect reads `run.sh` and runs the kit only at such a sitting. Its results go in a later docs PR, as `3310`'s did.
 
 ## Adversarial pass, full
 
