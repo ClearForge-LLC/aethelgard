@@ -15,17 +15,23 @@
 **Grounds:**
 - `spike/1219/RULES.md` (the class rule for IR units) and `spike/1219/reader.py`.
 - `spike/5100/CLASSES.md` (amendments 1–12) and `spike/5100/places.sh`, `assemble.sh`.
-- `architecture.md` `RUL-08` (as read 2026-12-25) and `RUL-23`. The roadmap's `R11`: no seam is designed while no second chip is held.
+- `architecture.md` `RUL-08` (as read 2026-12-25) and `RUL-23`. `R11` (2026-11-22, `docs/reviews/2026-11-21-grok.response.md` §2.5, as `spike/5100/PRIOR.md` lists it): no seam is designed while no second chip is held.
 
 ## Method, and its costs
 
-1. **Re-run `spike/1219/reader.py`** at the base, into `spike/5101/out/`. Class only the units the reader reports as **new or changed** against `1219`'s `out/inventory.json`, by `RULES.md`, unchanged. A unit that left the code is listed as gone, never deleted from `1219`'s files.
-2. **Class `data/ardupilot-h7-clock.tsv`** as an H table: its rows and its columns, by `RULES.md` §3.
-3. **Read `crates/aethelgard-*/src/board.rs`, `renode.rs` and `solve.rs` in full, item by item** (whichever exist at the base; name the paths). Add each ST place the token scan missed as a `5100`-class row, in `spike/5101/places-recall.tsv`, by `CLASSES.md`, unchanged.
+1. **Re-run `1219`'s reader** at the base.
+   - Copy `spike/1219/run.sh`, `dump.rs` and `citations.tsv` into `spike/5101/`, changing only the copy's scratch path (`~/.cache/aet-5101`) and its output (`spike/5101/out`). `reader.py` is run from `spike/1219/` unchanged. It looks for `citations.tsv` beside its `--out` directory, which is why that file is copied.
+   - `run.sh` builds `dump.rs` against the IR with `cargo build --release --offline` under `nice -n 10`, in scratch. **That one build is allowed.** It runs no solver.
+   - **New** means an entry `id` absent from `spike/1219/out/inventory.json`. **Changed** means the same `id` with a different `json`, `variants` or `rust_type`. A moved `at` line is neither. **Gone** means an `id` in `1219`'s inventory and not in the new one: list it, and never delete it from `1219`'s files.
+   - Class only new and changed entries, by `RULES.md`, unchanged.
+2. **Class `crates/aethelgard-ir/data/ardupilot-h7-clock.tsv`** as an H table: its rows and its columns, by `RULES.md` §3.
+3. **Read three files in full, item by item:** `crates/aethelgard-svd-hal/src/board.rs` (about 10,800 lines), `crates/aethelgard-cli/src/renode.rs` and `crates/aethelgard-ir/src/solve.rs`, at the base. Add each ST place the token scan missed as a `5100`-class row in `spike/5101/places-recall.tsv`, by `CLASSES.md`, unchanged.
+   - **Also second-lens `5100`'s 55 single-lens recall rows** (FEEDBACK F6), and rule any disagreement.
 4. **A rule change is an amendment** at the end of `spike/5101/AMENDMENTS.md`, with its reason, never a silent edit to `1219`'s or `5100`'s files.
 5. **The second lens:** a blind classer on every S, A and `?` row from steps 1–3. Each disagreement is ruled in `spike/5101/overrides.tsv`.
 - **Workers:** the first line of every worker's brief says "no sub-agents" (`5100` F8). Use Sonnet for volume and Opus for the S/A judgement, as in `5100`.
-- **No container, no solver and no CI run.** `rg`, `gawk` and Python, under `nice`. Keep Furnace's load for the builders who build.
+- **No container, no solver and no CI run.** `rg`, `gawk`, Python, and step 1's one dump build, all under `nice`. Keep Furnace's load for the builders who build.
+- **Held documents only.** Fetch nothing. A class that needs a document not held is `?` with the document named.
 - **Spend:** if steps 1–3 pass about 600 new rows, stop counting by hand and write a classifier for the mechanical ones, with a stated hand-checked sample.
 
 ## Deliverable
@@ -48,3 +54,4 @@
 
 - A new place where the H7 assumption is a correctness bug today, not only a portability cost: name it, and stop for the architect.
 - A new unit that `RULES.md` cannot class without an amendment that would change one of `1219`'s committed classes: stop, because that is the architect's call.
+- The reader or the dump fails at the base, for example on a serde form the reader doesn't parse. Stop with the error. Don't patch `spike/1219/`.

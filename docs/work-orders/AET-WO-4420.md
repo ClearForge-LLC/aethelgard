@@ -50,3 +50,13 @@
 - After (1).
 - **A tool's binary hash differs between the image and CI's runner.** Stop with both.
 - **A committed ordered file moves.**
+
+## Amendment 1 (2026-12-25, the architect, from `AET-WO-5100` Q5 and Q7)
+
+The twin's identity in **guarded** output changes before P5. "Guarded" means the campaign header and every guarded verdict: what `INV-08` keeps byte-identical.
+- **Tviburi:** guarded output names the sha256 of each Tviburi member the run loaded, in load order, taken from the format-3 tarball's `file` lines. It does not name the release's sha alone. `twin: stock | tviburi@<release sha>` stays, in the **trace** only. A new Tviburi release that leaves the H7's members unchanged then moves no H7 verdict.
+- **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set. A second family's files then never enter an H7 verdict.
+- **Where it lands:** in this work order's identity work, as one header change, not two.
+  - It is **not** part of PR 2, the IMAGE bump.
+  - At stage B's start, report whether it fits stage B at no extra cost. If not, it is this work order's next stage. Either way it lands before P5's first build work order merges.
+- **Its proof:** a planted Tviburi release that changes only a non-H7 member moves no committed H7 verdict, and one that changes an H7 member does.
