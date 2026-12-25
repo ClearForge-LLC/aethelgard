@@ -2870,9 +2870,9 @@ fn spi_facts(f: &RegisterFacts, layout: &cmsis::Layout) -> Result<SpiFacts, Boar
 }
 
 /// `SPI_CFG1.DSIZE` and `SPI_CFG1.CRCSIZE` reset to `00111` (RM0433 Rev 9
-/// §50.11.3, p. 2218: reset `0x0007 0007`); "if CRC calculation is disabled
-/// by CRCEN=0, the CRCSIZE field must be kept at its default setting"
-/// (p. 2219; ES0392 Rev 16 §2.22.5, the same workaround). The generator's own
+/// §50.11.3, p. 2218: reset `0x0007 0007`), and with CRC off `CRCSIZE` stays
+/// at that reset value (p. 2219; ES0392 Rev 16 §2.22.5, the same
+/// workaround). The generator's own
 /// copy of the reset value.
 const SPI_CRCSIZE_RESET: u32 = 0b0_0111;
 

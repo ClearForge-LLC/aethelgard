@@ -178,8 +178,11 @@ use sha2::{Digest, Sha256};
 /// `AET-WO-4415e` (specification 37) the same way: with the
 /// specification-36 sha256 put back (`e90f1516…`, `6e71644f…`), each output
 /// hashes to the digest before, `27d4ceae…acf0` and `52685b18…e940`
-/// (measured), and the back-check still met.
-const REFERENCE_DIGEST: &str = "e2ee5a7d6e99d62aa50aaa9850dfab92e39d8aba8e207bc34dbc162b636734ef";
+/// (measured), and the back-check still met. Moved by `AET-WO-3310b` (F7,
+/// the reference's TXTFC reason text; specification unchanged at 37) by its
+/// sha256 alone: with `76cc321f…` put back, the output is byte-identical to
+/// the one before, `e2ee5a7d…34ef` (measured), and the back-check still met.
+const REFERENCE_DIGEST: &str = "3d81fcd7a8c56b5243b4cf5dcbe1e86295a64ac47f53168fa4133377db4dc7ba";
 const STRESS_DIGEST: &str = "a9467814dd361ece4e5813a22d18332b97ee52f2213854cb9b8a7c27c26d9751";
 /// `1211c`'s digests, with each file's sha256 at specification 24.
 const REFERENCE_DIGEST_24: &str =
