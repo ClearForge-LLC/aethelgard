@@ -4,7 +4,7 @@
 **Branch:** `wo/aet-3311-second-kit`.
 **Author:** Claude (architect) · **Builder:** `aet3310`, strong tier, with a full adversarial pass and a reduction pass.
 **Phase:** P3's bench clause (`3302`, `3304`, and Sentinel-01's `BENCH.md`), and the audit's evidence row (`roadmap.md:1576`).
-**Cadence:** step 0 measures first, commits its predictions, and posts its tables on the bus. Step 0 **stops once**, at item 2 (which of `BENCH.md`'s predictions count on a Nucleo), because that reads a prediction written for another board. Every other step-0 item is posted and the build goes on. The build ends in **one PR**.
+**Cadence:** step 0 measures first, commits its predictions, and posts its tables on the bus. Step 0 **stops for a ruling once**, at item 2 (which of `BENCH.md`'s predictions count on a Nucleo), because that reads a prediction written for another board. Item 6 stops only if its condition holds. Every other step-0 item is posted, and the build goes on. The build ends in **one PR**.
 
 ## The owner's direction
 
@@ -26,11 +26,11 @@ This work order is sized to what is ready and outside every open fence today. It
   - Its register image (`BENCH.md` B2, `:151-240`) includes each I2C controller's `TIMINGR`, whose exact word "is the generator's" (`:165`). Read back on silicon before the boards arrive, a disagreement changes the Sentinel-01 bench plan while it is still cheap to change.
 - **The audit's evidence row** (`roadmap.md:1576`, from `docs/reviews/2026-12-14-cx.md:102-114`): 197 of 404 ledger rows are judged, and GPIO and USART hold 134 of the 207 others. "Prioritize the rows whose failure could change a bench decision. For timing, read back the chosen mode and measure the bus period separately." The read-back half needs no hands. The scope half does, and stays open.
 - **The kit is proven, and adding an ELF is rows plus one entry.** `3310` ran 226 rows on silicon (`AET-WO-3310.FEEDBACK.md:218-222`: 194 agree, 4 disagree, 4 record, 0 unclear; then F19's fix, 18 agree, 6 record, 0 disagree, `:203-212`). A new ELF needs its rows in `bench/aet/rows.tsv`, its sha in `bench/aet/SHA256SUMS`, and its boot word in `run.sh`'s `BOOT` (`bench/aet/run.sh:42-43`).
-- **The kit's rows are bound to nothing in CI.**
+- **The kit's `rows.tsv` is bound to nothing in CI.** `ledger_tier1` pins the reference's bench rows by sha (`spike/3310/README.md:10`), but nothing ties the kit's rows to them.
   - The reference's 153 rows were cut by `spike/3310/collect.sh` from a dump that only a test hook writes (`AET_LEDGER_DUMP`, `crates/aethelgard-cli/tests/ledger_tier1.rs:666`; `spike/3310/README.md:10`).
   - `bench/` is not docs-only (`ci/route.sh:35`), so a kit PR pays the full CI pass and CI tests nothing in it.
   - `3310` F26 (`AET-WO-3310.FEEDBACK.md:299-307`) is what an unbound copy of a binding costs: a red READY run on `BENCH.md:5`.
-- **`3310`'s silicon results are not yet in the sheets.** `AET-WO-3310.md:43` defers them to "a later docs PR". `roadmap.md:1188` still names "the next `3302` bench session" for `D2CKRDY`, `BOR_LEV` and the 120 rows, all of which ran (`AET-WO-3310.FEEDBACK.md:161-168`, `:218-222`).
+- **`3310`'s silicon results are not yet in the sheets.** `AET-WO-3310.md:43` defers them to "a later docs PR". `roadmap.md:1188` still names "the next `3302` bench session" for `D2CKRDY` (REF-151, `AET-WO-3310.FEEDBACK.md:78`, `:90`; result `:221`), `BOR_LEV` and the 120 rows, all of which ran (`AET-WO-3310.FEEDBACK.md:161-168`, `:218-222`).
 - **`3310`'s carried kit items:** P06's survivor (no case gives `run.sh` a live stdin, `AET-WO-3310.FEEDBACK.md:357`); F6's Renode `OPTLOCK` behaviour, noted nowhere a later twin test would see it (`:118-122`); and the reviewed `bor.sh` (`0ef12026…`), not yet redelivered (`:345-346`).
 
 ## Grounds
@@ -67,7 +67,9 @@ This work order is sized to what is ready and outside every open fence today. It
 Commit `spike/3311/PREDICTIONS.md` **before** any measurement. Then measure on the base, and post one table per item on the bus.
 
 1. **The pins** (the `3302` B0 precedent). For the package ELF, list every pin its firmware configures (from the generated `boards/sentinel-01-bench/firmware/src/main.rs` and `src/board.rs`), its mode (input, output, open-drain, AF push-pull), and the Nucleo net on that pin from UM2407 Rev 6 (`b493e14f…a4cd`), with the page.
-   - **Stop** if any pin the ELF drives push-pull meets a net that something on the Nucleo also drives, or a net tied to 5 V. List it with the options.
+   - **Not a build stop:** the build never touches silicon. A conflict found here becomes a **precondition of the bench sitting**: the FEEDBACK lists each pin the ELF drives push-pull onto a net that something on the Nucleo also drives (or a net tied to 5 V), with the options, and the architect settles it with the owner before any sitting.
+   - **The precedent:** `sentinel-01-minimal` already ran on this Nucleo in `3310`, with PA0, PA5–PA7 and PA9/PA10 push-pull (its spec's reasons). Say which of the package ELF's pins are new; I2C2's PB10/PB11, open-drain, may be the only ones.
+   - **Settle these two by UM2407, not memory:** PA7, whose Ethernet use `3302` left unconfirmed (`AET-WO-3302.bench.md:179`; `3304` used PB5 instead); and PA9/PA10, which may be the USB OTG FS VBUS and ID lines on this Nucleo. If PA7 needs a solder bridge changed, say so: that needs the owner's hands.
    - `3302`'s correction stands (`AET-WO-3302.bench.md:177`: on this board LD2 is PE1, not PB7).
 2. **Which of `BENCH.md`'s predictions count on a Nucleo. This is the one stop.**
    - For each B2 row and each records-table row (`BENCH.md:83-90`), class it:
@@ -75,15 +77,15 @@ Commit `spike/3311/PREDICTIONS.md` **before** any measurement. Then measure on t
      - **board-dependent:** a pad level, a device's answer, or a status that depends on what is wired. These are `record` on the Nucleo, never judged;
      - **unclear:** say why. Never guess toward judged.
    - The records' Nucleo values follow "U2 empty" (`BENCH.md:113-137`) and B10's "No flash is fitted there, so record 1's value is … not a row" (`:400`). U3 is absent too, so record 2 is TXIS.
-   - `FLASH_OPTSR_CUR` (record 1, `BENCH.md:84`): this Nucleo's `BOR_LEV` is 11 since `bor.sh` (`AET-WO-3310.FEEDBACK.md:161-168`), so the row is `bor-programmed`.
+   - `FLASH_OPTSR_CUR` (word 1, `BENCH.md:84`; "record 1" in `BENCH.md` is the SPI flash read, words 4 and 5): this Nucleo's `BOR_LEV` is 11 since `bor.sh` (`AET-WO-3310.FEEDBACK.md:161-168`), so the row is `bor-programmed`.
    - **Post the table and stop** for the architect's ruling on it.
 3. **The ledger rows.** For `examples/sentinel-01.json` and `examples/sentinel-02-bench.json`, `ledger::bench_rows` at the base: the count, and the counts by class and family.
    - **The audit's count:** say on which specification 404 / 197 / 207 reproduce. If none does, say so and give the counts you measure. Not a stop.
-   - **Rows the kit cannot judge on the Nucleo:** a kernel-clock selector read after another ELF's image (`BENCH.md:402`: a mux can keep a previous image's input across a system reset) is `record`, never judged.
+   - **Rows the kit cannot judge on the Nucleo:** a mux can keep a previous image's *input* across a system reset (`BENCH.md:402`), so any row that judges the mux's behaviour (an SCK, a kernel-clock frequency) needs a power-on reset and is `record`. **A selector's read-back value stays judgeable:** B10 says "a read cannot show the mux's input, only the selector's value". The kit does only a system reset (`probe-rs reset`), never a power-on reset.
    - **Joined against `bench/aet/rows.tsv`** on register, field, address, mask and expected: how many are already run, and on which ELF.
 4. **The ELFs.**
    - The package ELF: its sha256 equals `MANIFEST.json`'s (`:76`). It is copied from `fab/`, never rebuilt.
-   - Main's `sentinel-02-bench` build, in the pinned image as `spike/3310/build-elfs.sh` did. **Predict its sha256.** The lean is `39e38946…2268`, the kit's `sentinel-02-bench-txtfc.elf` (`bench/aet/SHA256SUMS:3`), because `3310` built that ELF from its own branch's generator (`AET-WO-3310.FEEDBACK.md:200`, `:215`), which #519 merged. If it differs, it is a new kit ELF with its own rows, and the FEEDBACK says by what.
+   - **The kit's main-built ELFs are `sentinel-01-minimal` and `sentinel-02-bench`.** Build each from main in the pinned image, as `spike/3310/build-elfs.sh` did, and predict each sha256. `sentinel-01-minimal.elf` (`6c08709b…`) was built before #519's TXTFC fix changed the SPI driver (svd-hal `board.rs:2366`), and its spec uses SPI1, so the lean is that it moves: then it is re-cut with its rows, and the old rows stay as a record of what ran. For `sentinel-02-bench`, The lean is `39e38946…2268`, the kit's `sentinel-02-bench-txtfc.elf` (`bench/aet/SHA256SUMS:3`), because `3310` built that ELF from its own branch's generator (`AET-WO-3310.FEEDBACK.md:200`, `:215`), which #519 merged. If it differs, it is a new kit ELF with its own rows, and the FEEDBACK says by what.
 5. **The rank** (`spike/3311/RANK.md`, item C). For each row in item 3, the bench decision a disagreement would change, one of:
    - **R1:** a pass line in `BENCH.md` or a `FAB-NOTES` procedure (for example `TIMINGR`, `BRR`, a pin's `AFR`/`OTYPER`);
    - **R2:** a twin model or a ledger class (the row would become `observed`, or a Tviburi row);
@@ -96,10 +98,10 @@ Commit `spike/3311/PREDICTIONS.md` **before** any measurement. Then measure on t
 
 1. **(D) first: the binding test,** appended to `crates/aethelgard-cli/tests/bench_board_tier1.rs`.
    - **Rows:** for each kit ELF built from main, the kit's generated rows (their `register`, `address`, `mask`, `expected`) equal `ledger::bench_rows` of its specification at HEAD, row for row and in order. Build the ledgers as `ledger_tier1.rs:66-69` does. `ledger.rs` is not edited.
-   - **The ELF:** the kit's sha for the package ELF is `package_elf()` (`:517-522`). Better still, `run.sh` reads it from a copy of `MANIFEST.json` in the kit, so there is no fifth copy of the binding to move (F26's lesson). Say which you built and why.
+   - **The ELF (ruled, not a choice):** the kit is delivered with a copy of the package's `MANIFEST.json` and ELF, made at delivery from `fab/`. **No copy is committed in `bench/aet/`,** so there is no fifth binding to move (F26's lesson). `run.sh` refuses a package ELF whose sha256 is not that `MANIFEST.json`'s, and the binding test holds the kit's expected name and path to `package_elf()` (`:517-522`).
    - **Weight:** the test must run well under `P3_SECONDS` (10 s, `ci/shard.sh:312`), so it needs no `ci/test-weights.tsv` row. A row there is `AET-WO-4420`'s fence: if the test needs one, stop.
    - **Plants, each a test:** a kit row dropped, one added, one with a mask changed, rows reordered, the package ELF's sha one character off. Each fails, naming the row.
-2. **(A) and (B): the rows.** Extend `collect.sh` to cut the new sets: from the ledger dump for (A1) and (B), and from `BENCH.md` by line for (A2), exactly as step 0's ruling classed each row. Every old row of `rows.tsv` stays byte-identical (`cmp` of the old rows, as `3310` did). Add the new ELFs' `BOOT` entries.
+2. **(A) and (B): the rows.** Copy `spike/3310/collect.sh` to `spike/3311/collect.sh` (3310's stays as its record) and extend the copy to cut the new sets: from the ledger dump for (A1) and (B), and from `BENCH.md` by line for (A2), exactly as step 0's ruling classed each row. Every old row of `rows.tsv` stays byte-identical (`cmp` of the old rows, as `3310` did). Add the new ELFs' `BOOT` entries.
 3. **(C): the order.** `run.sh --all-unattended` runs R1 rows first. The results file groups the rows by rank, and the header states the counts per rank.
 4. **The self-test.** Every new path runs against the twin on Furnace: the package ELF on `boards/sentinel-01-bench/sentinel-01-bench.repl`, and main's `sentinel-02-bench`. Record which rows the twin disagrees with, and that each is one the row's source says the twin cannot tell (as `spike/3310/TWIN-DISAGREES.md`).
 5. **(F):** the live-stdin case (P06): `run.sh` given a live stdin, with the stand-in checking that `probe-rs` never reads it. The `OPTLOCK` note, citing `STM32H7_FlashController.cs` L86–94 as F6 read it. The reviewed `bor.sh` in the kit.
@@ -115,7 +117,7 @@ Commit `spike/3311/PREDICTIONS.md` **before** any measurement. Then measure on t
 - **Nothing committed outside the fence moves a byte:** a sha256 list of `boards/*`, `fab/*`, `examples/*`, `ci/expect/*` before and after. `ORDERED.sha256` holds 10 of 10.
 - **The sheets' diffs touch no prediction cell.**
 - **`bash ci/prepush.sh` passes on Furnace, and full CI is green** on the PR's head.
-- **Silicon is not this PR's gate, and nothing in this work order waits for a board.** Running the kit on silicon, Sentinel-01's package ELF included, needs a bench sitting the owner chooses and approves for this kit. The owner packed the bench up on 2026-12-25 and was told no Aethelgard bench work was needed, so no sitting is assumed. The architect reads `run.sh` and runs the kit only at such a sitting. Its results go in a later docs PR, as `3310`'s did.
+- **Silicon is not this PR's gate, and nothing in this work order waits for a board.** Running the kit on silicon, Sentinel-01's package ELF included, needs a bench sitting the owner chooses and approves for this kit. The owner packed the bench up on 2026-12-25 and was told no Aethelgard bench work was needed, so no sitting is assumed. The architect reads `run.sh` and runs the kit only at such a sitting. The owner's approval for it must name what flashing does (each `probe-rs download` erases and programs flash sectors) and the pin preconditions from step 0 item 1. `bor.done` must travel with the kit, so `bor.sh` refuses a second run. Its results go in a later docs PR, as `3310`'s did.
 
 ## Adversarial pass, full
 
@@ -170,7 +172,7 @@ After the adversarial pass, remove what the change does not need: duplicated cut
 
 ## Flag-and-stop conditions
 
-- **Step 0 item 1:** a pin the package ELF drives meets a driven Nucleo net or 5 V.
+- **The binding test's time:** measure it in step 0. If it passes `P3_SECONDS` (10 s), it needs a `ci/test-weights.tsv` row, which is `AET-WO-4420`'s fence: stop.
 - **Step 0 item 2:** always, for the ruling.
 - **A measured value the predictions did not state.**
 - **A row whose prediction is ambiguous about what silicon should read** (`AET-WO-3310.md`'s rule). List it; don't guess.
