@@ -296,6 +296,16 @@ In the kit:
     - the ELF's line, at the judged sha.
   - FAB-NOTES and every hardware file are unchanged.
 
+**F26. `fab/sentinel-01-bench/BENCH.md` is a fourth binding of the package ELF, outside the package, and the READY check missed it.** `fab/sentinel-01-bench/BENCH.md:5`; defect (mine); **for the architect to decide; not built** (bus, 04:50Z).
+- **What failed:** CI run 51722188847 on READY `a6e0609a`: `gates`, `tools-shard (0)` and `tools-shard (14)`, on `bench_board_tier1`'s `the_bench_sheet_names_the_package_elf` (L638) and `a_bench_sheet_naming_another_elf_fails` (L703).
+  - BENCH.md:5 still named the old ELF, `fadfa1ef…8357`.
+  - AET-WO-3308 (3) requires the bench sheet to name exactly the package's ELF.
+- **Why it was missed:** the ELF is bound in four places: the ELF itself, MANIFEST's `files` line, the verdict's `elf_sha256` (through `verdict_sha256`), and BENCH.md:5. The re-bind (F25) covers the first three, inside the package. The READY step committed the artifact and ran only the route checks, not the bench-sheet tests.
+- **Fixed, as ruled at 04:50Z:** only the sha on BENCH.md:5, now `f309534a4362d8f55d20167ea156de7f4b43721369facce1821241617a65fedb` in full. No other byte of BENCH.md changed, and the `NOT_AN_ELF` digests it cites stay.
+  - `bench_board_tier1`, in the pinned image under the full-suite lock: 10 passed, both tests above included.
+  - `git grep fadfa1ef` afterwards: history in two FEEDBACK files (this one and 4240e's), plus `spike/4400i/out/req/{main,req}/verify.json`, verdicts that spike recorded. Left as they are.
+- **Recommendation:** either the re-bind path, (i) or later, names BENCH.md:5 as a binding it moves, or the READY step after a package write runs `bench_board_tier1`.
+
 ## Adversarial pass
 
 **Mutants: 39, one per guard the kit adds. 37 killed, 2 survived.** Lists: `spike/3310/mutants.py` (each mutation, and the case meant to kill it) and `spike/3310/mutants.txt` (the results).
