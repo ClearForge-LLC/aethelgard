@@ -623,30 +623,32 @@ pub fn judge(board: &Board, routed: &Routed, b: &Binding) -> Tap {
         },
     };
     // The ground side: the net of the monitor's ground pin, as the board
-    // carries it, and any one of the part's ground pins on it (never an
-    // input tied to ground, whose pad is not the part's return).
+    // carries it, and any one of the tapped part's ground pins on it (never
+    // an input tied to ground, whose pad is not the part's return). The
+    // tapped part is the part's own, or its tied monitor's anchor
+    // (`AET-WO-4424` A7), whose ground leg the supply gate charges.
     let ground_net = pad_of(board, &b.monitor, &b.monitor_gnd).and_then(|p| p.net.clone());
     let ground = match &ground_net {
         Some(n) => {
-            let pins: Vec<&Pad> = pads_on(board, &b.part, n)
+            let pins: Vec<&Pad> = pads_on(board, &b.tap_part, n)
                 .into_iter()
-                .filter(|p| b.part_ground.contains(&p.number))
+                .filter(|p| b.tap_ground.contains(&p.number))
                 .collect();
             if pins.is_empty() {
                 refused(
                     n,
                     format!(
                         "{} has no ground pin ({}) on `{n}`, the net of {}",
-                        b.part,
-                        b.part_ground.join(", "),
+                        b.tap_part,
+                        b.tap_ground.join(", "),
                         m_name(&b.monitor_gnd)
                     ),
                 )
             } else {
-                side(&b.monitor_gnd, Some(n), &b.part, pins)
+                side(&b.monitor_gnd, Some(n), &b.tap_part, pins)
             }
         }
-        None => side(&b.monitor_gnd, None, &b.part, Vec::new()),
+        None => side(&b.monitor_gnd, None, &b.tap_part, Vec::new()),
     };
     Tap {
         device: b.device.clone(),

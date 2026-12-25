@@ -1,8 +1,9 @@
 //! `AET-WO-4416` (2), ruled 2026-11-29T08:02Z Q1 (B), Q2 R1: a part binds
 //! the rail monitor it names (`monitor_bound`), and is then judged by that
 //! monitor's falling minimum at its own pins; the tap itself is judged on the
-//! copper by `extract`. Sentinel-03 declares no binding, so it stays named
-//! for U30 and U31.B (the board follow-up adopts it).
+//! copper by `extract`. Sentinel-03 as it was before `AET-WO-4424` stage 2
+//! (`sentinel_03_unbound`) declares no binding, so it stays named for U30
+//! and U31.B; stage 2 binds both (`rail_monitor_tie_4424.rs`).
 
 use aethelgard_ir::power::Refusal;
 use aethelgard_ir::supervisor::{self, Binding, Judgement};
@@ -10,7 +11,7 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{assert_power, refused, sentinel_03, spec};
+use power_table::{assert_power, refused, sentinel_03_unbound as sentinel_03, spec};
 
 fn judgement(v: &Value, device: &str) -> Judgement {
     let j = supervisor::judged(&spec(v)).unwrap();
@@ -90,6 +91,8 @@ fn a_module_bound_to_its_monitor_is_judged_by_its_falling_minimum_at_its_pins() 
             part_ground: vec!["9".into(), "19".into()],
             tie: None,
             margin_mv: Some(3),
+            tap_part: "U30".into(),
+            tap_ground: vec!["9".into(), "19".into()],
         }]
     );
     let line = &aethelgard_ir::radio::not_judged(&s)[0];

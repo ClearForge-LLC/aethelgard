@@ -861,11 +861,13 @@ fn modelled(item: &Node<'_>, what: &str) -> Result<(), Refused> {
 /// A footprint's children, its pads' (each with `layers` by canonical name, and a `rect` or
 /// `roundrect` shape, the two the bound boxes exactly), and no copper but
 /// its pads. Returns its library id and `Value`. A field named twice was
-/// refused by the strict reader.
-fn footprint(fp: &Node<'_>) -> Result<(String, (String, String)), Refused> {
+/// refused by the strict reader. Returns too the [`UNFITTED`] attributes it
+/// carries.
+fn footprint(fp: &Node<'_>) -> Result<Footprint, Refused> {
     let reference = fp.field("Reference").map_err(malformed)?.unwrap_or("?");
     let what = format!("footprint {reference}");
     let mut seen = BTreeSet::new();
+    let mut marks = Vec::new();
     for child in fp.lists() {
         let head = keyword(&child, &what)?;
         let Some(&(_, repeats)) = FOOTPRINT.iter().find(|r| r.0 == head) else {
@@ -913,6 +915,13 @@ fn footprint(fp: &Node<'_>) -> Result<(String, (String, String)), Refused> {
             }
             // A footprint's own `layer` names its side.
             "layer" => {}
+            "attr" => {
+                marks = child
+                    .texts()
+                    .filter(|t| UNFITTED.contains(t))
+                    .map(str::to_owned)
+                    .collect();
+            }
             "zone" if child.one("keepout").map_err(malformed)?.is_some() => {}
             _ if on_copper(&child) => {
                 return Err(unmodelled(format!("{what} has `{head}` on a copper layer")));
@@ -926,8 +935,22 @@ fn footprint(fp: &Node<'_>) -> Result<(String, (String, String)), Refused> {
         .map_err(malformed)?
         .unwrap_or("")
         .to_owned();
-    Ok((reference.to_owned(), (lib, value)))
+    Ok((reference.to_owned(), (lib, value), marks))
 }
+
+/// The footprint attributes that take a part off the built board: off the
+/// BOM, off the placement file, not placed, or not in the schematic
+/// (`AET-WO-4424` §5).
+const UNFITTED: [&str; 4] = [
+    "dnp",
+    "exclude_from_bom",
+    "exclude_from_pos_files",
+    "board_only",
+];
+
+/// One footprint's reference, its library id and `Value`, and its
+/// [`UNFITTED`] attributes.
+type Footprint = (String, (String, String), Vec<String>);
 
 /// A board as `read` accepted it: the board and copper as `route` reads
 /// them, and each footprint's library id and `Value`, by reference.
@@ -936,6 +959,9 @@ pub struct ReadBoard {
     pub board: Board,
     pub routed: Routed,
     pub footprints: BTreeMap<String, (String, String)>,
+    /// Each footprint carrying an [`UNFITTED`] attribute, with those
+    /// attributes, by reference (`AET-WO-4424` §5).
+    pub unfitted: BTreeMap<String, Vec<String>>,
     /// The rung and the pour step the board records it was built at
     /// (`AET-WO-4310` (4), ruled D6), `None` with no record; the step `None`
     /// on a board with no buck.
@@ -966,6 +992,7 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
     let board = tree.root();
     let mut once = BTreeSet::new();
     let mut footprints = BTreeMap::new();
+    let mut unfitted = BTreeMap::new();
     let mut ladder = None;
     for item in board.lists() {
         let head = keyword(&item, "the board")?;
@@ -979,7 +1006,10 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
         }
         match head {
             "footprint" => {
-                let (reference, identity) = footprint(&item)?;
+                let (reference, identity, marks) = footprint(&item)?;
+                if !marks.is_empty() {
+                    unfitted.insert(reference.clone(), marks);
+                }
                 if footprints.insert(reference.clone(), identity).is_some() {
                     return Err(refused(
                         "UnmodelledPart",
@@ -1029,6 +1059,7 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
         board,
         routed,
         footprints,
+        unfitted,
         ladder,
     })
 }
@@ -1751,6 +1782,7 @@ mod tests {
             },
             routed: route::Routed::default(),
             footprints: BTreeMap::from([("J1".into(), ("fp".into(), "v".into()))]),
+            unfitted: BTreeMap::new(),
             ladder: None,
         };
         let want = Line {

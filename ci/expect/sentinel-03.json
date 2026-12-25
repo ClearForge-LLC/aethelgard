@@ -3,20 +3,20 @@
     "AET-WO-4423 A0, RUL-22: the one source for what Sentinel-03 (examples/sentinel-03.json) is expected to do.",
     "Written and changed by hand only, in a reviewed diff: no script, flag or environment variable writes it.",
     "Read by ci/s03-expect.py (CI's bench-package-s03 and bench-package-s03-bound) and by via_ring_tier1, which compares extract on the emitted board with `extract`.",
-    "planted_binding.windows (AET-WO-4424, F50 3): each supervisor window of `extract` on the planted board, whole, with its domain; judged by ci/s03-expect.py windows in bench-package-s03-bound.",
+    "windows (AET-WO-4424, F50 3): each supervisor window of `extract` on Sentinel-03's own board, whole, with its domain and a tied monitor's legs; judged by ci/s03-expect.py windows in bench-package-s03-bound. fab_out.credits (AET-WO-4424 R2, A7): each bound part's credit as the extract verdict's conditions state it and FAB-NOTES repeats it.",
     "Checked independently by via_ring_tier1: every supply's verdict against the specification's own drop_limits, its ground_split against the specification's tie, and the outline against board.max_outline_um.",
     "Common mode, named: CI and the tier-1 test run the same engine and the same KiCad, so a fault that moves both alike passes the equality; the specification check does not share it."
   ],
   "specification": "examples/sentinel-03.json",
   "extract": {
     "verdict": "pass",
-    "outline_mm": "98.40 x 99.55",
+    "outline_mm": "98.40 x 97.70",
     "supplies": [
       {
         "domain": "VDD_3V3",
         "load": "U1",
         "load_milliamps": 750,
-        "drop_bound_microvolts": 70400,
+        "drop_bound_microvolts": 70219,
         "verdict": "pass",
         "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       },
@@ -24,7 +24,7 @@
         "domain": "VDD_3V3_RF",
         "load": "U30",
         "load_milliamps": 505,
-        "drop_bound_microvolts": 88089,
+        "drop_bound_microvolts": 96550,
         "verdict": "pass",
         "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       }
@@ -36,53 +36,51 @@
     "failing_gates": []
   },
   "fab_out": {
-    "status": "refused",
-    "kind": "FabricationNotReady",
-    "id": "U30",
-    "unsensed": ["U30", "U31"]
+    "status": "written",
+    "credits": [
+      "U30: credited drop-bounded, not Kelvin: the tie R92 joins the rail about 3.8 mm from U30.1; the leg's bounded drop is 2.533 mV against 3.000 mV of margin, the tie's rail pad taken as an equipotential (AET-WO-4424 R2)",
+      "U31.B: credited drop-bounded, not Kelvin: the tie R92 joins the rail about 63.2 mm from U31.14; the leg's bounded drop is 107.098 mV, and the ground leg's from U30.9 to U31.7 129.568 mV, together 236.666 mV against 1923.000 mV of margin, off the tap at its anchor U30, each terminal pad taken as an equipotential (AET-WO-4424 R2)"
+    ]
   },
-  "planted_binding": {
-    "extract_kinds": ["monitor_untapped"],
-    "untapped": ["U31.B binds U33"],
-    "untapped_sides": ["rail"],
-    "windows": [
-      {
-        "domain": "VDD_3V3_RF",
-        "device": "U30",
-        "monitor": "U32",
-        "monitor_milliamps": 1,
-        "minimum_microvolts": 3303185,
-        "release_millivolts": 3157,
-        "bounds_microohms": {"branch": 533098, "rail": 80377, "sense": 685803, "tap": 34858, "tie": 20000},
-        "rail": {"bound_microvolts": 41377},
-        "ground": {"bound_microvolts": 56164},
-        "bottom_microvolts": "3205644",
-        "verdict": "pass",
-        "leg": {"at": "U30.1", "bound_microohms": 4275, "credit": "drop-bounded, not Kelvin: the tie R92 joins the rail about 3.8 mm from U30.1; the leg's bounded drop is 2.164 mV against 3.000 mV of margin, the tie's rail pad taken as an equipotential", "distance_micrometres": 3804, "drop_microvolts": 2164, "load_milliamps": 506, "margin_microvolts": 3000, "tie": "R92", "verdict": "pass"},
-        "conditions": [
-          "supply: R92's pad on `VDD_3V3_RF` an equipotential, as each terminal pad is: the leg's bound to U30.1 takes the current through the whole pad (AET-WO-4424 R2)",
-          "supply: U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
-          "supply: `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does"
-        ]
-      },
-      {
-        "domain": "VDD_3V3_RF",
-        "device": "U31.B",
-        "monitor": "U33",
-        "monitor_milliamps": 1,
-        "minimum_microvolts": 3303185,
-        "release_millivolts": 3157,
-        "bounds_microohms": {"branch": 79087, "rail": 141125, "tap": 36199},
-        "rail": {"bound_microvolts": 43319},
-        "ground": {"bound_microvolts": 57196},
-        "bottom_microvolts": "3202670",
-        "verdict": "pass",
-        "conditions": [
-          "supply: U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
-          "supply: `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does"
-        ]
-      }
-    ],
-    "why": "AET-WO-4423 B: each ground side is credited at its part's pad through the pour keep-outs (A5), and each monitor's window at its own pins holds (A8). AET-WO-4424 stage 1: U32 senses through its tie R92, so U30's rail side is credited drop-bounded (its leg in its window), and the planted binding is refused by U31.B's rail side alone"
-  }
+  "windows": [
+    {
+      "domain": "VDD_3V3_RF",
+      "device": "U30",
+      "monitor": "U32",
+      "monitor_milliamps": 1,
+      "minimum_microvolts": 3303185,
+      "release_millivolts": 3157,
+      "bounds_microohms": {"branch": 765901, "rail": 104554, "sense": 967182, "tap": 27199, "tie": 20000},
+      "rail": {"bound_microvolts": 53787},
+      "ground": {"bound_microvolts": 44073},
+      "bottom_microvolts": "3205325",
+      "verdict": "pass",
+      "leg": {"at": "U30.1", "bound_microohms": 5015, "credit": "drop-bounded, not Kelvin: the tie R92 joins the rail about 3.8 mm from U30.1; the leg's bounded drop is 2.533 mV against 3.000 mV of margin, the tie's rail pad taken as an equipotential", "distance_micrometres": 3804, "drop_microvolts": 2533, "load_milliamps": 505, "margin_microvolts": 3000, "tie": "R92", "verdict": "pass"},
+      "conditions": [
+        "supply: R92's pad on `VDD_3V3_RF` an equipotential, as each terminal pad is: the leg's bound to U30.1 takes the current through the whole pad (AET-WO-4424 R2)",
+        "supply: U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
+        "supply: `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does"
+      ]
+    },
+    {
+      "domain": "VDD_3V3_RF",
+      "device": "U31.B",
+      "monitor": "U32",
+      "monitor_milliamps": 1,
+      "minimum_microvolts": 3303185,
+      "release_millivolts": 3157,
+      "bounds_microohms": {"branch": 765901, "rail": 104554, "sense": 967182, "tap": 27199, "tie": 20000},
+      "rail": {"bound_microvolts": 53787},
+      "ground": {"bound_microvolts": 44073},
+      "bottom_microvolts": "3205325",
+      "verdict": "pass",
+      "leg": {"at": "U31.14", "bound_microohms": 212075, "credit": "drop-bounded, not Kelvin: the tie R92 joins the rail about 63.2 mm from U31.14; the leg's bounded drop is 107.098 mV, and the ground leg's from U30.9 to U31.7 129.568 mV, together 236.666 mV against 1923.000 mV of margin, off the tap at its anchor U30, each terminal pad taken as an equipotential", "distance_micrometres": 63199, "drop_microvolts": 107098, "ground": {"anchor": "U30", "at": "U31.7", "bound_microohms": 26367, "current_milliamps": 4914, "drop_microvolts": 129568, "from": "U30.9"}, "load_milliamps": 505, "margin_microvolts": 1923000, "tie": "R92", "verdict": "pass"},
+      "conditions": [
+        "supply: R92's pad on `VDD_3V3_RF` an equipotential, as each terminal pad is: the leg's bound to U31.14 takes the current through the whole pad (AET-WO-4424 R2)",
+        "supply: U10's input current at the pack's minimum less the input path's drop (8916 mV), entering at its PGND pin: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
+        "supply: `VDD_5V`'s load (U10), entering at J6, J7, J8's ground pads: it enters on `GND_PWR`, which joins GND at R70 alone on the board as read; no off-board path joins `GND_PWR` to GND (a port whose peer is grounded elsewhere, such as an ESC on the battery, is such a path), and no chain of parts through another net does",
+        "supply: U30's and U31's ground pads on `GND` equipotentials, as each terminal pad is: the ground leg's bound takes the current through each whole pad (AET-WO-4424 A7)"
+      ]
+    }
+  ]
 }

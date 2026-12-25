@@ -162,6 +162,8 @@ fn binding() -> Binding {
         part_ground: vec!["9".into(), "19".into()],
         tie: None,
         margin_mv: Some(3),
+        tap_part: "U30".into(),
+        tap_ground: vec!["9".into(), "19".into()],
     }
 }
 
@@ -908,6 +910,69 @@ fn a_tied_monitor_is_tapped_at_its_tie_s_sense_pad_and_named_through_it() {
         why(&t.rail),
         "U32.3 is on `U32_SENSE`, not `VDD_3V3_RF`, the net of U30's pad"
     );
+}
+
+/// `AET-WO-4424` A7: a tied monitor binding U30 and U31.B has one ground
+/// branch, at its anchor U30's ground pins; untied, each binding had one.
+#[test]
+fn a_tied_monitor_binding_two_parts_has_one_ground_branch_at_its_anchor() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sentinel-03-unsplit.json");
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    v["radio_modules"][0]["enable"]["monitor_bound"] = true.into();
+    v["power"]["uart_crossings"][0]["controls"][0]["monitor_bound"] = true.into();
+    v["power"]["rail_monitors"][0]["tie"] =
+        serde_json::json!({"reference": "R92", "part": "CRCW0402_Z_0"});
+    let spec: Specification = serde_json::from_value(v).unwrap();
+    let senses: Vec<(String, String, Vec<String>)> = Stack::of(&spec)
+        .unwrap()
+        .senses
+        .into_iter()
+        .map(|s| (s.monitor, s.part, s.at))
+        .collect();
+    assert_eq!(
+        senses,
+        [(
+            "U32".to_owned(),
+            "U30".to_owned(),
+            vec!["9".to_owned(), "19".to_owned()]
+        )]
+    );
+}
+
+/// `AET-WO-4424` A7: a device off its tied monitor's anchor (Y here, U31.B's
+/// stand-in, its supply pad alone on the rail) is tapped at the tie's sense
+/// pad and at the anchor's ground, named through each; at its own ground
+/// pins, which the monitor's ground branch never reaches, it would not be.
+#[test]
+fn a_device_off_the_anchor_is_tapped_at_the_anchor_s_ground() {
+    let off = Binding {
+        device: "Y".into(),
+        part: "Y".into(),
+        part_supply: "1".into(),
+        part_ground: vec!["7".into()],
+        margin_mv: Some(1_923),
+        ..tied_binding()
+    };
+    assert_eq!((off.tap_part.as_str(), off.tap_ground.len()), ("U30", 2));
+    let t = tap::judge(&tied_board(), &tied_copper(), &off);
+    assert!(t.tapped(), "{t:?}");
+    assert_eq!(
+        (t.rail.at.as_deref(), t.rail.via.as_deref()),
+        (Some("2"), Some("R92"))
+    );
+    assert_eq!(
+        (t.ground.at.as_deref(), t.ground.via.as_deref()),
+        (Some("9"), Some("U30"))
+    );
+    let own = Binding {
+        tap_part: "Y".into(),
+        tap_ground: vec!["7".into()],
+        ..off
+    };
+    let t = tap::judge(&tied_board(), &tied_copper(), &own);
+    assert!(!t.tapped(), "{t:?}");
 }
 
 #[test]

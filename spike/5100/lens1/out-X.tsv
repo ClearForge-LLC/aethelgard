@@ -1,0 +1,12 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+X-A9-1	container/Dockerfile:182	L182-L206	A			install the Tviburi register-truth models for the twin	L186-L205 fetch 10 Tviburi stm32h7-*-restate.repl models (adc, dma, dmamux, flash, gpio, i2c, pwr, rcc, timer, usart), each pinned by sha256	risk	guarded headers hash Tviburi release (campaign.rs:1658-1664)
+X-A9-2	container/smoke.sh:85	L80-L91	A			prove the image's simulator loads the reference platform	L85 loads platforms/boards/nucleo_h753zi.repl as the smoke target; the negative control is neutral	no	a second target adds a line
+X-A9-3	crates/aethelgard-cli/templates/i2c-spi-bench.json:7	L1-L95	D			the init template's starting specification	L7 part STM32H753ZITx, L12 mode ldo, L37-L89 H7 pin names; a second family adds a template, not code	no	a new template file beside it
+X-A10-1	.github/workflows/ardupilot-image.yml:363	L363-L390	A			hold the pin table to the firmware ecosystem's own table	L358-L382 copies STM32H753xx.py out of the pinned ArduPilot image and runs svd-hal's ardupilot_leg against it	no	a second family adds a matrix leg
+X-A10-2	.github/workflows/ardupilot-image.yml:209	L209-L318	V			generate each board's hwdef.dat and compare to the committed fixture	L261-L262 generate hwdef per board and cmp; boards are data, the job is neutral	no	—
+X-A10-3	.github/workflows/ci.yml:314	L314-L605	N			run the tool-dependent test shards	L398-L416 comments naming the H7 adversaries (PA9, RCC, AFRH, OTYPER) the shards run; the job itself names no part	no	—
+X-A10-4	.github/workflows/ci.yml:132	L132-L176	V			package every crate and check its licence inputs	L176 names svd-hal's vendored ST data licences; a second vendor's data adds names	no	—
+X-A10-5	ci/test-weights.tsv:35	L35	V			test-cost weights	crate name svd-hal in a comment	no	—
+X-A11-1	crates/aethelgard-pincheck/Cargo.toml:3	L3-L9	N			the published crate's description and keywords	L3 "a linked STM32H7 firmware", L9 keyword stm32	no	metadata only
+X-A11-2	crates/aethelgard-hwdef/Cargo.toml:9	L9	N			the published crate's keywords	L9 keyword stm32	no	metadata only
+X-A11-3	crates/aethelgard-svd-hal/Cargo.toml:9	L9	N			the published crate's keywords	L9 keywords stm32, svd	no	metadata only

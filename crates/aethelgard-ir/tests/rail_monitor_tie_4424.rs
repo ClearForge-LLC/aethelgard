@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{assert_power, refused, sentinel_03, spec};
+use power_table::{assert_power, refused, sentinel_03_unbound as sentinel_03, spec};
 
-/// Sentinel-03 with U30 bound to U32 and U32 tied by R92, as
-/// `ci/plant-s03-bound.py` plants it.
+/// Sentinel-03 before stage 2, with U30 bound to U32 and U32 tied by R92
+/// (`AET-WO-4424` A6, stage 1's plant).
 fn tied() -> Value {
     let mut v = sentinel_03();
     v["radio_modules"][0]["enable"]["monitor_bound"] = json!(true);
@@ -150,4 +150,114 @@ fn a_second_source_on_the_tied_rail_is_refused_by_name() {
         .unwrap()
         .push(second);
     assert_power(&refused(&v), Refusal::DomainWithTwoSources, "VDD_3V3_RF");
+}
+
+/// `tied()` with U31's OE bound to U32 too: Sentinel-03 as stage 2 binds it
+/// (`AET-WO-4424` A7).
+fn tied_both() -> Value {
+    let mut v = tied();
+    v["power"]["uart_crossings"][0]["controls"][0]["monitor_bound"] = json!(true);
+    v
+}
+
+/// `AET-WO-4424` A7: a tied monitor binds several parts, each tapped at the
+/// one with the least margin, its anchor; the rest are credited off that tap
+/// through two legs, by name.
+#[test]
+fn a_tied_monitor_binds_two_parts_tapped_at_its_least_margin_anchor() {
+    let v = tied_both();
+    let s = spec(&v);
+    s.validate().unwrap();
+    let b = supervisor::bindings(&s).unwrap();
+    let got: Vec<_> = b
+        .iter()
+        .map(|b| {
+            (
+                b.device.as_str(),
+                b.tap_part.as_str(),
+                b.tap_ground.clone(),
+                b.margin_mv,
+            )
+        })
+        .collect();
+    // U30: 3,003 less 3,000 mV; U31.B: 3,003 less its 1,080 mV (`power-parts.json`)
+    assert_eq!(
+        got,
+        [
+            ("U30", "U30", vec!["9".to_owned(), "19".to_owned()], Some(3)),
+            (
+                "U31.B",
+                "U30",
+                vec!["9".to_owned(), "19".to_owned()],
+                Some(1_923)
+            ),
+        ]
+    );
+    let c = supervisor::check(&s, aethelgard_ir::power::check(&s).unwrap().as_ref()).unwrap();
+    let text = |id: &str| {
+        c.iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, t)| t.clone())
+            .unwrap()
+    };
+    assert!(
+        text("monitor_tap_judged:U30")
+            .starts_with("U30: credited drop-bounded, not Kelvin, by U32's")
+    );
+    let u31 = text("monitor_tap_judged:U31.B");
+    assert!(
+        u31.starts_with("U31.B: credited drop-bounded, not Kelvin, off U32's tap at its anchor U30 (the bound part with the least margin), by U32's falling minimum less two legs' drops")
+            && u31.contains("which its tie R92 alone joins to the rail beside U30, and its ground at one of U30's ground pins (9, 19)")
+            && u31.contains("the rail leg from R92's rail pad to U31.14, charged with the domain's whole load, and the ground leg from that ground pin to U31's ground pin (7)")
+            && u31.contains("refuses the credit when the two drops reach the 1923 mV margin (U32's falling minimum less U31.B's)"),
+        "{u31}"
+    );
+}
+
+/// An untied monitor binding two parts is still refused: two cuts at two
+/// parts' pads cannot both hold (`AET-WO-4416` (2)).
+#[test]
+fn an_untied_monitor_binding_two_parts_is_still_refused() {
+    let mut v = tied_both();
+    v["power"]["rail_monitors"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("tie");
+    let e = refused(&v);
+    assert_power(&e, Refusal::RailMonitorInvalid, "U31");
+    assert!(
+        e.to_string()
+            .contains("U30 and U31 both bind U32: a monitor is tapped at one part's pads"),
+        "{e}"
+    );
+}
+
+/// `AET-WO-4424` stage 2: Sentinel-03 as committed ties U32 by R92 and binds
+/// U30 and U31.B, tapped at U30, each credited on its condition.
+#[test]
+fn sentinel_03_binds_u30_and_u31_b_through_its_tie() {
+    let v = power_table::sentinel_03();
+    let s = spec(&v);
+    s.validate().unwrap();
+    let b: Vec<_> = supervisor::bindings(&s)
+        .unwrap()
+        .into_iter()
+        .map(|b| (b.device, b.tap_part, b.tie))
+        .collect();
+    assert_eq!(
+        b,
+        [
+            ("U30".to_owned(), "U30".to_owned(), Some("R92".to_owned())),
+            ("U31.B".to_owned(), "U30".to_owned(), Some("R92".to_owned())),
+        ]
+    );
+    let j = supervisor::judged(&s).unwrap();
+    for d in ["U30", "U31.B"] {
+        let (_, got) = j.iter().find(|(p, _)| p.device == d).unwrap();
+        assert_eq!(
+            *got,
+            Judgement::Conditional(format!("monitor_tap_judged:{d}")),
+            "{d}"
+        );
+    }
 }

@@ -1,8 +1,8 @@
 //! `AET-WO-4417b`: the Tviburi pin has one value. `aethelgard-twin`'s
 //! release and ledger hashes are `container/TVIBURI`'s (which
 //! `tools-image.yml` hands to `check-tviburi.sh`), and the tools image's
-//! Dockerfile fetches that file's tarball and the ten restate files from its
-//! commit.
+//! Dockerfile fetches that file's tarball, which ships the restate files
+//! (`AET-WO-4420`: v0.3.0), and lays them into `model/`.
 
 use std::path::Path;
 
@@ -29,40 +29,28 @@ fn the_twin_container_tviburi_and_the_dockerfile_name_one_release() {
     };
     assert_eq!(value("release"), RELEASE_SHA256);
     assert_eq!(value("ledger"), LEDGER_SHA256);
-    let (tarball, commit) = (value("tarball"), value("commit"));
+    assert_eq!(
+        value("commit").len(),
+        40,
+        "container/TVIBURI's commit, whole"
+    );
+    let tarball = value("tarball");
     let docker = repo("container/Dockerfile");
     let tarball = tarball.strip_prefix("sha256:").unwrap();
     assert!(docker.contains(&format!(
         "echo \"{tarball}  /opt/renode/tviburi/tviburi-release.tar\" | sha256sum -c -"
     )));
     assert!(docker.contains(
-        "https://github.com/ClearForge-LLC/tviburi/releases/download/v0.1.0/tviburi-release.tar"
+        "https://github.com/ClearForge-LLC/tviburi/releases/download/v0.3.0/tviburi-release.tar"
     ));
-    // The ten restate files, each from the release commit and each checked.
-    let restates: Vec<&str> = docker
-        .lines()
-        .filter_map(|l| {
-            l.split(&format!("/ClearForge-LLC/tviburi/{commit}/model/"))
-                .nth(1)
-        })
-        .collect();
-    assert_eq!(restates.len(), 10, "{restates:?}");
-    for r in restates {
-        let name = r.trim_end_matches(" \\");
-        assert!(
-            name.starts_with("stm32h7-") && name.ends_with("-restate.repl"),
-            "{name}"
-        );
-        assert!(
-            docker.contains(&format!(
-                "  /opt/renode/tviburi/model/{name}\" | sha256sum -c -"
-            )),
-            "{name}"
-        );
-    }
+    // The restate files are the tarball's, moved into `model/` where the
+    // CLI reads them; nothing else is fetched from Tviburi.
+    assert!(docker.contains(
+        " && mv /opt/renode/tviburi/stm32h7-*-restate.repl /opt/renode/tviburi/model/ \\"
+    ));
     assert_eq!(
         docker.matches("ClearForge-LLC/tviburi/").count(),
-        11,
-        "the tarball and the ten restate files, nothing else from Tviburi"
+        1,
+        "the tarball, nothing else from Tviburi"
     );
 }

@@ -3989,6 +3989,16 @@ fn loads_drawn(
         return Ok(());
     };
     let drawn = drawing.drawn_nets();
+    // `AET-WO-4424`: a tied rail monitor draws its rail's current through its
+    // tie, on its own sense net, so that net is on the rail for its row
+    let tied = |r: &str, net: &str, rail: &str| {
+        power.rail_monitors.iter().any(|m| {
+            m.reference == r
+                && m.tie.is_some()
+                && m.rail == rail
+                && net == aethelgard_ir::supervisor::sense_net(&m.reference)
+        })
+    };
     for (i, l) in power.loads.iter().enumerate() {
         let Some(r) = &l.reference else {
             continue;
@@ -4005,7 +4015,9 @@ fn loads_drawn(
                     ),
                 );
             }
-            Some(nets) if !nets.contains(&l.domain) => {
+            Some(nets)
+                if !nets.contains(&l.domain) && !nets.iter().any(|n| tied(r, n, &l.domain)) =>
+            {
                 let on: Vec<String> = nets.iter().map(|n| format!("`{n}`")).collect();
                 return refuse(
                     "LoadPartOffRail",

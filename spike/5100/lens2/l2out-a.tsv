@@ -1,0 +1,165 @@
+id	class	flag	bug	seam	job	what	inv08	inv08_why
+P003	A	? one ST line only (RCC. prefix); rest neutral		twin	list the findings a campaign's records show, by kind	L466: a register named RCC.* read with an enable bit off counts locked peripheral access	no	H7 path stays byte for byte
+P007	A			twin	join pin-device records and count their GPIO and ADC findings	L2997-3000: output's first BSRR word, set bit n, reset bit n+16, n from split_pin's index	no	H7 path stays byte for byte
+P010	S			pinmux	whether MODER and AFSEL fields put a pin on an AF	L3374: MODER 0b10 alternate mode and AFSEL equal to af (RM0433 11.4.1)	no	H7 path stays byte for byte
+P012	S	? A if read as witness consistency, a neutral job		pinmux	whether a TX witness equals the GPIOx MODER/AFR register reads	L3719-3740: parses P[A-K]n, names GPIOx.MODER and AFRL/AFRH, extracts 2-bit and 4-bit fields	no	H7 path stays byte for byte
+P013	S			periph	receiver tolerance rows by USART M bits	L3748-3755: RM0433 Tables 406/407 rows keyed by USART_CR1.M[1:0], an ST register column	no	H7 path stays byte for byte
+P014	A			clock	whether a framing check re-derives the static serial check	L3810-3830: M bits by word size, Table 406/407 by BRR[3:0], BRR 16..0xFFFF, 64 MHz reset kernel	no	H7 path stays byte for byte
+P015	V			text	the twin's boot run length in virtual time	L4236: 100 ms; RM0433 named only in the attached comment on timer clocks	no	nothing ST in the value
+P016	A			periph	whether a motor timing check re-derives the static check	L4277-4318: PSC+1, ARR+1, CCR idle rule (ARR+1 high), kernel must be 64 MHz reset clock	no	H7 path stays byte for byte
+P017	A	? N if the PSC+1 tick model counts as generic		periph	whether a motor witness agrees with its solved output	L4370-4372: realized period and high time from ARR and CCR ticks of PSC+1 kernel cycles	no	H7 path stays byte for byte
+P020	V			text	citation of the supervisor table's source	L22-29: DS12117 Table 16 page, read-from and sha256: citation values (1219 tie-break f)	no	citation only
+P023	S			supply	highest BOR level the option bytes select	L144: 3, ST's BOR_LEV numbering 0 to 3	no	H7 path stays byte for byte
+P024	S			supply	thresholds active at a BOR level	L147-153: BOR0 always plus BOR[bor_level], ST's VBOR0..3 numbering	no	H7 path stays byte for byte
+P025	A			supply	resets the supply supervisor holds for rail crossings	L201 active(bor_level); L226-230 BOR0 release delayed T_RSTTEMPO (DS12117 Table 16)	no	H7 path stays byte for byte
+P028	A			periph	the USART register tags a serial framing needs	L209-216: 9-bit word CR1.M0, 7-bit CR1.M1, inversion CR2.RXINV and CR2.TXINV	no	H7 path stays byte for byte
+P032	S			pinmux	port letter and index of an ST pin name	L426-435: parses P, port letter, 0..15; callers derive BSRR and MODER bit positions from the index	no	H7 path stays byte for byte
+P033	S			twin	one campaign record kind and its fields	fields: brown_out FLASH_OPTSR BOR_LEV word L533, psc/arr/ccr L696-698, MODER/AFSEL pairs L819-821, bsrr L897	risk	archived trace fields carry ST register words
+P036	N			text	serialize a record's fields after kind and timestamp	pure value mapping; ST only as field names: bor_level L1647, psc L1766, bsrr L1990	no	no ST logic to move
+P037	N			text	parse a record of a kind from its payload	pure field reads; ST only as field names: bor_level L2276, psc L2363, bsrr L2521	no	no ST logic to move
+P038	A			twin	field-level rules each record kind must hold	L2864 AF<=15, L2885 BOR<=3, L3034 PSC/ARR<=0xFFFF, L3119 BRR 16..0xFFFF, L3141 M<=2, L3173 mode<=3, L3289 ADC1/ADC3	no	H7 path stays byte for byte
+P238	S			pinmux	width of a pin's MODER field	L489: 2 bits per pin (RM0433 11.4.1)	no	H7 path stays byte for byte
+P239	S			pinmux	MODER code for alternate-function mode	L494: 0b10 (RM0433 11.4.1)	no	H7 path stays byte for byte
+P240	S	? A if bus ownership counts as a neutral job		pinmux	register fields one solved bus owns	L520-563: RCC enable gates, GPIOx.MODER at 0b10, AFRL/AFRH AFSEL positions from the ST header	no	H7 path stays byte for byte
+P241	S			periph	bits a motor output owns in its timer's registers	L2118-2138: CCMR1/CCMR2 byte, CCER nibble and CCRk by channel, ST timer layout	no	H7 path stays byte for byte
+P242	A			periph	a replayed run with every solved bus joined to the ST header	L2188 cmsis::register_facts; L2207 TIM and L2242 USART block sizes; join per bus, motor and port	no	H7 path stays byte for byte
+R-A11-5	S			pinmux	width of a pin's AFSEL field	L490: 4 bits per pin (RM0433 11.4.9)	no	H7 path stays byte for byte
+R-A11-6	S			periph	USART framing fields Renode's model stores nowhere	L145: CR1.M0, CR1.M1, CR2.RXINV, CR2.TXINV, ST USART register fields	no	H7 path stays byte for byte
+P255	A			eco	ArduPilot's timer and USART kernel clocks for an oscillator	L57 HSI 64 MHz; L61 PLL1 M/N/P with D1CPRE and D1HPRE; L66 VOS Scale1	no	H7 path stays byte for byte
+P256	A			eco	hold a declared foreign clock to ArduPilot's tree	L109-131: compares APB1/APB2 timer clocks, USART kernels and the VOS scale (L125)	no	H7 path stays byte for byte
+P257	A	? logic generic; ST via DS12117 VIL/VIH helpers and leakage		part	judge a boot-pin pull-down resistor over the supply range	L79-90: BOOT0 leakage and VIL/VIH from DS12117 Table 49 helpers; messages cite Tables 49 and 50	no	H7 path stays byte for byte
+P262	A			clock	judge a solved HSE clock tree	L670-760: RCC_PLLCKSELR/PLLCFGR/PLL1DIVR fields, PLL1RGE ranges, DS12117 VCO limits; L773 from_rcc at VOS Scale 2	no	H7 path stays byte for byte
+P264	A			part	sink current an I2C driver gives per mode and rail	L71-73: 3 mA; Fast-mode Plus 8 mA at 2.7 V or more else 4 mA (DS12117 Table 50)	no	H7 path stays byte for byte
+P266	S			clock	code a solved SPI kernel writes on its mux	L222-226: SPI123SEL 000 and 100; SPI45SEL/SPI6SEL 000 and 011	no	H7 path stays byte for byte
+P268	S			clock	whether PLL1 runs from the HSI on kernel-switch words	L414-503: PLLSRC, DIVM1, DIVN1/P1/R1 codes, PLL1FRACEN, PLL1RGE, VCO range, Q max per VOS, DIVQ1EN	no	H7 path stays byte for byte
+P270	S	? A if a clock input running counts as neutral		clock	whether a clock-tree input runs at an instant	L579 FROM_RESET inputs; L584-597 pll1_q_ck via PLLCFGR DIVQ1EN bit 17 and judge_words	no	H7 path stays byte for byte
+P273	A			clock	every enabled peripheral has a running kernel clock	L779-872: selector per instance, ADCSEL CKMODE, spi_code, shared SPIxSEL, ST mux inputs	no	H7 path stays byte for byte
+P275	A			clock	validate a declared foreign clock's values	L1330 serial::PERIPHERALS set; L1345-1348 USART16SEL and USART234578SEL groups must share one clock	no	H7 path stays byte for byte
+P279	V			text	check an identifier against RUL-14's rules	only .repl in a comment, a Renode file name, not ST	no	nothing ST
+P281	N			text	static checks validate runs on buses, supply, motors and ports	L3655 SPI supply bands read from the speeds table; DS12117 and RM0433 only in doc	no	no ST logic to move
+P282	A	? orchestrator; ST lines 4081-4103 only		supply	validate the declared specification, steps 1 to 13d	L4083 bor_level against MAX_BOR_LEVEL; L4081 HSE tree judge; L4091-4103 foreign clock APB timers, VOS, USARTs	no	H7 path stays byte for byte
+P283	A	? one ST line (AF above 15)		pinmux	refuse the first malformed value of a solved topology	L4964: alternate_function above 15, ST's AF0-AF15 numbering; rest neutral identifier checks	no	H7 path stays byte for byte
+P284	A			periph	validate the solved motor outputs and their clock	L5203 VOS rule; L5232 reset RCC tree; L5263 TIM peripherals; L5291 PSC/ARR 16-bit; TIMn_CHk	no	H7 path stays byte for byte
+P285	S	? a fn, but its content is RCC reset values (6a)		clock	the reset RCC tree at VOS Scale 2	L345-360: HSI 64 MHz, D1CPRE/HPRE/D1PPRE/D2PPRE/D3PPRE 1, TIMPRE false, VOS Scale2	no	H7 path stays byte for byte
+P287	A			clock	the AHB clock of a solved clock tree	L374: sys_ck / D1CPRE / HPRE (RM0433 Figure 49)	no	H7 path stays byte for byte
+P288	A			clock	the core clock the cycle counter counts	L381: sys_ck / D1CPRE	no	H7 path stays byte for byte
+P289	A			clock	the APB1 peripheral clock	L388: rcc_hclk1 / D2PPRE1	no	H7 path stays byte for byte
+P290	A			clock	the APB4 peripheral clock	L396: rcc_hclk1 / D3PPRE, the D3 domain prescaler	no	H7 path stays byte for byte
+P291	A			clock	kernel clock of the timers on one APB bus	L407-417: D2PPRE1/D2PPRE2, TIMPRE factor 2 or 4 (RM0433 Table 57)	no	H7 path stays byte for byte
+P292	S			clock	decode six RCC registers into a clock	L439 HSIDIV; L453-466 SWS and ready bits; D1CPRE, HPRE, D1PPRE, D2PPRE fields; TIMPRE bit 15	no	H7 path stays byte for byte
+P293	S			clock	pll1_p_ck from the RCC PLL registers	L527-584: PLLSRC, DIVM1 (32 unmodelled), DIVN1, even DIVP1, reference 1-16 MHz, VCO 150-960 MHz	no	H7 path stays byte for byte
+P294	S			clock	decode D3PPRE into its divider	L639-640: RCC_D3CFGR bits 6:4, 0xx gives 1, else 2 to 16	no	H7 path stays byte for byte
+P296	S			periph	a timer's update DMA request on DMAMUX1	L767-772: lookup in UP_REQUESTS, ST DMAMUX1 request numbers	no	H7 path stays byte for byte
+P297	S			periph	the APB bus a timer instance sits on	L777: TIM1, TIM8, TIM15-17 on APB2, the rest APB1 (RM0433 Table 8)	no	H7 path stays byte for byte
+P298	S			periph	whether a timer instance has BDTR's main output enable	L788: TIM1, TIM8, TIM15-17	no	H7 path stays byte for byte
+P299	A			periph	PSC, ARR and CCR for one motor output	L965-1036: returns timer words; CCR ARR+1 holds high (RM0433 p. 1558); 16-bit ranges	no	H7 path stays byte for byte
+P300	A			periph	static silicon check of a motor output's timer words	L1080 timer_kernel_hz(apb(timer)); PSC+1, ARR+1 and CCR against the declared timing	no	H7 path stays byte for byte
+P301	A			periph	instance names a device reference may not take	L53-57: GPIOA-K, I2C1-4, SPI1-6, serial::PERIPHERALS, TIMn: the H753's instance set	no	H7 path stays byte for byte
+P304	A	? one ST line (PH0)		part	every path onto an MCU net from off its supply	L506: the external clock's path pinned to PH0, the H7's OSC_IN; rest neutral	no	H7 path stays byte for byte
+P305	A	? two ST lines (PA13, PA14)		part	build the off-domain walk's nets, sources and pins	L563-564: SWDIO on PA13 and SWCLK on PA14, hard-coded	no	H7 path stays byte for byte
+P306	S			part	whether a held pin structure is of the FT family	L125: structure before the first underscore equals FT, a DS12117 pin-structure code	no	H7 path stays byte for byte
+P307	A			part	whether the solver may offer a pin to a net	L309: at a connector, only a pin with a held FT structure	no	H7 path stays byte for byte
+P308	N			text	refusal note naming pins withheld at a connector	L314-330: message text names FT; logic delegates to offers	no	no ST logic to move
+P309	A			part	step 26: reservations, motor pulls, connector-facing hand pins	L511-512 reset-pull pins (RM0433 p. 542); L548 is_ft structure; messages cite DS12117 Table 8	no	H7 path stays byte for byte
+P311	N			text	judge a pin device's ADC inputs against the MCU row	row-driven RAIN and reservoir (L1315); ST only in names VREF+, VDDA and AN2834	no	no ST logic to move
+P313	A	? N if the ADC2_ prefix counts as a name only matched		periph	place pin devices' ADC inputs and signals	L2216: ADC2_ channels unmodelled unless pinned; FT via offers; instance names only matched	no	H7 path stays byte for byte
+P316	A			supply	the MCU as a consumer of its supply	L1636-1637: bor_level indexes the VBOR falling-max rows, ST's BOR_LEV numbering	no	H7 path stays byte for byte
+P332	A			supply	read one power-parts row's kind	L2798-2848: an MCU row must hold exactly four BOR levels, VBOR0 to VBOR3, rising	no	H7 path stays byte for byte
+P333	A			periph	USART word-length field for a framing	L97-103: returns USART_CR1.M[1:0]: 8 bits 00, 9 bits 01, 7 bits 10	no	H7 path stays byte for byte
+P334	A			periph	USART stop-bit field for a framing	L108-114: returns USART_CR2.STOP: 1 bit 00, 2 bits 10	no	H7 path stays byte for byte
+P335	S	? A if a port's kernel clock counts as neutral		clock	a USART instance's kernel clock at reset	L203-205: USART1/6 by D2PPRE2, others by D2PPRE1 (USART16SEL, USART234578SEL at reset)	no	H7 path stays byte for byte
+P336	A			clock	BRR for a baud on a kernel clock	L221-228: nearest USARTDIV, BRR 16..0xFFFF (RM0433 48.5.7, 48.8.5)	no	H7 path stays byte for byte
+P337	S			periph	receiver tolerance row for a BRR and M bits	L285-292: Table 406 when BRR[3:0] is 0 else Table 407, by USART_CR1.M	no	H7 path stays byte for byte
+P341	A			clock	static silicon check of a serial port's BRR and framing	L409-457: kernel_hz by instance, m_bits, Table 406/407 tolerance, solve_brr, stop field	no	H7 path stays byte for byte
+P345	A			periph	first framing field outside what the firmware can write	L802 7-9 data bits; L808-822 M[1:0] word and STOP field (RM0433 48.8.1-2)	no	H7 path stays byte for byte
+P350	S			clock	per_ck at reset from CKPERSEL	L99-101: CKPERSEL 00 selects hsi_ker_ck, 64 MHz	no	H7 path stays byte for byte
+P351	S			clock	select-field code that picks an SPI kernel	L142-152: SPI123SEL 100 per_ck, SPI45SEL/SPI6SEL 011 hsi_ker_ck, 000 reset	no	H7 path stays byte for byte
+P352	S			clock	clock a select code gives with RCC at reset	L165-172: SPI123SEL 100; SPI45SEL/SPI6SEL 000 PCLK and 011 HSI kernel	no	H7 path stays byte for byte
+P353	S	? A if an SPI kernel's Hz counts as neutral		clock	an SPI instance's kernel clock on a solved clock	L190-219: SpiSelect by instance, pll1_q_ck from PLLCKSELR/PLL1DIVR, APB via D2PPRE2 or D3PPRE	no	H7 path stays byte for byte
+P354	S			clock	deviation budget of an ST SPI kernel source	L224-229: per_ck and hsi_ker_ck take the HSI's; pll1_q_ck and APB the source's	no	H7 path stays byte for byte
+P355	A			clock	check one SPI controller's divider against its declared speed	L263-296: MBR 0..7 divides the kernel by 2^(MBR+1) (RM0433 50.11.3)	no	H7 path stays byte for byte
+P356	S			clock	an I2C instance's kernel clock at reset	L383: I2C1-I2C4 at the 64 MHz reset PCLK (I2C123SEL, I2C4SEL)	no	H7 path stays byte for byte
+P357	S			periph	the I2C_CR1 word the bring-up writes	L392-400: PE, interrupt enables, DNF, ANFOFF, DMA and NOSTRETCH fields, all 0	no	H7 path stays byte for byte
+P359	S			clock	TIMINGR field constraints for an I2C mode	L587-609: PRESC, SCLL, SCLH, SCLDEL, SDADEL with tSYNC and tAF (RM0433 47.4.9)	no	H7 path stays byte for byte
+P360	S			clock	whether SDADEL meets the data-valid bound	L612-618: (SDADEL*(PRESC+1)+4) cycles within tVD;DAT	no	H7 path stays byte for byte
+P361	S			clock	whether any TIMINGR word fits at a prescaler	L623-633: widest SCLDEL 0xF, SDADEL 0xF, SCLH and SCLL 0xFF at PRESC m-1	no	H7 path stays byte for byte
+P362	S			clock	judge one TIMINGR word on the HSI	L644-646: a TIMINGR word judged on the HSI budget	no	H7 path stays byte for byte
+P363	S			clock	judge one TIMINGR word on a source budget	L650-662: a TIMINGR word judged between the fastest and slowest kernel	no	H7 path stays byte for byte
+P364	S			clock	judge a TIMINGR word between kernel bounds	L666-710: decodes TIMINGR, tightness per field, least PRESC, reserved bits 27:24	no	H7 path stays byte for byte
+P365	A			clock	rule for one I2C controller's kernel, CR1 and timings	L731-733: check_i2c_on on the HSI budget	no	H7 path stays byte for byte
+P366	A			clock	rule for one I2C controller on its clock's budget	L737-756: i2c_kernel_hz by instance, I2C_CR1 equality, a TIMINGR word per mode	no	H7 path stays byte for byte
+P367	S	? A if a port's kernel clock counts as neutral		clock	a USART instance's kernel clock from a clock	L772-779: USART1/6 by D2PPRE2, USART2/3 and UART4/5/7/8 by D2PPRE1, with D1CPRE and HPRE	no	H7 path stays byte for byte
+P368	S			clock	rule for a USART's BRR	L824-837: usart_kernel_hz, then BRR the nearest USARTDIV within 16..0xFFFF	no	H7 path stays byte for byte
+P369	S	? body is a generic nearest-divisor test; S by its BRR input		clock	the BRR inequality on a kernel clock	L841-856: 2*abs(BRR*baud-kernel)<=baud, BRR_MIN 16, BRR_MAX 0xFFFF	no	H7 path stays byte for byte
+P370	A			pinmux	pull field a topology implies for a net's pin	L877-891: returns PUPDR codes 00, 01 up, 10 down (RM0433 11.4.4)	no	H7 path stays byte for byte
+P371	V			text	whether a net's pin is open-drain	L897-899: the solved I2C lines; OTYPER only in the doc comment	no	nothing ST in the body
+P372	A			part	pins the solver never assigns	L28 RESERVED_PINS PA13, PA14, PC14, PC15; L31-32 PH0 and PH1 beside a crystal, PH0 beside an external clock	no	H7 path stays byte for byte
+P376	A			part	solve a specification to a topology	L582 TIMn; L728 ADC1 first (stm32h7_mcuconf); L787 CKMODE; L804 pin_speeds; FT via offers	risk	mixed body; extraction can reorder placement steps
+P377	A			pinmux	one pin's output speed for its SPI line	L838-845: the speed table's choose returns an OSPEEDR code	no	H7 path stays byte for byte
+P378	A			clock	validate step 21: BRR and baud error on the clock	L881-893: one kernel asserted across serial::PERIPHERALS; port_on on the list's first	no	H7 path stays byte for byte
+P379	A			clock	serial port's BRR and static check, refused by name	L908-952: solve_brr, check_silicon, Table 406/407 row and M bits in the refusal	no	H7 path stays byte for byte
+P381	A			clock	the solved clock for a declared HSE	L989 h1_words PLL words; L999-1007 PLL1 source, SolvedHse words, FLASH_ACR	no	H7 path stays byte for byte
+P382	A			clock	flash wait-state word for a fastest HCLK	L1018-1026: FLASH_ACR LATENCY and WRHIGHFREQ from RM0433 Table 17's VOS2 rows	no	H7 path stays byte for byte
+P383	A			clock	PLL1 words reaching 64 MHz from a source frequency	L1052-1095: DIVM1, PLL1RGE ranges, VCOSEL, DIVP1/DIVN1/DIVQ1, packed PLLCKSELR, PLLCFGR, PLL1DIVR	no	H7 path stays byte for byte
+P384	S			clock	the PLL1 switch when an SPI1-3 kernel is per_ck	L1103-1117: SpiKernel::PerCk triggers hsi_switch_words into a SolvedKernelSwitch	no	H7 path stays byte for byte
+P385	S	? no input; HSI is ST's; A if read as a frequency		clock	PLL1 words for the kernel switch from the HSI	L1140-1170: PLLSRC 00, PLL1RGE, wide VCO, DIVQ1 at most 200 MHz, packed words	no	H7 path stays byte for byte
+P386	S			clock	the kernel an SPI instance gets on a clock	L1186-1192: SPI1-3 per_ck or pll1_q_ck, SPI4-6 hsi_ker_ck or PCLK	no	H7 path stays byte for byte
+P387	S			clock	budget the solver sizes an ST SPI kernel by	L1199-1204: PerCk and HsiKerCk the HSI's, Pll1Q and Pclk the clock's	no	H7 path stays byte for byte
+P388	A			clock	SPI divider for a declared speed on a kernel	L1209-1212: MBR 0..7, kernel / 2^(MBR+1) (RM0433 50.11.3)	no	H7 path stays byte for byte
+P389	S			clock	an I2C instance's kernel clock on a clock	L1254-1259: I2C1-3 by D2PPRE1, I2C4 by D3PPRE	no	H7 path stays byte for byte
+P390	A			clock	TIMINGR word for an I2C mode on a kernel	L1320-1354: PRESC loop; SCLH, SCLL, SCLDEL, SDADEL packed at bits 28, 20, 16, 8, 0	no	H7 path stays byte for byte
+P391	A			clock	one I2C controller's kernel, CR1 and TIMINGR words	L1368 i2c_kernel_hz by instance; L1379-1383 I2C_CR1 and synthesize_timingr per mode	no	H7 path stays byte for byte
+P392	A			periph	each motor output's PSC, ARR and CCR on the clock	L1394-1398: APB1 and APB2 timer kernels asserted equal (RM0433 Table 57)	no	H7 path stays byte for byte
+P393	A			part	build the solver's model from specification and pin table	L1909 TIMn_CHk channels from AF names; L1915 I2C/SPI instances; L1958 USART TX/RX; u8 AF numbers	risk	candidate order feeds the search
+P394	N			text	pins a signal may take on an instance	L2040-2049: filters pins_for by offers; FT named only in the doc	no	no ST logic to move
+P398	A			pinmux	slowest output speed meeting a line's rate and edge	L172-212: tries OSPEEDR 00 then 01, VBAT pins' Fmax, DS12117 rows	no	H7 path stays byte for byte
+P399	A			pinmux	parse one row of the output speed table	L271-321: ospeedr 00-11 grades, 1.62-2.7 and 2.7-3.6 V bands, note 5 compensation cell for 10/11	no	H7 path stays byte for byte
+P400	A			pinmux	parse and check an output speed table	L332-408: vbat_pins, a row per OSPEEDR 0..3, band and load	no	H7 path stays byte for byte
+P401	A			supply	the reset's falling minimum and its source	L365-376: bor_level indexes the BOR falling-minimum rows	no	H7 path stays byte for byte
+P402	A			supply	every powered part with its minimum supply	L489-496: the MCU's minimum is the first BOR row, VBOR0 (DS12117 Table 111 note 1)	no	H7 path stays byte for byte
+P404	S			clock	a clock family's maximum at a VOS scale	L157-162: LIMITS row indexed by vos (RM0433 Table 60)	no	H7 path stays byte for byte
+P405	S	? A if judging clocks against limits counts as neutral		clock	judge clocks at a VOS scale against family maxima	L190-207: limit_hz(family, vos) per clock	no	H7 path stays byte for byte
+P406	A			clock	the AHB clock of a solved clock	L216: sys_ck / D1CPRE / HPRE	no	H7 path stays byte for byte
+P407	A			clock	the bus clocks of a solved clock	L224-260: fCPU, fHCLK, fPCLK1-4 by D1CPRE, HPRE, D1PPRE, D2PPRE1/2, D3PPRE	no	H7 path stays byte for byte
+P408	S			periph	whether a timer instance sits on APB2	L266: TIM1, TIM8, TIM15-17	no	H7 path stays byte for byte
+P409	S	? A if a timer's kernel clock counts as neutral		clock	kernel clock of a timer instance	L274-287: on_apb2 by instance, D2PPREx, TIMPRE factor (RM0433 Table 57)	no	H7 path stays byte for byte
+P411	S			clock	judge FLASH_ACR at reset against Table 17	L455-473: LATENCY, WRHIGHFREQ, reserved bits, TABLE_17 by VOS	no	H7 path stays byte for byte
+P412	A			clock	the clock rule on a generated topology	L507-546: generated clocks at t.clock.vos, SPI kernel budgets, flash_at_reset	no	H7 path stays byte for byte
+P413	S			clock	judge a foreign firmware's clock decoded from RCC registers	L586-660: PLLSRC bits, D3PPRE, APB timer kernels, Table 60 USART families, VOS limits	no	H7 path stays byte for byte
+P415	S			supply	PWR_CR3 supply bits for a core supply mode	L717-724: SCUEN 0, LDOEN and BYPASS by RM0433 Table 34's row	no	H7 path stays byte for byte
+R-A1-3	S			clock	a USART instance's Table 60 kernel family	L291-298: USART1/6, USART2/3/UART4/5/7/8, LPUART1 mapped to RM0433 Table 60 rows	no	H7 path stays byte for byte
+P212	N			text	condition text for an oscillator net's bound	L1080: string citing DS12117 Table 49 CIO 5 pF; report text only	no	report text only
+P217	N			text	layout conditions a power-tree board's gate leaves unjudged	L180-186: strings; ST only as the AN2834 citation	no	report text only
+P220	D	? a part identity; D or N		part	the MCU's KiCad symbol id	L780: MCU_ST_STM32H7:STM32H753ZITx; a second family adds another symbol	no	H7 path stays byte for byte
+P221	V			text	emit schematic, BOM and board from one part set	L1007-1013: delegates to emit_moved; ST named only in the doc comment	no	nothing ST in the body
+P222	A			part	every part of the design and its connections	L1682-1688 part gate STM32H753ZITx (dispatch); L1746 MCU symbol; L1760 HSE tie	no	H7 path stays byte for byte
+P226	A			part	tie the oscillator pins to their nets	L75-76: PH0 and PH1 positions from the pin table, the H7's OSC_IN and OSC_OUT	no	H7 path stays byte for byte
+P228	N			text	placement rule text for an ADC reservoir capacitor	L114: string citing AN2834 p. 45; 3.0 mm an engine choice	no	report text only
+P233	N			text	judge the MCU's support network from netlist and board	L379 row(mcu.part) data; L507 BOOT0 strap to boot0_pull_down; L801 VCAP DS12117 string	no	no ST logic to move
+P235	N			text	BOOT0's pull-down in the netlist, judged	L1427: calls bench::judge_boot0_pull_down; the rest is netlist topology	no	no ST logic to move
+P246	S	? D if read as rows a second family adds		eco	hwdef lines that keep the SWD port on	L53-56: PA13 JTMS-SWDIO PULLUP, PA14 JTCK-SWCLK PULLDOWN	no	H7 path stays byte for byte
+P248	N			text	every hwdef generator refusal by name	L71-218: messages name STM32H7xx, HSEBYP, ADC1, TIM5/TIM2 and stm32h7_mcuconf.h	no	messages only
+P251	S			eco	hwdef speed token for a stored OSPEEDR	L415-421: OSPEEDR 0 is SPEED_VERYLOW, else SPEED_LOW	no	H7 path stays byte for byte
+P252	A			eco	generate hwdef.dat from a solved topology	L481 STM32H7xx series gate; L561 MCU line; L589 H7 sector; L592 SWD_LINES; L610 STM32_ST_USE_TIMER	no	H7 path stays byte for byte
+P253	A			eco	the solved battery sense for hwdef	L834-838: ADC1 only; channel parsed from INPn	no	H7 path stays byte for byte
+P417	N			text	the ELF symbol holding the reset GPIO table	L24: gpio_default_config, a name only	no	a name only
+P419	A	? S if read as ST registers asked by name		eco	read the reset GPIO configuration out of a linked ELF	L337-363: 308 bytes as 11 ports x 7 words: MODER, OTYPER, OSPEEDR, PUPDR, ODR, AFRL, AFRH	no	H7 path stays byte for byte
+P427	S			pinmux	MODER, AFRL and AFRH of one port from hwdef.h	L18-22: fields moder, afrl, afrh, ST GPIO registers	no	H7 path stays byte for byte
+P430	S			eco	read a port's VAL_GPIOx_MODER into a MODER word	L380-416: PIN_MODE_ INPUT 0, OUTPUT 1, ALTERNATE 2, ANALOG 3, 2 bits per pin	no	H7 path stays byte for byte
+P431	S			eco	read a port's VAL_GPIOx_AFRL/AFRH into a word	L418-449: PIN_AFIO_AF(n, m), 4 bits per pin, pins 0-7 or 8-15	no	H7 path stays byte for byte
+P432	A	? S if read as ST registers asked by name		eco	read MODER, AFRL and AFRH of every port	L452-464: over PORTS A-K, moder and afr per port	no	H7 path stays byte for byte
+P435	D	? N if read as names only		eco	ArduPilot's H7 I2C timing macros	L46: HAL_I2C_H7_100_TIMINGR, HAL_I2C_H7_400_TIMINGR	no	H7 path stays byte for byte
+P436	A			eco	ArduPilot's battery monitor against the solved sense	L338-342: ADC1 only, INPn channel as HAL_BATT_VOLT_PIN; cites stm32h7_mcuconf.h	no	H7 path stays byte for byte
+P437	A	? N if the macro names count as names only		eco	ArduPilot's I2C clock against the slowest declared bus	L681-690: any I2C_TIMINGS macro defined is a finding	no	H7 path stays byte for byte
+P439	S	? D if read as the part's port list		part	the GPIO ports the reset table holds	L23: A to K, the H753's ports	no	H7 path stays byte for byte
+P443	S			pinmux	SYSCFG_PMCR's PC2SO and PC3SO bits	L48: bits 26 and 27	no	H7 path stays byte for byte
+P444	S			eco	every ChibiOS writer of SYSCFG_PMCR with its mask	L63-68: hal_mac_lld.c writers; masks PA1SO bit 25 and EPIS bits 23:21	no	H7 path stays byte for byte
+P445	S	? kind mod is not in CLASSES 1; classed by its items		eco	who writes SYSCFG_PMCR in the judged ArduPilot	L43-80: SOURCE, PC2SO_PC3SO bits, Writer, WRITERS with register masks	no	H7 path stays byte for byte
+P446	S			pinmux	one port's seven GPIO register words	L84-92: moder, otyper, ospeedr, pupdr, odr, afrl, afrh	no	H7 path stays byte for byte
+P447	S	? names generic; the value set is MODER's four codes		pinmux	a pin's mode	L103-108: Input, Output, Alternate, Analog, neutral names	no	H7 path stays byte for byte
+P448	S			pinmux	a pin's reset mode and alternate function	L147-152: PA13-15 and PB3-4 alternate AF0, every other pin analog	no	H7 path stays byte for byte
+P449	S			pinmux	a pin's mode and AF from its register words	L163-168: AFRL/AFRH 4-bit field, MODER 2-bit field	no	H7 path stays byte for byte
+P450	S			pinmux	a pin's ODR bit	L172-174: ODR bit n	no	H7 path stays byte for byte
+P451	S			pinmux	a pin's OTYPER, OSPEEDR and PUPDR fields	L178-185: 1-bit OTYPER, 2-bit OSPEEDR, 2-bit PUPDR	no	H7 path stays byte for byte
+P456	S	? A if two decodes agreeing counts as neutral		eco	ELF and hwdef.h agree on MODER, AFRL and AFRH	L422-440: compares the three ST registers per port	no	H7 path stays byte for byte
+P458	A			pinmux	judge firmware's reset GPIO against topology, package and allow-list	L515-749: OSPEEDR, PUPDR and ODR findings, AF numbers, SWD reset AF0, PinId over A-K	no	H7 path stays byte for byte

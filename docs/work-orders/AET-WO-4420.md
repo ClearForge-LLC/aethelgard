@@ -50,3 +50,46 @@
 - After (1).
 - **A tool's binary hash differs between the image and CI's runner.** Stop with both.
 - **A committed ordered file moves.**
+
+## Amendment 1 (2026-12-25, the architect, from `AET-WO-5100` Q5 and Q7)
+
+**What it changes.** Two places change what a guarded H7 verdict binds of Tviburi:
+- the campaign header's `TVIBURI` and `TVIBURI_LEDGER` entries, which `campaign.rs:1658-1664` hashes whole;
+- the guarded form of `:28`'s twin field.
+
+As both stand, a Tviburi release that only *adds* a second family's model changes the release hash and the ledger hash. Every guarded H7 verdict then moves, against `INV-08`.
+
+**What it replaces, and what stands.**
+- **Replaced:** `:28`'s `tviburi@<release sha>` form, for guarded verdicts only; and the two whole-file header entries.
+- **Unchanged:** `:28`'s other fields (each tool's binary sha256), `:33`'s plants, and `:38`. Every twin verdict names its twin, a stock verdict says `twin: stock`, and a verdict without `twin` is refused.
+
+**The new binding** (read against Tviburi at `ddeaad6e`, the commit `container/TVIBURI` pins):
+- **Members:** a guarded verdict's twin field names the Tviburi members the run loaded, in load order, each with its file's sha256 from the format-3 tarball's `file` lines.
+- **`Tviburi.cs`:** this is the shared overlay every guarded run loads (`scripts/prelude.resc:6`), and it is not a `file` line. It is bound by its own sha256 in the member list. Today the release hash binds it, so leaving it out would leave it unbound, against `INV-03`.
+- **Ledger:** schema 3 keys a row by (peripheral, register, field), and no field names a member. So rows are attributed **by peripheral**, through the guard's map from a peripheral to its `stm32h7-{name}-restate.repl`.
+  - The header carries one sha256 per loaded member, over that member's rows in file order.
+  - It carries one more sha256 over the rows of the H7's peripherals that have no restate file (`inherited-unaudited`, `stock-wrong`, `reserved`). The guard uses those rows as its allow-list (Tviburi `RUL-17`), so they bind as one H7 group.
+  - It never carries the whole ledger's hash.
+- **Measure before you build:** list every schema-3 row with the member or group it falls to. If any row maps to no H7 peripheral, or to more than one member, stop and report.
+- **The trace keeps the rest:** the release sha and the whole ledger's sha go in the trace only.
+- **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set.
+
+**Two limits, stated.** This work order closes neither; both are Tviburi changes, recorded in the roadmap's §7.1, and conditions of P5's exit gate.
+- **`Tviburi.cs`:** a second family's change to it still moves every H7 verdict. Closing it takes a per-family overlay.
+- **Ledger rows name no family.** Schema 3's `peripheral` is a platform instance name (`sysbus.spi1`, `sysbus.rcc`). A second family's rows on the same instance name would fall to an H7 member, and its stock peripherals' rows would fall to the H7 group. Today the ledger holds the H7 alone, so nothing collides. Closing it takes ledger rows that name their family, or a ledger per family. Until then, the H7 group is defined as the rows whose peripheral is in the H7 platform's own instance list (from the run's per-family `RENODE_FILES`), never as "no restate file".
+
+**Its proof (plants, each with a mutant):**
+- (a) A planted release that **adds** one non-H7 member, on a peripheral name the H7 platform does not have, with its ledger and MANIFEST rows, moves no committed H7 verdict and no header.
+- (b) A planted release that changes one H7 member's file, or one of its ledger rows, moves both.
+- (c) A planted release that changes only `Tviburi.cs` moves every guarded H7 verdict and header.
+- (d) A planted release that adds a non-H7 ledger row on an H7 peripheral name (`sysbus.spi1`) moves the H7 member it collides with. (c) and (d) make the two limits visible; they are expected to move.
+
+**Committed files.** This change moves every committed guarded verdict and campaign header **once, by design**.
+- List every moved file. Re-derive each with the repository's own tooling (the Sentinel-01-bench package by the `write` dispatch, as `:40` says), and show that each diff is the twin and header lines only.
+- `:52`'s stop ("a committed ordered file moves") is lifted for this change, but only for files whose diff is exactly those lines.
+- `ORDERED.sha256` pins the Gerbers and the drill file, so it must still hold 10 of 10. If it moves, stop.
+
+**Where it lands.** In this work order's identity work, as one header change, not two.
+- It is **not** part of PR 2, the IMAGE bump.
+- At stage B's start, report whether it fits stage B at no extra cost. If not, it is this work order's next stage.
+- Either way, it lands before P5's first build work order merges.

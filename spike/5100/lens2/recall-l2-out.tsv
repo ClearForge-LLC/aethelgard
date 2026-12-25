@@ -1,0 +1,464 @@
+path:line	kind	name	st	why
+crates/aethelgard-hwdef/src/lib.rs:39	const	HAL_STORAGE_SIZE:	no	
+crates/aethelgard-hwdef/src/lib.rs:65	fn	spi_mode	no	
+crates/aethelgard-hwdef/src/lib.rs:222	fn	kind	no	
+crates/aethelgard-hwdef/src/lib.rs:260	fn	id	no	
+crates/aethelgard-hwdef/src/lib.rs:220	impl	Refusal	no	
+crates/aethelgard-hwdef/src/lib.rs:317	fn	push	no	
+crates/aethelgard-hwdef/src/lib.rs:323	fn	comment	no	
+crates/aethelgard-hwdef/src/lib.rs:316	impl	Lines	no	
+crates/aethelgard-hwdef/src/lib.rs:331	fn	map_baudrate	no	
+crates/aethelgard-hwdef/src/lib.rs:362	const	AF_LABEL_PREFIXES:	yes	ST peripheral names SDMMC, OCTOSPI, QUADSPI in AF label prefixes (ChibiOS STM32 AF labels), L362-363
+crates/aethelgard-hwdef/src/lib.rs:371	fn	protocol	no	
+crates/aethelgard-hwdef/src/lib.rs:386	fn	implied	no	
+crates/aethelgard-hwdef/src/lib.rs:396	fn	rc_runs	no	
+crates/aethelgard-hwdef/src/lib.rs:404	fn	parity_letter	no	
+crates/aethelgard-hwdef/src/lib.rs:425	fn	spidev_speed	no	
+crates/aethelgard-hwdef/src/lib.rs:436	enum	Family	no	
+crates/aethelgard-hwdef/src/lib.rs:443	fn	family	no	
+crates/aethelgard-hwdef/src/lib.rs:463	fn	mcu_row	no	
+crates/aethelgard-hwdef/src/lib.rs:750	const	MOT_PWM_TYPE_SOURCE:	no	
+crates/aethelgard-hwdef/src/lib.rs:754	fn	mot_pwm_type	no	
+crates/aethelgard-hwdef/src/lib.rs:765	const	EXACT_IN_FLOAT:	no	
+crates/aethelgard-hwdef/src/lib.rs:769	struct	Battery	no	
+crates/aethelgard-hwdef/src/lib.rs:781	fn	lines	yes	ADC1 INP{} H7 ADC channel naming in emitted line, L784
+crates/aethelgard-hwdef/src/lib.rs:777	impl	Battery	yes	ADC1 INP{channel} is the H7 ADC channel naming, L784
+crates/aethelgard-hwdef/src/lib.rs:860	fn	serial	no	
+crates/aethelgard-hwdef/src/lib.rs:1030	fn	i2c	no	
+crates/aethelgard-hwdef/src/lib.rs:1121	const	ROTATIONS:	no	
+crates/aethelgard-hwdef/src/lib.rs:1189	fn	unit	no	
+crates/aethelgard-hwdef/src/lib.rs:1205	fn	rotation	no	
+crates/aethelgard-hwdef/src/lib.rs:1222	fn	spi	yes	SPI divider floor kernel/256 is ChibiOS STM32 SPI prescaler limit, L1305-1318
+crates/aethelgard-pincheck/src/elf.rs:25	const	SYMBOL_SIZE:	yes	11 ports x 7 words: H7 GPIO register count per port, L25
+crates/aethelgard-pincheck/src/elf.rs:27	const	EHDR_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:28	const	SHDR_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:29	const	PHDR_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:30	const	SYM_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:31	const	EM_ARM:	no	
+crates/aethelgard-pincheck/src/elf.rs:32	const	ET_EXEC:	no	
+crates/aethelgard-pincheck/src/elf.rs:33	const	SHF_WRITE:	no	
+crates/aethelgard-pincheck/src/elf.rs:34	const	SHT_PROGBITS:	no	
+crates/aethelgard-pincheck/src/elf.rs:35	const	SHT_SYMTAB:	no	
+crates/aethelgard-pincheck/src/elf.rs:36	const	SHT_STRTAB:	no	
+crates/aethelgard-pincheck/src/elf.rs:37	const	SHF_ALLOC:	no	
+crates/aethelgard-pincheck/src/elf.rs:38	const	PT_LOAD:	no	
+crates/aethelgard-pincheck/src/elf.rs:40	const	PF_X:	no	
+crates/aethelgard-pincheck/src/elf.rs:41	const	STT_OBJECT:	no	
+crates/aethelgard-pincheck/src/elf.rs:43	const	SHN_LORESERVE:	no	
+crates/aethelgard-pincheck/src/elf.rs:45	fn	refuse	no	
+crates/aethelgard-pincheck/src/elf.rs:52	fn	u16_at	no	
+crates/aethelgard-pincheck/src/elf.rs:56	fn	u32_at	no	
+crates/aethelgard-pincheck/src/elf.rs:61	fn	range	no	
+crates/aethelgard-pincheck/src/elf.rs:74	struct	Section	no	
+crates/aethelgard-pincheck/src/elf.rs:84	fn	sections	no	
+crates/aethelgard-pincheck/src/elf.rs:126	fn	symbols_named	no	
+crates/aethelgard-pincheck/src/elf.rs:196	fn	executes	no	
+crates/aethelgard-pincheck/src/elf.rs:322	fn	read	yes	word order MODER,OTYPER,OSPEEDR,PUPDR,ODR,AFRL,AFRH is ST GPIO layout, L349-357
+crates/aethelgard-pincheck/src/elf.rs:368	fn	header	no	
+crates/aethelgard-pincheck/src/elf.rs:410	fn	object	no	
+crates/aethelgard-pincheck/src/elf.rs:498	const	SERIAL_DEF_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:502	struct	SerialEntry	no	
+crates/aethelgard-pincheck/src/elf.rs:520	const	STT_FUNC:	no	
+crates/aethelgard-pincheck/src/elf.rs:524	fn	defines_function	no	
+crates/aethelgard-pincheck/src/elf.rs:538	const	VAR_INFO_SYMBOL:	no	
+crates/aethelgard-pincheck/src/elf.rs:543	const	GROUP_INFO_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:548	const	AP_PARAM_NONE:	no	
+crates/aethelgard-pincheck/src/elf.rs:549	const	AP_PARAM_INT8:	no	
+crates/aethelgard-pincheck/src/elf.rs:550	const	AP_PARAM_INT32:	no	
+crates/aethelgard-pincheck/src/elf.rs:554	const	NAME_MAX:	no	
+crates/aethelgard-pincheck/src/elf.rs:558	const	PASS_ROWS:	no	
+crates/aethelgard-pincheck/src/elf.rs:562	struct	SerialParam	no	
+crates/aethelgard-pincheck/src/elf.rs:614	fn	flash_cstr	no	
+crates/aethelgard-pincheck/src/elf.rs:639	fn	flash_str	no	
+crates/aethelgard-pincheck/src/elf.rs:651	enum	Row	no	
+crates/aethelgard-pincheck/src/elf.rs:660	fn	row	no	
+crates/aethelgard-pincheck/src/elf.rs:675	struct	GroupRow	no	
+crates/aethelgard-pincheck/src/elf.rs:691	fn	group_rows	no	
+crates/aethelgard-pincheck/src/elf.rs:736	const	UART_STATE_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:747	fn	serial_params	no	
+crates/aethelgard-pincheck/src/elf.rs:852	const	GPS_VAR_INFO_SYMBOL:	no	
+crates/aethelgard-pincheck/src/elf.rs:857	const	AP_PARAM_GROUP:	no	
+crates/aethelgard-pincheck/src/elf.rs:858	const	AP_PARAM_FLAG_NESTED_OFFSET:	no	
+crates/aethelgard-pincheck/src/elf.rs:867	fn	gps_receivers	no	
+crates/aethelgard-pincheck/src/elf.rs:896	const	LOAD_DEFAULTS_FILE:	no	
+crates/aethelgard-pincheck/src/elf.rs:897	const	LOAD_EMBEDDED_PARAM_DEFAULTS:	no	
+crates/aethelgard-pincheck/src/elf.rs:898	const	PARAM_DEFAULTS_DATA:	no	
+crates/aethelgard-pincheck/src/elf.rs:899	const	ROMFS_FILES:	no	
+crates/aethelgard-pincheck/src/elf.rs:904	const	PARAM_DEFAULTS_MAGIC:	no	
+crates/aethelgard-pincheck/src/elf.rs:905	const	PARAM_DEFAULTS_HEADER:	no	
+crates/aethelgard-pincheck/src/elf.rs:911	const	SCRIPTING_VAR_INFO:	no	
+crates/aethelgard-pincheck/src/elf.rs:912	const	AP_PARAM_FLAG_ENABLE:	no	
+crates/aethelgard-pincheck/src/elf.rs:916	const	ROMFS_ENTRY_LEN:	no	
+crates/aethelgard-pincheck/src/elf.rs:919	const	ROMFS_NAME_MAX:	no	
+crates/aethelgard-pincheck/src/elf.rs:1103	fn	romfs_inflated	no	
+crates/aethelgard-pincheck/src/elf.rs:1127	const	VERSION_SLACK:	no	
+crates/aethelgard-pincheck/src/elf.rs:1160	fn	first_difference	no	
+crates/aethelgard-pincheck/src/elf.rs:1181	fn	serial_table	no	
+crates/aethelgard-pincheck/src/header.rs:24	fn	refuse	no	
+crates/aethelgard-pincheck/src/header.rs:45	struct	Group	no	
+crates/aethelgard-pincheck/src/header.rs:52	fn	condition	no	
+crates/aethelgard-pincheck/src/header.rs:60	fn	malformed	no	
+crates/aethelgard-pincheck/src/header.rs:253	fn	directive	no	
+crates/aethelgard-pincheck/src/header.rs:270	fn	define_tail	no	
+crates/aethelgard-pincheck/src/header.rs:281	fn	defines	no	
+crates/aethelgard-pincheck/src/header.rs:291	fn	defines_function	no	
+crates/aethelgard-pincheck/src/header.rs:297	fn	refuse_function_like	no	
+crates/aethelgard-pincheck/src/header.rs:316	fn	definition	no	
+crates/aethelgard-pincheck/src/header.rs:360	fn	number	no	
+crates/aethelgard-pincheck/src/header.rs:369	fn	terms	no	
+crates/aethelgard-pincheck/src/header.rs:472	fn	preprocess	no	
+crates/aethelgard-pincheck/src/header.rs:480	fn	value	no	
+crates/aethelgard-pincheck/src/header.rs:532	fn	candidates	no	
+crates/aethelgard-pincheck/src/header.rs:476	impl	Preprocessed	no	
+crates/aethelgard-pincheck/src/identity.rs:37	const	GPIO_STEP:	yes	GPIO port stride 0x400 of H7 GPIO bus map (RM0433 Table 8), L34-37
+crates/aethelgard-pincheck/src/identity.rs:38	const	PORTS:	yes	port letters A-K, the H7 port set, L38
+crates/aethelgard-pincheck/src/identity.rs:41	const	I2C_DEFAULT_CLOCK:	no	
+crates/aethelgard-pincheck/src/identity.rs:49	const	LIST_DEPTH:	no	
+crates/aethelgard-pincheck/src/identity.rs:51	fn	malformed	no	
+crates/aethelgard-pincheck/src/identity.rs:60	fn	split	no	
+crates/aethelgard-pincheck/src/identity.rs:83	fn	args	no	
+crates/aethelgard-pincheck/src/identity.rs:88	fn	inside	no	
+crates/aethelgard-pincheck/src/identity.rs:97	fn	number	no	
+crates/aethelgard-pincheck/src/identity.rs:112	fn	is_name	no	
+crates/aethelgard-pincheck/src/identity.rs:124	fn	walk	no	
+crates/aethelgard-pincheck/src/identity.rs:123	fn	expand	no	
+crates/aethelgard-pincheck/src/identity.rs:152	fn	pal_line	yes	PAL_LINE(GPIOx,n) to P[A-K]n, ST pin naming, L157-160
+crates/aethelgard-pincheck/src/identity.rs:163	fn	line_pin	yes	decodes ChibiOS GPIO base 0x5802_0000 + 0x400 per port into PA..PK, L163-168
+crates/aethelgard-pincheck/src/identity.rs:172	fn	unit	no	
+crates/aethelgard-pincheck/src/identity.rs:180	struct	Out	no	
+crates/aethelgard-pincheck/src/identity.rs:183	fn	push	no	
+crates/aethelgard-pincheck/src/identity.rs:182	impl	Out	no	
+crates/aethelgard-pincheck/src/identity.rs:204	fn	defined_number	no	
+crates/aethelgard-pincheck/src/identity.rs:216	fn	bus_list	no	
+crates/aethelgard-pincheck/src/identity.rs:252	fn	judge	no	
+crates/aethelgard-pincheck/src/identity.rs:277	fn	fraction	no	
+crates/aethelgard-pincheck/src/identity.rs:423	type	SpiDesc	no	
+crates/aethelgard-pincheck/src/identity.rs:429	fn	spi	no	
+crates/aethelgard-pincheck/src/identity.rs:575	fn	motors	no	
+crates/aethelgard-pincheck/src/identity.rs:697	fn	serial_order	no	
+crates/aethelgard-pincheck/src/identity.rs:789	const	SERIAL_PROTOCOLS:	no	
+crates/aethelgard-pincheck/src/identity.rs:798	const	MAVLINK2:	no	
+crates/aethelgard-pincheck/src/identity.rs:799	const	GPS:	no	
+crates/aethelgard-pincheck/src/identity.rs:802	const	GPS2:	no	
+crates/aethelgard-pincheck/src/identity.rs:803	const	RCIN:	no	
+crates/aethelgard-pincheck/src/identity.rs:806	const	RXINV:	no	
+crates/aethelgard-pincheck/src/identity.rs:807	const	TXINV:	no	
+crates/aethelgard-pincheck/src/identity.rs:809	fn	protocol_name	no	
+crates/aethelgard-pincheck/src/identity.rs:850	fn	serial_settings	no	
+crates/aethelgard-pincheck/src/identity.rs:983	fn	baros	no	
+crates/aethelgard-pincheck/src/identity.rs:1062	type	Matrix	no	
+crates/aethelgard-pincheck/src/identity.rs:1071	const	ROTATIONS:	no	
+crates/aethelgard-pincheck/src/identity.rs:1150	fn	expected_matrix	no	
+crates/aethelgard-pincheck/src/identity.rs:1179	fn	imus	no	
+crates/aethelgard-pincheck/src/lib.rs:52	struct	Writer	yes	PMCR writer mask over SYSCFG_PMCR bits; ST register
+crates/aethelgard-pincheck/src/lib.rs:96	struct	GpioConfig	yes	GPIO registers (MODER/AFR) of H7 port set
+crates/aethelgard-pincheck/src/lib.rs:111	fn	from_bits	yes	MODER 2-bit encoding input/output/alternate/analog, L112-117
+crates/aethelgard-pincheck/src/lib.rs:110	impl	Mode	yes	MODER 2-bit encoding 0 input,1 output,2 AF,3 analog is ST GPIO
+crates/aethelgard-pincheck/src/lib.rs:123	struct	PinId	yes	ST pin id: port A-K, pin 0-15
+crates/aethelgard-pincheck/src/lib.rs:130	fn	parse	yes	ST pin names PA0..PK15 parsed, port letters from PORTS
+crates/aethelgard-pincheck/src/lib.rs:141	fn	all	yes	enumerates H7 11 ports x 16 pins
+crates/aethelgard-pincheck/src/lib.rs:128	impl	PinId	yes	P[A-K] pin naming; reset states cite RM0433 (PA13-15, PB3-4 AF0, else analog)
+crates/aethelgard-pincheck/src/lib.rs:156	fn	fmt	no	
+crates/aethelgard-pincheck/src/lib.rs:155	impl	fmt::Display	no	
+crates/aethelgard-pincheck/src/lib.rs:161	impl	GpioConfig	yes	AFRL/AFRH, MODER, ODR, OTYPER, OSPEEDR, PUPDR layouts, RM0433 cited
+crates/aethelgard-pincheck/src/lib.rs:193	fn	decoded	no	
+crates/aethelgard-pincheck/src/lib.rs:251	fn	refuse_unjudged_gpio	no	
+crates/aethelgard-pincheck/src/lib.rs:269	fn	kind	no	
+crates/aethelgard-pincheck/src/lib.rs:285	fn	id	no	
+crates/aethelgard-pincheck/src/lib.rs:267	impl	Refusal	no	
+crates/aethelgard-pincheck/src/lib.rs:304	struct	AllowedPin	no	
+crates/aethelgard-pincheck/src/lib.rs:313	struct	AllowList	no	
+crates/aethelgard-pincheck/src/lib.rs:315	struct	UniqueMap	no	
+crates/aethelgard-pincheck/src/lib.rs:319	struct	V	no	
+crates/aethelgard-pincheck/src/lib.rs:321	type	Value	no	
+crates/aethelgard-pincheck/src/lib.rs:322	fn	expecting	no	
+crates/aethelgard-pincheck/src/lib.rs:325	fn	visit_map	no	
+crates/aethelgard-pincheck/src/lib.rs:320	impl		no	
+crates/aethelgard-pincheck/src/lib.rs:318	fn	deserialize	no	
+crates/aethelgard-pincheck/src/lib.rs:317	impl		no	
+crates/aethelgard-pincheck/src/lib.rs:342	struct	AllowFile	no	
+crates/aethelgard-pincheck/src/lib.rs:346	fn	allow_refusal	no	
+crates/aethelgard-pincheck/src/lib.rs:353	impl	AllowList	yes	allow list pins P[A-K]0-15 and AF 0-15, ST numbering
+crates/aethelgard-pincheck/src/lib.rs:391	struct	Finding	no	
+crates/aethelgard-pincheck/src/lib.rs:403	struct	ConfiguredPin	no	
+crates/aethelgard-pincheck/src/lib.rs:444	type	Named	no	
+crates/aethelgard-pincheck/src/lib.rs:458	fn	sensed	no	
+crates/aethelgard-pincheck/src/lib.rs:468	fn	topology_pin	yes	SWD constant PA13/PA14 is ST pin naming
+crates/aethelgard-pincheck/src/lib.rs:482	fn	named	yes	PART STM32H753ZITx compared; H7 register layout only
+crates/aethelgard-pincheck/src/lib.rs:776	fn	with_identity	no	
+crates/aethelgard-pincheck/src/lib.rs:754	impl	Judgement	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:23	const	COMMIT:	yes	commit of ST cmsis-device-h7 repository
+crates/aethelgard-svd-hal/src/cmsis.rs:25	const	HEADER_SHA256:	yes	sha256 pin of ST stm32h753xx.h header
+crates/aethelgard-svd-hal/src/cmsis.rs:29	const	MAX_DEPTH:	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:33	enum	RegisterError	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:48	fn	kind	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:46	impl	RegisterError	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:57	fn	malformed	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:65	struct	Field	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:73	struct	Layout	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:81	fn	offset	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:79	impl	Layout	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:99	struct	RegisterFacts	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:105	fn	register_facts	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:109	fn	facts_from	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:122	fn	parse	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:154	fn	strip_comment	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:166	fn	literal	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:187	fn	identifier	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:194	fn	unwrap_parens	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:217	fn	value	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:222	fn	resolve	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:266	fn	base	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:365	fn	position	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:378	fn	field	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:423	fn	fields_of	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:501	fn	irq	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:541	fn	irq_max	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:586	fn	region_kib	yes	reads ST header comment `Base address of : <N>KB`, ST-specific shape
+crates/aethelgard-svd-hal/src/cmsis.rs:627	fn	region_size_kib	yes	reads ST header comment shapes for AXI SRAM, D2/D3 SRAM, backup SRAM (H7 memory map), L618-625
+crates/aethelgard-svd-hal/src/cmsis.rs:215	impl	RegisterFacts	yes	reads ST CMSIS device header: base, offsets, regions, with ST comment shapes
+crates/aethelgard-svd-hal/src/cmsis.rs:672	fn	struct_field	no	
+crates/aethelgard-svd-hal/src/cmsis.rs:713	fn	stated_offset	yes	reads ST header's `Address offset:` comment convention
+crates/aethelgard-svd-hal/src/lib.rs:51	fn	kind	no	
+crates/aethelgard-svd-hal/src/lib.rs:49	impl	PinTableError	no	
+crates/aethelgard-svd-hal/src/lib.rs:60	fn	malformed	no	
+crates/aethelgard-svd-hal/src/lib.rs:74	fn	sha256_hex	no	
+crates/aethelgard-svd-hal/src/lib.rs:83	fn	check_hash	no	
+crates/aethelgard-svd-hal/src/lib.rs:101	fn	build	yes	build checks the ST CubeMX MCU and GPIO XML files by pinned hash, L101-109
+crates/aethelgard-svd-hal/src/lib.rs:112	fn	text	no	
+crates/aethelgard-svd-hal/src/lib.rs:119	fn	document	no	
+crates/aethelgard-svd-hal/src/lib.rs:127	fn	children	no	
+crates/aethelgard-svd-hal/src/lib.rs:146	fn	af_number	yes	GPIO_AF<n>_<name> is ST CubeMX alternate-function naming, n 0-15, L147-153
+crates/aethelgard-svd-hal/src/lib.rs:161	fn	parse	yes	parses ST CubeMX Mcu RefName and GPIO XML for the H7 part, L168-170
+crates/aethelgard-twin/src/analog.rs:24	const	DECK_HZ:	no	
+crates/aethelgard-twin/src/analog.rs:25	const	BITS:	no	
+crates/aethelgard-twin/src/analog.rs:26	const	WINDOW_PS:	no	
+crates/aethelgard-twin/src/analog.rs:28	const	EDGE_PS:	no	
+crates/aethelgard-twin/src/analog.rs:30	const	BYTE:	no	
+crates/aethelgard-twin/src/analog.rs:32	const	NACK:	no	
+crates/aethelgard-twin/src/analog.rs:35	const	SOURCE:	no	
+crates/aethelgard-twin/src/analog.rs:36	const	PROBE:	no	
+crates/aethelgard-twin/src/analog.rs:40	struct	Deck	no	
+crates/aethelgard-twin/src/analog.rs:57	fn	decks	no	
+crates/aethelgard-twin/src/analog.rs:68	fn	driven	no	
+crates/aethelgard-twin/src/analog.rs:77	fn	deck	no	
+crates/aethelgard-twin/src/analog.rs:125	fn	decimal	no	
+crates/aethelgard-twin/src/boot.rs:48	const	BOOT_VOSRDY_TIMEOUT:	yes	sentinel for the H7 PWR VOSRDY wait timeout, L48 (name VOSRDY)
+crates/aethelgard-twin/src/boot.rs:84	const	BOOT_HSE_CSS_FAULT:	yes	sentinel for the H7 RCC HSE clock-security fault, L84
+crates/aethelgard-twin/src/boot.rs:87	const	BOOT_FLASH_ACR_NOT_TAKEN:	yes	sentinel for FLASH_ACR write not taken (ST flash register), L87
+crates/aethelgard-twin/src/boot.rs:123	const	SEED:	no	
+crates/aethelgard-twin/src/boot.rs:127	const	MAX_VIRTUAL_NS:	no	
+crates/aethelgard-twin/src/boot.rs:137	const	DSHOT_WINDOW_NS:	no	
+crates/aethelgard-twin/src/boot.rs:142	const	WINDOW:	no	
+crates/aethelgard-twin/src/boot.rs:147	const	MIPS:	no	
+crates/aethelgard-twin/src/boot.rs:155	const	QUANTUM_NS:	no	
+crates/aethelgard-twin/src/boot.rs:159	struct	Region	no	
+crates/aethelgard-twin/src/boot.rs:166	fn	holds	no	
+crates/aethelgard-twin/src/boot.rs:164	impl	Region	no	
+crates/aethelgard-twin/src/boot.rs:173	struct	Memory	yes	flash FLASH_BANK1_BASE to FLASH_END, RAM D1_DTCMRAM_BASE: H7 memory map, L173-177
+crates/aethelgard-twin/src/boot.rs:202	fn	boot_word	yes	boot word is D1_DTCMRAM_BASE, the H7 DTCM, L202-204
+crates/aethelgard-twin/src/boot.rs:229	const	BROWN_OUT_OFFSET:	yes	offset of FLASH_OPTSR_CUR as the firmware read it, L229
+crates/aethelgard-twin/src/boot.rs:235	const	RECORD_BYTES:	no	
+crates/aethelgard-twin/src/boot.rs:238	fn	value_words	no	
+crates/aethelgard-twin/src/boot.rs:244	const	RECORD_UNSET:	no	
+crates/aethelgard-twin/src/boot.rs:248	const	STATUS_OK:	no	
+crates/aethelgard-twin/src/boot.rs:249	const	STATUS_TXIS:	yes	TXIS is the ST I2C ISR flag, L249
+crates/aethelgard-twin/src/boot.rs:251	const	STATUS_RXNE:	yes	RXNE is the ST I2C ISR flag, L251
+crates/aethelgard-twin/src/boot.rs:252	const	STATUS_STOP:	yes	STOP is the ST I2C STOPF flag, L252
+crates/aethelgard-twin/src/boot.rs:254	const	STATUS_RXP:	yes	RXP is the ST H7 SPI status flag, L254
+crates/aethelgard-twin/src/boot.rs:333	fn	judge	yes	judges the BOR_LEV bits of FLASH_OPTSR_CUR, L333-
+crates/aethelgard-twin/src/boot.rs:351	fn	presentation	yes	emits FLASH_OPTSR_PRG, OPTSTART, option key writes for Renode H7 flash, L351-
+crates/aethelgard-twin/src/boot.rs:386	fn	judge_accesses	yes	judges firmware reads of FLASH_OPTSR_CUR, FLASH_ACR, L386-
+crates/aethelgard-twin/src/boot.rs:319	impl	BrownOut	yes	BOR_LEV field in FLASH_OPTSR_CUR/PRG, OPTSTART: H7 option bytes, L319-
+crates/aethelgard-twin/src/boot.rs:472	const	SYST_CSR:	no	
+crates/aethelgard-twin/src/boot.rs:473	const	NVIC_ISER:	no	
+crates/aethelgard-twin/src/boot.rs:478	const	SYST_CSR_ARMED:	no	
+crates/aethelgard-twin/src/boot.rs:484	const	ICSR:	no	
+crates/aethelgard-twin/src/boot.rs:485	const	VECTACTIVE_MASK:	no	
+crates/aethelgard-twin/src/boot.rs:495	const	YIELD:	no	
+crates/aethelgard-twin/src/boot.rs:496	const	B_N_BACK:	no	
+crates/aethelgard-twin/src/boot.rs:500	fn	self_loops	no	
+crates/aethelgard-twin/src/boot.rs:519	impl	Wire	no	
+crates/aethelgard-twin/src/boot.rs:534	struct	StepCheck	no	
+crates/aethelgard-twin/src/boot.rs:583	struct	Unmodelled	no	
+crates/aethelgard-twin/src/boot.rs:602	struct	NotWitnessable	no	
+crates/aethelgard-twin/src/boot.rs:621	struct	IdentityPlan	no	
+crates/aethelgard-twin/src/boot.rs:636	enum	Outcome	no	
+crates/aethelgard-twin/src/boot.rs:650	fn	judge	no	
+crates/aethelgard-twin/src/boot.rs:647	impl	StepCheck	no	
+crates/aethelgard-twin/src/boot.rs:671	fn	status	yes	maps status words to ST I2C TXIS/TC/RXNE/STOPF and SPI RXP flags, L675-
+crates/aethelgard-twin/src/boot.rs:665	impl	Wire	yes	maps status words to ST I2C TXIS/TC/RXNE/STOPF and SPI RXP flags, L671-
+crates/aethelgard-twin/src/boot.rs:693	fn	identity	no	
+crates/aethelgard-twin/src/boot.rs:1010	const	CR1_ARPE:	yes	TIMx_CR1 ARPE bit 7, bare ST register bit, L1010
+crates/aethelgard-twin/src/boot.rs:1020	const	MODE_OUTPUT:	yes	ST GPIO MODER encoding 0b01 output, L1020
+crates/aethelgard-twin/src/boot.rs:1021	const	MODE_AF:	yes	ST GPIO MODER encoding 0b10 alternate, L1021
+crates/aethelgard-twin/src/boot.rs:1022	const	MODE_ANALOG:	yes	ST GPIO MODER encoding 0b11 analog, L1022
+crates/aethelgard-twin/src/drives.rs:49	struct	DriveRule	no	
+crates/aethelgard-twin/src/drives.rs:56	fn	sources	no	
+crates/aethelgard-twin/src/drives.rs:72	fn	is_empty	no	
+crates/aethelgard-twin/src/drives.rs:87	const	TIMER_SOURCES:	yes	Renode timer1/8/15/16/17 are the H7 advanced timers with BDTR.MOE, L84-91
+crates/aethelgard-twin/src/guard.rs:50	struct	ClassMap	no	
+crates/aethelgard-twin/src/guard.rs:57	struct	Board	yes	silicon revision V or Y is STM32H7 revision naming, L57-60
+crates/aethelgard-twin/src/guard.rs:66	struct	Guarded	no	
+crates/aethelgard-twin/src/guard.rs:75	fn	refuse	no	
+crates/aethelgard-twin/src/guard.rs:79	fn	undeclared	no	
+crates/aethelgard-twin/src/guard.rs:86	fn	full_charge_level	no	
+crates/aethelgard-twin/src/guard.rs:97	fn	ident	no	
+crates/aethelgard-twin/src/guard.rs:102	fn	rename	no	
+crates/aethelgard-twin/src/guard.rs:130	fn	take_blocks	no	
+crates/aethelgard-twin/src/guard.rs:181	fn	declarations	no	
+crates/aethelgard-twin/src/guard.rs:205	fn	ident_all	no	
+crates/aethelgard-twin/src/guard.rs:443	fn	class_of	no	
+crates/aethelgard-twin/src/guard.rs:454	fn	adc_levels	yes	ADC1/ADC2 map to adcM1S2, ADC3 to adc3 (H7 ADC guard instances), INP channel
+crates/aethelgard-twin/src/guard.rs:491	fn	left_on_cancelled	no	
+crates/aethelgard-twin/src/hse.rs:45	struct	Step	yes	RCC register word write step of H7 HSE bring-up
+crates/aethelgard-twin/src/hse.rs:98	fn	index	no	
+crates/aethelgard-twin/src/hse.rs:105	fn	name	no	
+crates/aethelgard-twin/src/hse.rs:97	impl	ClockRule	no	
+crates/aethelgard-twin/src/lib.rs:179	fn	kind	no	
+crates/aethelgard-twin/src/lib.rs:177	impl	TwinError	no	
+crates/aethelgard-twin/src/lib.rs:216	enum	Kind	yes	Kind::Adc is ADC1 or ADC3, the H7 ADC set
+crates/aethelgard-twin/src/lib.rs:229	fn	kind	yes	peripheral kinds from GPIOx, TIM, ADCS: H7 naming set
+crates/aethelgard-twin/src/mavlink.rs:21	const	MESSAGES:	no	
+crates/aethelgard-twin/src/mavlink.rs:24	const	STX:	no	
+crates/aethelgard-twin/src/mavlink.rs:27	const	HEADER:	no	
+crates/aethelgard-twin/src/mavlink.rs:29	const	SIGNED:	no	
+crates/aethelgard-twin/src/mavlink.rs:32	const	ARM_DISARM:	no	
+crates/aethelgard-twin/src/mavlink.rs:36	const	FORCE_CODES:	no	
+crates/aethelgard-twin/src/mavlink.rs:38	const	SAFETY_ARMED:	no	
+crates/aethelgard-twin/src/mavlink.rs:44	const	SKIP_CHECKS:	no	
+crates/aethelgard-twin/src/mavlink.rs:52	fn	stored	no	
+crates/aethelgard-twin/src/mavlink.rs:62	enum	Refused	no	
+crates/aethelgard-twin/src/mavlink.rs:69	enum	Use	no	
+crates/aethelgard-twin/src/mavlink.rs:76	struct	Message	no	
+crates/aethelgard-twin/src/mavlink.rs:88	fn	messages	no	
+crates/aethelgard-twin/src/mavlink.rs:93	fn	messages_in	no	
+crates/aethelgard-twin/src/mavlink.rs:128	fn	x25	no	
+crates/aethelgard-twin/src/mavlink.rs:140	struct	Frame	no	
+crates/aethelgard-twin/src/mavlink.rs:154	enum	Malformed	no	
+crates/aethelgard-twin/src/mavlink.rs:165	fn	fmt	no	
+crates/aethelgard-twin/src/mavlink.rs:164	impl	std::fmt::Display	no	
+crates/aethelgard-twin/src/mavlink.rs:182	fn	parse	no	
+crates/aethelgard-twin/src/mavlink.rs:241	fn	parse_exact	no	
+crates/aethelgard-twin/src/mavlink.rs:253	fn	scan	no	
+crates/aethelgard-twin/src/mavlink.rs:270	fn	u16_at	no	
+crates/aethelgard-twin/src/mavlink.rs:274	fn	f32_at	no	
+crates/aethelgard-twin/src/mavlink.rs:284	fn	text_at	no	
+crates/aethelgard-twin/src/mavlink.rs:294	fn	decode	no	
+crates/aethelgard-twin/src/mavlink.rs:269	impl	Frame	no	
+crates/aethelgard-twin/src/mavlink.rs:334	enum	Decoded	no	
+crates/aethelgard-twin/src/mavlink.rs:372	struct	InputFrame	no	
+crates/aethelgard-twin/src/mavlink.rs:380	fn	sent	no	
+crates/aethelgard-twin/src/mavlink.rs:378	impl	InputFrame	no	
+crates/aethelgard-twin/src/mavlink.rs:390	enum	InputRefusal	no	
+crates/aethelgard-twin/src/mavlink.rs:437	fn	kind	no	
+crates/aethelgard-twin/src/mavlink.rs:435	impl	InputRefusal	no	
+crates/aethelgard-twin/src/mavlink.rs:453	fn	force	no	
+crates/aethelgard-twin/src/mavlink.rs:462	fn	check_input	no	
+crates/aethelgard-twin/src/mavlink.rs:542	fn	schedule	no	
+crates/aethelgard-twin/src/mavlink.rs:557	const	REBOOT_COMMAND:	no	
+crates/aethelgard-twin/src/mavlink.rs:561	struct	Witness	no	
+crates/aethelgard-twin/src/mavlink.rs:590	fn	witness	no	
+crates/aethelgard-twin/src/model.rs:21	enum	Model	no	
+crates/aethelgard-twin/src/model.rs:48	const	MODELS:	no	
+crates/aethelgard-twin/src/model.rs:62	const	OWN:	no	
+crates/aethelgard-twin/src/model.rs:95	struct	OwnFile	no	
+crates/aethelgard-twin/src/model.rs:103	fn	own_files	yes	chains OWN_PERIPHERALS: AethelgardSTM32DMA and AethelgardSTM32Timer Renode models, L108-123
+crates/aethelgard-twin/src/model.rs:132	const	OWN_DIR:	no	
+crates/aethelgard-twin/src/model.rs:136	const	ICM_BANK0:	no	
+crates/aethelgard-twin/src/model.rs:151	const	ICM_WRITE_WARNINGS:	no	
+crates/aethelgard-twin/src/model.rs:159	const	ICP_COMMANDS:	no	
+crates/aethelgard-twin/src/model.rs:166	const	ICM_REG_BANK_SEL:	no	
+crates/aethelgard-twin/src/model.rs:169	fn	listed	no	
+crates/aethelgard-twin/src/model.rs:177	fn	icm_register	no	
+crates/aethelgard-twin/src/model.rs:182	fn	pretty	no	
+crates/aethelgard-twin/src/model.rs:188	fn	read_bytes	no	
+crates/aethelgard-twin/src/model.rs:197	fn	renode	no	
+crates/aethelgard-twin/src/model.rs:210	fn	own	no	
+crates/aethelgard-twin/src/model.rs:215	fn	source	no	
+crates/aethelgard-twin/src/model.rs:225	fn	from_renode	no	
+crates/aethelgard-twin/src/model.rs:231	fn	bus	no	
+crates/aethelgard-twin/src/model.rs:259	fn	witness	no	
+crates/aethelgard-twin/src/model.rs:431	fn	warnings	no	
+crates/aethelgard-twin/src/model.rs:459	fn	idle_warning	no	
+crates/aethelgard-twin/src/model.rs:479	fn	skipped	no	
+crates/aethelgard-twin/src/model.rs:499	fn	stimulus	no	
+crates/aethelgard-twin/src/model.rs:195	impl	Model	no	
+crates/aethelgard-twin/src/model.rs:530	enum	WitnessLine	no	
+crates/aethelgard-twin/src/model.rs:537	fn	matches	no	
+crates/aethelgard-twin/src/model.rs:535	impl	WitnessLine	no	
+crates/aethelgard-twin/src/model.rs:565	fn	read_witness	no	
+crates/aethelgard-twin/src/model.rs:558	impl	Model	no	
+crates/aethelgard-twin/src/model.rs:602	fn	kind	no	
+crates/aethelgard-twin/src/model.rs:616	fn	model	no	
+crates/aethelgard-twin/src/pins.rs:94	struct	Input	yes	Renode gpioPortA name and IDR address of an input pin (ST GPIO)
+crates/aethelgard-twin/src/pins.rs:111	struct	Analog	yes	Renode adc3, ADSTART/CR/DR addresses of H7 ADC
+crates/aethelgard-twin/src/pins.rs:134	struct	Pins	no	
+crates/aethelgard-twin/src/pins.rs:143	struct	Overrides	no	
+crates/aethelgard-twin/src/pins.rs:148	fn	not_simulated	no	
+crates/aethelgard-twin/src/rest.rs:26	const	REST:	no	
+crates/aethelgard-twin/src/rest.rs:29	const	AT_REST:	no	
+crates/aethelgard-twin/src/rest.rs:34	struct	Stimulus	no	
+crates/aethelgard-twin/src/rest.rs:45	fn	command	no	
+crates/aethelgard-twin/src/rest.rs:43	impl	Stimulus	no	
+crates/aethelgard-twin/src/rest.rs:51	fn	rows	no	
+crates/aethelgard-twin/src/rest.rs:72	fn	up	no	
+crates/aethelgard-twin/src/rest.rs:82	fn	chip_y	no	
+crates/aethelgard-twin/src/rest.rs:112	fn	accel_at_rest	no	
+crates/aethelgard-twin/src/rest.rs:118	fn	stimuli	no	
+crates/aethelgard-twin/src/rest.rs:127	fn	stimuli_with	no	
+crates/aethelgard-twin/src/rest.rs:225	fn	not_at_rest	no	
+crates/aethelgard-twin/src/rest.rs:276	fn	milli	no	
+crates/aethelgard-twin/src/rest.rs:294	fn	wire_at	no	
+crates/aethelgard-twin/src/rest.rs:311	fn	data_witnesses	no	
+crates/aethelgard-twin/src/retype.rs:36	const	DMA_MODEL:	yes	Renode DMA model name AethelgardSTM32DMA, L36
+crates/aethelgard-twin/src/retype.rs:75	fn	timer_var	no	
+crates/aethelgard-twin/src/retype.rs:81	fn	retyped	no	
+crates/aethelgard-twin/src/retype.rs:97	fn	route	no	
+crates/aethelgard-twin/src/serial.rs:38	const	FRAME_LEN:	no	
+crates/aethelgard-twin/src/serial.rs:41	const	FRAME_DOMAIN:	no	
+crates/aethelgard-twin/src/serial.rs:44	fn	renode_name	yes	Renode usart name lookup in the stock H7 table, L44-60
+crates/aethelgard-twin/src/serial.rs:63	const	LPUART_RENODE:	yes	Renode lpuart1 of the stock H7 platform, L63
+crates/aethelgard-twin/src/serial.rs:68	fn	stock_uarts	yes	stock USART/UART names of the H7 platform plus lpuart1, L68-76
+crates/aethelgard-twin/src/serial.rs:79	fn	pattern	no	
+crates/aethelgard-twin/src/serial.rs:88	fn	frame	no	
+crates/aethelgard-twin/src/serial.rs:100	fn	sha256_bytes	no	
+crates/aethelgard-twin/src/serial.rs:121	fn	injection_ns	no	
+crates/aethelgard-twin/src/serial.rs:128	fn	fits	no	
+crates/aethelgard-twin/src/serial.rs:150	fn	spacing_ns	no	
+crates/aethelgard-twin/src/serial.rs:159	fn	char_ns	no	
+crates/aethelgard-twin/src/serial.rs:174	fn	wire_ns	no	
+crates/aethelgard-twin/src/serial.rs:184	struct	Capture	no	
+crates/aethelgard-twin/src/serial.rs:222	type	Best	no	
+crates/aethelgard-twin/src/serial.rs:213	fn	boots	no	
+crates/aethelgard-twin/src/serial.rs:269	fn	parse	no	
+crates/aethelgard-twin/src/serial.rs:335	fn	upper_hex	no	
+crates/aethelgard-twin/src/serial.rs:347	fn	access	no	
+crates/aethelgard-twin/src/serial.rs:398	fn	refused_by	yes	reads Renode GPIO warning for a pin locked by LCKR (ST GPIO lock), L390-393
+crates/aethelgard-twin/src/serial.rs:453	static	OFFSETS:	yes	RCC CR and CFGR offsets read from the ST header, L453-
+crates/aethelgard-twin/src/serial.rs:464	static	OFFSET:	yes	PWR_CR3 offset read from the ST header, L464-
+crates/aethelgard-twin/src/serial.rs:473	static	SOURCES:	yes	every stock USART Renode name, H7 platform, L473-
+crates/aethelgard-twin/src/serial.rs:480	static	OFFSETS:	yes	USART ISR and RDR offsets from the ST header, L480-
+crates/aethelgard-twin/src/serial.rs:492	static	OFFSETS:	yes	GPIO register word offsets (MODER etc) from the ST header, L492-
+crates/aethelgard-twin/src/serial.rs:510	fn	logged_by	no	
+crates/aethelgard-twin/src/serial.rs:519	struct	Tag	no	
+crates/aethelgard-twin/src/serial.rs:553	fn	needed_tags	yes	USART_CR1 M0/M1 and CR2 RXINV/TXINV tags, ST USART fields, L553-
+crates/aethelgard-twin/src/serial.rs:630	impl	Bringup	yes	Bringup from USART layout and BRR, ST USART registers, L630-
+crates/aethelgard-twin/src/serial.rs:690	struct	TagJudgement	no	
+crates/aethelgard-twin/src/serial.rs:708	fn	holds	no	
+crates/aethelgard-twin/src/serial.rs:713	fn	note	no	
+crates/aethelgard-twin/src/serial.rs:707	impl	TagJudgement	no	
+crates/aethelgard-twin/src/serial.rs:859	enum	Expect	no	
+crates/aethelgard-twin/src/serial.rs:868	fn	name	no	
+crates/aethelgard-twin/src/serial.rs:867	impl	Expect	no	
+crates/aethelgard-twin/src/serial.rs:884	struct	Options	yes	USART SWAP, TXINV, RXINV bits and CR1.UE, ST USART, L884-
+crates/aethelgard-twin/src/serial.rs:933	fn	expected	yes	expected SWAP/TXINV/RXINV order, ST USART bits, L933
+crates/aethelgard-twin/src/serial.rs:971	fn	judge_options	yes	judges USART CR1/CR2 writes around UE, ST registers, L971-
+crates/aethelgard-twin/src/serial.rs:1116	fn	rx_changed_after_solved	no	
+crates/aethelgard-twin/src/serial.rs:1137	impl	PinWords	yes	pin words MODER and AFR as ST GPIO state, L1137-
+crates/aethelgard-twin/src/serial.rs:1805	fn	width_name	no	
+crates/aethelgard-twin/src/serial.rs:1816	struct	Port	no	
+crates/aethelgard-twin/src/serial.rs:1830	fn	ports	no	
+crates/aethelgard-twin/src/serial.rs:1890	impl	PinMux	yes	pin mux from GPIOx layout, AFRL/AFRH word = index/8, ST GPIO, L1890-
+crates/aethelgard-twin/src/serial.rs:1967	fn	describe	no	
+crates/aethelgard-twin/src/serial.rs:1977	fn	parity_bits	no	

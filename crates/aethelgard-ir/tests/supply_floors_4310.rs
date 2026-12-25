@@ -55,13 +55,14 @@ fn sentinel_03_judges_every_powered_part_by_its_rails_monitor() {
         ("U7", 'P'),
         ("U4", 'P'),
         ("U5", 'P'),
-        // `AET-WO-4413`, ruled 21:31Z A1 (i): U32 drives them but does not
-        // sense at their pins, so both stay named; U32 senses at its own.
-        ("U30", 'N'),
+        // `AET-WO-4424` stage 2: U32 senses through its tie R92 and binds
+        // both, each credited on `extract`'s judgement of the routed board
+        // (`AET-WO-4413` A1 (i) named both until then); U32 at its own.
+        ("U30", 'C'),
         ("U12", 'P'),
         ("U32", 'P'),
         ("U31.A", 'P'),
-        ("U31.B", 'N'),
+        ("U31.B", 'C'),
         ("U10", 'E'),
         ("U11", 'E'),
         ("U13", 'E'),
@@ -73,7 +74,10 @@ fn sentinel_03_judges_every_powered_part_by_its_rails_monitor() {
             .collect::<Vec<_>>()
     );
     assert_eq!(supervisor::floors_above_reset(&spec(&v)).unwrap(), []);
-    let named = supervisor::named(&spec(&v)).unwrap();
+    // bound since `AET-WO-4424` stage 2, so neither is named; before it, both
+    // were, as monitored but not sensed at their pins
+    assert_eq!(supervisor::named(&spec(&v)).unwrap(), []);
+    let named = supervisor::named(&spec(&power_table::sentinel_03_unbound())).unwrap();
     assert_eq!(
         named.iter().map(|n| n.device.as_str()).collect::<Vec<_>>(),
         ["U30", "U31.B"]
@@ -330,8 +334,9 @@ fn a_lower_band_better_than_the_stated_rows_or_not_meeting_them_is_refused() {
 
 #[test]
 fn the_radio_line_names_a_module_on_a_rail_no_monitor_holds() {
-    // `AET-WO-4413`, ruled 21:31Z A1 (i): driven by U32, not held.
-    let lines = aethelgard_ir::radio::not_judged(&spec(&sentinel_03()));
+    // `AET-WO-4413`, ruled 21:31Z A1 (i): driven by U32, not held, on the
+    // board before `AET-WO-4424` stage 2 bound it.
+    let lines = aethelgard_ir::radio::not_judged(&spec(&power_table::sentinel_03_unbound()));
     assert!(
         lines[0].contains("its EN is driven by U32's reset, the rail monitor on `VDD_3V3_RF`, which does not sense at U30's pin"),
         "{}",

@@ -12,7 +12,12 @@ use serde_json::{Value, json};
 
 #[path = "common/power_table.rs"]
 mod power_table;
-use power_table::{assert_power, refused, row, sentinel_03, spec, table_json};
+// `AET-WO-4424` stage 2 binds U30 and U31.B on the committed board; these
+// judge the unbound monitor `AET-WO-4413` ruled, on the board before it
+// (`rail_monitor_tie_4424.rs` pins the committed one).
+use power_table::{
+    assert_power, refused, row, sentinel_03_unbound as sentinel_03, spec, table_json,
+};
 
 fn monitor(v: &mut Value) -> &mut Value {
     &mut v["power"]["rail_monitors"][0]

@@ -1,0 +1,143 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P001	crates/aethelgard-chaos/src/campaign.rs:135	L135-L135	V			Fill word for an unrecorded boot word	L133-135 comment names BOR_LEV only; value 0xFFFFFFFF is the judge's fill	no	neutral value
+P002	crates/aethelgard-chaos/src/campaign.rs:139	L139-L142	V			True when brown-out word is fill or mismatches declared level	L138 comment BOR_LEV; body is a mask compare	no	neutral compare
+P003	crates/aethelgard-chaos/src/campaign.rs:435	L435-L631	N	? mixes RCC-prefix lock rule with neutral findings		Turn archive records into the findings they show	L466 name.starts_with("RCC.") picks locked-peripheral evidence	no	string prefix only
+P004	crates/aethelgard-chaos/src/campaign.rs:1509	L1509-L1575	N			Check a droop's rail floor against active thresholds	L1509 bor_level parameter; L1535 power::active(bor_level) call	no	neutral band arithmetic
+P005	crates/aethelgard-chaos/src/campaign.rs:2569	L2569-L2574	N			Read declared BOR level from kind 10's mask and value	L2569 name; shift of mask is neutral	no	neutral mask shift
+P006	crates/aethelgard-chaos/src/campaign.rs:2593	L2593-L2812	N			Check droop records against scenario and each other	L2701 BOR level message; uses power::schedule	no	neutral record joins
+P007	crates/aethelgard-chaos/src/campaign.rs:2911	L2911-L3210	A	? BSRR set/reset layout over a neutral join check		Join pin device GPIO/ADC witnesses to declarations	L2965 bsrr; L2999-3000 1<<n set and 1<<(n+16) reset; L3012 BSRR before MODER message	risk	archived record check strings
+P008	crates/aethelgard-chaos/src/campaign.rs:3269	L3269-L3269	V			Finding names for pin device GPIO and ADC	L3264 comment cites IDR; values are neutral strings	no	neutral strings
+P009	crates/aethelgard-chaos/src/campaign.rs:3313	L3313-L3313	V			Serial finding name strings	L3311 comment cites BRR; strings neutral	no	neutral strings
+P010	crates/aethelgard-chaos/src/campaign.rs:3373	L3373-L3375	A	? could be S: MODER AF mode encoding		Whether a pin is in alternate-function mode on af	L3374 mode == 0b10 is MODER AF mode (RM0433 11.4.1)	risk	mode value in replay judgement
+P011	crates/aethelgard-chaos/src/campaign.rs:3428	L3428-L3559	N			Join serial port records to each other	L3509 message names MODER and AFR; body neutral	no	only an error string
+P012	crates/aethelgard-chaos/src/campaign.rs:3709	L3709-L3741	S			Check TX pin mux against the MODER and AFR reads	L3722 P and A..K parse; L3727-3731 GPIOx.MODER, AFRL or AFRH by index<8; shifts 2*index and 4*(index%8)	risk	register names in replay
+P013	crates/aethelgard-chaos/src/campaign.rs:3748	L3748-L3755	S			Receiver tolerance ppm by USART M bits and BRR table	L3748-3754 RM0433 Tables 406/407 by M[1:0] (1219 amendment 4: serial:TOLERANCE is S)	risk	replay re-derives table
+P014	crates/aethelgard-chaos/src/campaign.rs:3766	L3766-L3836	S			Re-derive USART BRR framing check in exact integers	L3764 RM0433 8.7.21; L3806-3809 M bits 8->00 9->01 7->10; L3812-3814 Table 406 or 407; L3823 BRR 16..0xFFFF	risk	replay re-derives figures
+P015	crates/aethelgard-chaos/src/campaign.rs:4236	L4236-L4236	V	? comment cites RM0433 Table 57 but value is the 100 ms run bound		Twin run bound 100 ms in ns	L4232 comment RM0433 Table 57 refers to the next const	no	engine bound
+P016	crates/aethelgard-chaos/src/campaign.rs:4253	L4253-L4332	A			Re-derive motor PWM timing check from PSC ARR CCR	L4255 psc,arr,ccr; L4285 psc+1 and arr+1 timer counting; L4245 RESET_KERNEL_HZ 64 MHz	risk	replay re-derives figures
+P017	crates/aethelgard-chaos/src/campaign.rs:4341	L4341-L4418	N	? psc+1 and arr+1 are timer counting		Check a motor witness against its solved output	L4348 psc+1 cycles per tick; rest neutral timing logic	no	neutral arithmetic
+P018	crates/aethelgard-chaos/src/event.rs:34	L34-L127	V			List of trace version changes	L33 comment BOR only	no	neutral list
+P019	crates/aethelgard-chaos/src/power.rs:12	L12-L20	V			Struct naming a source document	L12 comment DS12117 only; fields are generic	no	citation shape
+P020	crates/aethelgard-chaos/src/power.rs:22	L22-L29	D	? a citation record not a figure		The held source of the BOR table	L23 DS12117 (STM32H753xI datasheet); L25 Table 16 section 6.3.4 p107	risk	document string archived
+P021	crates/aethelgard-chaos/src/power.rs:51	L51-L56	D			Brown-out thresholds in microvolts from Table 16	L51-70 VBOR0 to VBOR3 falling and rising min typ max in uV	risk	figures feed archived bands
+P022	crates/aethelgard-chaos/src/power.rs:140	L140-L140	N			Text of how a reset is rendered in the simulator	L140 string no BOR in Renode 1.17.0 machine Reset; neutral commands	risk	archived string
+P023	crates/aethelgard-chaos/src/power.rs:144	L144-L144	S	? one ST number, a BOR_LEV count		Highest BOR level the option bytes select	L144 3 is the BOR_LEV field's top value	risk	archived limit
+P024	crates/aethelgard-chaos/src/power.rs:147	L147-L153	S			Thresholds active at a BOR level	L148 BOR0 always; L149-150 selected BOR[level] by BOR_LEV numbering	risk	archived threshold names
+P025	crates/aethelgard-chaos/src/power.rs:200	L200-L283	A			Turn rail crossings into reset assert and release	L231 BOR0 releases after tRSTTEMPO; thresholds active by BOR level	risk	archived reset times
+P026	crates/aethelgard-chaos/src/record.rs:50	L50-L50	D			Highest analog override in mV	L46-49 twin ADC reference 3.3 V from stm32h7.repl adcM1S2 and adc3	risk	archived limit
+P027	crates/aethelgard-chaos/src/record.rs:182	L182-L182	V			Longest unexpected-write text in bytes	L178 comment names PK15 MODER/AFR/OSPEEDR/PUPDR as an example text only	no	number only
+P028	crates/aethelgard-chaos/src/record.rs:209	L209-L217	S			Serial tags a framing needs set	L204 M0 for 9 bit and M1 for 7 bit, both inversions (RM0433 48.8.1); tags CR1.M0 etc	risk	archived tag strings
+P029	crates/aethelgard-chaos/src/record.rs:272	L272-L316	V			Scenario override enum	L272 comment BOR level only	no	neutral enum
+P030	crates/aethelgard-chaos/src/record.rs:376	L376-L385	V			A droop scenario's values	L370 comment BOR level only	no	neutral struct
+P031	crates/aethelgard-chaos/src/record.rs:391	L391-L395	N			A droop as the run rendered it	L395 bor_level field	no	field name only
+P032	crates/aethelgard-chaos/src/record.rs:426	L426-L436	N	? parsed port letter and index feed GPIOx register names		Split a pin name P<port><n> into port and index	L426 PB6 form; letter A..Z index 0..15	no	only parsed, not emitted
+P033	crates/aethelgard-chaos/src/record.rs:473	L473-L987	A	? mixed: most fields neutral, BSRR/MODER/BRR/PSC fields		Archive record kinds of the campaign	L531 BOR_LEV; L696 psc; L773 brr; L897 bsrr; L890 MODER write	risk	archive field set
+P034	crates/aethelgard-chaos/src/record.rs:992	L992-L992	N			Bound on registers one record reads back	L990 comment lists timer registers; value 32 neutral	no	neutral bound
+P035	crates/aethelgard-chaos/src/record.rs:995	L995-L1001	N			Serialise a pin's mode and AF pair	L994 MODER and AFSEL comment	no	neutral pair
+P036	crates/aethelgard-chaos/src/record.rs:1466	L1466-L2129	N	? psc/brr/bsrr field names		Write record fields as values	L1753 psc; L1858 brr; L1984 bsrr	risk	archive byte order
+P037	crates/aethelgard-chaos/src/record.rs:2134	L2134-L2639	N	? psc/brr/bsrr field names		Read record fields from values	L2363 psc; L2449 brr; L2521 bsrr	risk	archive byte order
+P038	crates/aethelgard-chaos/src/record.rs:2642	L2642-L3445	A			Check each record kind is well formed	L2885-2888 BOR level 0 to 3; L3034 PSC and ARR within 0xFFFF; L3119 BRR 16..0xFFFF; L3037 RM0433 idle rule	risk	archive acceptance
+P039	crates/aethelgard-chaos/src/synthetic.rs:25	L25-L25	N			Pin names for a synthetic test header	L25 PA0 PA1 PB3 PC13 are ST names in test data	no	test data names
+P040	crates/aethelgard-cli/src/analog.rs:756	L756-L783	V			Boot a droop scenario under the bridge	L750 comment names the HSE log filter only	no	neutral
+P041	crates/aethelgard-cli/src/analog.rs:878	L878-L1039	N			Report a droop run's findings	L878 comment cites DS12117; names from power module	risk	verdict strings
+P042	crates/aethelgard-cli/src/anchor.rs:69	L69-L69	V			Prefix of every logged hook line	L67 comment BSRR and MODER only	no	neutral string
+P043	crates/aethelgard-cli/src/anchor.rs:73	L73-L141	A			Parsed hook log lines	L74 CR1 timer hook; L102 INJECT with moder and afr; L122 GPIO write line	risk	log line format
+P044	crates/aethelgard-cli/src/anchor.rs:338	L338-L350	A			One serial port as injected	L342 renode usart name; L343 TDR address; L346 MODER and AFR addresses	risk	hook text
+P045	crates/aethelgard-cli/src/anchor.rs:484	L484-L491	N			Hook on a GPIO register write	L484 comment BSRR or MODER; body takes any address	no	address is a parameter
+P046	crates/aethelgard-cli/src/campaign.rs:494	L494-L539	N			Prepare a droop run's rail	L494 BOR level taken from the specification	no	neutral
+P047	crates/aethelgard-cli/src/campaign.rs:1367	L1367-L1617	V			Run one prepared scenario	L1379 platform.repl is Renode's file name	no	neutral
+P048	crates/aethelgard-cli/src/campaign.rs:2007	L2007-L2055	N			Kind 24 and 25 records from solved motors	L2022 psc field copy; TIMn_CHk parse in ir	no	field copy
+P049	crates/aethelgard-cli/src/campaign.rs:2059	L2059-L2084	N			Kind 27 records from solved serial ports	L2079 brr field copy	no	field copy
+P050	crates/aethelgard-cli/src/campaign.rs:2091	L2091-L2152	N			Kind 28 and 29 records from serial reports	L2100 brr field copy	no	field copy
+P051	crates/aethelgard-cli/src/campaign.rs:2352	L2352-L2637	N			Every record of a simulate verdict	L2595 bsrr field copy	no	field copy
+P054	crates/aethelgard-cli/src/extract.rs:90	L90-L134	N			The gate's parts list	L103 mcu.hse Crystal matched; names only	no	neutral
+P055	crates/aethelgard-cli/src/extract.rs:401	L401-L412	V			Oscillator net's JSON object	L398 comment cites DS12117 CIO; value comes from bound const	no	citation only
+P056	crates/aethelgard-cli/src/fab.rs:469	L469-L469	S			Option-byte word read on the bench	L469-471 FLASH_OPTSR_CUR 0x1BC6AAF0 NUCLEO-H753ZI; BOR_LEV 00	risk	value in fab notes
+P057	crates/aethelgard-cli/src/fab.rs:483	L483-L529	S			Write the brown-out option-byte programming steps	L483-530 FLASH_OPTSR_CUR 0x5200201C, OPTKEYR 0x52002008, OPTSR_PRG 0x52002020, OPTCR 0x52002018, BOR_LEV bits 3:2	no	H7 notes unchanged
+P068	crates/aethelgard-cli/src/identity.rs:24	L24-L24	V			Package version string	L1 comment hwdef header only	no	neutral
+P069	crates/aethelgard-cli/src/ledger.rs:55	L55-L61	V			Evidence classes of a ledger row	L55 comment ties to RUL-20; no ST	no	neutral
+P070	crates/aethelgard-cli/src/ledger.rs:130	L130-L159	N			One row of the ledger	L130 comment RCC register id example	no	neutral struct
+P071	crates/aethelgard-cli/src/ledger.rs:182	L182-L203	V			Ledger error enum	L182 comment PUPDR example only	no	neutral
+P072	crates/aethelgard-cli/src/ledger.rs:253	L253-L268	N			One classification table entry	L253 comment RM0433 only	no	neutral
+P073	crates/aethelgard-cli/src/ledger.rs:342	L342-L342	V			Text of the SPI rule's judge	L342 names svd-hal crate only	no	neutral text
+P074	crates/aethelgard-cli/src/ledger.rs:343	L343-L343	V			Text of the SPI select rule's judge	L343 cites RM0433 pp 371-372	risk	string in ledger
+P075	crates/aethelgard-cli/src/ledger.rs:346	L346-L346	N			Text of the kernel-clock switch rule's judge	L346 PLL1, HSE, HSI, RM0433 pp 399-403, DS12117 Table 39	risk	string in ledger
+P076	crates/aethelgard-cli/src/ledger.rs:348	L348-L348	N			Text of the I2C TIMINGR rule's judge	L348 TIMINGR, HSI	risk	string in ledger
+P077	crates/aethelgard-cli/src/ledger.rs:349	L349-L349	N			Text of the USART BRR rule's judge	L349 BRR, USART16SEL, RM0433 8.7.21	risk	string in ledger
+P078	crates/aethelgard-cli/src/ledger.rs:352	L352-L352	N			Text of the motor pull rule's judge	L352 PUPDR 00 and 10	risk	string in ledger
+P079	crates/aethelgard-cli/src/ledger.rs:354	L354-L354	N			Text of the input pull rule's judge	L354 PUPDR	risk	string in ledger
+P080	crates/aethelgard-cli/src/ledger.rs:362	L362-L407	S			Each RCC enable gate: bit, register, Renode source line	L362-405 AHB4ENR, APB1LENR, APB2ENR, APB4ENR, AHB1ENR bit names and STM32H7_RCC.cs lines	no	ledger rows unchanged
+P081	crates/aethelgard-cli/src/ledger.rs:414	L414-L414	N			Evidence text for SPI gate rows	L414 emitted .repl and rcc RegistrationPeripheralAlias	risk	string in ledger
+P082	crates/aethelgard-cli/src/ledger.rs:445	L445-L1854	S			The classification table of every written register field	L445-1854 RCC, GPIO MODER AFR OSPEEDR PUPDR BSRR, SPI CFG, I2C TIMINGR, PWR VOS, STM32H7_RCC.cs and SPI.cs lines	no	ledger rows unchanged
+P083	crates/aethelgard-cli/src/ledger.rs:2013	L2013-L2092	A	? mixes Arm CPACR with ST SPI MODF		Build ledger register rows	L2016-2030 CPACR CP10/CP11 (Arm); L2047 SPI_SR_MODF; L2053 SPI SR offset	risk	ledger row order
+P084	crates/aethelgard-cli/src/ledger.rs:2097	L2097-L2097	V			System control block base address	L2095 SCB 0xE000ED00 Arm architecture (tie-break e)	no	Arm
+P085	crates/aethelgard-cli/src/ledger.rs:2102	L2102-L2112	N	? FLASH_R is ST header name		Bus address of a register block	L2107 instance FLASH maps to FLASH_R; SCB is Arm	no	name map only
+P086	crates/aethelgard-cli/src/ledger.rs:2181	L2181-L2237	N			Ledger rows for off-domain paths	L2223 DS12117 Table 10 in a string	risk	string in ledger
+P087	crates/aethelgard-cli/src/ledger.rs:2243	L2243-L2303	N			Ledger rows for pin device twin limits	L2270 IDR and PUPDR; L2294 OCxREF, EGR.UG, RM0433 p1558, in strings	risk	strings in ledger
+P088	crates/aethelgard-cli/src/ledger.rs:2375	L2375-L2417	A			Reclass a motor pin's pull row by the declared fitment	L2388 GPIO{port}.PUPDR and PUPD{index}; L2420 port_index	risk	row id and note
+P089	crates/aethelgard-cli/src/ledger.rs:2420	L2420-L2428	N	? parsed pieces become GPIOx register names		Split pin PA11 into port letter and index	L2420 P then letter then digits	no	only parsed
+P090	crates/aethelgard-cli/src/ledger.rs:2436	L2436-L2495	A			Reclass pin device GPIO input and output rows	L2449 PUPDR and PUPD{index}; BSRR rows named by level (comment L2434)	risk	row id and note
+P091	crates/aethelgard-cli/src/ledger.rs:2681	L2681-L2689	N			Silicon rule findings in the verdict	L2681 USART/BRR field names	no	names only
+P092	crates/aethelgard-cli/src/ledger.rs:2693	L2693-L2698	N			One USART's BRR finding	L2693 BrrFinding	no	names only
+P093	crates/aethelgard-cli/src/ledger.rs:2700	L2700-L2738	A	? dispatcher over check_spi, check_i2c, check_brr		Run the silicon rules for every controller	L2704 check_spi; L2709 check_i2c_on; L2717 check_brr; L2726 kernel_clock::check	no	same calls
+P094	crates/aethelgard-cli/src/ledger.rs:2742	L2742-L2811	N			Message text for each failing silicon rule	L2757 check_spi MBR; L2775 TIMINGR; BRR in strings	risk	message strings
+P095	crates/aethelgard-cli/src/ledger.rs:2820	L2820-L2820	D	? list of ST write-only registers		Registers the bench cannot read back	L2820 BSRR ICR IFCR EGR (RM0433 11.4.7, 47.9.8)	no	rows added only
+P096	crates/aethelgard-cli/src/ledger.rs:2863	L2863-L2890	A			Bench sheet markdown for rows the twin cannot judge	L2883 probe-rs read --chip STM32H753ZITx b32	risk	bench text names chip
+P097	crates/aethelgard-cli/src/main.rs:80	L80-L274	N			CLI subcommand enum	L83 and L187 help text names STM32H753 and nucleo_h753zi.repl	no	help text only
+P098	crates/aethelgard-cli/src/main.rs:277	L277-L287	N			Generate subcommands	L277 doc says ArduPilot hwdef.dat; no ST in code	no	help text only
+P099	crates/aethelgard-cli/src/main.rs:290	L290-L362	N			Check subcommands	L341 help text names STM32H753 GPIO check	no	help text only
+P100	crates/aethelgard-cli/src/main.rs:383	L383-L390	V			Crystal load figures struct	L380 comment cites AN2867 as example only	no	citation
+P101	crates/aethelgard-cli/src/main.rs:394	L394-L425	N			Crystal load arithmetic	L395 spec.mcu.hse crystal	no	field name
+P102	crates/aethelgard-cli/src/main.rs:501	L501-L753	A	? dispatcher; only the hwdef call is H7		CLI entry and dispatch	L570-573 GenerateCommand::Hwdef to hwdef::generate	no	dispatch only
+P103	crates/aethelgard-cli/src/main.rs:1392	L1392-L1406	N			Which simulate parts ran	L1395 simulate.hse_clock label	no	label only
+P104	crates/aethelgard-cli/src/main.rs:2014	L2014-L2066	N	? field types are PwrRule and ClockRule		A prepared boot's inputs	L2058 PwrRule; L2061 hse::ClockRule	no	typed fields
+P105	crates/aethelgard-cli/src/main.rs:2081	L2081-L2097	N			Map a twin error to a stop	L2086 svd_hal RegisterError::Undefined	no	name only
+P106	crates/aethelgard-cli/src/main.rs:2102	L2102-L2112	A			The supply-config rule a boot is judged by	L2105 twin::serial::pwr_rule(topology); none when foreign	no	same call
+P107	crates/aethelgard-cli/src/main.rs:2117	L2117-L2299	A			Copy and check a boot's inputs and rules	L2228 pwr_of; L2231 hse::clock_rule; L2156 platform.repl; boot::expected	no	same calls
+P108	crates/aethelgard-cli/src/main.rs:2572	L2572-L3235	N			Run a boot and judge it	L2685 platform.repl; L2768 pwr rule passed along	no	plumbing
+P109	crates/aethelgard-cli/src/main.rs:3267	L3267-L3316	V			The analog pass of a boot	L3292 platform-booted.repl is Renode's file	no	neutral
+P110	crates/aethelgard-cli/src/main.rs:3482	L3482-L3508	V			Check the booted platform is the emitted one	L3490 comment platform-booted.repl	no	neutral
+P111	crates/aethelgard-cli/src/main.rs:3510	L3510-L3755	A	? two residual constants are ST rules		Build the boot report	L3743-3750 PWR_RESIDUAL and HSE_RESIDUAL	risk	residual strings in verdict
+P112	crates/aethelgard-cli/src/main.rs:3759	L3759-L3803	N			GPIO reports from witnesses	L3796 bsrr field copy	no	field copy
+P113	crates/aethelgard-cli/src/main.rs:4050	L4050-L4100	A			Whether acknowledgements stand on a ledger	L4062 CoreSupplyMode::Bypass (VOS); L4068 pin_table(&spec.mcu.part); HSE not H1	no	same path
+P114	crates/aethelgard-cli/src/main.rs:4109	L4109-L4119	V			The solve subcommand	L4105 comment names generate hwdef only	no	neutral
+P115	crates/aethelgard-cli/src/mcp.rs:65	L65-L89	V			Walk clap commands into MCP tools	L65 comment names hwdef only	no	neutral
+P126	crates/aethelgard-cli/src/readiness.rs:33	L33-L33	V			Refusal kind string	L33 comment hwdef only	no	neutral
+P127	crates/aethelgard-cli/src/readiness.rs:48	L48-L68	A			Every condition a package rests on	L61 PA11 and PA12 reserved and no diff pair; USB pins named	risk	condition ids and text
+P128	crates/aethelgard-cli/src/readiness.rs:125	L125-L245	N	? calls aethelgard_hwdef::generate, an H7 generator		The first readiness gap of a specification	L167-175 hwdef::generate gap text	no	text only
+P187	crates/aethelgard-cli/src/speeds.rs:36	L36-L55	V			Verdict struct of check speeds	L4 comment OSPEEDR, DS12117, HSI only	no	neutral
+P188	crates/aethelgard-cli/src/speeds.rs:62	L62-L64	S			OSPEEDR value as two-bit text	L62-64 00 01 10 11 by v&3	risk	speed text in verdict
+P189	crates/aethelgard-cli/src/speeds.rs:91	L91-L211	A			The check speeds subcommand	L91 pins listed with OSPEEDR, DS12117 Table 149 via board::pin_speeds	risk	verdict text
+P190	crates/aethelgard-cli/src/verdict.rs:305	L305-L317	V			One unmodelled identity read	L305 comment PA0 example	no	neutral
+P191	crates/aethelgard-cli/src/verdict.rs:407	L407-L414	V			Brown-out report struct	L405 comment BOR_LEV only	no	neutral
+P192	crates/aethelgard-cli/src/verdict.rs:421	L421-L440	N			Motor output report	L421 psc field	no	field name
+P193	crates/aethelgard-cli/src/verdict.rs:462	L462-L462	N			Residual text for GPIO	L462 BSRR before MODER in string	risk	verdict string
+P194	crates/aethelgard-cli/src/verdict.rs:471	L471-L489	N			GPIO signal report	L471 bsrr field	no	field name
+P195	crates/aethelgard-cli/src/verdict.rs:520	L520-L536	N			Serial port report	L520 brr field; RM0433 in comment	no	field name
+P196	crates/aethelgard-cli/src/verdict.rs:552	L552-L604	N			Serial twin report	L552 comment CR1.M0, PA10 MODER AF7 examples	no	field names
+P197	crates/aethelgard-cli/src/verdict.rs:607	L607-L669	N			Build a serial report	L607 brr field copy	no	field copy
+P198	crates/aethelgard-cli/src/verdict.rs:702	L702-L737	N			Build a motor report	L702 psc field copy	no	field copy
+P199	crates/aethelgard-cli/src/verdict.rs:764	L764-L783	V			SPI identity read report	L764 comment PA0 example	no	neutral
+P200	crates/aethelgard-cli/src/verify.rs:68	L68-L152	V			Verdict struct of verify	L122 comment BRR only	no	neutral
+P201	crates/aethelgard-cli/src/verify.rs:1420	L1420-L1456	V			Expected bindings of a gate	L1450 the platform sha256	no	neutral
+P202	crates/aethelgard-cli/src/verify.rs:1561	L1561-L1572	V			What a scenario seeds	L1566 comment BOR threshold	no	neutral
+P203	crates/aethelgard-cli/src/verify.rs:1787	L1787-L1810	A	? indexes the BOR table by level		Whether a droop crosses the level's threshold	L1801 chaos::power::BOR.get(level); L1804 message	risk	coverage text
+P204	crates/aethelgard-cli/src/verify.rs:1813	L1813-L1911	N			Classify a scenario's overrides	L1855 comment BOR threshold	no	names only
+P205	crates/aethelgard-cli/src/verify.rs:1935	L1935-L2078	N			Coverage of the scenarios	L2051 comment BOR threshold	no	names only
+P206	crates/aethelgard-cli/src/verify.rs:2259	L2259-L2667	V			The verify gate sequence	L2259 literal platform .repl name	no	neutral
+P207	crates/aethelgard-cli/src/verify.rs:2817	L2817-L2826	V			Silicon rule failures as findings	L2817 comment svd only	no	neutral
+P208	crates/aethelgard-cli/src/verify.rs:3089	L3089-L3101	V			Arguments of the simulate gate	L3093 platform path .repl	no	neutral
+P236	crates/aethelgard-evolve/src/lib.rs:54	L54-L200	V			Attribution rule enum	L54 comment RCC only	no	neutral
+P237	crates/aethelgard-evolve/src/lib.rs:375	L375-L382	N			One field of a register or witness	L375 RCC.APB1LENR and GPIOB.AFRL as examples	no	names only
+P238	crates/aethelgard-evolve/src/lib.rs:489	L489-L489	S			Bit width of the MODER field	L489 MODE_BITS 2 (RM0433 11.4.1)	no	replay constant
+P239	crates/aethelgard-evolve/src/lib.rs:494	L494-L494	S			MODER value for alternate-function mode	L494 MODE_AF 0b10 (RM0433 11.4.1)	no	replay constant
+P240	crates/aethelgard-evolve/src/lib.rs:519	L519-L564	S			Register fields a bus owns	L520 RCC base and enable_bit; L543 GPIOx.MODER; L548-558 AFRL or AFRH by header, AFSEL bits	no	attribution unchanged
+P241	crates/aethelgard-evolve/src/lib.rs:2118	L2118-L2138	S			Bits of a timer's registers a motor channel owns	L2129-2132 CCMR1 and CCMR2 byte per channel, CCER nibble, CCRk	no	attribution unchanged
+P242	crates/aethelgard-evolve/src/lib.rs:2177	L2177-L2284	A			Judge the run with every bus joined to the header	L2177 cmsis::register_facts and join per bus	no	same call
+R-A11-1	crates/aethelgard-cli/src/fab.rs:470	L470-L470	S	found-by-reading		RM0433 Table 21 factory FLASH_OPTSR_CUR word	L470 0x0006AAF0 factory OPTSR word, part-dependent bits 28:27 and 20:19 at 0	risk	value in fab notes
+R-A11-2	crates/aethelgard-cli/src/fab.rs:471	L471-L471	S	found-by-reading		Renode model FLASH_OPTSR_CUR word	L471 0x0406AAF0 the twin model of the option-byte register	risk	value in fab notes
+R-A11-3	crates/aethelgard-chaos/src/campaign.rs:4245	L4245-L4245	D	found-by-reading		Reset kernel clock of every timer in Hz	L4245 64_000_000, RM0433 Table 57 (comment L4233)	risk	replay figure
+R-A11-4	crates/aethelgard-chaos/src/power.rs:75	L75-L75	D	found-by-reading		Reset temporization after BOR0 release in ns	L75 377_000 from DS12117 Table 16 tRSTTEMPO typical	risk	archived reset times
+R-A11-5	crates/aethelgard-evolve/src/lib.rs:490	L490-L490	S	found-by-reading		Bit width of the AFSEL field	L490 AFSEL_BITS 4 (RM0433 11.4.9)	no	replay constant
+R-A11-6	crates/aethelgard-chaos/src/record.rs:145	L145-L145	S	found-by-reading		USART register fields a framing needs set	L145 CR1.M0 CR1.M1 CR2.RXINV CR2.TXINV	risk	archived tag strings
+RECALL							Read 15 unflagged items; 1 of them added (OPTSR_TABLE_21 as R-A11-1) and 5 more found beside them while reading (R-A11-2 to 6); the other 14 listed items are V		

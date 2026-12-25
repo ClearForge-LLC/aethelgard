@@ -53,50 +53,46 @@ python3 -I -c 'import json,sys; e=json.load(open(sys.argv[1])); e["extract"]["fi
 plant "$t/v.json" ''
 check "an expectation edited away from the run fails" 1 "$t/moved.json" verify "$code" "$t/v.json"
 
-# fab: the refusal as the file states it, then a part the file names left out of the message
-python3 -I - "$E" "$t/f.json" "$t/f-short.json" <<'EOF'
-import json, sys
-f = json.load(open(sys.argv[1]))["fab_out"]
-parts = "; ".join(f"{p} (X) on `VDD_3V3_RF`: monitored by U32, but U32 does not sense at {p}'s pin; the drop between is not bounded" for p in f["unsensed"])
-msg = f"no package: {len(f['unsensed'])} powered part(s) whose supply nothing guarantees: {parts}"
-for path, m in [(sys.argv[2], msg), (sys.argv[3], msg.split("; ")[0])]:
-    open(path, "w").write(json.dumps({"ok": False, "error": {"kind": f["kind"], "id": f["id"], "message": m}}) + "\n")
+# fab (AET-WO-4424 A7): the written package as the file states it, its credits in FAB-NOTES; then each drift: a
+# credit missing, a package not written, the exit code, a refusal
+python3 -I - "$E" "$t" <<'EOF'
+import json, os, sys
+e = json.load(open(sys.argv[1]))
+credits = e["fab_out"]["credits"]
+def report(name, status="written", notes=credits):
+    gates = [{"gate": "drc", "verdict": "pass"},
+             {"gate": "extract", "verdict": e["extract"]["verdict"],
+              "findings": [dict(f, severity="error") for f in e["extract"]["findings"]]}]
+    v = {"verdict": e["verify"]["verdict"], "gates": gates, "fab": {"status": status}}
+    open(f"{sys.argv[2]}/{name}.json", "w").write("progress line\n" + json.dumps(v) + "\n")
+    os.makedirs(f"{sys.argv[2]}/{name}", exist_ok=True)
+    open(f"{sys.argv[2]}/{name}/FAB-NOTES.md", "w").write("# notes\n" + "".join(f"- {c}\n" for c in notes))
+report("f")
+report("f-notes", notes=credits[:-1])
+report("f-unwritten", status="not_written")
+open(f"{sys.argv[2]}/f-refused.json", "w").write(json.dumps({"ok": False, "error": {"kind": "FabricationNotReady", "id": "U31.B", "message": "no package"}}) + "\n")
 EOF
-check "the expected readiness refusal passes" 0 "$E" fab 2 "$t/f.json" "$t/none"
-check "a refusal naming fewer parts fails" 1 "$E" fab 2 "$t/f-short.json" "$t/none"
-mkdir "$t/pkg"
-check "a written package fails" 1 "$E" fab 2 "$t/f.json" "$t/pkg"
-
-# bound: the planted binding's refusal, then one tap credited, then a ground side refused too
-python3 -I - "$E" "$t/b.json" "$t/b-one.json" "$t/b-ground.json" <<'EOF'
-import json, sys
-b = json.load(open(sys.argv[1]))["planted_binding"]
-def refusals(sides):
-    untapped = iter(b["untapped"])
-    why = "; ".join(f"{s}: x" for s in sides)
-    return [{"kind": k, "message": (next(untapped) + f" (`monitor_bound`), and the copper does not tap it at X's pads, so its credit is refused: {why}") if k == "monitor_untapped" else "drop"} for k in b["extract_kinds"]]
-fs = refusals(b["untapped_sides"])
-for path, findings in [(sys.argv[2], fs), (sys.argv[3], fs[1:]), (sys.argv[4], refusals(["rail", "ground"]))]:
-    v = {"verdict": "fail", "fab": {"status": "not_written"}, "gates": [{"gate": "drc", "verdict": "pass"}, {"gate": "extract", "verdict": "fail", "findings": findings}]}
-    open(path, "w").write(json.dumps(v) + "\n")
-EOF
-check "the planted binding's expected refusal passes" 0 "$E" bound 1 "$t/b.json" "$t/none"
-check "a planted tap gone from the refusal fails" 1 "$E" bound 1 "$t/b-one.json" "$t/none"
-check "a planted ground side refused as well fails" 1 "$E" bound 1 "$t/b-ground.json" "$t/none"
+check "the expected package passes" 0 "$E" fab 0 "$t/f.json" "$t/f"
+check "a credit missing from FAB-NOTES fails" 1 "$E" fab 0 "$t/f-notes.json" "$t/f-notes"
+check "a package not written fails" 1 "$E" fab 0 "$t/f-unwritten.json" "$t/f-unwritten"
+check "an exit code the verdict does not give fails" 1 "$E" fab 1 "$t/f.json" "$t/f"
+check "a readiness refusal fails" 1 "$E" fab 2 "$t/f-refused.json" "$t/none"
 
 # windows (AET-WO-4424, F50 3): extract's report built from the file's windows, then each drift the whole-window
 # comparison exists to catch
 python3 -I - "$E" "$t" <<'EOF'
 import copy, json, sys
-ws = json.load(open(sys.argv[1]))["planted_binding"]["windows"]
-def report(path, f=lambda w: None, code_ok=True):
+e = json.load(open(sys.argv[1]))
+ws = e["windows"]
+def report(path, f=lambda w: None):
     w = copy.deepcopy(ws)
     f(w)
     supplies = {}
     for x in w:
         supplies.setdefault(x["domain"], []).append({k: v for k, v in x.items() if k != "domain"})
-    v = {"verdict": "fail", "supplies": [{"domain": d, "windows": s} for d, s in supplies.items()]}
+    v = {"verdict": e["extract"]["verdict"], "conditions": c, "supplies": [{"domain": d, "windows": s} for d, s in supplies.items()]}
     open(f"{sys.argv[2]}/{path}.json", "w").write("progress line\n" + json.dumps(v) + "\n")
+c = ["another"] + e["fab_out"]["credits"]
 report("w")
 report("w-bottom", lambda w: w[0].update(bottom_microvolts=str(int(w[0]["bottom_microvolts"]) + 1)))
 report("w-rail", lambda w: w[-1]["rail"].update(bound_microvolts=w[-1]["rail"]["bound_microvolts"] + 1))
@@ -104,14 +100,19 @@ report("w-ground", lambda w: w[0].update(ground={"refused": "planted"}))
 report("w-bounds", lambda w: w[-1]["bounds_microohms"].update(tap=1))
 report("w-verdict", lambda w: w[0].update(verdict="fail"))
 report("w-condition", lambda w: w[-1]["conditions"].pop())
+report("w-leg", lambda w: w[0]["leg"].update(drop_microvolts=w[0]["leg"]["drop_microvolts"] + 1))
+report("w-groundleg", lambda w: w[-1]["leg"]["ground"].update(drop_microvolts=w[-1]["leg"]["ground"]["drop_microvolts"] + 1))
 report("w-gone", lambda w: w.pop())
 report("w-order", lambda w: w.reverse())
+c = c[:-1]
+report("w-credit")
 EOF
-check "the planted board's expected windows pass" 0 "$E" windows 1 "$t/w.json"
-for d in bottom rail ground bounds verdict condition gone order; do
-  check "a window whose $d moved fails" 1 "$E" windows 1 "$t/w-$d.json"
+wcode=$(python3 -I -c 'import json,sys; print({"pass":0,"fail":1}[json.load(open(sys.argv[1]))["extract"]["verdict"]])' "$E")
+check "Sentinel-03's expected windows pass" 0 "$E" windows "$wcode" "$t/w.json"
+for d in bottom rail ground bounds verdict condition leg groundleg gone order credit; do
+  check "a window whose $d moved fails" 1 "$E" windows "$wcode" "$t/w-$d.json"
 done
-check "an extract that passed fails" 1 "$E" windows 0 "$t/w.json"
+check "an extract whose exit code moved fails" 1 "$E" windows "$((1 - wcode))" "$t/w.json"
 
-check "an unknown mode is refused" 1 "$E" bless 1 "$t/b.json"
+check "an unknown mode is refused" 1 "$E" bless 1 "$t/w.json"
 exit $fail

@@ -1,0 +1,9 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1811134-i68898694.scope memory.max=4294967296 memory.swap.max=0 pids.max=1024
+outside /repo, rustup's active toolchain: 1.99.1-x86_64-unknown-linux-gnu (default)
+rustup default: 1.99.1-x86_64-unknown-linux-gnu (default)
+installed: 1.99.1-x86_64-unknown-linux-gnu nightly-2026-08-21-x86_64-unknown-linux-gnu 
+1.99.1-x86_64-unknown-linux-gnu: files=173 bytes=718181603
+nightly-2026-08-21-x86_64-unknown-linux-gnu: files=156 bytes=621928674
+kicad-cli + every kiface + the closure of each: files=282 bytes=601373080
+warm sha256: 0.39 s (includes one cat)
+libs beyond kicad-cli's own closure: 144

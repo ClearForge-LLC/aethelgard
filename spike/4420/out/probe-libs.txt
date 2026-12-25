@@ -1,0 +1,28 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1673084-i68762676.scope memory.max=4294967296 memory.swap.max=0 pids.max=2048
+kicad-cli: 130 shared libraries, of them KiCad's own: 2
+	libkicommon.so.10.0.7 => /lib/x86_64-linux-gnu/libkicommon.so.10.0.7
+	libkiapi.so.10.0.7 => /lib/x86_64-linux-gnu/libkiapi.so.10.0.7
+/usr/bin/_pcbnew.kiface 61887120 cdf9b421db71ff8fe5ca162966ede9593cd0dde711705bbbf022dc5f5a407744
+/usr/bin/_eeschema.kiface 45968336 ea5dd74dd644aa16ae91c5219fc9dddb4c36a5b789a3b10c94efaa219ea595a9
+kicad-cli 1351464 bytes against _pcbnew.kiface's 61887120
+renode root: 259 entries; coreclr: /opt/renode/libcoreclr.so
+AntShell.dll
+AsyncIO.dll
+AtkSharp.dll
+BigGustave.dll
+BitMiracle.LibJpeg.NET.dll
+CairoSharp.dll
+CoSimulationPlugin.dll
+CookComputing.XmlRpcV2.dll
+CxxDemangler.dll
+Dynamitey.dll
+ELFSharp.dll
+FdtSharp.dll
+FlatBuffers.dll
+GLib-2.0.dll
+GLibSharp.dll
+Renode v1.17.0
+  build: 1.17.0+20260907gitf1dd1b4af.aet1605
+  build type: Release
+files under /opt/renode outside tviburi: 1898
+dlls: 233, so: 32

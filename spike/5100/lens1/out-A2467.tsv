@@ -1,0 +1,70 @@
+id	path:line	span	class	flag	bug	job	what	inv08	inv08_why
+P624	crates/aethelgard-svd-hal/src/cmsis.rs:22	L22-L22	D			names the vendored CMSIS header's upstream repository	L22 URL of STMicroelectronics/cmsis-device-h7	no	constant provenance string
+P625	crates/aethelgard-svd-hal/src/cmsis.rs:24	L24-L24	D			names the vendored header file	L24 stm32h753xx.h	no	constant
+P626	crates/aethelgard-svd-hal/src/cmsis.rs:26	L26-L26	D			embeds the vendored header bytes	L26 include_bytes of data/st-cmsis-device-h7/stm32h753xx.h	no	a second family adds its own const
+P627	crates/aethelgard-svd-hal/src/cmsis.rs:271	L271-L332	A	? _TypeDef and Address offset: are ST header idioms; _TypeDef is partly CMSIS-wide		read a register block's field layout from the device header	L272 `<kind>_TypeDef` name; L304 each field's `Address offset:` comment must agree (stated_offset)	no	H7 header path unchanged
+P628	crates/aethelgard-svd-hal/src/cmsis.rs:336	L336-L362	S			find the RCC register and bit that gate a peripheral's clock	L337 `RCC_<reg>_<per>EN_Pos`; L342 register name must end ENR; L358 bit under 32	no	a second family adds its own clock-gate finder
+P629	crates/aethelgard-svd-hal/src/lib.rs:67	L67-L72	A			list a part's pins and alternate functions from vendor data	L68 `part != PART` selects the one H753ZITx table; L71 build of the two vendored XML files	no	H7 arm stays byte for byte
+P630	crates/aethelgard-svd-hal/src/lib.rs:134	L134-L143	N	? the A..K port range is the H7 port set, only a shape check		reduce an XML pin name to its canonical P<port><n> form	L137 port letter limited to A..K; L135-L139 P<port><digits> shape	no	shape check only
+P209	crates/aethelgard-eda/src/extract.rs:266	L266-L266	N			fab-note text stating what the SPI bound assumes of pins	L266 cites DS12117 Table 149 for the MCU pin load	risk	string is emitted into FAB-NOTES
+P210	crates/aethelgard-eda/src/extract.rs:271	L271-L271	N			fab-note text for an SPI line with a declared pin	L271 cites DS12117 Table 149 for the MCU pin load	risk	string is emitted into FAB-NOTES
+P211	crates/aethelgard-eda/src/extract.rs:603	L603-L633	V			one bus line's bound and what it was computed from	L626 DS12117 Table 149 in a doc comment only	no	nothing ST in the body
+P212	crates/aethelgard-eda/src/extract.rs:1080	L1080-L1080	N	? the prose embeds the DS12117 figure CIO 5 pF typical		fab-note text saying why oscillator pins are not counted	L1080 OSC_IN and OSC_OUT, DS12117 Rev 10 Tables 49 and 146, CIO 5 pF	risk	string is emitted into FAB-NOTES
+P213	crates/aethelgard-eda/src/extract.rs:1341	L1341-L1379	N			list the oscillator nets beside a declared crystal as bound lines	L1373 bus label "HSE"	risk	label is reported in extract output
+P214	crates/aethelgard-eda/src/extract.rs:1384	L1384-L1384	D			the oscillator pin's typical capacitance in femtofarads	L1384 5_000 fF, DS12117 CIO typical (doc L1381)	no	one figure in generic units
+P215	crates/aethelgard-eda/src/extract.rs:1419	L1419-L1484	N			report each oscillator net's copper bound and crystal gap	L1425 Hse::Crystal and spec.mcu.hse names	no	names only
+P216	crates/aethelgard-eda/src/library.rs:19	L19-L302	D			pin each vendored KiCad file to its sha256	70 rows of path and hash; one row is the STM32H753ZITx symbol	no	a second family adds rows
+P217	crates/aethelgard-eda/src/loops.rs:174	L174-L211	N	? nearly all cited documents are TI; only AN2834 is ST		list what the power-tree gate does not judge, for FAB-NOTES	L179 cites AN2834; L181-L182 LDO is the regulator kind	risk	strings are emitted into FAB-NOTES
+P218	crates/aethelgard-eda/src/schematic.rs:68	L68-L270	N			the emitter's refusal kinds	L205-L208 HseSourceNotDrawn message names PH0 (OSC_IN); L212 mcu.hse key	no	names only
+P219	crates/aethelgard-eda/src/schematic.rs:314	L314-L350	N			map each emit refusal to its kind and id	L340 and L344 mcu.hse key strings; L302 HseSourceNotDrawn	no	names only
+P220	crates/aethelgard-eda/src/schematic.rs:780	L780-L780	D	? names the single part; a second family needs a part-keyed lookup, not a row		the MCU's KiCad symbol id	L780 "MCU_ST_STM32H7:STM32H753ZITx"	no	constant stays
+P221	crates/aethelgard-eda/src/schematic.rs:1007	L1007-L1013	V	? the doc comment says ST's pin table decides placement, the body only delegates		emit the schematic, BOM and board from one solved topology	L1005-L1006 doc comment names PC2 and PC3	no	body neutral
+P222	crates/aethelgard-eda/src/schematic.rs:1677	L1677-L1955	A			build every part and connection of the board	L1682-L1688 refuses any part but "STM32H753ZITx"; L1760 hse::tie	no	H7 arm stays
+P223	crates/aethelgard-eda/src/schematic.rs:2334	L2334-L2344	V			draw one power symbol with a #PWR reference	L2336 #PWR is KiCad's reference prefix, not ST's PWR	no	false match
+P224	crates/aethelgard-eda/src/schematic.rs:2479	L2479-L2593	V			write the schematic sheet	L2500 LDO and PWR_FLAG are a regulator and KiCad's flag	no	false match
+P225	crates/aethelgard-eda/src/schematic_hse.rs:37	L37-L43	V			a pin's package position from the pin table	PH0 and PH1 in doc comments only	no	body is a table lookup
+P226	crates/aethelgard-eda/src/schematic_hse.rs:47	L47-L102	A			tie the crystal to the MCU's oscillator pins	L75-L76 position of "PH0" and "PH1"; L54 Hse::External refused	no	H7 arm stays
+P227	crates/aethelgard-eda/src/schematic_power.rs:63	L63-L63	V			the power-in connector's KiCad symbol	L63 Connector_Generic:Conn_01x02	no	false match
+P228	crates/aethelgard-eda/src/schematic_power.rs:114	L114-L114	N	? a citation string only (tie-break f would give V)		the placement rule cited for a reservoir capacitor	L114 AN2834 p. 45, 4.4.3	risk	string is emitted as a rule
+P229	crates/aethelgard-eda/src/schematic_power.rs:721	L721-L862	V			wire a regulator's control pins	Ldo is a regulator kind	no	false match
+P230	crates/aethelgard-eda/src/schematic_power.rs:864	L864-L1028	V			draw a buck or LDO regulator	Ldo is a regulator kind	no	false match
+P231	crates/aethelgard-eda/src/schematic_support.rs:33	L33-L33	N			the MCU row's oscillator group names	L33 "OSC_IN" and "OSC_OUT" matched against a row	no	names only
+P232	crates/aethelgard-eda/src/supply.rs:1739	L1739-L1815	V			a regulator's source and return terminals	L1761 an LDO's OUT pin	no	false match
+P233	crates/aethelgard-eda/src/support.rs:378	L378-L817	N	? strap and debug names (BOOT0, NRST, SWD) are ST's with Arm's		judge the MCU support network from its table row	L801 VCAP and DS12117 Table 113 in a string; L493 DS12117	risk	conditions string is emitted
+P234	crates/aethelgard-eda/src/support.rs:834	L834-L1029	N			judge the crystal and its load capacitors	L867 groups "OSC_IN" and "OSC_OUT"; L851 Hse::Crystal	no	names only
+P235	crates/aethelgard-eda/src/support.rs:1346	L1346-L1433	N	? BOOT0 is a pin ST names and judges by DS12117 values		judge the boot strap's pull-down	L1430 DS12117 Tables 49 and 50 in the record line; BOOT0 name	risk	record line is emitted
+P416	crates/aethelgard-kicad-lib/src/lib.rs:15	L15-L404	D			embed the vendored KiCad symbols and footprints	L199 STM32H753ZITx.kicad_sym is one row of 70	no	a second family adds rows
+P664	crates/aethelgard-twin/src/dshot.rs:17	L17-L27	S	? job is a DMA transfer record, but stream, request and NDTR are ST's DMA		one completed paced DMA transfer from the model's line	L18 stream and L19 request; L26 NDTR left (RM0433 §15.3.16)	no	H7 path unchanged
+P755	crates/aethelgard-twin/src/timer.rs:46	L46-L68	A	? job is neutral, fields hold ST's AF number and PSC		one solved motor output as the twin observes it	L56 alternate_function u8; L53 pin P<port><n>; L63-L67 ARR and PSC periods	no	H7 path unchanged
+P756	crates/aethelgard-twin/src/timer.rs:75	L75-L126	A			observe each motor output, refusing an unrouted or inverted one	L85 TIMER_ROUTES lookup; L93 INVERTED_AF lookup; L100 PSC+1	no	H7 arm stays
+P757	crates/aethelgard-twin/src/tviburi.rs:90	L90-L194	N	? the restate set is the H7 release's; only a name filter here		hold a Tviburi release's bytes to its hash pin	L164-L165 stm32h7- prefix and -restate.repl suffix	no	name filter only
+R-A2-1	crates/aethelgard-svd-hal/src/lib.rs:161	L161-L257	A	found-by-reading		parse vendor pin XML into the part's pin table	L169 Mcu RefName; L218 GPIO_AF; L234 ADCn_INP signals	no	H7 path unchanged
+R-A2-2	crates/aethelgard-svd-hal/src/lib.rs:146	L146-L159	S	found-by-reading		read an alternate-function number from GPIO_AF<n>_name	L147 GPIO_AF prefix; L150 n at most 15	no	a second family brings its own
+R-A2-3	crates/aethelgard-svd-hal/src/lib.rs:36	L36-L47	N	found-by-reading		the pin-table refusal kinds	L38 message names `STM32H753ZITx`	no	string only
+R-A2-4	crates/aethelgard-svd-hal/src/lib.rs:21	L21-L21	D	found-by-reading		the one part the pin table is for	L21 "STM32H753ZITx"	no	constant
+R-A2-5	crates/aethelgard-svd-hal/src/lib.rs:22	L22-L22	D	found-by-reading		upstream repository of the pin data	L22 STM32_open_pin_data URL	no	constant
+R-A2-6	crates/aethelgard-svd-hal/src/lib.rs:25	L25-L25	D	found-by-reading		name of the part's MCU XML	L25 STM32H753ZITx.xml	no	constant
+R-A2-7	crates/aethelgard-svd-hal/src/lib.rs:27	L27-L27	D	found-by-reading		name of the GPIO modes XML	L27 GPIO-STM32H747_gpio_v1_0_Modes.xml	no	constant
+R-A2-8	crates/aethelgard-svd-hal/src/lib.rs:30	L30-L30	D	found-by-reading		embed the MCU XML bytes	L30 include_bytes of STM32H753ZITx.xml	no	constant
+R-A2-9	crates/aethelgard-svd-hal/src/lib.rs:31	L31-L32	D	found-by-reading		embed the GPIO modes XML bytes	L32 include_bytes of the H747 modes file	no	constant
+R-A2-10	crates/aethelgard-svd-hal/src/cmsis.rs:423	L423-L497	A	found-by-reading; ? _Pos and _Msk are CMSIS-wide, the alias rules name ST's PLLON and HDMICEC		list a register's bit fields from the header	L418-L420 aliases TIM_CCMRx input-capture, RCC_APB1LENR_HDMICECEN, RCC_CR_PLLON; L483 PLL1ON	no	H7 path unchanged
+R-A2-11	crates/aethelgard-svd-hal/src/cmsis.rs:586	L586-L618	A	found-by-reading		read a memory region's size from the header's comment	L584 and L598 the comment shape `Base address of : <N>KB`	no	H7 path unchanged
+R-A2-12	crates/aethelgard-svd-hal/src/cmsis.rs:627	L627-L668	A	found-by-reading		read a memory region's size in the header's three comment shapes	L621-L624 AXI SRAM, D2 and D3 SRAM comment shapes	no	H7 path unchanged
+R-A2-13	crates/aethelgard-svd-hal/src/cmsis.rs:713	L713-L722	A	found-by-reading; ? tiny, an idiom of ST's header comments		read the stated offset from an Address offset: comment	L714 `Address offset:`	no	H7 path unchanged
+R-A2-14	crates/aethelgard-svd-hal/src/cmsis.rs:23	L23-L23	D	found-by-reading		pin the header's upstream commit	L23 8f922cdc commit of cmsis-device-h7	no	constant
+R-A2-15	crates/aethelgard-svd-hal/src/cmsis.rs:25	L25-L25	D	found-by-reading		pin the header's sha256	L25 hash of stm32h753xx.h	no	constant
+R-A2-16	crates/aethelgard-svd-hal/src/lib.rs:23	L23-L23	D	found-by-reading		pin the pin data's upstream commit	L23 7d1f1514 commit of STM32_open_pin_data	no	constant
+R-A2-17	crates/aethelgard-svd-hal/src/lib.rs:26	L26-L26	D	found-by-reading		pin the MCU XML's sha256	L26 hash of STM32H753ZITx.xml	no	constant
+R-A2-18	crates/aethelgard-svd-hal/src/lib.rs:28	L28-L28	D	found-by-reading		pin the GPIO modes XML's sha256	L28 hash of the H747 modes file	no	constant
+R-A6-1	crates/aethelgard-twin/src/timer.rs:38	L38-L42	N	found-by-reading; ? the name is built from the P<port><n> pin form		name a motor output's observer from its pin	L39 `p{port}{index}obs`	no	name only
+R-A6-2	crates/aethelgard-twin/src/dshot.rs:32	L32-L61	S	found-by-reading; ? the line is our own model's log, its fields are ST's DMA		parse the DMA model's transfer line	L34 `(disabled, NDTR `; L40-L44 stream, req, NDTR, EN, reqs fields	no	H7 path unchanged
+R-A6-3	crates/aethelgard-twin/src/timer.rs:129	L129-L134	N	found-by-reading		look up a pin's stock timer input route	L131 port and pin index matched against GPIO_TIMER_INPUTS	no	table does the work
+R-A6-4	crates/aethelgard-twin/src/timer.rs:137	L137-L152	D	found-by-reading		each stock timer's number and bus address	L138-L151 14 rows, 0x4000_0000 and 0x4001_0000 bases	no	a second family adds rows
+R-A6-5	crates/aethelgard-twin/src/timer.rs:156	L156-L259	S	found-by-reading		each timer channel's output route as (timer, channel, port, pin, AF)	L156 AF number column (102 rows, AF 1 to 9)	no	a second family brings its own
+R-A6-6	crates/aethelgard-twin/src/timer.rs:264	L264-L331	D	found-by-reading; ? Renode stock-file connection strings, rows keyed by P<port><n>		each pin's stock input route text	L264 66 rows of timerN@NN strings	no	a second family adds rows
+R-A6-7	crates/aethelgard-twin/src/timer.rs:334	L334-L365	S	found-by-reading		pins whose AF the port inverts	L334 AF column (30 rows)	no	a second family brings its own
+X-A2-1	crates/aethelgard-svd-hal/data/st-cmsis-device-h7/stm32h753xx.h	L1-L26972	D	? the file is CMSIS C, but the reader leans on ST's comment idioms and RCC_*EN names		vendored register header of the H753	whole file, 2.1 MB, ST device header v1.10.7 pinned by hash	no	a second family adds a file
+X-A2-2	crates/aethelgard-svd-hal/data/st-open-pin-data/STM32H753ZITx.xml	L1-L1500	S			vendored per-part pin and peripheral XML	ClockTree, ClockEnableMode __HAL_RCC_*, PowerDomain D1 to D3, ConfigFile attributes	no	a second family brings its own schema
+X-A2-3	crates/aethelgard-svd-hal/data/st-open-pin-data/GPIO-STM32H747_gpio_v1_0_Modes.xml	L1-L7383	S			vendored per-pin alternate-function XML	GPIO_AF PossibleValue GPIO_AF<n>_name per PinSignal	no	a second family brings its own schema
+X-A6-1	container/TVIBURI + container/check-tviburi.sh	L1-L108	N	? the 10 restate files and stm32h7- pattern are the H7 release's		pin the Tviburi release and bind it on the built image	check-tviburi.sh sed pattern model/stm32h7-*-restate.repl, count 10, planted flip of stm32h7-rcc-restate.repl	no	name and count only
+RECALL							read 26 unflagged items (cli tviburi 6, dshot 4, timer 6, twin tviburi 10), added 7 (R-A6-1 to R-A6-7); cli and twin tviburi items are V; reading A2 added 18 more (R-A2-1 to R-A2-18)		

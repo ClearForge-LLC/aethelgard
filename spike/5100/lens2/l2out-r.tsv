@@ -1,0 +1,78 @@
+id	span	class	flag	bug	seam	job	what	inv08	inv08_why
+L2R-01	L362-L365	D	? ArduPilot's own list, not ST's; may be V		eco	ArduPilot af_labels: label prefixes looked up in the AF table	L362-365: 14 peripheral prefixes (OCTOSPI, ETH, MCO, SDMMC) from chibios_hwdef.py	no	const unchanged beside a sibling
+L2R-02	L781-L810	A			eco	emit the battery-sense hwdef lines	L784-806: ADC1 INP{channel} text, `BATT_VOLTAGE_SENS ADC1 SCALE(1)`, HAL_BATT_* defines	risk	emitted hwdef text is in committed outputs
+L2R-03	L777-L811	A			eco	emit the battery-sense hwdef lines (impl block)	L777-811: only fn lines; ADC1 pin line and HAL_BATT defines	risk	emitted hwdef text is in committed outputs
+L2R-04	L1222-L1384	A			eco	emit the SPI bus, device, baro and IMU hwdef lines	L1245-1255 `PUSHPULL FLOATING` pin lines; L1303-1310 divider kernel/256; SPIDEV, BARO, IMU lines	risk	emitted hwdef text is in committed outputs
+L2R-05	L25-L25	S			pinmux	size of ChibiOS gpio_default_config in bytes	L25: 11 ports x 7 GPIO words x 4 bytes (MODER, OTYPER, OSPEEDR, PUPDR, ODR, AFRL, AFRH)	no	const only
+L2R-06	L322-L324	A	? one-line delegate; job neutral, result type is ST's GPIO words		pinmux	read the reset GPIO configuration out of a linked ELF	L322-324: returns read_admitting's GpioConfig (11 ports of ST GPIO words)	no	reader path unchanged
+L2R-07	L37-L37	D			periph	GPIO port stride	L37: 0x400 stride of RM0433 Table 8 GPIO base addresses	no	const unchanged
+L2R-08	L38-L38	D			part	the part's GPIO port letters	L38: "ABCDEFGHIJK", the H753's ports A to K	no	const unchanged
+L2R-09	L152-L160	A			eco	ChibiOS PAL_LINE macro to a pin name	L152-160: parses PAL_LINE(GPIOx,nU), port letter in A-K, pin under 16	no	parser path unchanged
+L2R-10	L163-L169	A	? input is an ST address map; could be S		eco	ChibiOS ioline_t value to a pin name	L163-169: base address minus GPIO_BASE over GPIO_STEP gives port letter	no	decoder path unchanged
+L2R-11	L52-L56	S			pinmux	one writer of SYSCFG_PMCR and its changed bits	L52-56: field `mask` holds SYSCFG_PMCR bits (PA1SO, EPIS 23:21); `at`/`text` cite hal_mac_lld.c	no	struct only
+L2R-12	L96-L98	S			pinmux	what gpio_init writes at reset	L96-98: ports array of PortRegisters, seven ST GPIO words each	no	struct only
+L2R-13	L111-L118	S			pinmux	decode a MODER field	L111-118: bits & 3 as input/output/alternate/analog (ST MODER encoding)	no	decoder unchanged
+L2R-14	L110-L119	S			pinmux	MODER field decoding (impl block)	L110-119: only from_bits, the ST MODER encoding	no	decoder unchanged
+L2R-15	L123-L126	S	? tie-break b: port index picks the register block; could be N		part	a pin as port index and pin number	L123-126: port indexes PORTS A-K and ports[] of ST register words	no	struct only
+L2R-16	L130-L139	A			part	parse a pin name	L130-139: exactly P[A-K] then 0 to 15 over PORTS	no	parser unchanged
+L2R-17	L141-L143	A			part	every pin of the part	L141-143: 11 ports x 16 pins from PORTS	no	iterator unchanged
+L2R-18	L128-L153	A	? reset's AF number is ST's numbering		pinmux	parse, enumerate and give reset state of a pin	L130-153: parse, all, reset(); reset L148-152 debug pins PA13-15, PB3-4 AF0, others analog (RM0433 11.4.1)	no	reset table unchanged
+L2R-19	L161-L186	A	? output is ST-encoded; input is a neutral PinId (9b)		pinmux	read a pin's mode, AF, level and drive from register words	L161-186: AFRL/AFRH 4-bit, MODER 2-bit, ODR, OTYPER, OSPEEDR, PUPDR offsets	no	reads unchanged
+L2R-20	L353-L387	A			pinmux	parse the allow-list file	L353-387: pin must be P[A-K]0-15, alternate_function 0-15, mode output/alternate	no	parser unchanged
+L2R-21	L468-L480	A			part	admit a pin the topology names	L468-480: P[A-K]0-15 via PinId::parse; SWD pins PA13 and PA14	no	check unchanged
+L2R-22	L482-L512	A			part	collect pins and AF per net, refusing another part	L482-512: package.part != PART (STM32H753ZITx) refused; AF from assignments	no	check unchanged
+L2R-23	L23-L23	D			part	pinned commit of ST's CMSIS device repository	L23: git commit of STMicroelectronics/cmsis-device-h7	no	const unchanged
+L2R-24	L25-L25	D			part	pinned hash of the vendored ST header	L25: sha256 of stm32h753xx.h	no	const unchanged
+L2R-25	L586-L618	A			periph	memory region size from a header comment	L586-618: parses `/*!< Base address of : <N>KB` in ST's header	no	reader unchanged
+L2R-26	L627-L668	A			periph	memory region size, three comment shapes	L627-668: `(up to NKB)` and `words(N KB)` forms of ST's header comments	no	reader unchanged
+L2R-27	L215-L669	A			periph	answer register facts from the vendor header	L215-669: TypeDef layouts, _Msk/_Pos, RCC_*ENR_*EN_Pos (L335-362), IRQn, region size	no	reader unchanged
+L2R-28	L713-L722	A	? CMSIS-wide comment convention; could be N		periph	read the stated offset in a header comment	L713-722: the hex after `Address offset:` in ST's header	no	reader unchanged
+L2R-29	L101-L110	A			part	check pinned hashes, then build the pin table	L101-110: MCU_FILE and GPIO_FILE (STM32H753ZITx.xml) sha256 constants and ST repo commit	no	path unchanged
+L2R-30	L146-L159	S			pinmux	read an AF number from ST's XML value	L146-159: `GPIO_AF<n>_<name>`, n 0..=15 (ST AF numbering)	no	parser unchanged
+L2R-31	L161-L257	A			part	parse ST's pin XML into a pin table	L161-257: Mcu RefName PART, GPIO_AF signals, ADCn_INPm channels, P[A-K] names	no	parser unchanged
+L2R-32	L48-L48	S			supply	boot word: VOSRDY did not rise	L48: magic word for PWR_D3CR.VOSRDY timeout	no	const unchanged
+L2R-33	L84-L84	S	? name HSE/CSS; the word itself is a contract code		clock	boot word: HSE clock security fault	L84: magic word written by the CSS NMI handler of RCC	no	const unchanged
+L2R-34	L87-L87	S			clock	boot word: FLASH_ACR not taken	L87: magic word for FLASH_ACR LATENCY/WRHIGHFREQ read-back mismatch	no	const unchanged
+L2R-35	L173-L178	N	? doc names FLASH_BANK1_BASE and D1_DTCMRAM_BASE; fields are neutral ranges		text	where a firmware may load	L173-178: two address Regions, flash and RAM; only the doc comments are ST's	no	struct only
+L2R-36	L202-L205	N	? calls memory(), which reads ST macros		text	address of the first word of RAM	L202-205: memory()?.ram.start; body neutral, expect text names D1_DTCMRAM_BASE	no	neutral body
+L2R-37	L229-L229	N	? the word it locates holds FLASH_OPTSR_CUR		text	offset of the brown-out word in the record	L229: 4, a neutral slot offset; only the name says brown-out	no	offset unchanged
+L2R-38	L249-L249	S			periph	status: I2C bounded wait for TXIS expired	L249: code whose meaning is the I2C ISR.TXIS flag	no	const unchanged
+L2R-39	L251-L251	S			periph	status: I2C bounded wait for RXNE expired	L251: code whose meaning is the I2C ISR.RXNE flag	no	const unchanged
+L2R-40	L252-L252	S			periph	status: I2C bounded wait for STOPF expired	L252: code whose meaning is the I2C ISR.STOPF flag	no	const unchanged
+L2R-41	L254-L254	S			periph	status: SPI bounded wait for SR.RXP expired	L254: code whose meaning is the H7 SPI SR.RXP flag	no	const unchanged
+L2R-42	L333-L343	S			supply	judge the recorded brown-out word	L333-343: word & BOR_LEV mask vs level << shift; input is an OPTSR_CUR word	no	judge unchanged
+L2R-43	L351-L371	A	? input BrownOut is ST-only (9b); could be S		twin	emit the platform block presenting the brown-out level	L351-371: init add on flashController: OPTKEY1/2, OPTSR_PRG, OPTSTART, wrong key	risk	emitted platform text is in committed outputs
+L2R-44	L386-L433	S	? log input is neutral; job names an ST register		supply	judge the flash controller's access log	L386-433: any write, non-word read, or other than one OPTSR_CUR read is a finding	risk	finding text appears in committed verdicts
+L2R-45	L319-L434	S			supply	the brown-out level a boot must record	L319-434: expected/presented/judge/presentation/judge_accesses over BOR_LEV and OPTSR registers	risk	emits platform text and verdict strings
+L2R-46	L671-L683	A	? names only could be N		periph	decode a record's status word to its wait stage	L671-683: STATUS_* to TXIS, TC, RXNE, STOPF, RXP, EOT	no	decoder unchanged
+L2R-47	L665-L684	A	? same as 46		periph	decode a record's status word (impl block)	L665-684: only fn status	no	decoder unchanged
+L2R-48	L1010-L1010	S			periph	TIMx_CR1 ARPE bit	L1010: 1 << 7, CR1.ARPE of RM0433 38.4.1	no	const unchanged
+L2R-49	L1020-L1020	S			pinmux	MODER value for an output	L1020: 0b01, ST MODER encoding	no	const unchanged
+L2R-50	L1021-L1021	S			pinmux	MODER value for alternate function	L1021: 0b10, ST MODER encoding	no	const unchanged
+L2R-51	L1022-L1022	S			pinmux	MODER value for analog	L1022: 0b11, ST MODER encoding	no	const unchanged
+L2R-52	L87-L93	D			twin	Renode names of the advanced timers	L87-93: timer1, 8, 15, 16, 17 by H7 instance number	no	table unchanged
+L2R-53	L57-L62	S	? silicon revision letters		part	what the board declares for the guards	L57-62: revision "V" or "Y" (H7 silicon revisions); levels per sense net	no	struct only
+L2R-54	L454-L485	A			twin	ADC guard levels string	L454-485: ADC1 and ADC2 to adcM1S2, ADC3 to adc3, channel strip_prefix "INP"	no	string unchanged
+L2R-55	L45-L50	N	? doc says RCC word write; fields are generic		text	one register word write of the bring-up	L45-50: register name, offset, word, what; no ST value set	no	struct only
+L2R-56	L216-L227	N			text	what a solved peripheral is	L216-227: variants Gpio, I2c, Spi, Timer, Serial, Adc; names only	no	enum unchanged
+L2R-57	L229-L259	A			periph	classify a peripheral instance by name	L229-259: GPIO+letter, I2Cn, SPIn, TIMn in TIMERS, serial PERIPHERALS, pins::ADCS	no	classifier unchanged
+L2R-58	L103-L128	V	? tables OWN and OWN_PERIPHERALS it chains hold STM32 models		none	list our pinned model files	L103-128: iterates OWN and OWN_PERIPHERALS, looks up renode_models::FILES; no ST text	no	neutral body
+L2R-59	L94-L106	N	? idr_at is IDR's address		text	a pin device's input signal	L94-106: net, pin, Renode port name, bit, levels, idr_at; neutral shapes	no	struct only
+L2R-60	L111-L129	N	? cr_at/dr_at are ADC register addresses		text	a pin device's ADC input	L111-129: channel, bits, microvolts, code, dr_at, cr_at; doc names ADSTART	no	struct only
+L2R-61	L36-L36	D			twin	Renode type of our DMA model	L36: "DMA.AethelgardSTM32DMA"	no	const unchanged
+L2R-62	L44-L58	A	? body is a table lookup		twin	Renode name of a serial port's USART	L44-58: kind check then platform::STOCK lookup of stm32h7.repl names	no	lookup unchanged
+L2R-63	L63-L63	D			twin	Renode name of the LPUART	L63: "lpuart1", in the stock platform	no	const unchanged
+L2R-64	L68-L75	A			twin	every stock serial peripheral's Renode name	L68-75: STOCK entries of Kind::Serial plus LPUART_RENODE	no	list unchanged
+L2R-65	L398-L404	A	? job neutral, text is the STM32 GPIO model's		twin	source of a locked-pin refusal log line	L398-404: `[WARNING] src: Ignoring attempt to change ` (LCKR, MODER/AFSEL model)	no	parser unchanged
+L2R-66	L453-L453	S			clock	RCC CR and CFGR offsets	L453: static [u32;2] from header layout RCC CR, CFGR	no	cache unchanged
+L2R-67	L464-L464	S			supply	PWR_CR3 offset	L464: static from header layout PWR CR3	no	cache unchanged
+L2R-68	L473-L473	D			twin	stock USART Renode names, read once	L473: OnceLock of stock_uarts()	no	cache unchanged
+L2R-69	L480-L480	S			periph	USART ISR and RDR offsets	L480: static [u32;2] from header layout USART ISR, RDR	no	cache unchanged
+L2R-70	L492-L492	S			pinmux	GPIO word offsets the judge rebuilds	L492: static [u32;6]: MODER, OTYPER, OSPEEDR, PUPDR, AFR 0 and 1	no	cache unchanged
+L2R-71	L553-L570	A			periph	which USART tags a framing needs	L553-570: M0/M1 from m_bits, RXINV/TXINV from inverted; USART CR1/CR2 tags	no	selector unchanged
+L2R-72	L630-L685	A	? brr input is an ST register word		periph	what a port's bring-up writes	L630-685: CR1 UE, RE, TE, FIFOEN, PCE, PS, CR2 STOP, CR3 0, BRR, TDR, ISR/RDR offsets	no	computation unchanged
+L2R-73	L884-L899	S			periph	a port's CR2 options as a foreign firmware must leave them	L884-899: bits SWAP/TXINV/RXINV masks, CR1/CR2 offsets, CR1.UE, PinMux tx/rx	no	struct only
+L2R-74	L933-L941	A			periph	expected SWAP, TXINV, RXINV for a role	L933-941: input role and inverted; RC roles clear, others follow inverted	no	rule unchanged
+L2R-75	L971-L1031	S	? log input neutral; job and Options are ST's		periph	judge a foreign boot's CR1/CR2 writes against options	L971-1031: rebuild UE and CR2 word; SWAP/TXINV/RXINV judged only with UE clear	risk	finding text appears in committed verdicts
+L2R-76	L1137-L1211	S			pinmux	rebuild a pin's GPIO words from the access log	L1137-1211: MODER, AFR, OTYPER, OSPEEDR, PUPDR rebuild and reset values	risk	finding text appears in committed verdicts
+L2R-77	L1890-L1964	S			pinmux	a pin's mux fields and reset words	L1890-1964: config_reset PA/PB OSPEEDR/PUPDR words (L1873-1876), MODER 2-bit and AFSEL 4-bit fields, AF input	risk	describe text appears in committed verdicts

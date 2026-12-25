@@ -1433,15 +1433,48 @@ pub struct Leg {
     /// The leg's bound, µΩ, and the drop it bounds, µV (rounded up), or why
     /// the copper bounds none.
     pub drop: Result<(u64, u64), String>,
+    /// A device off its tied monitor's anchor (`AET-WO-4424` A7): its ground
+    /// leg, whose drop adds to the rail leg's. `None` at the anchor, whose
+    /// ground the monitor taps.
+    pub ground: Option<GroundLeg>,
+}
+
+/// The ground leg of a device credited off its tied monitor's anchor
+/// (`AET-WO-4424` A7): from the anchor's tapped ground pad to the device's
+/// ground pad, charged by reciprocity with the ground net's whole current,
+/// as the rail leg is with the domain's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GroundLeg {
+    /// The monitor's anchor, whose tap credits the device (`U30`).
+    pub anchor: String,
+    /// The anchor's tapped ground pad, `U30.9`, and the device's, `U31.7`.
+    pub from: String,
+    pub at: String,
+    /// The ground net's whole current, mA: the domain's load and every other
+    /// current the gate charges on that net ([`Other`]).
+    pub current_milliamps: u64,
+    /// The bound, µΩ (the largest over the device's ground pads), and the
+    /// drop, µV (rounded up), or why the copper bounds none.
+    pub drop: Result<(u64, u64), String>,
 }
 
 impl Leg {
+    /// Both legs' drops, µV (saturating), or why one has no bound.
+    pub fn total(&self) -> Result<u64, &str> {
+        let (_, rail) = self.drop.as_ref().map_err(String::as_str)?;
+        match &self.ground {
+            None => Ok(*rail),
+            Some(g) => {
+                let (_, ground) = g.drop.as_ref().map_err(String::as_str)?;
+                Ok(rail.saturating_add(*ground))
+            }
+        }
+    }
     /// Whether the bounded drop is strictly under the margin.
     pub fn holds(&self) -> Option<bool> {
-        self.drop
-            .as_ref()
+        self.total()
             .ok()
-            .map(|(_, uv)| i128::from(*uv) < i128::from(self.margin_microvolts))
+            .map(|uv| i128::from(uv) < i128::from(self.margin_microvolts))
     }
     /// The credit as R2 states it, the drop (already rounded up to the µV)
     /// and the margin exact, in mV to the µV: nothing rounds toward a pass.
@@ -1451,14 +1484,30 @@ impl Leg {
             let sign = if v < 0 { "-" } else { "" };
             format!("{sign}{}.{:03}", v.abs() / 1000, v.abs() % 1000)
         };
-        Some(format!(
-            "drop-bounded, not Kelvin: the tie {} joins the rail about {:.1} mm from {}; the leg's bounded drop is {} mV against {} mV of margin, the tie's rail pad taken as an equipotential",
+        let margin = mv(i128::from(self.margin_microvolts));
+        let head = format!(
+            "drop-bounded, not Kelvin: the tie {} joins the rail about {:.1} mm from {}; the leg's bounded drop is {} mV",
             self.tie,
             self.distance_um as f64 / 1000.0,
             self.at,
-            mv(i128::from(*uv)),
-            mv(i128::from(self.margin_microvolts))
-        ))
+            mv(i128::from(*uv))
+        );
+        Some(match &self.ground {
+            None => format!(
+                "{head} against {margin} mV of margin, the tie's rail pad taken as an equipotential"
+            ),
+            Some(g) => {
+                let (_, guv) = g.drop.as_ref().ok()?;
+                format!(
+                    "{head}, and the ground leg's from {} to {} {} mV, together {} mV against {margin} mV of margin, off the tap at its anchor {}, each terminal pad taken as an equipotential",
+                    g.from,
+                    g.at,
+                    mv(i128::from(*guv)),
+                    mv(i128::from(self.total().ok()?)),
+                    g.anchor
+                )
+            }
+        })
     }
 }
 
@@ -2375,7 +2424,7 @@ pub fn supplies(
             // `AET-WO-4424` R2, R3: the leg, charged with the domain's whole
             // load, against the monitor's falling minimum less the device's
             // held minimum.
-            let leg = match &tied {
+            let mut leg = match &tied {
                 None => None,
                 Some((t, jr, _, _, _)) => {
                     let p = pad_on(&bd.part, &bd.part_supply, d);
@@ -2408,26 +2457,34 @@ pub fn supplies(
                         load_milliamps: load,
                         margin_microvolts: bd.margin_mv.map_or(0, |m| m * 1000),
                         drop,
+                        ground: None,
                     })
                 }
             };
             let tap = crate::tap::judge(board, &read.routed, bd);
+            // the ground net's whole current, once the ground half counts it
+            let mut ground_ma: Option<u64> = None;
             let ground = match (&tap.ground.at, pad_on(&bd.monitor, &bd.monitor_gnd, gnd)) {
                 _ if !gnd_plane => Err(format!("the gate reads no plane for `{gnd}`")),
                 (_, None) => Err(unpadded(&bd.monitor, &bd.monitor_gnd, gnd)),
                 (None, _) => Err(format!(
                     "{} is not tapped at {}'s ground: {}",
                     bd.monitor,
-                    bd.part,
+                    bd.tap_part,
                     tap.ground.why.as_deref().unwrap_or("no reason given")
                 )),
-                (Some(at), Some(m)) => match pad_on(&bd.part, at, gnd) {
-                    None => Err(unpadded(&bd.part, at, gnd)),
+                (Some(at), Some(m)) => match pad_on(&bd.tap_part, at, gnd) {
+                    None => Err(unpadded(&bd.tap_part, at, gnd)),
                     Some(tp) => match (one(gnd, ret_pad, tp)?, one(gnd, tp, m)?) {
                         (Err(e), _) | (_, Err(e)) => Err(e),
                         (Ok(r_p), Ok(r_m)) => {
                             bounds.extend([("tap", r_p), ("branch", r_m)]);
                             let others = others_at(Some(r_p))?;
+                            ground_ma = Some(
+                                others
+                                    .iter()
+                                    .fold(load, |s, o| s.saturating_add(o.milliamps)),
+                            );
                             window_conditions
                                 .extend(others.iter().filter_map(|o| o.condition.clone()));
                             window_conditions.sort();
@@ -2454,6 +2511,61 @@ pub fn supplies(
                     },
                 },
             };
+            // `AET-WO-4424` A7: a device credited off its tied monitor's
+            // anchor adds the ground leg, from the anchor's tapped ground pad
+            // to its own, charged with the ground net's whole current.
+            if let Some(l) = leg.as_mut()
+                && !bd.is_anchor()
+            {
+                let from = tap.ground.at.as_deref();
+                let device: Vec<&Pad> = bd
+                    .part_ground
+                    .iter()
+                    .filter_map(|n| pad_on(&bd.part, n, gnd))
+                    .collect();
+                let drop = match (from.and_then(|a| pad_on(&bd.tap_part, a, gnd)), ground_ma) {
+                    (None, _) => Err(format!(
+                        "{} is not tapped at {}'s ground",
+                        bd.monitor, bd.tap_part
+                    )),
+                    (_, None) => Err(format!(
+                        "`{gnd}`'s whole current is not counted, since the window's ground half has no bound"
+                    )),
+                    _ if device.is_empty() => Err(format!(
+                        "{} has no ground pin ({}) on `{gnd}`",
+                        bd.part,
+                        bd.part_ground.join(", ")
+                    )),
+                    (Some(f), Some(ma)) => {
+                        // the largest bound over the device's ground pads
+                        let mut worst = Ok(0_u64);
+                        for q in &device {
+                            match one(gnd, f, q)? {
+                                Ok(r) => worst = worst.map(|w: u64| w.max(r)),
+                                Err(e) => {
+                                    worst = Err(e);
+                                    break;
+                                }
+                            }
+                        }
+                        worst.map(|r| {
+                            let nv = u128::from(ma) * u128::from(r);
+                            (r, u64::try_from(nv.div_ceil(1000)).unwrap_or(u64::MAX))
+                        })
+                    }
+                };
+                window_conditions.push(format!(
+                    "supply: {}'s and {}'s ground pads on `{gnd}` equipotentials, as each terminal pad is: the ground leg's bound takes the current through each whole pad (AET-WO-4424 A7)",
+                    bd.tap_part, bd.part
+                ));
+                l.ground = Some(GroundLeg {
+                    anchor: bd.tap_part.clone(),
+                    from: format!("{}.{}", bd.tap_part, from.unwrap_or("?")),
+                    at: format!("{}.{}", bd.part, bd.part_ground.join("/")),
+                    current_milliamps: ground_ma.unwrap_or(0),
+                    drop,
+                });
+            }
             windows.push(Window {
                 device: bd.device.clone(),
                 monitor: bd.monitor.clone(),
