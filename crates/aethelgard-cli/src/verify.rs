@@ -2270,6 +2270,13 @@ pub fn verify(
         Ok(s) => s,
         Err((r, code)) => return crate::emit(&r, code),
     };
+    // `AET-WO-4425` (Q2, ruled 2026-12-25T08:05Z): `validate`'s checks, the one
+    // function both call, right after the parse and before anything is
+    // drawn, solved or generated, so `verify` refuses what `validate` refuses
+    // by the same kind, id, path and exit code (`INV-06`, `AET-WO-4424` F11).
+    if let Err((r, code)) = crate::checks(&spec, &spec_sha256) {
+        return crate::emit(&r, code);
+    }
     // No fabrication package is written or compared for a board never drawn
     // (`AET-WO-1210` §1.4): `generate::tree` draws none for it (F1). Plain
     // `verify` runs, and reports each of [`BOARD_GATES`] `not_applicable`

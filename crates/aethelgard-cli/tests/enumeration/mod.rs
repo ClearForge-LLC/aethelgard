@@ -161,6 +161,8 @@ fn aethelgard(args: &[&str]) -> (Option<i32>, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
         .args(args)
         .env("PATH", "")
+        // A scenario's base must resolve inside the current directory.
+        .current_dir(root())
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -197,13 +199,34 @@ fn judge(key: &str, n: usize, row: &Value) -> Judged {
     let p = path.to_str().unwrap();
     let (code, v) = aethelgard(&["validate", "--file", p]);
     let (verify_code, w) = aethelgard(&["verify", "--spec", p]);
-    let _ = std::fs::remove_dir_all(&dir);
     assert_ne!(code, Some(0), "{key} #{n}: validate accepts its plant: {v}");
     assert_eq!(
         (code, &v["error"]),
         (verify_code, &w["error"]),
         "{key} #{n}: verify refuses its plant otherwise than validate"
     );
+    // A check's plant under a fab mode too, whose `draws_a_board` the checks
+    // precede (an undrawn board's `LoadPartOffRail` tells the two apart).
+    if key.starts_with("cli::") {
+        let out = dir.join("fab-out");
+        let scenario = root().join("scenarios/sentinel-01/droop-bor3.json");
+        let fab = aethelgard(&[
+            "verify",
+            "--spec",
+            p,
+            "--scenarios",
+            scenario.to_str().unwrap(),
+            "--fab-out",
+            out.to_str().unwrap(),
+        ]);
+        assert_eq!(
+            (code, &v["error"]),
+            (fab.0, &fab.1["error"]),
+            "{key} #{n}: verify --fab-out refuses its plant otherwise than validate"
+        );
+        assert!(!out.exists(), "{key} #{n}: a package was written");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
     let spec = bytes.map(|b| serde_json::from_slice::<Specification>(&b).map_err(|_| ()));
     Judged {
         code,
