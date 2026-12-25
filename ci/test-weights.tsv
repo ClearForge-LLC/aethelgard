@@ -140,7 +140,6 @@ tests/board_tier2.rs	the_sentinel_03_fixture_is_refused_by_its_two_drop_limits	1
 tests/board_tier2.rs	verify_names_what_judged_nothing_on_the_motor_driver	160.4
 tests/board_tier2.rs	verify_refuses_a_board_swapped_before_extract	25.1
 tests/board_ui.rs	misuse_does_not_compile_and_the_driver_does	85.015
-tests/boot_tier1.rs	a_boot_on_another_renode_build_is_refused_by_name	1.176
 tests/boot_tier1.rs	a_boot_past_the_memory_cap_fails_and_names_it	4.302
 tests/boot_tier1.rs	a_boot_too_short_for_the_injection_fails_closed_on_the_echo	1.435
 tests/boot_tier1.rs	a_boot_word_never_written_fails	1.431
@@ -181,7 +180,6 @@ tests/boot_tier1.rs	an_aborted_machine_killed_at_a_bound_is_cpu_aborted	4.222
 tests/boot_tier1.rs	an_armed_interrupt_after_the_boot_word_fails	5.457
 tests/boot_tier1.rs	an_input_run_may_run_twelve_seconds_and_a_plain_one_five	3.02
 tests/boot_tier1.rs	an_spi_read_whose_eot_wait_expired_fails_as_a_timeout_naming_eot	3.034
-tests/boot_tier1.rs	another_renode_is_unusable_for_a_boot	1.059
 tests/boot_tier1.rs	any_witness_but_the_model_s_exact_lines_fails	13.278
 tests/boot_tier1.rs	anything_beside_the_ports_files_in_the_capture_directory_is_forged	7.525
 tests/boot_tier1.rs	each_line_is_recorded_apart_from_the_boot_and_no_fault_leaves_the_platform_as_emitted	1.616
