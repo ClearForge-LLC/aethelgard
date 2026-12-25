@@ -3858,11 +3858,7 @@ fn bytes(write: &[u8]) -> String {
 
 fn validate(file: Option<&Path>) -> ExitCode {
     match read_spec(file).and_then(|(spec, sha256)| {
-        mcu_pin_table(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        conditions_current(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        drawing_holds(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
+        checks(&spec, &sha256)?;
         Ok((spec, sha256))
     }) {
         Ok((spec, _)) => emit(
@@ -3878,6 +3874,18 @@ fn validate(file: Option<&Path>) -> ExitCode {
         ),
         Err((refusal, code)) => emit(&refusal, code),
     }
+}
+
+/// `AET-WO-4425`: the checks `validate` runs after the parse, in its order,
+/// each refusal with its exit code. The one function both `validate` and
+/// `verify` call, so the two refuse alike (`INV-06`, `4424` F11).
+pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal, u8)> {
+    let invalid = |r| (r, EXIT_INVALID_SPEC);
+    mcu_pin_table(spec).map_err(invalid)?;
+    drawable(spec).map_err(invalid)?;
+    acknowledgements_current(spec, sha256).map_err(invalid)?;
+    conditions_current(spec).map_err(invalid)?;
+    drawing_holds(spec, sha256).map_err(invalid)
 }
 
 /// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
