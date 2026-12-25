@@ -55,3 +55,26 @@
 - A new place where the H7 assumption is a correctness bug today, not only a portability cost: name it, and stop for the architect.
 - A new unit that `RULES.md` cannot class without an amendment that would change one of `1219`'s committed classes: stop, because that is the architect's call.
 - The reader or the dump fails at the base, for example on a serde form the reader doesn't parse. Stop with the error. Don't patch `spike/1219/`.
+
+## Amendment 1 (2026-12-25, the architect): the stop's rulings, from the bus
+
+The files and finding numbers cited below (`RESULTS.md`, `AMENDMENTS.md` A2 and A8, F6, F7, F9) are on PR #521.
+
+**At step 1's stop** (00:45Z): `1219`'s reader, unchanged, cannot parse the IR at the base. v30's `VersionChange{}` literal, the new table roots and the new refusal enums are beyond it.
+- **A parsing-only copy, `spike/5101/reader.py`.**
+  - It may add only parsing: the literal rows, the new roots and the new refusal enums. It must not change a class rule or what counts as a unit.
+  - Its diff against `spike/1219/reader.py` is in `AMENDMENTS.md`, with one reason per hunk.
+- **The regression proof gates everything after it:** the copy, run at `8225ebd1`, reproduces `spike/1219/out/inventory.json` byte for byte. `regress.sh` builds its own dump at the checkout, so anyone can rerun it.
+- **Citations:** `spike/5101/citations.tsv` gains the rows each resolved from a held, sha-checked document (nine in the end). They are citations, not classed rows, so they don't count toward the 600-row spend line.
+- **Also allowed:**
+  - one `nice -n 10 cargo build --release --offline` of the dump, with CARGO_BUILD_JOBS=6;
+  - the copied reader called directly with `--out spike/5101/out`;
+  - `classes.tsv`, `LIST.md` and `COUNT.md` in the deliverable;
+  - step 3's reading widened to five files (24,765 lines).
+
+**At the final stop** (02:20Z, after an independent review of #521):
+- **Q1:** P5 costs against these refreshed counts.
+- **Q2:** `ardupilot-h7-clock.tsv`'s PLL divider columns are S, because from ST's side alone their valid value sets are ST's (DIVN's range, DIVP's even-only). The table stays D.
+- **Q3:** the `adc_levels` ADC1/ADC2 test is a roadmap §7.1 row.
+- **Q4:** function-local items get their function in their id, and the `RUL-23` ratchet counts items by span. Both are §7.1 rows.
+- **The headline** is under this file's definition: 420 new ids (422 entries, A8).
