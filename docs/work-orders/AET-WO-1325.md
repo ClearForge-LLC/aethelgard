@@ -18,6 +18,10 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
   - Aethelgard: `aet3310` (PR #519), `aet4415`, `aet4419` (`AET-WO-4420`), `aet5100` (`AET-WO-5102`), and the other new builders (the slice C spike and verify-honesty);
   - Tviburi: `tvi1300d`, `tvi1311`, `tvi1312`, `tvi1313`;
   - Farfield: `far1107`, `far2100`, `far1111`.
+- **Shared, pre-ruled (architect, 2026-12-25): `crates/aethelgard-ir/src/lib.rs`**, `IrValidationError` (:1595) and `Specification::validate` (:3459), with `AET-WO-5102` and `AET-WO-4425`. **This sharing is not a stop.**
+  - Each builder only appends its own new variants and its own checks. Nobody edits another's lines.
+  - Whoever merges second rebases, makes `AET-WO-4425`'s exhaustive match on `IrValidationError` compile, and adds a plant for each of their variants to `4425`'s enumeration test.
+  - Your new refusals are `IrValidationError` variants judged in IR `validate`. So `4425`'s shared check carries them into `verify` with no edit of yours to the cli.
 - **Furnace:**
   - every heavy command runs under `capped-run` at `nice -n 10`;
   - one container of yours at a time, under the suite lock (`flock -o ~/.cache/aet-architect/full-suite.lock`, never plain `flock`);
@@ -50,7 +54,7 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
   - `INV-01`;
   - `INV-06` (a declaration that cannot hold is refused by name);
   - `INV-07` (`check drc` judges from the board file, never from the placer's own record);
-  - `INV-08` (every committed board and fab file byte-identical).
+  - `INV-08`'s gate as this work order applies it: every committed board, fab file and emitted output byte-identical (the exit gate).
 - **Rulings:**
   - `RUL-01` and `RUL-16` (the new types live in `aethelgard-ir` only);
   - `RUL-03` (the rules DRC judges come from the specification);
@@ -60,7 +64,7 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
   - `roadmap.md:1495` (a key added without a bump is a bump, or the work order says why not);
   - `AET-WO-4423` B's `power.port_budgets` at 37 with no bump (`crates/aethelgard-ir/src/lib.rs:190-191`);
   - `AET-WO-4424`'s `power.rail_monitors[].tie`, no bump (`roadmap.md:1806`);
-  - `AET-WO-4416`'s renumbering when another bump merged first (`lib.rs:92`).
+  - `AET-WO-4416`'s renumbering when another bump merged first (`lib.rs:176`).
 
 > **What this is.**
 > - **Four declarations under `board`,** in a new IR module, `crates/aethelgard-ir/src/envelope.rs`. Each is refused by name when it cannot hold:
@@ -79,12 +83,12 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
 > - shaped outlines, arcs, cutouts or slots (`roadmap.md:1560`);
 > - spending a board's slack (`OQ-08`, `roadmap.md:1561`);
 > - a new fixture in `examples/`, or any change to a committed board's bytes;
-> - Slice F. It rides this work order's version after this PR merges, if step 0's ruling is a bump.
+> - Slice F. It is a later work order, and rides whatever version is current then (the ruling below).
 
 ## The architect's ruling on the schema
 
-**Ruled (architect, 2026-12-25T06:45Z): (b), optional keys at the current version, with no bump.**
-- A bump would change all 39 committed specifications' sha256s, and with them every `boards/*` header and `fab/sentinel-01-bench/package/MANIFEST.json`. Those sit in #519's and `aet4415`'s fences. The byte-identical gate (`INV-08`) could not hold.
+**Ruled (architect, 2026-12-25T06:45Z): optional keys at the current version, with no bump.**
+- A bump would change all 39 committed specifications' sha256s, and with them every `boards/*` header and `fab/sentinel-01-bench/package/MANIFEST.json`. Those sit in #519's and `aet4415`'s fences, and this work order's byte-identical gate (the exit gate) could not hold.
 - Each new key must meet `RUL-14`'s 2026-11-17 terms: its absence is the conservative case. It adds no part, relaxes no check, and the board is judged as the board it describes. In practice, a specification that declares no envelope is judged exactly as today, and every committed file stays byte-identical.
 - **A key whose absence would relax a check is a stop** (below). So is an envelope that cannot be expressed as such keys: then report what would need a bump.
 - Slice F, a later work order, rides whatever version is current then, and owns any bump it needs.
@@ -93,29 +97,27 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
 
 Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on the base, and post one table per item below, with a build plan, on the bus. A failed prediction is information: say so plainly.
 
-1. **The keys** (ruled (b), above). For each new key, state:
+1. **The keys** (ruled above: optional, no bump). For each new key, state:
    - the keys and their shapes;
-   - for (b), whether each key's absence is the conservative case by `RUL-14`'s 2026-11-17 terms: it adds no part, relaxes no check, and is judged as the board it describes;
-   - **every committed file the option moves.** A bump changes every committed specification's `schema_version`, so it changes each one's sha256. That sha256 is written into `boards/*` headers and into `fab/sentinel-01-bench/package/MANIFEST.json`. Count them at the base: at `de3c4adb`, 39 committed specifications are at version 37 (7 in `examples/`, 28 in the cli's fixtures, 3 in the IR's, 1 template).
-   - **whose fence each moved file is in.** `examples/*.json` are `aet4415`'s. `boards/sentinel-01*` and `fab/sentinel-01-bench` are #519's.
+   - whether each key's absence is the conservative case by `RUL-14`'s 2026-11-17 terms: it adds no part, relaxes no check, and is judged as the board it describes;
+   - that no committed file moves: every committed specification still validates unchanged at the current version.
 
    Post the table on the bus. **This is not a stop** unless a key fails `RUL-14`'s terms.
-2. **The fence.** Name every file outside this work order's fence that the build needs, with the reason for each. Likely candidates:
-   - `eda/src/schematic.rs`, whose `EmitError` holds the outline refusals (:116, :127);
-   - `pour.rs` and `fill.rs`, since a plane fill must keep out of a hole;
-   - the cli's `kicad.rs`, if `check drc --spec`'s judgement lives there.
+2. **The fence.** Name every file outside this work order's fence that the build needs, with the reason for each. `eda/src/schematic.rs`'s `EmitError` already holds the outline refusals (:116, :127).
 
-   **Pre-ruled widening (architect, 2026-12-25T06:45Z):**
-   - `eda/src/schematic.rs`, for new `EmitError` variants only, appended. The part gate at `:1682` is `AET-WO-5102`'s; don't touch it.
-   - The eda plane-fill code (`pour.rs` and any eda `fill.rs`), for the hole keep-out only.
-   - The cli's `kicad.rs`, for drill and hole output only.
-   
-   Name what you touch in each. Any other file, and any file in another builder's open fence (the cli's `fill.rs` is `AET-WO-4425`'s), is a stop, not a widening you take.
+   **Pre-ruled widening (architect, 2026-12-25):**
+   - **eda `board.rs`:** only the read path `check drc` uses (`board::read` and `board::prepare_read`, called at the cli's `kicad.rs:109-111`).
+   - **eda `schematic.rs`:** new `EmitError` variants, appended, with their arms in `kind()` (:278) and `id()` (:314), and the call path through `place()` (:1146). **Never `design()` (:1677)**: its part gate at `:1682` is `AET-WO-5102`'s.
+   - **Drill output** is written by KiCad through the cli's `fab.rs:299` (`output(…, ".drl")`), and checked there by `aethelgard_eda::fab::holes` at `:300`. Read it only. The cli's `fab.rs` is #519's, so any change to the hole check at `:300` waits for #519 to merge. Your mounting holes enter that check through eda `fab.rs`'s `drills`, which is yours.
+   - **You do NOT edit the cli's `main.rs` outline check** (`outline_holds`, `:3955-3963`), which is `AET-WO-4425`'s area. Your refusals are `IrValidationError` variants in IR `validate`, and `4425`'s shared check carries them.
+   - **The cli's `fill.rs` is `AET-WO-4425`'s.** If eda's plane fill (`pour.rs`) or any eda `fill.rs` must change for a hole's keep-out, that is a stop.
+
+   Name what you touch in each. Any other file, and any file in another builder's open fence, is a stop, not a widening you take.
 3. **The split plan.** List each item of `route.rs` and the module it moves to. Name the proof that the split is byte-identical, which must be one someone else can rerun:
    - every moved item's text is unchanged, apart from `use` lines and visibility (state how you show it);
    - every committed board, fab file and eda golden is identical after it, by sha256.
 4. **The three rows, measured at the base:**
-   - **`1234`:** which committed boards change if the target becomes the pads of the most shared nets. If any moves, list the options. The fixture's `IMU_CS` on PB12 is the known case.
+   - **`1234`:** which committed boards change if the target becomes the pads of the most shared nets. The fixture's `IMU_CS` on PB12 is the known case. **If any committed board moves, stop** with the options.
    - **`1236`:** the guard keeps each reference's length and permutes only references of the same prefix and length (`AET-WO-1313.FEEDBACK.md:163-166`). **`spike/1313/rename_perm.py` is not committed at `main`**, so write the guard in Rust from that description, as an eda test. Predict, then measure, its result on each committed board.
    - **`1237`:** how much each committed board's margins move under every order of its `test_points`. Sentinel-01's order was chosen, judged and ordered (`fab/sentinel-01-bench/ORDERED.sha256`). It cannot move. **Ruled:** close it without moving any committed board. Add a guard that the judged order is the emitted order, so a reorder is refused rather than silently re-judged, with a plant and a mutant. A canonical order is adopted only if it equals every committed order. Otherwise it is a stated follow-up.
 5. **The cost:** the changed lines you expect, outside the split commit.
@@ -123,7 +125,7 @@ Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on t
 ## The build, after the ruling: stages, each item one commit, one PR
 
 1. **The split.** One commit: `route.rs` into `route/grid.rs`, `route/search.rs` and `route/emit.rs`, beside `route/read.rs`. No behaviour changes. Run the step-0 proof and quote it in the commit message.
-2. **The IR.** `envelope.rs`: the types, `validate`'s refusals, and their registration as ruled. Under (a) that is the `versions.rs` row, the crate README's prose for it, and `SPECIFICATION_SCHEMA_VERSION`. Under (b) it is the README's note on why there is no bump (`roadmap.md:1495`).
+2. **The IR.** `envelope.rs`: the types, `validate`'s refusals as `IrValidationError` variants, and their registration as ruled: the crate README's note on the new keys and on why there is no bump (`roadmap.md:1495`).
 3. **The placer.** Holes, keep-outs and fixed parts become obstacles already placed. `bound_holds` and `judge_bound` judge the exact outline as they judge the maximum.
 4. **The router.** No track, via or pad on a layer a keep-out names. A via is a drilled hole and meets every hole keep-out.
 5. **`check drc`.** It reads, through `strict.rs`, each hole, keep-out and fixed part from the board file, and judges them against the specification. Plant a board file whose hole or fixed part differs from the specification, and check it is refused by name.
@@ -144,7 +146,11 @@ Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on t
   - a drill outside the board rules' drill range;
   - a keep-out naming a layer the stackup lacks.
 - **A placer mutant that ignores a hole** places a part on it, and `check drc` fails that board (`INV-07`). The judge did not come from the placer.
-- **Every committed board and fab file is byte-identical**, by the sha256 list before and after, with `check drc` run on each (`INV-08`). Under (a), the ruling at step 0 names the lines a bump is allowed to move, and nothing else moves.
+- **Nothing committed or emitted moves a byte**, by the sha256 list before and after, with `check drc` run on each board. The list covers:
+  - `boards/*` and `fab/*`;
+  - `ci/expect/*`;
+  - `crates/aethelgard-cli/tests/fixtures/fab`;
+  - what each committed specification emits: `generate` and `emit` run on every one, and their outputs hashed.
 - **The split commit is byte-identical** by its proof.
 - **Each new guard has its killed mutant**, with the count reported and any survivor named.
 - **`bash ci/prepush.sh` passes on Furnace, and full CI is green** on the PR's head.
@@ -155,10 +161,10 @@ Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on t
   - `crates/aethelgard-ir/src/envelope.rs`, and its registration only:
     - `board.rs`: the one field and its `validate` call;
     - `lib.rs`: the module line and the new refusal variants;
-    - under (a), `versions.rs` and `SPECIFICATION_SCHEMA_VERSION`;
     - the IR crate's `README.md`;
     - the IR's tests for the new module;
   - in `crates/aethelgard-eda/src/`: `pcb.rs`, `route.rs`, `route/`, `fab.rs` (drill holes only) and `strict.rs`;
+  - the pre-ruled widenings in step 0 item 2, each only as far as it says;
   - `crates/aethelgard-eda/tests/` and its new fixtures, and the eda crate's `exclude` line for new test files only;
   - `spike/1325/` and `docs/work-orders/AET-WO-1325*`.
 - **Not the fence:**
@@ -220,8 +226,7 @@ Write `docs/work-orders/AET-WO-1325.FEEDBACK.md`, with one section for step 0 an
 
 ## Flag-and-stop conditions
 
-- **Step 0**, with its tables.
-- **A committed board or fab file moves a byte** that the ruling did not name.
+- **A committed or emitted file moves a byte** (the exit gate's list), including any committed board under row `1234`.
 - **The build needs a file outside the fence**, or one in another builder's fence.
 - **A key whose absence would relax a check** (`RUL-14`, 2026-11-17).
 - **A measured value the predictions did not state.**

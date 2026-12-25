@@ -6,7 +6,7 @@
 **Phase:** P4 slice C (`docs/roadmap.md:858`). Written 2026-12-25. **Cadence:** a spike that ends in a stop. **No crate code and no committed output moves.**
 **Why 23xx:** this continues the twin's dynamics line: `2303` (lock-step's cost) and `2304` (D1: "(b) waits for the flight loop").
 
-**The owner's direction (Scotty, 2026-12-25):** more builders at once, and larger chunks per builder, each ending in one PR, or one record for a spike. Quality is not traded for it: the adversarial pass, the reduction pass, mutants and CI all stay. So this spike answers every slice C question in one record, and its stop stages the whole build.
+**The owner's direction (Scotty, 2026-12-25):** more builders at once, and larger chunks per builder, each ending in one PR, or one record for a spike. Quality is not traded for it: this spike keeps its adversarial pass and its reduction pass. It adds no guard and no crate code, so no mutants and no CI run apply to it. It answers every slice C question in one record, and its stop stages the whole build. **Its results reach `main` through the architect's stop-ruling docs PR, which quotes `RESULTS.md` and `STOP.md`, as with `AET-WO-1920`.**
 
 **Why now:**
 - **Slice C has no work order.** The slice table (`roadmap.md:858`) says "a spike, then a build". The order line under it says "C starts as a spike beside B", and B is done (`4412`, #410). P4's fourth exit clause (the board flies) needs C.

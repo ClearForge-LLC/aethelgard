@@ -3,11 +3,11 @@
 **Repo:** `ClearForge-LLC/aethelgard` · **Base:** `main` after #519 (`AET-WO-3310`) merges, named in the kickoff. Step 0 and the IR half may start earlier (below).
 **Branch:** `wo/aet-4425-verify-refuses`.
 **Author:** Claude (architect) · **Builder:** `aetver`, strong tier, with a full adversarial pass and a reduction pass.
-**Phase:** P4. Written 2026-12-25. **Cadence:** step 0 measures and stops, then one stage and one PR.
+**Phase:** P4. Written 2026-12-25. **Cadence:** step 0 measures and posts on the bus, then one stage and one PR. Step 0 is not a stop.
 
 **The owner's direction (Scotty, 2026-12-25):** more builders at once, and larger chunks per builder, each ending in one PR. Quality is not traded for it: the adversarial pass, the reduction pass, mutants and CI all stay. So four rows that share `validate`'s and `verify`'s refusal path are built together here.
 
-**The dependency.** `crates/aethelgard-cli/src/verify.rs` is in open PR #519's fence. **Only the `verify.rs` part of step 1 waits for #519 to merge.** Until then, do step 0 and every part of step 1 outside `verify.rs`: the shared check function in IR validate and `main.rs`, `:1570`, `:183` in `fill.rs`, and their tests. Touch nothing in `verify.rs`, and never base on #519's branch. (Architect, 2026-12-25T06:40Z, so the builder never idles waiting on #519.)
+**The dependency.** `crates/aethelgard-cli/src/verify.rs` is in open PR #519's fence. **Only the `verify.rs` part of step 1 waits for #519 to merge.** Until then, do step 0 and every part of step 1 outside #519's files: the shared check function in IR validate and `main.rs`, `:1570`'s refusal in svd-hal `board/firmware.rs`, `AET-WO-4424.FEEDBACK.md:183`'s `--rows` fix in the cli's `fill.rs`, and their tests. **The `ledger.rs` part of `:1570`** (`power_up_us` is called at the cli's `ledger.rs:1926`) **waits for #519, like `verify.rs`.** Touch nothing in either, and never base on #519's branch. (Architect, 2026-12-25T06:40Z, so the builder never idles waiting on #519.)
 
 **Why now:**
 - **A live false pass** (`AET-WO-4424.FEEDBACK.md:241`, F11). `verify` skips `validate`'s drawing checks (`drawing_holds`, `crates/aethelgard-cli/src/main.rs:3935`).
@@ -31,16 +31,16 @@
 >     - whether `verify` refuses it, and with the same kind, id, path and exit code;
 >     - where it refuses: before any gate, after a gate, or never.
 >   - **`:1446`:** what is left of the two late refusals at the base. For each, whether it can be judged from the specification alone, and which findings it would still report. Read `bench-package-s03-bound`'s time from main's last three green runs, step by step.
->   - **`:1570`:** every committed specification and fixture with a device on a rail below 3.3 V, and every test that reads one. At least `crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json` (U5 on `VDD_1V8`) and `crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json`, read by about ten cli test targets. The power fixture keeps its 1.8 V domain as test coverage (ruled 2026-11-15, roadmap §5), so a refusal at `validate` would change what those tests cover.
->     - **Ruled (architect, 2026-12-25T06:40Z): (b).** Refuse only where `power_up_us` is used (the generated board crate's waits), on every command that reaches it. The 2026-11-15 ruling stands: the 1.8 V fixtures stay valid at `validate`, and their tests keep their coverage. (a) would re-decide that ruling. Measure which commands reach `power_up_us`, and list them in KINDS.md.
+>   - **`:1570`:** every committed specification and fixture with a device on a rail below 3.3 V, and every test that reads one. At least `crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json` (U5 on `VDD_1V8`) and `crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json`, read by about ten cli test targets. The power fixture keeps its 1.8 V domain as test coverage (ruled 2026-11-15, `roadmap.md:839`), so a refusal at `validate` would change what those tests cover.
+>     - **Ruled (architect, 2026-12-25T06:40Z): (b).** Refuse only where `power_up_us` is used (svd-hal `board/firmware.rs:410`, used at :489 and :525 for the generated board crate's waits; and the cli's `ledger.rs:1926`), on every command that reaches it. The 2026-11-15 ruling stands: the 1.8 V fixtures stay valid at `validate`, and their tests keep their coverage. (a) would re-decide that ruling. Measure which commands reach `power_up_us`, and list them in KINDS.md.
 >   - **`:1566`:** the one-page proposal. Its options, its lean, and the two cases it must cover (`foreign_dshot_period_unread`, and `validate`'s `hse_load`). Not built.
 >   - **Post** the table and the `:1566` proposal on the bus, then go straight on to (1). **This is not a stop.** I answer the `:1566` proposal on the bus while you build.
 > - **(1) Build to the ruling, after #519 merges,** in one stage and one PR. One commit per item.
 >   - **`verify` runs `validate`'s checks before any gate.** Both commands call one function, so they cannot drift. In `verify` it runs after the parse and the solve, before the ledger and any gate. A refusal has the same kind, id, path and exit code as `validate`'s.
->   - **The enumeration test.** Every `validate` refusal kind is refused by `verify`. The list of kinds is derived, never kept by hand (for example, an exhaustive `match` on `IrValidationError` plus the shared function's own checks). So a kind added to one command and not the other fails the test. The table goes in FEEDBACK.
+>   - **The enumeration test.** Every `validate` refusal kind is refused by `verify`. The list of kinds is derived, never kept by hand: an exhaustive `match` on `IrValidationError`, plus **one list of the CLI checks' kinds that both the checks and the test use**. The CLI kinds are strings today (`main.rs:3958`, `:4023`), so make them a const array, or an enum the checks return. A kind added to one command and not the other then fails the test. The table goes in FEEDBACK.
 >   - **`:1570`,** as ruled in (0), option (b). The refusal is by name, with a type in `aethelgard-ir`, and its message cites the row it holds until the rail is plumbed.
 >   - **`:1446`:** each late refusal that can be judged from the specification moves ahead, with the same findings. One that cannot stays late and is named (`1920`'s rule).
->   - **`:183`:** `check fill --rows` derives the `sense` rows as `--expect` does, so `ci/expect/s03-bound-fill.tsv` regenerates byte-identical. If `--rows` cannot read the board as `extract` does without a new input, stop.
+>   - **`AET-WO-4424.FEEDBACK.md:183`:** `check fill --rows` derives the `sense` rows as `--expect` does, so `ci/expect/s03-bound-fill.tsv` regenerates byte-identical. If `--rows` cannot read the board as `extract` does without a new input, stop.
 >
 > It is NOT:
 > - `:1566` built;
@@ -61,7 +61,9 @@
 
 - **Fence:**
   - `crates/aethelgard-cli/src/main.rs`, only where `verify` reaches `validate`'s checks (`validate` and the functions it calls);
-  - `verify.rs`, `readiness.rs`, `fill.rs`;
+  - `verify.rs` (after #519 merges), `readiness.rs`, and `crates/aethelgard-cli/src/fill.rs`;
+  - `crates/aethelgard-svd-hal/src/board/firmware.rs`, for the `:1570` refusal only;
+  - the cli's `ledger.rs`, for the `:1570` refusal only, after #519 merges;
   - `aethelgard-ir`'s validation (`Specification::validate` and the steps it calls);
   - tests and their fixtures;
   - `spike/4425/` and `docs/work-orders/AET-WO-4425*`.
@@ -79,13 +81,17 @@
   - `aetslc` (`2315`).
 - **Tviburi:** `tvi1300d`, `tvi1311`, `tvi1312`, `tvi1313`.
 - **Farfield:** `far1107`, `far2100`, `far1111`.
-- A file in your fence and another builder's open fence is a stop.
+- A file in your fence and another builder's open fence is a stop, **except** IR `lib.rs`:
+- **Shared, pre-ruled (architect, 2026-12-25): `crates/aethelgard-ir/src/lib.rs`**, `IrValidationError` (:1595) and `Specification::validate` (:3459), with `AET-WO-1325` and `AET-WO-5102`. **This sharing is not a stop.**
+  - Each builder only appends its own new variants and its own checks. Nobody edits another's lines.
+  - Whoever merges second rebases, makes this work order's exhaustive match on `IrValidationError` compile, and adds a plant for each of their variants to its enumeration test.
+
 
 ## 4. Compute and push
 
 - **On Furnace:** every container through `~/bin/capped-run`, at `nice -n 10`, one at a time. Heavy test runs under `flock -o ~/.cache/aet-architect/full-suite.lock`. Start no container while the host has less than 16 GiB available.
 - **Scratch** is `~/.cache/aet-4425/`. Write the PR's title and body to `~/.cache/aet-4425/pr-title-body.md`.
-- **The bus:** post the stop and each question on `~/.cache/aet-bus/aetver.md`, with a note to `~/.cache/aet-bus/architect.md`.
+- **The bus:** post step 0's tables and each question on `~/.cache/aet-bus/aetver.md`, with a note to `~/.cache/aet-bus/architect.md`.
 - **Push:** mint a token, keep it in a 0600 file, push with `~/bin/gh-write`, then revoke it. One PR, left unmerged. Builders never merge.
 
 ## 5. Adversarial pass, full
@@ -101,6 +107,7 @@ Each attack is a test that now passes, or a finding in FEEDBACK.
 ## 7. Flag-and-stop conditions
 
 - **A measured value the predictions did not state.**
+- **Any test reading a 1.8 V fixture now refuses.** `:1570`'s ruling (b) keeps those fixtures valid.
 - **A `validate` refusal that `verify` cannot reach before a gate** without changing the verdict header.
 - **A committed verdict or fab byte moves** and you cannot say why.
 - **#519 is not merged** when everything outside `verify.rs` is done. Wait for it; don't rebase onto its branch. Post the state on the bus.

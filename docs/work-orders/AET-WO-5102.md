@@ -18,7 +18,9 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
   - Aethelgard: `aet3310` (PR #519), `aet4415`, `aet4419` (`AET-WO-4420`), `aet1325` (`AET-WO-1325`, the envelope), and the other new builders (the slice C spike and verify-honesty);
   - Tviburi: `tvi1300d`, `tvi1311`, `tvi1312`, `tvi1313`;
   - Farfield: `far1107`, `far2100`, `far1111`.
-- **Shared with `AET-WO-1325`:** `crates/aethelgard-ir/src/lib.rs`, for module lines and refusal variants only. Neither builder edits the other's lines. Whoever merges second rebases.
+- **Shared, pre-ruled (architect, 2026-12-25): `crates/aethelgard-ir/src/lib.rs`**, `IrValidationError` (:1595) and `Specification::validate` (:3459), with `AET-WO-1325` and `AET-WO-4425`. **This sharing is not a stop.**
+  - Each builder only appends its own new variants and its own checks. Nobody edits another's lines.
+  - Whoever merges second rebases, makes `AET-WO-4425`'s exhaustive match on `IrValidationError` compile, and adds a plant for each of their variants to `4425`'s enumeration test.
 - **Furnace:**
   - every heavy command runs under `capped-run` at `nice -n 10`;
   - one container of yours at a time, under the suite lock (`flock -o ~/.cache/aet-architect/full-suite.lock`, never plain `flock`);
@@ -123,7 +125,7 @@ Commit `spike/5102/PREDICTIONS.md` **before** any measurement. Then measure on t
 1. **`1351`:** the solve fixtures join `current_specifications()`.
 2. **`family.rs`,** and the one call in `validate`.
 3. **The gates, one commit each:** `svd-hal`, `hwdef`, `pincheck`, `solve`, then any gate step 0's ruling added.
-4. **The ratchet,** with its baseline taken after step 3. Once the gates route through `family`, their part strings sit in the one exempt module.
+4. **The ratchet,** with its baseline taken after step 3. **Ruled (architect, 2026-12-25):** the part strings stay where they are. No item moves into `family.rs`, so routing the gates does not change the baseline.
 5. **The page guard and the sidecar.**
 6. **The twin's `guard.rs` arm,** only if `AET-WO-4420` stage B has merged (R3). Otherwise FEEDBACK states it as a follow-up with its §7.1 row.
 
@@ -134,7 +136,7 @@ Commit `spike/5102/PREDICTIONS.md` **before** any measurement. Then measure on t
 - **Every verdict, `boards/*` and `fab/*` file is byte-identical,** by the sha256 list before and after (`INV-08`). Every refusal keeps its kind, text and exit code, unless step 0's ruling named the change.
 - **Each gate's arm, mutated, is killed.** Mutate each `match` arm (accept a second part string, or return the wrong refusal), and a test must fail. Do the same for `family.rs`'s mapping.
 - **The ratchet fails on a planted ST token in a neutral module.** The test runs the ratchet's function on a temporary copy of the tree with the plant, so the committed tree is never edited. A second plant is a new item holding a token. A third raises an existing item's count.
-- **The page guard fails** on a removed sidecar row, on a row whose id no longer exists, and on a row with no page.
+- **The page guard fails** on a removed sidecar row, on a row whose id no longer exists, on a row with no page, and on a plant of a new document citation with no page and no sidecar row, which the finder must catch.
 - **The sweep's count** is the one step 0 measured.
 - **`bash ci/prepush.sh` passes on Furnace, and full CI is green** on the PR's head.
 
@@ -208,7 +210,6 @@ Write `docs/work-orders/AET-WO-5102.FEEDBACK.md`, with one section for step 0 an
 
 ## Flag-and-stop conditions
 
-- **Step 0**, with its tables.
 - **A verdict, board or fab file moves a byte,** or a refusal changes its kind, text or exit code without a ruling.
 - **A gate outside the listed sites,** or the build needing a file outside the fence.
 - **The ratchet or the guard needing a new dependency.**
