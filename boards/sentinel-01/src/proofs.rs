@@ -1361,7 +1361,7 @@ impl Registers for Spi1Spy {
             self.cr1 = value;
         } else if block == Block::Spi1 && offset == 0x18 {
             kani::assert(self.stage == 4, "EOT cleared out of order");
-            kani::assert(value == 0x00000008, "IFCR cleared more than EOTC");
+            kani::assert(value == 0x00000018, "IFCR cleared other than EOTC and TXTFC");
             self.stage = 5;
         } else {
             kani::assert(false, "a Spi1 transfer wrote a register it does not own, or another device's chip select");

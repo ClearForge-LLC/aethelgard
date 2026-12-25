@@ -1,0 +1,5 @@
+R optcr.init	0x00000001
+R optcr.keys_after_init	0x00000001
+R optcr.reset	0x00000001
+R optsr.reset	0x0406AAF0
+R optcr.keys_after_reset	0x00000000
