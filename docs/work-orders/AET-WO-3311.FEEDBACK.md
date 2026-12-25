@@ -60,6 +60,15 @@ Each finding: finding · where · type · recommendation · decision.
 - The `bir-reset` case forces the boot word to the magic, so only the reset decides. Its mutant `R05` (the failure ignored) is the ruled "drops the reset gate" mutant.
 - The class is marked in each B2 row's note (`BI:` or `BI-r:`). No column was added, so 3310's 226 rows stay byte for byte.
 
+### The twin run (self-test and mutants)
+
+At `a93ec3f1`, in the pinned image under the lock (`spike/3311/twin/COMMAND`):
+- **Self-test:** 76 ok, 0 FAIL. That is every case, the old ones included, plus the new ones: rank order, the refusals, the reset gate and its plant, boot-word clearing, the package ELF from MANIFEST.json, and P06's live stdin.
+- **Kit mutants:** 17 of 17 killed. I read each kill's log: each fails the case that holds its own guard.
+- **Binding-test mutants:** 12 of 12 killed (`spike/3311/rust-mutants.txt`), each log showing its plant failing.
+- **The old 226 rows** read the same raw word and verdict as 3310's record, row by row.
+- **The new rows on the twin:** PKG 203 agree, 14 disagree, 6 record, 2 unclear; MIN 148/4/0/1; S02 135/3/1/0. Each disagreement is a field its own source says the twin does not store (`spike/3311/TWIN-DISAGREES.md`).
+
 ### The adversarial pass
 
 A fresh reviewer (Opus, read-only, its own stand-in `probe-rs`) read the diff at `6758e7e5`. I checked each finding I acted on against the source.
