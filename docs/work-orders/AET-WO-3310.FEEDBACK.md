@@ -238,7 +238,7 @@ In the kit:
 - `fab/sentinel-01-bench/package/FAB-NOTES.md` L148 says the same.
 - No test pins that prose: with the new generator, the cli suite on the host failed only `supply_four_layer_tier1`'s `kicad-cli` step ("`kicad-cli` is not on PATH", a host without the image's tools), and the cli lib and `ledger_tier1` pass with the new entry. It is wrong text, not a failing check.
 - **Done here:** the cli ledger's TXTFC is its own entry, in the same place in the table: ignored-by-model (Renode tags it, L258), "written 1 with EOTC".
-- **The TXTFC spec-text series is aet4415's own follow-up PR after #519 merges, with its own package write** (ruled 00:45Z, (A)). It did not fit this window beside a second 74-minute prepush.
+- **The TXTFC spec-text series is aet4415's own follow-up PR after #519 merges, with its own package write** (ruled 00:45Z, (A); the 01:25Z "rides" withdrawn at 02:05Z, (b)). Its package write needs the re-bind to admit FAB-NOTES' reason lines (F25), which (i) does not.
 - **Follow-up (a separate WO, as ruled):** the specs' `acknowledge_unwitnessed` reasons ("written 0 beside EOTC", `examples/sentinel-01.json`, `sentinel-01-minimal.json`, `sentinel-03.json` and the cli fixtures) and `fab/sentinel-01-bench/package/FAB-NOTES.md` L148. Editing a spec moves its sha and cascades.
 
 **F24. "SPI1.SR showing TXTF cleared after each" was read as the per-transfer status words plus one SR row at halt.** `TXTFC-PREDICTIONS.md`; limit; **ruled 22:09Z (my lean)** (the WO's flag condition, an ambiguous prediction, raised on the bus at 21:42Z).
@@ -283,7 +283,13 @@ In the kit:
   - Exit 0, `fab.status` "written", findings `[]`.
   - Against the committed package, two files differ: `sentinel-01-bench.elf`, and `MANIFEST.json` on two lines only: `verdict_sha256`, and the ELF's line, at the verdict's `elf_sha256` `f309534a…fedb`.
   - `FAB-NOTES.md` and every hardware file are byte-equal.
-- **The series and FAB-NOTES** (bus, 01:31Z): FAB-NOTES L148 is the spec's `acknowledge_unwitnessed` reason. A spec-text series that edits it moves a notes line that (i) does not admit. Asked the architect before it lands.
+- **The series and FAB-NOTES** (bus, 01:31Z): FAB-NOTES L148 is the spec's `acknowledge_unwitnessed` reason. A spec-text series that edits it moves a notes line that (i) does not admit. I asked the architect before it landed.
+- **Measured, 01:40Z:** aet4415's series applied in a scratch worktree, on its stated base (`9a27923d` merged with main `675a8163`, tree `9e77bcfa`). Its result differs from aet4415's tree `2de2f307` only in this branch's `rebind.rs`, `verify.rs`, `fab.rs` and FEEDBACK.
+  - The same write step gave exit 3, `RebindMoved`: "FAB-NOTES.md differs beyond its binding; FAB-NOTES.md differs".
+  - That is FAB-NOTES only, at L148. The ELF and MANIFEST passed under (i).
+- **Ruled 02:05Z: (b)**, bus note "Architect → aet3310, 2026-12-25T02:05Z: (b). #519 ships (i) alone. Start the prepush now", quoted in part:
+  > - **(b), as you lean.** A second widening of the re-bind gate, written under time pressure, is exactly what I don't want riding a silicon fix. My 01:25Z "the series rides" is withdrawn.
+  > - I dispatch `write=true`, you commit the artifact (the ELF and the two MANIFEST lines only, as you measured) and push READY.
 
 ## Adversarial pass
 
