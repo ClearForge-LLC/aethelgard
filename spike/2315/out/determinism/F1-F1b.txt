@@ -1,0 +1,41 @@
+# F1 vs F1b, inputs byte-identical before 9.63 s (107 frames; checked)
+## tracediff F1 F1b
+events: 108351 and 380732
+first difference at event 19900:
+  a: AnalogSample { timestamp: 8137749890, net: "m1", microvolts: 0 }
+  b: AnalogSample { timestamp: 8137748419, net: "m1", microvolts: 0 }
+events differing in place: 84001
+## tracediff F1 flush
+events: 108351 and 11381
+one is a prefix of the other
+## tracediff F1b flush
+events: 380732 and 11381
+one is a prefix of the other
+## tracediff t1 t2
+events: 1183 and 1183
+identical
+## tracediff t1 F1
+events: 1183 and 108351
+one is a prefix of the other
+## renode.log, host lines filtered (Including script, Machine paused/resumed, Thread has been woken up), first difference
+258831,258841c258831,258841
+< [00:00:08.133838510]  [ERROR] spi2: Attempted to set peripheral into SPI slave mode. Only master mode is supported
+< [00:00:08.133838510]  [WARNING] rcc: Unhandled write to offset 0x110. Unhandled bits: [14] when writing value 0xE8FF8BFF. Tags: SPI2LPEN (0x0).
+< [00:00:08.133839980]  [WARNING] dma2: Unhandled write to offset 0xC. Unhandled bits: [0, 2-4] when writing value 0x3D. Tags: CFEIF4 (0x1), CDMEIF4 (0x1), CTEIF4 (0x1), CHTIF4 (0x1).
+< [00:00:08.133839980]  [WARNING] dma2: Unhandled write to offset 0x84. Unhandled bits: [5] when writing value 0x21. Tags: FS (0x4).
+< [00:00:08.133841150]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [6, 8-10] when writing value 0xF40. Tags: CFEIF5 (0x1), CDMEIF5 (0x1), CTEIF5 (0x1), CHTIF5 (0x1).
+< [00:00:08.133841450]  [WARNING] dma1: Unhandled write to offset 0x9C. Unhandled bits: [5] when writing value 0x21. Tags: FS (0x4).
+< [00:00:08.133841450]  [WARNING] spi2: Unhandled write to offset 0x0. Unhandled bits: [8] when writing value 0x100. Tags: MASRX (0x1).
+< [00:00:08.133841450]  [WARNING] spi2: Unhandled write to offset 0x8. Unhandled bits: [28, 30] when writing value 0x5000C007. Tags: MBR (0x5).
+< [00:00:08.133841450]  [WARNING] spi2: Unhandled write to offset 0xC. Unhandled bits: [29] when writing value 0x20400000. Tags: SSOE (0x1).
+< [00:00:08.133841450]  [WARNING] spi2: Unhandled write to offset 0x10. Unhandled bits: [6] when writing value 0x40. Tags: OVRIE (0x1).
+< [00:00:08.133841450]  [WARNING] spi2: Unhandled write to offset 0x18. Unhandled bits: [0-2, 4-10, 12-31] when writing value 0xFFFFFFFF. Tags: RESERVED (0x7), TXTFC (0x1), UDRC (0x1), OVRC (0x1), CRC
+## host-thread lines differing before it
+> [00:00:00.948800000]  [WARNING] Thread has been woken up 2 times, verify your condition
+> [00:00:02.898400000]  [WARNING] Thread has been woken up 2 times, verify your condition
+< [00:00:05.823100000]  [WARNING] Thread has been woken up 2 times, verify your condition
+< [00:00:06.412400000]  [WARNING] Thread has been woken up 2 times, verify your condition
+< [00:00:07.014700000]  [WARNING] Thread has been woken up 2 times, verify your condition
+< [00:00:08.021900000]  [WARNING] Thread has been woken up 2 times, verify your condition
+## DShot transfer ends before 9.63 s: F1, F1b, differing
+5177 1470

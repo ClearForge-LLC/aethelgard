@@ -1,0 +1,73 @@
+# AET-WO-2315 FEEDBACK — slice C's flight spike (a record; it ends in a stop)
+
+**Base:** `main` `2d9f8337` (#524). **Images (R4), read at kickoff:** `container/IMAGE` = `ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38`; `container/ARDUPILOT-IMAGE` = `ghcr.io/clearforge-llc/aethelgard-ardupilot@sha256:e1809b909b02c7fd01b593a65f32d191169a5027ef61ceeae8e74cc08117c2b6`. Every step ran on these digests.
+
+**Builder:** `aetslc`, worktree `/scratch/forge/aethelgard-2315`, branch `wo/aet-2315-flight-spike`, no PR (WO §6). **Predictions:** `spike/2315/PREDICTIONS.md`, pushed at `42ba5bcb` before any run, with the physics table `spike/2315/model/params.tsv` in the same commit. The addendum (§7, R1 (b) ruled (i)) was committed at `9572bca8`, before any loop run.
+
+**R4 at the stop:** main at `1d0a6d39` carries the same two digests (read through the API at the stop). No re-pin happened during the spike.
+
+**Caps, read back (WO §2):** all 35 container runs read `memory.max=8589934592 memory.swap.max=0 pids.max=8192` inside their scope (`spike/2315/out/caps.log`: each line has the run's load average and MemAvailable at start, and no start below 16 GiB). Every run was at nice 10, under `flock -o ~/.cache/aet-architect/full-suite.lock`, one at a time. F1 and F1b were pinned to cores 0–5.
+
+**Outcome:** a stop (WO §7, "two runs give different traces"), after the closed loop flew. The table is `spike/2315/RESULTS.md` and the stop is `spike/2315/STOP.md`.
+
+## Findings
+
+Each is finding · where · type · recommendation · decision.
+
+| id | finding | where | type | recommendation | decision |
+|---|---|---|---|---|---|
+| F-DET | **Two runs give different traces.** F1 and F1b, with byte-identical input to 9.63 s, split at 8.137749890 s against 8.137748419 s. Renode's own timeline first differs at 8.1338385 s against 8.1338429 s (the firmware's SPI2 reconfiguration, 4.41 µs later). Before that, only host-thread lines (`Thread has been woken up 2 times`) differ. Up to 6.5 s, three runs agree | Renode 1.17.0 under lock-step; `out/determinism/F1-F1b.txt`; §7.1 row 1461 (`4412` §6 (3)) | **stop** | C0 (STOP §5) before any slice C build; re-tag row 1461 slice C | open: the architect |
+| F-MASK | My flight script sent `SET_ATTITUDE_TARGET` with `type_mask 0b011`. ArduCopter takes all three body rates or none, otherwise `hold_position()` (`GCS_MAVLink_Copter.cpp`, `handle_message_set_attitude_target`), so F1 never climbed | `spike/2315/py/flight.py` (first version) | my defect | fixed: `0b111`, read at source | fixed before F1b. PREDICTIONS §8 committed first (`0482d55b`); F1 is kept as its evidence. Open: STOP §6 Q4 |
+| F-DELAY | `ARMING_DELAY_SEC` 2.0 (`ArduCopter/config.h:45`) and the spool were missing from my flight predictions. The motors leave idle 2.1 s after the arm | PREDICTIONS §3 | a failed prediction | — | graded in §8 and RESULTS |
+| F-FLUSH | Renode's `logFile @path` buffers. 701 of 818 DShot lines were read one or more quanta late (S0); with `logFile @path true`, 0 of 23,621 were (F1, F1b). The command's timing depended on log volume until the log was flushed per line | `loop/src/main.rs` `Renode::start` | a failed prediction (P2.1's "by construction"), posted at the time | any lock-step loop that reads Renode's log flushes it per line; C1 carries it | adopted in the loop before F1 |
+| F-COST | Wall at 100 µs was 3–5× the prediction (36.8 / 52.9 / 70.2 s per virtual second, against 7–14 / 20–35 / 25–45). 95 % of it is Renode's side of the per-quantum round trip: 3.7 ms a quantum at boot and 7 ms in the air, against 1.1 ms per 100 µs of virtual time for the CLI's free run of the same ELF. I predicted from idle-host probes | RESULTS P1.1–P1.4 | a failed prediction | a lock-step flight verdict costs about 25 min a flight on Furnace at 100 µs; the in-Renode route (STOP §2) is the lever | recorded |
+| F-GROW | Wall per virtual second **rises with virtual time at falling load**. Renode's share goes from 50.7 s (5–12 s) to 69.8 s (21–25 s, landed, load 11–14) in F1b, and F1 shows the same | `out/runs/F1b/seconds.tsv` | a measured value the predictions did not state (they had no slope for wall) | C0 measures it over a longer run. Candidate causes, unverified: Renode's log file (synchronous, flushed per line, 270 MB by 25 s); something in Renode growing per `RunFor` | open |
+| F-LOG | Renode's log was 12.87 MB per virtual second with DShot, against my 1.2–2.0. It is dominated by the DMA and SPI models' `Unhandled write` WARNINGs (about 8,000 a second each kind) | RESULTS P2.6 | a failed prediction | C2: keep the transfer lines and drop the WARNINGs (the DMA models are logged at `-1` for their transfer lines, so per-peripheral levels cannot separate them; a filter or a model-side change in `models/`) | open |
+| F-ZOH | My zero-order-hold metric counts the barometer's declared ±80 mPa rest flip as a 160 mPa step, so pressure read 161 mPa against ≤ 2 mPa. The motion's own part is under 1 mPa | `loop/src/main.rs` (zoh) | my metric's defect | C1's metric subtracts the declared alternation | recorded; not changed after the runs (the source must stay what ran) |
+| F-STATE | The loop's state row has no horizontal position, so P8.7 (drift) is bounded from the attitude (≤ 0.17 m), not measured | `loop/src/main.rs` `state_row` | my omission | add x and y in C1 | recorded |
+| F-PWM | The kickoff survey's "no `MOT_PWM_TYPE` default" was stale: main's `sentinel-03.defaults.parm` sets `MOT_PWM_TYPE 6`, embedded in the ELF, so DShot runs from boot (5.318 s) | the survey; `examples/` fixture | a correction (architect: "goes in the record") | — | recorded |
+| F-FETCH | I ran `git fetch` in the shared `~/tviburi` clone | process | a process slip | read Tviburi through `git -C ~/tviburi show origin/main:<path>` | ruled 07:25Z: recorded, no harm; not repeated. This worktree's own git directory is `~/aethelgard/.git`, so main's pins were read through the API at the stop, not fetched |
+| F-RUL13 | `BOOT_BOUNDS.rss_kib` is 1,048,576 (`crates/aethelgard-cli/src/renode.rs:242`), while `RUL-13`'s text was amended on 2026-11-23 to "Renode's resident cap is 1.5 GiB". The WO and this spike measure against the code's 1 GiB | `docs/architecture.md` `RUL-13` against the code | a document discrepancy | the steering text or the code, whichever was ruled last (outside this fence) | open: the architect |
+| F-LOCK | The loop's lockfile resolves five versions that are not in the root `Cargo.lock`: `errno` 0.3.15, `rustix` 1.1.6, `const-oid` 0.10.3, `itoa` 1.0.19, `syn` 3.0.10. Each is in a committed lockfile at the base (`bridge/Cargo.lock`, `spike/2307/probe`, `spike/2309/census`, `spike/1211d/draw`), so WO §3's "not already in a committed `Cargo.lock` of this repository" is met, and the build was offline | `spike/2315/loop/Cargo.lock` | a check | — | recorded; not a stop |
+| F-SPI | The stock SPI model logs `[ERROR] spi2: Attempted to set peripheral into SPI slave mode` on every IMU reconfiguration: 81,995 lines in F1b, which `logLevel 3 console` sends to the monitor's console | Renode's STM32H7 SPI | a twin-fidelity note | none here (the CLI's witness hooks I dropped only log; the model behaves the same with or without them) | recorded |
+| F-SETUP | The loop's Renode setup is the CLI's own (`argv` captured from `/proc`), minus the witness hooks, the access logs, the devices' NOISY logging and the motion stimuli; the list is in `out/runs/F1b/setup.cmds`. The byte schedule equals the CLI's `input.resc` | `loop/src/main.rs` `setup` | a declared deviation | C1 drives Renode through the CLI's own setup code, not a re-parse of its argv | recorded |
+
+## R2 (`INV-07`): the model is independent of the code under test
+
+**How it is met:**
+- **The equations** are textbook rigid-body mechanics, written from first principles in `loop/src/physics.rs`: Newton–Euler in FRD and NED, a quaternion exponential, a first-order rotor lag, thrust ∝ s², reaction torque ∝ thrust, linear drag, a rigid flat ground, and ISA pressure.
+- **The parameters** are in `model/params.tsv`, each with a source. The airframe values are marked "from memory" (a 5-inch, 650 g quad), the constants are cited (g, ISA, the DShot range), and the sensor mapping comes from the specification (`examples/sentinel-03.json` U5's orientation) and the twin's declared rest alternation (`rest.tsv`).
+- **When they were fixed:** committed in `42ba5bcb` before any run, and unchanged since (`git log -- spike/2315/model/params.tsv` shows one commit).
+- **Nothing is read from ArduPilot's code, its parameters or its SITL frames, with one exception, declared:** the motor order and spin (`params.tsv` rows `motor1`–`motor4`: ArduPilot's QUAD X layout, from memory). That is the wiring between the firmware's outputs and the airframe, not physics, and a real airframe is wired to it the same way.
+- **No value was tuned.** F1b flew on the frozen table. The one change between F1 and F1b was the flight script's mask (F-MASK), an input defect read at source, and no row of `params.tsv` changed.
+
+**What would disprove it:**
+- a row of `params.tsv` whose value matches an ArduPilot parameter or SITL frame file and has no other source;
+- a commit that changes `params.tsv` after a run;
+- a sensor value computed from anything but the body's state (for example, from the decoded commands or ArduPilot's telemetry);
+- A1 (not run, the stop) showing no attitude response to a halved motor.
+
+The independent check that remains open is A1.
+
+## The reduction pass over the spike's files
+
+1,314 lines of code: `loop/src` 4 files, `py` 2, `sh` 3. Constraint: **the Rust source must stay what produced F1 and F1b**, so no change to `loop/src/main.rs`, `physics.rs` or `bin/model.rs` after the runs. Candidates in them are listed, not applied.
+
+| item | decision | why |
+|---|---|---|
+| `py/telemetry.py`: the unused `rows` | **removed** | dead. Re-running it on F1b gives a byte-identical `telemetry.txt` (checked) |
+| `bin/model.rs`'s state row, which duplicates `main.rs`'s `state_row` | candidate, not applied | the fix is to move `state_row` into `physics.rs`, which changes the binaries after the runs |
+| `main.rs`'s `a1=`, `a2` and `model=` paths, unexercised (A1, A2 and B1 were not run) | kept, marked unexercised here | they are WO §5's attacks and R1 (b)'s measurement, needed if C0 lets the spike resume. Unexercised code proves nothing, so none of it is cited as a result |
+| `main.rs`'s `AET_LOG_FLUSH` switch | kept | it reproduces F-FLUSH |
+| `main.rs`'s `check=` | kept | it is the smoke run's evidence that the byte schedule equals the CLI's |
+| `sh/capture.sh` | kept | it captured the CLI's setup the loop reuses (`cap/cli12`) |
+| `bin/tracediff.rs` | kept | F-DET's evidence |
+| RESULTS, STOP, this file | read for repetition: the divergence's detail lives in STOP §1 and only its summary is here; the per-row figures live in RESULTS | — |
+
+## Not done, because of the stop
+
+F2b (the second load), F3 (10 µs), B1 (R1 (b)), A1 (a motor halved), A2 (the +2 ms stop). STOP §2–§3 give labelled estimates for what they would have measured. The kit is kept in `~/.cache/aet-2315/` (CLI, bridge, ELF, captured setup, runs), so a resumed spike starts at F2b.
+
+## Stop
+
+STOPPED on WO §7, "two runs give different traces" (F-DET). The closed loop flew first (F1b). Questions are in STOP §6: the next work order (C0), R1 (a), `arm12`'s parameters, and F1's input fix. Push is the branch as a record, with no PR; the architect rules.

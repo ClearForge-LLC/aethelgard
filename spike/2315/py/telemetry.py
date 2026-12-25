@@ -8,7 +8,7 @@ run = sys.argv[1]
 data = open(os.path.join(run, "usart1.bin"), "rb").read()
 m = mav.MAVLink(None)
 m.robust_parsing = True
-rows, text, last_hb, tb = [], [], None, 0
+text, last_hb, tb = [], None, 0
 att, alt = {}, {}
 for i in range(len(data)):
     try:

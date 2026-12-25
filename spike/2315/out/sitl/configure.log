@@ -1,0 +1,19 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1614301-i106458546.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+gcc: /usr/bin/gcc
+g++: absent
+c++: absent
+clang++: absent
+arm-none-eabi-g++: /opt/gcc-arm-none-eabi-10-2020-q4-major/bin/arm-none-eabi-g++
+Setting top to                           : /tmp/ap 
+Setting out to                           : /tmp/ap/build 
+Autoconfiguration                        : enabled 
+Checking for program 'python'            : /opt/venv/bin/python3 
+Checking for python version >= 3.8.0     : 3.13.5 
+Setting board to                         : sitl 
+Processing /tmp/ap/libraries/AP_HAL_SITL/hwdef/sitl/hwdef.dat
+Writing hwdef setup in /tmp/ap/build/sitl/hwdef.h
+Using toolchain                          : native 
+Checking for 'g++' (C++ compiler)        : not found 
+Checking for 'clang++' (C++ compiler)    : not found 
+could not configure a C++ compiler!
+(complete log in /tmp/ap/build/config.log)

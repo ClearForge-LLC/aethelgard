@@ -1,0 +1,84 @@
+# AET-WO-2315 RESULTS: the table (predicted, measured, cause)
+
+**The stop came first (WO §7, "two runs give different traces"),** so this table holds what was measured before it: S0, F1 and F1b at 100 µs in configuration (a), and X1. F2b, F3 (10 µs), B1 ((b)), A1 and A2 were not run. Each cell they would fill says so. Every figure is read from `out/` and carries the host's 1-minute load. The host is Furnace, 20 threads, shared with the builders in WO §4. Every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks; read back in `out/caps.log`) at nice 10, under the suite lock.
+
+## The runs
+
+| run | input | quantum | what | wall | load | result |
+|---|---|---|---|---|---|---|
+| smoke | `flight25` | 100 µs | 0.5 s; the byte schedule against the CLI's own `input.resc` | 6.4 s | 17 | **equal** (8,640 bytes before 12 s); replay ok |
+| S0 | `flight25` | 100 µs | 13 s, the body kinematic (WO §2's frame check) | 723 s | 15–43 | **pass, no correction**: `ATTITUDE` +10.0° roll at 10 s, +9.8° pitch at 11 s, +21.5° yaw at 12 s (`out/runs/S0/telemetry.tsv`) |
+| flush | `flight25` | 100 µs | 6.5 s, Renode's log flushed per line | 252 s | 29–32 | 0 late of 1,418 (S0, unflushed: 701 late of 818) |
+| t1 / t2 | `flight25` | 100 µs | 2 s, flushed / unflushed | 65 / 62 s | 25–29 | traces identical to each other |
+| F1 | `flight25` | 100 µs | 25 s, the flight as first written | 1,982 s | 20–37 | ran clean; **never lifted** (F-MASK, F-DELAY) |
+| F1b | `flight25b` | 100 µs | 25 s, the input corrected (PREDICTIONS §8) | 1,486 s | 11–30 | **flew**: lift-off, hover, land, disarm |
+| X1 | — | — | SITL: `waf configure --board sitl` offline in the pinned ArduPilot image | 1 min | — | **refused**: no C++ compiler (`out/sitl/configure.log`) |
+
+## The flight (F1b; PREDICTIONS §8, graded; §3's first-version rows graded in §8)
+
+| id | quantity | predicted | measured (F1b) | cause, where it failed |
+|---|---|---|---|---|
+| P3.1 | S0's signs and axes | match, p 0.8 | **match** | — |
+| P3.2 | arm | 8.7–8.9 s | **8.814 s** (`COMMAND_ACK 400 0`) | — |
+| P3.3 | GUIDED_NOGPS | accepted at 9.5 s | **9.514 s** | — |
+| P8.1 | the motors leave arm idle | 10.80–10.95 s | **10.92 s** | — |
+| P8.2 | lift-off | 11.3–11.9 s | **12.01 s** ✗ | The spool's ramp from idle to the hover throttle took 1.09 s (0.025 at 11.0 s, 0.163 at 11.5 s, 0.429 at 12.0 s), against the 0.5 s `MOT_SPOOL_TIME` I took for the whole rise. In 4.7.2 the spool reaches full range at 0.5 s, then the vertical controller's own rise follows |
+| P8.3 | the hover | 0.7–1.4 m, ±5°, p 0.55 | **yes**: 0.862–0.916 m from 14.5 to 18.5 s; roll and pitch within **0.027°** | — |
+| P8.4 | the command at hover | mean 0.40–0.45 | **0.418–0.422** (the model's hover 0.4208) | — |
+| P8.5 | touch-down | 20.6–21.8 s | **20.68 s** | — |
+| P8.6 | disarm in LAND | 22.3–24.5 s | **24.25 s** (the motors to 0; heartbeat disarmed by 24.814 s) | — |
+| P8.7 | horizontal drift | under 2 m | **not measured**: the state row has no horizontal position. Bound from the attitude: tilt ≤ 0.027° over the 8.67 s airborne gives at most 0.5·g·sin(0.027°)·8.67² ≈ 0.17 m | the loop's state row, my omission |
+| P8.8 | A1 (motor 1 halved at 15.0 s) | as P3.8 | **not run** (the stop) | — |
+| P3.9 | A2 (the +2 ms stop) | frames end, it never lifts | **not run**. Answered from F1b without it: DShot runs from 5.318 s to the run's end at 1,200 transfers a second; arm is at 8.81 s and lift-off at 12.01 s. A stop 2 ms after the first transfer precedes both | — |
+| P2.3 | 100 µs against 10 µs | the same shape | **not run** (the stop) | — |
+
+## Per configuration: 100 µs, (a) (F1b, with F1 beside it)
+
+| id | quantity | predicted | measured | cause, where it failed |
+|---|---|---|---|---|
+| P1.1 | wall per virtual second: boot (0–5 s) | 7–14 s | **36.8 s** at load 20–23 (F1: 40.7 s at 27–29) ✗ | One monitor round trip a quantum costs 3.7 ms at boot. 95 % of wall is Renode's side of it (`renode_s`); the loop's log tail costs 4.5 % and the model 0.07 %. I predicted from `2303`'s and `2304`'s probes on an idle Precision, not from a shared Furnace at load 20–30 |
+| P1.2 | wall per virtual second: ground with DShot (5–12 s) | 20–35 s | **52.9 s** at load 19–27 (F1: 77 s at 27–37) ✗ | As P1.1, plus the DMA model's transfer lines and the 13 MB/s log (P2.6) |
+| P1.3 | wall per virtual second: air (12–21 s) | 25–45 s | **70.2 s** at load 12–30 ✗ | As P1.2. The cost also **grows with virtual time at falling load**: Renode's own share rises from 50.7 s per virtual second (5–12 s) to 69.8 s (21–25 s, landed, load 11–14), and F1 shows the same rise. F-GROW: cause not known |
+| P1.4 | the run's whole wall | 8–18 min | **24.8 min** (F1: 33.0 min) ✗ | P1.1–P1.3 |
+| P1.5 | Renode's peak RSS (the process tree) | 650–900 MB | **840,524 KiB = 860.7 MB** (802‰ of 1 GiB); F1 761,112 KiB (726‰), S0 773,292 KiB | — |
+| P1.6 | Renode's RSS slope after 10 s | under 5 MiB per virtual second, flat | **+1.0 MiB per virtual second** from 10 to 25 s in F1b (824,828 → 840,524 KiB); F1 falls (719,480 → 687,384). Bounded, not flat. From 5 s: 4.2 MiB/s in F1b | — |
+| P1.7 | the loop's peak RSS | under 64 MiB, flat | **4,136 KiB**, flat | — |
+| P1.8 | the bridge's 1 GiB | not met | not met: the loop is 0.4 % of it | — |
+| P1.9 | trace bytes: boot and ground | under 0.2 MB/s | **0.005–0.103 MB/s** | — |
+| P1.10 | trace bytes: air | 1.2–2.0 MB/s | **0.69–0.90 MB/s** ✗ (low) | 27,700–37,100 sensor writes a second in the air, against my 60,000–70,000: a value is written only when it changes, and at 100 µs about half of the seven do not change in a quantum (the integers are µg, 10⁻⁴ deg/s and mPa) |
+| P1.11 | trace bytes, the whole flight | 15–30 MB | **7,765,609 B** (the manifest; 380,732 events) ✗ (low) | P1.10 |
+| P1.12 | air that fits in 256 MiB | 130–220 s | **about 300 s** (268,435,456 B less 1.14 MB of boot and ground, at 0.90 MB/s) ✗ (more) | P1.10 |
+| P1.13 | R3 at 100 µs | no | **no**: 7.77 MB is 2.9 % of 256 MiB | — |
+
+**10 µs** (P1.1–P1.13's middle column) and **(b)** (the right column): **not measured**, because of the stop. STOP.md §R1 and §R3 give labelled estimates instead.
+
+## The loop's error and costs (100 µs)
+
+| id | quantity | predicted | measured | cause, where it failed |
+|---|---|---|---|---|
+| P2.1 | a command seen late | 0 by construction; frames counted against DMA lines | **0 of 23,621** transfers in F1 and in F1b; transfers decoded = TIM1 DMA lines in the log (23,621 = 23,621). **Only with the log flushed per line**: S0, unflushed, read 701 of 818 late | **F-FLUSH**, a measured value the predictions did not state: Renode's `logFile` buffers unless its second argument is `true`. The prediction's "by construction" assumed the log was on disk when `RunFor` returned |
+| P2.2 | a sensor a quantum late (the zero-order hold's worst step), in the air | accel ≤ 0.05 g, gyro ≤ 3 deg/s, pressure ≤ 2 mPa | accel **202 µg**, gyro **0.0021 deg/s**, pressure **161 mPa** ✗ | The pressure figure is the declared rest alternation's ±80 mPa flip (a 160 mPa step every 83.3 ms), which my metric counts; the motion's own part is under 1 mPa (a 0.6 m/s climb moves 0.06 mm in a quantum, 0.7 mPa). My metric's definition, not the loop |
+| P2.4 | DShot transfers per virtual second | 1,100–1,700 | **1,200** (every second from 6 s to 25 s) | — |
+| P2.5 | a DShot frame shorter than the quantum | about 26.7 µs, none missed | a transfer spans **26.48 µs** (`EN` to `end`); none missed (P2.1). The 8 frames that are not packets are the first two transfers at 5.318 and 5.319 s: all 76 words zero, before the firmware filled its buffer (2 × 4 motors) | — |
+| P2.6 | Renode's log bytes per virtual second | 1.2–2.0 MB/s | **1.4 MB/s at boot; 12.87 MB/s with DShot** (269,194,172 B over 25 s) ✗ | With DShot on, the log is dominated by `Unhandled write` WARNINGs from the DMA and SPI models (each about 8,000 a second) beside the transfer lines and the two INFO lines a quantum. I counted only the INFO and transfer lines (`2303` F6) |
+| P2.7 | the timer's wakes | not measured (no counter; `models/` fenced) | not measured, as stated | — |
+| P2.8 | DMA lines against `4412`'s 145.85 s | the ground phase's wall against about 20 s per virtual second on CI | **52.9 s per virtual second** in the loop, against the CLI's own free run of the same ELF at **10.9 s per virtual second** (`cap/cli12`: 130.5 s over 12 s, load 22–31). Lock-step at 100 µs costs about 4.2× the free run here | the round trip (P1.1) |
+| P2.9 | ngspice in the loop | no (`esc: none`) | no | — |
+| P2.10 | the monitor protocol off the console | 0 sentinel misses, 0 split replies | **0 and 0** over every run. The console still carries 1,137,997 lines that are not the sentinel in F1b, among them the 81,995 `[ERROR] spi2: … SPI slave mode` lines of the log, which `logLevel 3 console` lets through | — |
+
+## Determinism and the attacks (WO §5)
+
+| id | quantity | predicted | measured | cause |
+|---|---|---|---|---|
+| P4.1 | two runs, byte-identical traces | yes, p 0.7 | **no: the stop.** F1 and F1b, with byte-identical input to 9.63 s, split at **8.137749890 s against 8.137748419 s** (event 19,900) | `out/determinism/F1-F1b.txt`, and STOP.md §1 |
+| P4.2 | the trace replayed by `replay_dir` | ok, the same state hash | **ok** in every run (S0, F1, F1b, flush, t1, t2, smoke) | — |
+| P4.3 | sensors that echo the setpoint | absent by construction; A1 is the proof | absent by construction (`physics.rs`: the sensors are a function of the body's state alone). **A1 not run** | — |
+| P4.4 | a parameter whose only source is "it flew" | none | **none.** `model/params.tsv` was committed in `42ba5bcb`, before any run, and is unchanged since (`git log -- spike/2315/model/params.tsv`) | — |
+| P4.5 | memory that grows with virtual time | sampled every virtual second; flat | sampled every 0.1 virtual second (`summary.json` `renode_rss_samples`, 250 a run): bounded (P1.6) | — |
+| P4.6 | the likely stops | RSS p 0.15, traces p 0.3, spend p 0.1 | **traces differ** | — |
+
+## SITL (§5)
+
+| quantity | predicted | measured |
+|---|---|---|
+| SITL in the pinned ArduPilot image, offline | refused, with the configure log | **refused.** `gcc`, `arm-none-eabi-g++` present; `g++`, `c++`, `clang++` absent. `waf configure --board sitl`: "Checking for 'g++' (C++ compiler): not found … could not configure a C++ compiler!" A compiler is a fetch beyond the pinned images (WO §2) |
