@@ -1,0 +1,11 @@
+aethelgard-chaos	39 items	99 lines	1 file-level
+aethelgard-cli	171 items	513 lines	10 file-level
+aethelgard-eda	29 items	51 lines	3 file-level
+aethelgard-evolve	8 items	23 lines	1 file-level
+aethelgard-hwdef	12 items	43 lines	1 file-level
+aethelgard-ir	320 items	984 lines	15 file-level
+aethelgard-kicad-lib	1 items	2 lines	0 file-level
+aethelgard-pincheck	47 items	104 lines	4 file-level
+aethelgard-svd-hal	180 items	998 lines	6 file-level
+aethelgard-twin	132 items	508 lines	10 file-level
+TOTAL	939 items	3325 token lines	141 files

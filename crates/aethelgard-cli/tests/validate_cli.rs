@@ -546,6 +546,12 @@ fn an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path() {
         "UnknownPart",
     );
     assert_eq!(r["error"]["id"], "NOTAPART", "{r}");
+    // `AET-WO-5102`: decided by the family, in `pin_table`'s words, no path.
+    assert_eq!(
+        r["error"]["message"], "no pin table for part `NOTAPART`; only `STM32H753ZITx` is known",
+        "{r}"
+    );
+    assert!(r["error"].get("path").is_none(), "{r}");
 }
 
 /// `AET-WO-4418` I3 (ruled 2026-12-02T09:36Z (a)): a crystal board's

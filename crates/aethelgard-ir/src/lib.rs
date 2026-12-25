@@ -19,6 +19,7 @@ pub mod connectors;
 mod drawn;
 pub mod ds009;
 pub mod electrical;
+pub mod family;
 pub mod ground_split;
 pub mod kernel_clock;
 pub mod levels;
