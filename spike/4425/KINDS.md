@@ -2,7 +2,13 @@
 
 **Base:** `main` `2d9f8337`, debug build on Furnace's host (`target-4425-host`), predictions committed first (`a91625d5`, `PREDICTIONS.md`). Load average 21–33 throughout (`/proc/loadavg`, stated per figure below).
 
-**Reproduce:** `plants/all.jsonl` holds every plant, one per line (a committed base and RFC 6902 edits). `plants/run.sh plants/all.jsonl both` plants each, runs `aethelgard validate --file` and plain `aethelgard verify --spec` on it, and prints `want · validate kind · id · path · exit · verify kind · id · path · exit · same` (`same` is the two stdouts and exit codes byte-equal). The scripts name this session's paths (`/scratch/forge/target-4425-host`, `~/.cache/aet-4425/bin`): measurement aids, not repository tooling. Full table: `kinds.tsv` (295 rows).
+**Reproduce:**
+- `plants/all.jsonl` holds every plant, one per line: a committed base and RFC 6902 edits, or an `unplanted` reason.
+- `AETHELGARD=<binary> bash plants/run.sh plants/all.jsonl both` plants each one and runs `validate --file` and plain `verify --spec` on it. It prints `want · validate kind · id · path · exit · verify kind · id · path · exit · same`, where `same` means the two stdouts and the two exit codes are byte-equal.
+- It needs `jq`, and resolves the repository from its own path.
+- A line with `"file":"dir"` is run on its scratch directory (`UnreadableInput`). `InputTooLarge` was run by hand on a 16 MiB + 1 byte file.
+
+**The full table:** `kinds.tsv` has 356 rows and 351 distinct kinds. Every kind `validate` can emit is there: the 295 planted rows, then the 61 unplantable kinds with the reason for each.
 
 ## The answer
 
@@ -19,26 +25,34 @@
 | the same, no ledger (does not solve) | `UnwitnessedAcknowledgementStale` (`[0].fields`) | at `solve_spec` | `PinClaimedTwice`, `PA9`, none, 2 | no: kind, id, path |
 | `conditions_current` | `ConditionAcknowledgementDrifted` | at `readiness::drifted`, after `generated`, before any gate | byte-equal | **yes** |
 | `drawing_holds` | `OutlineTooSmall` (`board.max_outline_um`) | in `generated` (the emitter's `bound_holds`), before any gate | same kind and id, **no path**, 2 | no: path |
-| `drawing_holds` | `LoadNamesUndrawnPart` | **never**: it reaches the gates | host: `ToolMissing kicad-cli` exit 4 at ERC | no |
-| `drawing_holds` | `LoadPartOffRail` | **never**: it reaches the gates; on CI it passed (#512, `4424` F11) | host: `ToolMissing kicad-cli` exit 4 | no |
+| `drawing_holds` | `LoadNamesUndrawnPart` | **not before any gate**: after a gate (`extract`, `SupplySinkUncounted`) when a part goes uncounted, else never | host: `ToolMissing kicad-cli` exit 4 at ERC | no |
+| `drawing_holds` | `LoadPartOffRail` | **not before any gate**: as above; #512's case passed CI (`4424` F11) | host: `ToolMissing kicad-cli` exit 4 | no |
 | the same, `board.drawn: false` | `LoadPartOffRail` | never: plain `verify` reaches the proofs | host: `ToolMissing cargo-kani` exit 4 | no |
 | two at once (stale ack + `LoadPartOffRail`) | `UnwitnessedAcknowledgementStale` | at `ledger::stale` | same kind and id, no path | no: path |
 
-- **"Never" is shown to the first gate, not the end.** On the host, `verify` passes every refusal point before the gates (solve, `generated`, the ledger, `readiness::stale` and `drifted`) and stops at the first tool it lacks. That is the drawing checks' position: no gate judges a `power.loads` reference. The run to the end is CI's: #512's `bench-package-s03` passed the `LoadPartOffRail` Sentinel-03 (`AET-WO-4424.FEEDBACK.md:241`). I did not spend a full plain `verify` in the image (Kani's ~15 GiB) to show it again.
+- **Where the two drawing kinds end, measured.** On the host, `verify` passes every refusal point before the gates: the solve, `generated`, the ledger, and `readiness::stale` and `drifted`. It stops at the first tool it lacks. What happens next depends on the plant:
+  - **When the bad reference leaves a drawn part on a limited rail uncounted, a gate refuses it by another kind.**
+    - I planted Sentinel-03 with `power.loads[1].reference` `R1` → `R999` (`LoadNamesUndrawnPart`), and → `SW1` (`LoadPartOffRail`).
+    - The emitted board is byte-identical to main's (`1a1bad12…`, 97 s).
+    - `extract` refuses both in 0.2 s, at load 20.7: `SupplySinkUncounted`, "R1 (Device:R) is on `VDD_3V3`, and no `power.loads` entry names it", exit 2.
+    - In `verify` that is the `extract` gate, so these rows are "after a gate, by another kind".
+    - The sentinel-02-power plants above refuse at `extract` earlier still, on the base's own `TranslatorPinUnbounded`. So they show nothing about the end.
+  - **When every drawn part stays counted, no gate refuses it.** #512's Sentinel-03 is that case: the load named the tied monitor, a drawn part, off its rail. It passed `bench-package-s03` end to end on CI (`AET-WO-4424.FEEDBACK.md:236-241`). That is the false pass.
+  - **The cells below read "never" for the second case.** I did not spend a full plain `verify` in the image (Kani's ~15 GiB) to show either case to the end again.
 - **The reverse direction, recorded and not built.** `verify` refuses `ConditionAcknowledgementStale` (`readiness::stale`, `verify.rs:2327`), which `validate` never checks.
 
-## Kinds no specification can plant (59), named
+## Kinds no specification can plant (61), named
 
-The match in step 1 covers them, but no plant reaches them. Because both commands share `parse_spec`, a later table that makes one reachable is refused identically.
+The match in step 1 covers them, but no plant reaches them. Because both commands share `parse_spec`, a later table that makes one reachable is refused identically. Each is a row of `kinds.tsv` with its construction site.
 
-- **33 only from `SolvedTopology::validate`** (`lib.rs:4855`), for example `UnsupportedClock`, `TimerShared`, `DuplicatePin`, `PinSpeedMismatch`, the `SpiDevice*`/`I2cDevice*`/`Analog*` kinds, `LoadAboveSpeedTable`, `RateAbovePinSpeed` and `RiseTimeBelowPinSpeed`. Listed in `~/.cache/aet-4425/r-kinds.tsv`; to be carried into FEEDBACK.
+- **33 only from `SolvedTopology::validate`** (`lib.rs:4855`), for example `UnsupportedClock`, `TimerShared`, `DuplicatePin`, `PinSpeedMismatch`, the `SpiDevice*`/`I2cDevice*`/`Analog*` kinds, `LoadAboveSpeedTable`, `RateAbovePinSpeed` and `RiseTimeBelowPinSpeed`.
 - **2 only from `ardupilot_clock::hold`** (`main.rs:2212`, not `validate`): `ForeignClockNotArduPilots`, `ForeignClockOscillatorUnsupported`.
 - **4 only from a malformed compiled-in table:** `PartsTableInvalid`, `PowerPartsTableInvalid`, `OutputSpeedTableInvalid`, `RadioTableMalformed`.
 - **22 reachable from `Specification::validate`, but only through a table row no committed table holds, or through words `solve` derives itself.** Each has a reason line in `plants/all.jsonl` (`"unplanted"`):
   - parts-table rows: `AdcOutputCurrentExceeded`, `BridgeForbiddenState`, `DcBiasBeyondCurve`, `HseGmCritExceeded`, `ImuAxesNotCited`, `OnTimeTooShort`, `SpiModeNotDriven`, `SupervisorBelowDeviceFloor`, `UnheldDuringReset`, and `ThermalViasZero`, `ThermalViasUnsourced`, `ThermalViaPitch`, `ThermalViaRingUnderRules`, `ThermalViaLayers`;
   - other guards: `BatterySideUnmodelled`, which an earlier refusal always shadows;
   - words the solver derives itself: `HseClockMismatch`, `VosLimitExceeded`, `PllOutputDisabled`, `PllReferenceNotInsideRange`, `PllVcoOutOfRange`, `PllVcoSelectMismatch`, `PllWordsUndecodable`.
-- So 342 IR kind strings = 279 planted + 22 + 33 + 2 + 4, and 2 more (`VariantMissing`, `PartNotDrawable`) are planted the other way (parse, check).
+- So the 342 IR kind strings are 279 planted + 2 planted another way (`VariantMissing` at the parse, `PartNotDrawable` at the `drawable` check) + 22 + 33 + 2 + 4.
 
 ## `roadmap.md:1446`, the two late refusals
 
@@ -52,15 +66,23 @@ The match in step 1 covers them, but no plant reaches them. Because both command
 | 51708509341 (`a8a4c415`) | 37 | 89 | 304 | 10 | 1,621 | 34.5 min | 1,943 | 34.3 min |
 
 - **`monitor_untapped` cannot be judged from the specification.** `tap::judge` (`tap.rs:485`) reads the routed copper, and `tie_unfitted` (`extract.rs:492`) reads the drawn footprints. Its message carries per-side copper reasons. **It stays late, named** (`AET-WO-1920.md:101-102`).
-- **`SupplyTerminalMissing`:**
-  - **Judged from the specification and tables alone** (`supply.rs` `check`/`terminals`), so it can move ahead with the same message:
-    - no regulator sources the domain (~:2037, :2047);
-    - a part not in the power parts table (:1796);
-    - no pin of that name (:1803);
-    - not a regulator the gate models (:1857);
-    - no MCU (:1934).
-  - **Board-read, so it stays late, named:** a load with no pin on its side (~:1976), and no inductor joins SW to the domain (:1820, :1836). They read the drawn board's pads.
-  - **The test the row names** (`supply_tier1.rs:241`) no longer pays a full extract since `1920` O3. It pays the shared emit of the unsplit board. Moving its case ahead saves CI only that emit, and only if the test then needs no board at all.
+- **`SupplyTerminalMissing`** (read in `crates/aethelgard-eda/src/supply.rs`; ten sites):
+  - **From the specification and the tables only:**
+    - no regulator outputs the limited domain (`:2037`, `:2047`, and `:1706` in `fanout`);
+    - the regulator's part is not in the power parts table (`:1796`), or has no pin of that name (`:1803`);
+    - a part kind the gate does not model (`:1857`).
+    These are almost surely shadowed by `Specification::validate`'s power checks (`DomainWithoutSource`, `PowerPartUnknown`; planted above), so they never fire after a `validate` that passes. Not measured case by case.
+  - **From the drawn design, which `validate` already draws** (`schematic::design`'s parts, `:1928`):
+    - no MCU in the design (`:1934`);
+    - the limited domain's load has no pin on `side` (`:1976`), read from `pads_of(board, &mcu)`. The same nets are in `Drawing::drawn_nets()`, which `loads_drawn` reads at `validate`. Equal for an emitted board by construction, since the board's nets are the design's conns, but not proved here.
+    The second is the case `supply_tier1.rs:241` (`a_limit_on_a_domain_the_load_does_not_use_is_refused`) holds. It could be judged in the shared check from the drawing it already builds, with the same kind and message.
+  - **From the read board only:**
+    - the SW pad has no net (`:1820`);
+    - no inductor joins SW to the domain (`:1836`);
+    - `pad`/`to_refused` (`:2049-2050`).
+    These stay late, named.
+  - **The test the row names** no longer pays a full extract since `1920` O3. It pays the shared emit of the unsplit board (`supply_tier1.rs:66-69`). Moving its case to `validate` lets it run on the specification alone.
+  - **The code that would move is in `aethelgard-eda`'s `supply.rs`, outside this work order's fence.** The check that would replace it at `validate` is in the fence, in `main.rs`. Q5.
 - **So the time saved on `bench-package-s03-bound` will be about 0.** Nothing in it is a refusal the specification can judge: it is the passing Sentinel-03 path. The acceptance line ("measured, on this PR's CI against main's last three runs") will be reported against the table above.
 
 ## `roadmap.md:1570`, rails below 3.3 V
@@ -76,15 +98,17 @@ The match in step 1 covers them, but no plant reaches them. Because both command
   - **Behind a crossing, both wait parts are already refused:** BMP581 by `PartOnWrongBus` (it is I2C only), and ICM42688P by `OutputDelayMissing`.
   - So the live window is a power-up part on the MCU's own rail from about 2.83 to 3.299 V nominal.
 - **Commands that reach `power_up_us`:**
-  - `generate --spec` (measured: the 2,850 mV board's firmware writes the same 2,341 µs wait as the 3.3 V board's, `main.rs:238` of the generated crate; the two trees differ only in the specification's sha256);
-  - `verify` in every mode (`generated` at `verify.rs:2297`, then `ledger::twin_limits` at `:2310`, whose only caller this is, `ledger.rs:2166` → `wait_rows` → `:1926`);
-  - `prove --spec` (`generated_board`, `main.rs:1841` → `generate::board_tree`).
-  - Not `validate`, `solve` or `emit` (measured: exit 0 and no wait on the 2,850 mV board). Not `extract`, `simulate`, `campaign` or `generate hwdef` either (read).
+  - `generate --spec`, **measured**: the 2,850 mV board's firmware writes the same 2,341 µs wait as the 3.3 V board's (`main.rs:238` of the generated crate). The two trees differ only in the specification's sha256.
+  - `verify` in every mode, **read**: `generated` at `verify.rs:2297`, then `ledger::twin_limits` at `:2310`. That is its only caller (`ledger.rs:2166` → `wait_rows` → `:1926`).
+  - `prove --spec`, **read**: `generated_board` (`main.rs:1841`) → `generate::board_tree`.
+  - **Not** `validate`, `solve` or `emit` (measured: exit 0 and no wait on the 2,850 mV board). Not `extract`, `simulate`, `campaign` or `generate hwdef` either (read).
   - The MCP surface spawns these same subcommands.
 - **`firmware.rs:489`/`:525` cannot see a device's rail.**
   - The solved devices carry no supply (`solve.rs:1503`, `:1531` drop it).
   - `SolvedPower`'s consumers carry a name string and the part's floor, not the rail.
-  - With `power: null` there is no device-to-rail fact at all, except per line: `analog_lines[net].domain_millivolts` (the I2C bus's nominal, `solve.rs:1494`) and `spi_lines[net].vdd_min_millivolts` (a minimum).
+  - With `power: null` there is no device-to-rail fact at all, except per line.
+    - `analog_lines[net].domain_millivolts` is the I2C bus's domain's **nominal** (`solve.rs:1494`), and each `analog_lines` entry names its `bus`. So an I2C device's nominal rail is `analog_lines[l].domain_millivolts` for the lines whose `bus` is the device's `bus` (`SolvedI2cDevice.bus`, `lib.rs:1007`). This is in the topology now, with no plumbing.
+    - `spi_lines[net].vdd_min_millivolts` is a **minimum**, not a nominal (`solve.rs:1590`). An SPI device's nominal rail is not in the topology.
   - svd-hal may not read `Specification` (`RUL-16`).
 - **Q1 on the bus.**
 
@@ -101,6 +125,8 @@ On `examples/sentinel-03.json`, over three runs at load 33: `validate`, all five
 
 ## Predictions that failed
 
+- **P1 1** (count): I predicted 301 planted IR rows; 279 were. **22 IR kinds are reachable from `Specification::validate` but not plantable** from any specification with the committed tables. This is a measured value the predictions did not state (§7).
+- **P3 21** (the plant): I predicted a BMP581 on a 1.8 V rail. `validate` refuses one with `DomainOutsideConsumer` (the MCU's floor), and behind a crossing with `PartOnWrongBus`. The live window, about 2.83 to 3.299 V on the MCU's own rail, is a measured value the predictions did not state (§7). The row's own 1.8 V example is already refused today.
 - **P1 11:** I predicted `validate` on Sentinel-03 at 3–15 s, with `drawing_holds` under 10 s. It measured 0.13 s in all. `Drawing::of` places nothing.
 - **P2 14:** the `-bound` job's steps.
 
@@ -115,7 +141,9 @@ On `examples/sentinel-03.json`, over three runs at load 33: `validate`, all five
   `bench-package-s03`: predicted 38–50 min, measured 31.4–35.1 min.
 - **P1 10** (stated as unsure in the prediction): `drawing_holds` does judge a `board.drawn: false` board. `validate` refuses `LoadPartOffRail` on it; plain `verify` does not.
 - **Held:**
-  - P1 1–9 and 12, every row as predicted, including the two `same: yes` check rows and the no-ledger case's kind (solve's own);
-  - P2 13, 15 and 16;
-  - P3 18–22;
+  - P1 1 (every planted row `same: yes`) and P1 2–9 and 12, as predicted, including the two `same: yes` check rows and the no-ledger case's kind (solve's own);
+  - P2 13 and 15;
+  - P2 16, in part: the split is restated above from my own reading;
+  - P3 18–20 and 22;
+  - P3 21's command list (generate measured, verify and prove read);
   - P4 23–24.

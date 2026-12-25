@@ -9,8 +9,8 @@ UnwitnessedAcknowledgementStale	check:acknowledgements_current	UnwitnessedAcknow
 UnwitnessedAcknowledgementStale	check:acknowledgements_current (no ledger)	UnwitnessedAcknowledgementStale	PWR.CSR1	acknowledge_unwitnessed[0].fields	2	PinClaimedTwice	PA9	-	2	at solve_spec (solve's own kind), before any gate	no
 ConditionAcknowledgementDrifted	check:conditions_current	ConditionAcknowledgementDrifted	buck_junction_screened:U10	-	2	ConditionAcknowledgementDrifted	buck_junction_screened:U10	-	2	at readiness::drifted, after generated, before any gate	yes
 OutlineTooSmall	check:drawing_holds	OutlineTooSmall	U1	board.max_outline_um	2	OutlineTooSmall	U1	-	2	in generated (the emitter's bound_holds), before any gate	no
-LoadNamesUndrawnPart	check:drawing_holds	LoadNamesUndrawnPart	R99	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	never: reaches the gates (host: kicad-cli missing at ERC; #512/F11 on CI)	no
-LoadPartOffRail	check:drawing_holds	LoadPartOffRail	SW1	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	never: reaches the gates (host: kicad-cli missing at ERC; #512/F11 on CI)	no
+LoadNamesUndrawnPart	check:drawing_holds	LoadNamesUndrawnPart	R99	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	not before any gate: after extract (SupplySinkUncounted) on Sentinel-03 plants, never in #512 (F11)	no
+LoadPartOffRail	check:drawing_holds	LoadPartOffRail	SW1	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	not before any gate: after extract (SupplySinkUncounted) on Sentinel-03 plants, never in #512 (F11)	no
 UnwitnessedAcknowledgementStale	check:acknowledgements_current + drawing_holds (two at once)	UnwitnessedAcknowledgementStale	GPIOK.MODER	acknowledge_unwitnessed[0].fields	2	UnwitnessedAcknowledgementStale	GPIOK.MODER	-	2	at ledger::stale, before any gate	no
 LoadPartOffRail	check:drawing_holds (board.drawn false)	LoadPartOffRail	SW1	power.loads[14].reference	2	ToolMissing	cargo-kani	-	4	never: reaches the gates (host: cargo-kani missing at the proofs)	no
 PartNotDrawable	check:drawable	PartNotDrawable	U6	i2c_devices[1].part	2	UnknownPart	U6	-	2	in generated (the emitter's arms), before any gate	no
@@ -294,3 +294,64 @@ ZeroNominalVoltage	ir	ZeroNominalVoltage	VDD_3V3	-	2	ZeroNominalVoltage	VDD_3V3	
 ZeroPullUp	ir	ZeroPullUp	SENSORS	-	2	ZeroPullUp	SENSORS	-	2	at the parse, before any gate	yes
 ZeroRiseTime	ir	ZeroRiseTime	I2C_SDA	-	2	ZeroRiseTime	I2C_SDA	-	2	at the parse, before any gate	yes
 ZeroSpiSpeed	ir	ZeroSpiSpeed	FLASH	-	2	ZeroSpiSpeed	FLASH	-	2	at the parse, before any gate	yes
+AlternateFunctionOutOfRange	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4965(validate))	-
+AnalogBusMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5569(validate_analog_lines))	-
+AnalogLineNotI2c	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5543(validate_analog_lines))	-
+AnalogPadPin	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5000(validate))	-
+CeilingNotDerived	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5598(validate_analog_lines); lib.rs:5613(validate_analog_lines))	-
+DuplicatePin	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4989(validate))	-
+FlashWaitStatesBelowTable	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5214(validate_motor_outputs))	-
+ForeignClockNotArduPilots	ir	-	-	-	-	-	-	-	-	unplantable: only from ardupilot_clock::hold (ardupilot_clock.rs:102(hold))	-
+ForeignClockOscillatorUnsupported	ir	-	-	-	-	-	-	-	-	unplantable: only from ardupilot_clock::hold (ardupilot_clock.rs:89(hold); ardupilot_clock.rs:97(hold))	-
+HseCopyNotSolved	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5258(validate_motor_outputs))	-
+I2cDeviceIndex	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5509(validate_i2c_devices))	-
+I2cDevicePeripheral	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5503(validate_i2c_devices))	-
+I2cTimingMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5185(validate_controllers))	-
+InvalidCeiling	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4973(validate))	-
+LoadAboveSpeedTable	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+MalformedSpecificationHash	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4867(validate))	-
+MissingAnalogLine	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5577(validate_analog_lines))	-
+MotorOutputMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5261(validate_motor_outputs))	-
+MotorPullMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5274(validate_motor_outputs))	-
+NetAssignedTwice	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4977(validate))	-
+PinDeviceUndeclared	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (pin_devices.rs:2062(validate_solved); pin_devices.rs:2105(validate_solved))	-
+PinSpeedMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5104(validate_pin_speeds); lib.rs:5107(validate_pin_speeds))	-
+PinSpeedNotSolved	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5126(validate_pin_speeds))	-
+RateAbovePinSpeed	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+RiseTimeBelowPinSpeed	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+SenseAdcMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (pin_devices.rs:2073(validate_solved))	-
+SerialPortMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (serial.rs:839(validate_solved))	-
+SpeedBusMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5640(validate_i2c_speeds))	-
+SpiControllerMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5170(validate_controllers))	-
+SpiDeviceIndex	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5421(validate_spi_devices))	-
+SpiDevicePeripheral	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5410(validate_spi_devices))	-
+SpiDeviceSelect	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5415(validate_spi_devices))	-
+SpiLineMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5349(validate_spi_lines))	-
+TimerShared	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5307(validate_motor_outputs))	-
+UnsupportedClock	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5233(validate_motor_outputs))	-
+OutputSpeedTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (speeds.rs:255(refused))	-
+PartsTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (parts.rs:949(refused))	-
+PowerPartsTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (power_parts.rs:3147(refused))	-
+RadioTableMalformed	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (radio.rs:316(table)*)	-
+AdcOutputCurrentExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1461: the only current_output row (DRV8876PWPR IPROPI, parts.json) sources at most 2.1 mA at its highest banded full scale (2000 mA) against output_max_ua 3000; a larger full_scale is P	-
+BatterySideUnmodelled	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: power.rs:5237 battery_side_against (via ground_split::check, ground_split.rs:184): each unmodelled guard sits behind an earlier refusal (battery-fed LDO is PowerPartUnknown, a buck with no junction is	-
+BridgeForbiddenState	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1894: no committed parts.json mode row declares a non-empty `forbidden` list, so no specification edit reaches it; the test (pin_devices.rs:580) edits a table copy.	-
+DcBiasBeyondCurve	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: the only curve-bearing capacitor GCM32EC71H106KA03's curve (data/power-parts.json) ends at 50000 mV, its rated voltage; power.rs:4594 needs a working voltage past it, which the 36 V regulator inputs a	-
+HseClockMismatch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: clock.rs:657,664,782 compare the solver's own tree with its declaration, derived in one pass by solve::solved_clock inside validate (lib.rs:4081); tried 8 external hz_num/hz_den pairs on hse8, each is	-
+HseGmCritExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: clock.rs:580 gm_crit(row) reads only the crystal's table row, and data/power-parts.json holds one crystal (ABM8AIG-16.000MHZ-12-2Z-T3) which holds; no spec field moves it, the test swaps the row (hse.	-
+ImuAxesNotCited	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: lib.rs:3809: needs an IMU row (ardupilot.kind=imu) with null axes or frame; the only such row, ICM42688P, cites both, and ICM20948 has ardupilot null so it refuses as OrientationOnNonImu first; the pa	-
+OnTimeTooShort	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: power.rs:3133-3137: LMR33630 ton_min_max is 108 ns, so VOUT,min/(VIN,max*fSW,max) < 108 ns needs VIN about 97 V on a 5 V output, or a VOUT under 0.86 V at 17.4 V; no spec edit reaches it (battery max 	-
+PllOutputDisabled	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllReferenceNotInsideRange	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllVcoOutOfRange	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllVcoSelectMismatch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllWordsUndecodable	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+SpiModeNotDriven	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: every SPI row of crates/aethelgard-ir/data/parts.json (ICM20948, ICM42688P, W25Q64JVxIQ) lists mode 0 and the parts table is compiled in; lib.rs:4831 fires only for a	-
+SupervisorBelowDeviceFloor	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: supervisor.rs:1351 needs a device VCC minimum above the supervisor's falling minimum (TLV803S 2870, TPS3839G33 3003 mV, power-parts.json), but the highest device mini	-
+ThermalViaLayers	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: a validated board always has a GND plane (4 layers) or B.Cu (2 layers), so the joined layer list is never empty or invalid (thermal.rs:129; board.rs:565)	-
+ThermalViaPitch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pitch and drill are the parts row's (1000/254), not a spec field (thermal.rs:118)	-
+ThermalViaRingUnderRules	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: board via rules are held to 300/600 um (board.rs:768), so the board ring is 150 um, equal to the table's 150 um ring (thermal.rs:109)	-
+ThermalViasUnsourced	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: sources are the parts row's, not a spec field (thermal.rs:95)	-
+ThermalViasZero	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: the rule is the buck row's thermal_vias in crates/aethelgard-ir/data/power-parts.json, not a spec field (thermal.rs:80 judges the table's row)	-
+UnheldDuringReset	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1255 needs an MCU-driven pin whose parts row lacks pull_down_ohms_typical; every driven pin of DRV8876/DRV8833 has one and other pins refuse as SignalKindMismatch; the committed test ed	-
+VosLimitExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: only a SolvedTopology reaches lib.rs:5205; spec-side clock.rs:800 needs pll1_q fastest over 150 MHz but the solved tree is 64 MHz and the HSE budget is under 1e6 ppm (tried ppm to 999999 and hz 5-50 M	-
