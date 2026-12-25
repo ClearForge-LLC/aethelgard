@@ -258,3 +258,9 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
     - `ci.yml` 7.
   - **Not counted:** evidence 952; required records 314; held data (the TSV header) 4.
   - So it is under about 2,500, and not a stop.
+
+### F19. CI on #536: `tools-shard (7)` refused the ignored probe; the probe moved to `spike/4425/probe.rs`
+
+- **What failed:** run `51834617005`, job `tools-shard (7)`. Every test passed ("shard: ws: 0 failed, 1 ignored"), but `ci/shard.sh:333` refuses any ignored test (`die "$suite: $f failed, $ig ignored"`). The ignored test was `enumeration::probe`, the `#[ignore]`d helper I used to find plants. It is not a test of anything. `pin_table_sources.rs:381` already records the rule.
+- **Fix:** the probe now sits in `spike/4425/probe.rs`, uncompiled, as spike 2309's and 4416's probes do, with a header saying how to paste it back. The enumeration module loses 26 lines. `validate_cli`: 27 passed, 0 ignored. Clippy and fmt are clean. No test changed.
+- **Why prepush passed:** prepush runs `ci/gates.sh`, which reads cargo's results and does not apply shard.sh's ignored-test refusal. So a new `#[ignore]` passes prepush and fails CI. This is a backlog finding: one rule, now checked in only one of the two gates.

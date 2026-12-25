@@ -397,32 +397,6 @@ fn every_plant_names_a_listed_key_and_no_reason_is_pending() {
     }
 }
 
-/// `AET_4425_PROBE='<plant line>'`: a candidate plant's in-process refusal and
-/// both commands' answers, for finding a plant. Not a test of anything.
-#[test]
-#[ignore]
-fn probe() {
-    let row: Value = serde_json::from_str(&std::env::var("AET_4425_PROBE").unwrap()).unwrap();
-    let b = bytes(&row).unwrap();
-    let spec: Result<Specification, _> = serde_json::from_slice(&b);
-    match spec {
-        Ok(s) => match s.validate() {
-            Err(e) => println!("PROBE in-process {:?} kind {}", ir::key(&e), e.kind()),
-            Ok(()) => println!("PROBE in-process Ok"),
-        },
-        Err(e) => println!("PROBE parse error {e}"),
-    }
-    let dir = std::env::temp_dir().join(format!("aet-4425-probe-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let p = dir.join("plant.json");
-    std::fs::write(&p, &b).unwrap();
-    for cmd in [["validate", "--file"], ["verify", "--spec"]] {
-        let (code, v) = aethelgard(&[cmd[0], cmd[1], p.to_str().unwrap()]);
-        println!("PROBE {} {code:?} {}", cmd[0], v["error"]);
-    }
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 kinds!(ir: Ir, nested {
     Ir::Power { kind, .. } => power::key(kind),
     Ir::Hse(r) => hse::key(r),
