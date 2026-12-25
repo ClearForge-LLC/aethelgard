@@ -1,0 +1,108 @@
+STATUSTEXT 6 Chip erase started
+COMMAND_ACK 241 result 0
+HEARTBEAT base_mode 89 custom_mode 0 status 1 armed False
+STATUSTEXT 2 PreArm: System not initialised
+COMMAND_ACK 401 result 0
+COMMAND_ACK 241 result 0 (x2)
+COMMAND_ACK 511 result 0 (x2)
+STATUSTEXT 2 PreArm: System not initialised
+COMMAND_ACK 401 result 0
+COMMAND_ACK 241 result 0 (x2)
+STATUSTEXT 6 Calibrating barometer
+STATUSTEXT 2 PreArm: System not initialised
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+COMMAND_ACK 241 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+COMMAND_ACK 241 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 PreArm: System not initialised
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+COMMAND_ACK 241 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+STATUSTEXT 6 Barometer 1 calibration complete
+COMMAND_ACK 241 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+STATUSTEXT 6 Initialising ArduPilot
+STATUSTEXT 2 PreArm: System not initialised
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 Arm: System not initialised
+COMMAND_ACK 400 result 4
+COMMAND_ACK 241 result 0
+STATUSTEXT 6 ArduPilot Ready
+STATUSTEXT 6 AHRS: DCM active
+STATUSTEXT 6 Chip erase complete
+STATUSTEXT 6 RCOut: DS600:1-4
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+STATUSTEXT 2 Arm: Battery 1 unhealthy
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 241 result 0
+HEARTBEAT base_mode 81 custom_mode 0 status 3 armed False
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 PreArm: EKF attitude is bad
+STATUSTEXT 2 PreArm: AHRS: EKF3 not started
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 241 result 0
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 PreArm: EKF attitude is bad
+STATUSTEXT 2 PreArm: AHRS: EKF3 not started
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 not started
+STATUSTEXT 6 EKF3 IMU0 initialised
+STATUSTEXT 6 AHRS: EKF3 active
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+COMMAND_ACK 401 result 0
+STATUSTEXT 2 PreArm: EKF attitude is bad
+STATUSTEXT 2 PreArm: AHRS: EKF3 still initialising
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+COMMAND_ACK 400 result 4
+STATUSTEXT 2 Arm: EKF attitude is bad
+STATUSTEXT 6 EKF3 IMU0 tilt alignment complete
+COMMAND_ACK 400 result 0
+COMMAND_ACK 401 result 1
+COMMAND_ACK 400 result 0
+COMMAND_ACK 176 result 0
+HEARTBEAT base_mode 217 custom_mode 20 status 3 armed True
+COMMAND_ACK 401 result 1 (x3)

@@ -1,0 +1,111 @@
+     0 ms  STATUSTEXT 6 Chip erase started
+     0 ms  COMMAND_ACK 241 result 0
+     0 ms  HEARTBEAT base_mode 89 custom_mode 0 status 1 armed False
+     0 ms  STATUSTEXT 2 PreArm: System not initialised
+     0 ms  COMMAND_ACK 401 result 0
+     0 ms  COMMAND_ACK 241 result 0 (x2)
+     0 ms  COMMAND_ACK 511 result 0 (x2)
+     0 ms  STATUSTEXT 2 PreArm: System not initialised
+     0 ms  COMMAND_ACK 401 result 0
+     0 ms  COMMAND_ACK 241 result 0 (x2)
+     0 ms  STATUSTEXT 6 Calibrating barometer
+     0 ms  STATUSTEXT 2 PreArm: System not initialised
+     0 ms  COMMAND_ACK 401 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  COMMAND_ACK 241 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  COMMAND_ACK 241 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  STATUSTEXT 2 PreArm: System not initialised
+     0 ms  COMMAND_ACK 401 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  COMMAND_ACK 241 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  STATUSTEXT 6 Barometer 1 calibration complete
+     0 ms  COMMAND_ACK 241 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  STATUSTEXT 6 Initialising ArduPilot
+     0 ms  STATUSTEXT 2 PreArm: System not initialised
+     0 ms  COMMAND_ACK 401 result 0
+     0 ms  STATUSTEXT 2 Arm: System not initialised
+     0 ms  COMMAND_ACK 400 result 4
+     0 ms  COMMAND_ACK 241 result 0
+  5317 ms  STATUSTEXT 6 ArduPilot Ready
+  5317 ms  STATUSTEXT 6 AHRS: DCM active
+  5317 ms  STATUSTEXT 6 Chip erase complete
+  5317 ms  STATUSTEXT 6 RCOut: DS600:1-4
+  5317 ms  COMMAND_ACK 400 result 4
+  5317 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  5317 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  5317 ms  STATUSTEXT 2 Arm: Battery 1 unhealthy
+  5614 ms  COMMAND_ACK 400 result 4
+  5614 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  5614 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  5714 ms  COMMAND_ACK 241 result 0
+  5814 ms  HEARTBEAT base_mode 81 custom_mode 0 status 3 armed False
+  5814 ms  COMMAND_ACK 400 result 4
+  5814 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  5814 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  6014 ms  COMMAND_ACK 401 result 0
+  6014 ms  STATUSTEXT 2 PreArm: EKF attitude is bad
+  6014 ms  STATUSTEXT 2 PreArm: AHRS: EKF3 not started
+  6114 ms  COMMAND_ACK 400 result 4
+  6114 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  6114 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  6214 ms  COMMAND_ACK 241 result 0
+  6314 ms  COMMAND_ACK 400 result 4
+  6314 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  6314 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  6614 ms  COMMAND_ACK 400 result 4
+  6614 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  6614 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  6814 ms  COMMAND_ACK 400 result 4
+  6814 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  6814 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  7014 ms  COMMAND_ACK 401 result 0
+  7014 ms  STATUSTEXT 2 PreArm: EKF attitude is bad
+  7014 ms  STATUSTEXT 2 PreArm: AHRS: EKF3 not started
+  7114 ms  COMMAND_ACK 400 result 4
+  7114 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  7114 ms  STATUSTEXT 2 Arm: AHRS: EKF3 not started
+  7314 ms  STATUSTEXT 6 EKF3 IMU0 initialised
+  7314 ms  STATUSTEXT 6 AHRS: EKF3 active
+  7314 ms  COMMAND_ACK 400 result 4
+  7314 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  7314 ms  STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+  7614 ms  COMMAND_ACK 400 result 4
+  7614 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  7614 ms  STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+  7814 ms  COMMAND_ACK 400 result 4
+  7814 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  7814 ms  STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+  8014 ms  COMMAND_ACK 401 result 0
+  8014 ms  STATUSTEXT 2 PreArm: EKF attitude is bad
+  8014 ms  STATUSTEXT 2 PreArm: AHRS: EKF3 still initialising
+  8114 ms  COMMAND_ACK 400 result 4
+  8114 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  8114 ms  STATUSTEXT 2 Arm: AHRS: EKF3 still initialising
+  8314 ms  COMMAND_ACK 400 result 4
+  8314 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  8614 ms  COMMAND_ACK 400 result 4
+  8614 ms  STATUSTEXT 2 Arm: EKF attitude is bad
+  8614 ms  STATUSTEXT 6 EKF3 IMU0 tilt alignment complete
+  8814 ms  COMMAND_ACK 400 result 0
+  9014 ms  COMMAND_ACK 401 result 1
+  9114 ms  COMMAND_ACK 400 result 0
+  9514 ms  COMMAND_ACK 176 result 0
+  9514 ms  HEARTBEAT base_mode 217 custom_mode 20 status 3 armed True
+ 10014 ms  COMMAND_ACK 401 result 1 (x7)
+ 17014 ms  COMMAND_ACK 176 result 0
+ 17014 ms  HEARTBEAT base_mode 89 custom_mode 9 status 3 armed False
+ 17014 ms  COMMAND_ACK 401 result 0 (x8)

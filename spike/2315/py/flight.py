@@ -6,8 +6,12 @@ A function of time alone: no byte depends on anything the firmware sent (the scr
                from 3.15 s, the last at 9.15 s (arm12 sends them to 11.9 s; here they stop before the flight)
   2.00, 2.02 s MAV_CMD_SET_MESSAGE_INTERVAL (511): ATTITUDE (30) and GLOBAL_POSITION_INT (33) at 10 Hz (telemetry only)
   9.55 s       MAV_CMD_DO_SET_MODE (176): custom mode 20, GUIDED_NOGPS
-  9.63 s + 0.1 SET_ATTITUDE_TARGET: level, yaw rate 0, thrust 0.6 (a 0.5 m/s climb) to 12.0 s, then 0.5 (hold) to 17.0 s
-  17.05 s      MAV_CMD_DO_SET_MODE: custom mode 9, LAND
+  9.63 s + 0.1 SET_ATTITUDE_TARGET: level, body rates ignored, thrust 0.6 (a 0.5 m/s climb) to 13.5 s, then 0.5
+               (hold) to 18.5 s
+  18.55 s      MAV_CMD_DO_SET_MODE: custom mode 9, LAND
+Revised after F1 (FEEDBACK F-MASK, F-DELAY): the first version sent type_mask 0b011, which ArduPilot rejects as "body
+rates ill-defined" (GCS_MAVLink_Copter.cpp, handle_message_set_attitude_target: hold_position, return), and ended the
+climb at 12.0 s, before ARMING_DELAY_SEC (2 s, ArduCopter/config.h:45) and the spool had let the motors leave idle.
 Each frame filled with zero bytes to a whole multiple of 64 (4412 ruling D3). Frames are placed so none overlaps
 another on the wire (a 64-byte frame takes 6.4 ms at the twin's 100 us character spacing)."""
 import json, sys
@@ -34,12 +38,12 @@ for i, msg_id in enumerate((30, 33)):
 if END > ms(9550):
     s.append((ms(9550), m.command_long_encode(1, 1, 176, 0, 1, 20, 0, 0, 0, 0, 0)))
 level = [1.0, 0.0, 0.0, 0.0]
-for t in range(ms(9630), min(END, ms(17000)), ms(100)):
-    thrust = 0.6 if t < ms(12000) else 0.5
-    # type_mask 0b00000011: ignore body roll and pitch rates; the yaw rate (0) and the attitude are used
-    s.append((t, m.set_attitude_target_encode(t // 1_000_000, 1, 1, 0b00000011, level, 0, 0, 0, thrust)))
-if END > ms(17050):
-    s.append((ms(17050), m.command_long_encode(1, 1, 176, 0, 1, 9, 0, 0, 0, 0, 0)))
+for t in range(ms(9630), min(END, ms(18500)), ms(100)):
+    thrust = 0.6 if t < ms(13500) else 0.5
+    # type_mask 0b00000111: ignore all three body rates (ArduPilot takes all or none); the attitude is used
+    s.append((t, m.set_attitude_target_encode(t // 1_000_000, 1, 1, 0b00000111, level, 0, 0, 0, thrust)))
+if END > ms(18550):
+    s.append((ms(18550), m.command_long_encode(1, 1, 176, 0, 1, 9, 0, 0, 0, 0, 0)))
 s.sort(key=lambda x: x[0])
 frames = []
 for t, msg in s:

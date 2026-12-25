@@ -190,3 +190,32 @@ The phases:
 | P7.1 | Wall per virtual second, in the air: about the CLI's own free-running foreign rate plus the model's step, at either quantum. The model costs about 0.1 s per virtual second (100,000 steps of 10 µs at about 1 µs each in C#, from memory). The CLI's rate was measured before this addendum, on the 12 s capture run `cap/cli12` (130.5 s of wall for 12 s at load 22–31, about 11 s per virtual second on average, with DShot from 5.32 s). So 9–25 s per virtual second. |
 | P7.2 | It does not depend on the coupling quantum, because no round trip remains. The quantum's cost in P1 is lock-step's monitor overhead, which this route would remove. Against P1.3, that is about 1.5–2.5× at 100 µs and 5–10× at 10 µs. |
 | P7.3 | What it would add: the model's code inside Renode's process, under the consumer's sandbox (Tviburi §4.1), and the model's state outside the loop's trace unless it emits records (`TVI-RUL-11`'s shape). |
+
+## 8. Addendum after F1, committed before any of F1b's output was read
+
+F1 (`out/runs/F1/`) ran the flight as first written and the craft never lifted. Two causes, read at source in the pinned tree (`/opt/ardupilot`, Copter-4.7.2): FEEDBACK F-MASK and F-DELAY.
+
+- **F-MASK, my input's defect.** `SET_ATTITUDE_TARGET` went with `type_mask 0b011` (yaw rate used). `handle_message_set_attitude_target` takes all three body rates or none; otherwise it calls `hold_position()` and returns. No climb rate arrived, so `angle_control_run` stayed in `make_safe_ground_handling`: the motors held at arm idle (DShot 248, `MOT_SPIN_ARM` 0.10) from 10.9 s until LAND.
+- **F-DELAY, a miss in §3.** `ARMING_DELAY_SEC` 2.0 (`ArduCopter/config.h:45`, `motors.cpp:78`) keeps the motors off for 2 s after the arm, and the spool (`MOT_SPOOL_TIME` 0.5 s) follows. P3.4's 9.8–10.6 s could not happen.
+
+**The first-version rows are graded as written.** P3.2 holds (armed at 8.814 s). P3.3 holds (mode 20 at 9.514 s). P3.4–P3.7 fail, from F-MASK and F-DELAY. They are not rewritten.
+
+**The input, revised** (`py/flight.py`; `flight25b.json`, sha256 `72ad3732e2028172ed7bfad700a04383724766e545c58f763225b1e2edff7a1e`, 227 frames): `type_mask 0b111`, thrust 0.6 to 13.5 s, 0.5 to 18.5 s, LAND at 18.55 s, the same 25 s end. Bytes before 9.63 s are unchanged.
+
+| id | for `flight25b` | predicted |
+|---|---|---|
+| P8.1 | the motors leave arm idle | 10.80–10.95 s (the arm at about 8.81 s, plus 2 s) |
+| P8.2 | lift-off (the model's ground flag clears) | 11.3–11.9 s (the spool's 0.5 s, then the vertical controller's rise from zero to the hover throttle) |
+| P8.3 | the hover | **yes, p = 0.55.** Height 0.7–1.4 m from 14.5 to 18.5 s; roll and pitch within ±5°; no flip. Lower than P3.5's 0.6, because nothing yet has proved the actuator side in closed loop (S0 proved the sensor frame only) |
+| P8.4 | the command at hover | the four motors' mean 0.40–0.45 (the model's hover 0.4208, `physics.rs` test) |
+| P8.5 | touch-down | 20.6–21.8 s: LAND from about 1.1 m at `LAND_SPD_MS_DEFAULT` 0.5 m/s (`config.h:322`), with its ramp |
+| P8.6 | disarm in LAND | 22.3–24.5 s: the land detector's 1.0 s at the throttle's lower limit (`LAND_DETECTOR_TRIGGER_SEC`, `config.h:346`), then the spool down to `GROUND_IDLE` (`mode_land.cpp:127`). Before 25 s: p = 0.75 |
+| P8.7 | horizontal drift by 18.5 s | under 2 m (as P3.7) |
+| P8.8 | **A1** moves to **15.0 s** (1.5 s into the hold), and its run ends at 19.0 s | as P3.8, shifted by 1.0 s |
+| P8.9 | if it does not hover | one of two signatures. (i) Tilt grows monotonically from the first airborne quanta while ArduPilot's correction grows: a wiring or sign error on the actuator side (the burst slot to the motor, or a torque sign). It is fixed once as S0's map would have been, and recorded. (ii) A growing oscillation: the tune. That is a stop (WO §7): no row of `params.tsv` and no ArduPilot gain is changed |
+
+**The runs, resized to the 2 h spend** (measured: F1 cost about 4 ms a quantum all-in at boot and 8–13 ms with DShot, at load 20–37):
+- F3 starts with a 1 s probe at 10 µs from boot. Its window at 10 µs is then cut to fit about 75 min: from the ground at 100 µs, to lift-off plus a few seconds of hover at 10 µs.
+- R3 at 10 µs is answered from the window as a rate times the airborne seconds, and labelled extrapolated.
+- B1 ends at 16 s. (a) and (b) are compared on the loop's own model time (`model_s`), not on wall.
+- The prefixes of A1, B1 and A2 are diffed against F1b as further determinism samples beside F2b, with n stated in RESULTS. Any difference is a stop.
