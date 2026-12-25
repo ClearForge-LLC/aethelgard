@@ -1,0 +1,8 @@
+shard	kind	binary	names	finished_s	ran	passed	rc	wall_s	cpu
+0	alone	tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name	847.11	1	1	0	849.4	AMD EPYC 9V45 96-Core Processor
+1	alone	tests/twin_tier2.rs	battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats	625.76	1	1	0	628.6	AMD EPYC 9V74 80-Core Processor
+2	alone	tests/twin_tier2.rs	m1_a_core_that_slept_without_its_boot_word_is_cpu_halted	11.74	1	1	0	14.3	INTEL(R) XEON(R) PLATINUM 8573C
+3	alone	tests/twin_tier2.rs	the_serial_dshot_9600_board_is_witnessed_in_its_100_ms_boot	7.60	1	1	0	10.5	INTEL(R) XEON(R) PLATINUM 8573C
+4	alone	tests/supply_four_layer_tier1.rs	a_placed_power_ground_is_read_from_the_copper_and_written	496.58	1	1	0	498.6	Intel(R) Xeon(R) 6975P-C
+5	alone	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states	1909.58	1	1	0	1912.3	INTEL(R) XEON(R) PLATINUM 8573C
+6	family	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states,sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it,sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone,every_reader_of_a_board_refuses_a_partial_tolerance_block_by_name	1002.27	4	4	0	1005.2	AMD EPYC 9V74 80-Core Processor

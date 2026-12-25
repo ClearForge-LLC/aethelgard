@@ -38,6 +38,7 @@ By index, the slowest shard was 18 on 7 of the 15 code runs, 1 on 3, 3 on 2, and
 - **Five invocations lost:** my throwaway leaked file descriptor 63 into cargo. It read the plan through a process substitution, and the CLI refuses a tool call that inherits a descriptor (B2: `SandboxUnavailable`, `descriptors`). The five are `each_size_sample`, three `twin_tier2` tests and `supply_four_layer_tier1` `a_placed_power_ground_…`. They are not read as times.
   - Every test that passed reached no sandboxed tool, so its time stands.
   - The repair pass (e18b1b50, run 51836948171) re-runs the five, with the plan read before the loop. It also takes a second sample of `via_ring_tier1`'s extract, alone and as its family.
+  - **The repair pass:** all seven passed. Its log lists the shell's descriptors 0–2 alone. Its shards took 126 runner-minutes, the slowest 34 min (`spike/4426/out/alone-pass2.tsv`).
 
 | Block (row today; in-shard worst in the WO's table) | Alone, the heaviest | Family in one process | Tests under 1 s |
 |---|---|---|---|
@@ -45,13 +46,14 @@ By index, the slowest shard was 18 on 7 of the 15 code runs, 1 on 3, 3 on 2, and
 | `via_ring_tier1` (1,560; 2,221) | `sentinel_03_s_extract_is_what_its_expectation_states` **1,932**; `…_judged_by_extract_alone` 1,674; `a_board_no_rung_fits…` 505 | S03_EMITTED and S03_EXTRACTED's four: **1,642** | 4 |
 | `outline_tier1` (1,821; 2,029) | `a_turned_imu_is_compacted_whole…` 711; `the_forward_turn…` 453; `the_fixture_fits…` 431; `each_size_sample_places…` 203 | EMITTED's four: **764** | 5 |
 | `pour_ladder_tier1` (1,125) | `a_need_no_step_clears…` 674; `sentinel_03_needs_a_later_step…` 237; `a_board_with_no_buck…` 20 | none (no cell) | 0 |
-| `supply_four_layer_tier1` (1,133) | `a_member_left_on_gnd…` 627; `a_port_on_both_grounds…` 483; `a_fanout_cap…` 457; `a_placed_power_ground…` REPAIR | S024L's four: **348** | 2 |
+| `supply_four_layer_tier1` (1,133) | `a_member_left_on_gnd…` 627; `a_port_on_both_grounds…` 483; `a_fanout_cap…` 457; `a_placed_power_ground…` 497 (repair pass) | S024L's four: **348** | 2 |
 | `readiness_tier1` (385; 563) | `the_bound_board_carries…` 391; `every_fill_zone…` 357; 9 more emit tests at 170–317 | the emit group's 11: **600**; the spec-only 13: 0.05 | 14 |
-| `board_tier2` `each_size_sample` (33.4; lock order 835–1,966) | REPAIR (the first pass reached 385.6 s before the refusal) | — | |
+| `board_tier2` `each_size_sample` (33.4; lock order 835–1,966) | **847** (repair pass, EPYC 9V45; the first pass reached 385.6 s before the refusal) | — | |
 | `emit_tier1` `every_motor_net…` (81.8; 308) | 279 | | |
 | `hot_plug_tier1` `the_declared_bulk_capacitor…` (123.9; 342) | 326 | | |
 | `board_tier2` `radio_planted_boards…` (66.4; 142) | 41 | | |
-| `twin_tier2` `battery_sag::sentinel_03_s_campaign…`, `m1_a_core_that_slept_without…`, `the_serial_dshot_9600…` | REPAIR | | |
+| `twin_tier2` `battery_sag::sentinel_03_s_campaign…` (414.5; 614) | 626 (repair pass) | | |
+| `twin_tier2` `m1_a_core_that_slept_without…` (9.8; 108), `the_serial_dshot_9600…` (4.7; 48) | 11.7, 7.6 (repair pass) | | |
 
 Against the predictions, `spike/4426/PREDICTIONS.md` §2 and §3:
 - **Missed**, the heaviest test of each block:
@@ -68,6 +70,9 @@ Against the predictions, `spike/4426/PREDICTIONS.md` §2 and §3:
   - `readiness_tier1`'s emit group 600 against 200–600, at its edge.
   - `outline_tier1` 764 against 200–700: **missed** high.
   - Held: `supply_tier1` 815 (600–1,500), `supply_four_layer_tier1` 348 (300–1,100), the spec-only group (under 60).
+- The over-rows, alone:
+  - Held: `each_size_sample` 847 (800–2,000), `battery_sag` 626 (400–650), `m1_…` 11.7 (10–110), `dshot` 7.6 (5–50), `emit_tier1` 279 (80–320), `hot_plug_tier1` 326 (120–350).
+  - **Missed:** `radio_planted…` 41 (66–150), and `supply_four_layer_tier1` `a_placed_power_ground…` 497 (100–400).
 - **Missed, the main one: a family past 25 min.** Predicted none. `via_ring_tier1`'s S03 extract family took 1,642 s in one process, its first test alone 1,932, and the block in-shard up to 2,221. **This family's board is the floor** (Q3). Its cost is one `extract` of Sentinel-03's emitted board, which no split can divide.
 
 ## 3. The split each block's numbers support (`spike/4426/splits.tsv`)
@@ -89,7 +94,7 @@ The parts below come from the families (§0 of PREDICTIONS, by `file:line`). Eac
 |---|---|---|---|---|
 | `supply_tier1` | 2,399 | 1,857 (2,817) | 542 | 171, `each_load_row…` (reads S03_BOARD, no other work) |
 | `outline_tier1` | 2,151 | 1,821 (2,029) | 330 | 279, `the_fixture_places…` (reads EMITTED only) |
-| `supply_four_layer_tier1` | 1,459 + REPAIR | 1,133 | 326 + REPAIR | 172, `a_drop_over_its_limit…` |
+| `supply_four_layer_tier1` | 1,956 | 1,133 | 823 | 172, `a_drop_over_its_limit…` |
 | `pour_ladder_tier1` | 932 | 1,125 | −193 | none |
 
 So "parts sum to more than the block by more than its board's cost" holds for three of the four blocks. It is not a cell paid twice: no part reads another part's cell. It is the thread count.
@@ -107,13 +112,13 @@ Entries are run 51811844924's (main 1b6ac846; 1960a66f changed no test). Planned
 | Weights | N | Slowest shard (unit) | Mean shard |
 |---|---|---|---|
 | today's rows, no split | 16 / 20 / 24 | 1,857 (`supply_tier1`) at each | 1,390 / 1,112 / 927 |
-| the split, other rows today's | 16 / 20 / 24 | 1,560 (`via_ring_tier1`) at each | 1,469 / 1,175 / 979 |
+| the split, other rows today's | 16 / 20 / 24 | 1,560 (`via_ring_tier1`) at each | 1,484 / 1,188 / 989 |
 | today's rows, stale rows at their measured worst (`spike/4426/rows-worst.tsv`) | 20 | 2,222 (`via_ring_tier1`) | 1,296 |
-| the split, and stale rows at their worst | 16 / 20 / 24 | 2,222 (`via_ring_tier1`), then 1,966 (`each_size_sample`) | 1,698 / 1,359 / 1,132 |
+| the split, and stale rows at their worst | 16 / 20 / 24 | 2,222 (`via_ring_tier1`), then 1,966 (`each_size_sample`) | 1,714 / 1,371 / 1,143 |
 
 The floors are `via_ring_tier1` (Q3) and `each_size_sample` (Q4) at every count, so the count does not move the wall. (R4) holds: `ci/SHARDS` stays 20.
 
-At 20 shards, with the split and the worst rows, every other shard plans at 1,277 s (21.3 min). That is the worst-of every row, not a run; today's 965-s plan runs a median shard of 13.9–15.4 min.
+At 20 shards, with the split and the worst rows, every other shard plans at 1,291 s (21.5 min). That is the worst-of every row, not a run; today's 965-s plan runs a median shard of 13.9–15.4 min.
 
 **The cap model** (the work order's, over the 10 green code runs in `spike/4426/out/table/`): each tools shard's test step capped, the queue, prefix and every other job kept.
 
@@ -190,11 +195,13 @@ Any HTTP status but 200, a missing artifact, or an unparsable line is `code`. Pe
   - **Recommendation: do not build (i) in this PR.** It saves about 2 main runs in 10.
   - (ii), §5, is the larger lever: 5 of 10 full main runs, with the 2 runs lost while pending restored. It needs the `concurrency` block and the push routing, which are outside this fence and against (R3) as written. If you rule (ii) in, widen the fence by name; I would build it as item 5, with (i)'s fixtures and the same fail-closed rule.
 - **Q3, a family past 25 min: `via_ring_tier1`'s S03 extract.**
-  - It took 1,642 s in one process and 1,932 s for its first test alone. The block ran 1,346–2,221 s in-shard. REPAIR's second sample is below.
+  - Two samples each. In one process it took 1,642 s (Xeon 8573C) and 1,002 s (EPYC 9V74). Its first test alone took 1,932 and 1,910 (both 8573C). The block ran 1,346–2,221 s in-shard.
+  - So the family passes 25 min on the slower runners and not on the faster. The runner pool, not the split, decides which.
   - **Recommendation: a named floor, and a FEEDBACK row for a `crates/` work order** that computes Sentinel-03's board, and its extract, once per run. `supply_tier1`, `via_ring_tier1`, `readiness_tier1`, `pour_ladder_tier1` and `board_tier2` each emit Sentinel-03 in their own processes today.
   - With both floors under 25 min, the cap model gives a mean wall of 55.5 min.
 - **Q4, `each_size_sample`: split, or a floor?**
-  - Its alone time is REPAIR. It runs five samples serially under `ONE_AT_A_TIME`: 835–1,966 s in-shard by lock order.
+  - Alone it took **847 s** (the repair pass, EPYC 9V45). In-shard, by lock order, it took 835–1,966 s, its own time while it held `ONE_AT_A_TIME`, beside the shard's other tests on four cores.
+  - It runs its five samples one after another. Alone it is under 25 min; in-shard on a slow runner it is not.
   - **Recommendation: split it into one test per sample, in a `crates/` work order** (five samples, about a fifth each). It keeps a named floor until then.
 - **Q5 (new, from the stop condition in §3): is the split accepted on these numbers?**
   - The parts sum above the block's row by more than the board's cost in three blocks.
