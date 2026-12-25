@@ -712,3 +712,248 @@ fn a_bench_sheet_naming_another_elf_fails() {
         );
     }
 }
+
+/// `AET-WO-3311` (D): the Nucleo bench kit (`bench/aet/`) held to the
+/// generator. Each set of the kit's rows that is cut from a ledger equals
+/// `ledger::bench_rows` of its specification at HEAD, row for row and in
+/// order (register and field, address, mask, expected). And the kit reads the
+/// package ELF's sha256 only from a copy of `MANIFEST.json` made at delivery,
+/// which says what [`package_elf`] says. Appended under the shared-file rule:
+/// no line above this module is changed.
+///
+/// With `AET_KIT_DUMP=<dir>`, each bound specification's bench rows are
+/// written there as `<spec>.bench-rows.md`: the input `spike/3311/collect.sh`
+/// cuts the kit's sets from (`spike/3311/dumps/`).
+mod kit_binding {
+    use std::fs;
+    use std::path::Path;
+    use std::process::{Command, Stdio};
+
+    use sha2::{Digest, Sha256};
+
+    use super::{package_elf, root};
+
+    const KIT: &str = "bench/aet";
+    /// The kit's name for the package ELF: the key `package_elf` reads in
+    /// `MANIFEST.json`'s `files`.
+    const PACKAGE_ELF: &str = "sentinel-01-bench.elf";
+
+    /// The kit's ledger-cut sets: the id prefix, the ELF its rows run on, and
+    /// the specification whose `ledger::bench_rows` they are.
+    const SETS: [(&str, &str, &str); 1] = [(
+        "REF-",
+        "sentinel-01-minimal.elf",
+        "examples/sentinel-01-minimal.json",
+    )];
+
+    /// A row of the kit's `rows.tsv`, as the binding compares it.
+    #[derive(Clone, Debug, PartialEq)]
+    struct Row {
+        id: String,
+        elf: String,
+        register: String,
+        address: String,
+        mask: String,
+        expected: String,
+    }
+
+    fn kit_rows(tsv: &str) -> Vec<Row> {
+        tsv.lines()
+            .skip(1)
+            .map(|l| {
+                let f: Vec<&str> = l.split('\t').collect();
+                Row {
+                    id: f[0].to_owned(),
+                    elf: f[1].to_owned(),
+                    register: f[3].to_owned(),
+                    address: f[4].to_owned(),
+                    mask: f[5].to_owned(),
+                    expected: f[6].to_owned(),
+                }
+            })
+            .collect()
+    }
+
+    fn bench_rows_of(spec: &str) -> String {
+        let bytes = fs::read(root().join(spec)).unwrap();
+        let s: aethelgard_ir::Specification = serde_json::from_slice(&bytes).unwrap();
+        let sha: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
+        let topology = aethelgard_ir::solve(&s, &table, &sha).unwrap();
+        aethelgard_cli::ledger::bench_rows(
+            &aethelgard_cli::ledger::build(&topology, &table).unwrap(),
+        )
+    }
+
+    /// The sheet's rows as (register (field), address, mask, expected), the
+    /// field's backticks dropped as the kit writes it.
+    fn sheet_rows(sheet: &str) -> Vec<[String; 4]> {
+        sheet
+            .lines()
+            .skip(2)
+            .map(|l| {
+                let c: Vec<String> = l.split('|').map(|c| c.trim().replace('`', "")).collect();
+                [c[1].clone(), c[2].clone(), c[3].clone(), c[4].clone()]
+            })
+            .collect()
+    }
+
+    /// The kit's rows of the set `prefix` against the sheet, in order: the
+    /// first difference is named, by the kit row's id or the sheet's row.
+    fn bound(kit: &[Row], prefix: &str, elf: &str, sheet: &str) -> Result<(), String> {
+        let set: Vec<&Row> = kit.iter().filter(|r| r.id.starts_with(prefix)).collect();
+        let want = sheet_rows(sheet);
+        for r in &set {
+            if r.elf != elf {
+                return Err(format!("{}: runs on {}, not the set's {elf}", r.id, r.elf));
+            }
+        }
+        for (i, w) in want.iter().enumerate() {
+            let Some(r) = set.get(i) else {
+                return Err(format!(
+                    "{prefix}: the ledger's row {} ({}) is not in the kit",
+                    i + 1,
+                    w[0]
+                ));
+            };
+            let have = [&r.register, &r.address, &r.mask, &r.expected];
+            if have.iter().zip(w).any(|(h, w)| *h != w) {
+                return Err(format!(
+                    "{}: {have:?} is not the ledger's row {} {w:?}",
+                    r.id,
+                    i + 1
+                ));
+            }
+        }
+        if let Some(r) = set.get(want.len()) {
+            return Err(format!(
+                "{}: in the kit, but the ledger has {} rows",
+                r.id,
+                want.len()
+            ));
+        }
+        Ok(())
+    }
+
+    /// What `bench/aet/manifest.sh` reads from `manifest` for `elf`, and that
+    /// `SHA256SUMS` does not bind the package ELF a second time.
+    fn package_binding(sums: &str, manifest: &Path, want: &str) -> Result<(), String> {
+        if sums
+            .lines()
+            .any(|l| l.ends_with(&format!("  {PACKAGE_ELF}")))
+        {
+            return Err(format!(
+                "SHA256SUMS names {PACKAGE_ELF}: a second binding beside MANIFEST.json"
+            ));
+        }
+        let out = Command::new("bash")
+            .arg("-c")
+            .arg(r#". "$1/manifest.sh" && manifest_sha "$2" "$3""#)
+            .arg("bash")
+            .arg(root().join(KIT))
+            .arg(manifest)
+            .arg(PACKAGE_ELF)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let have = String::from_utf8(out.stdout).unwrap();
+        if !out.status.success() || have.trim_end() != want {
+            return Err(format!(
+                "manifest.sh reads {PACKAGE_ELF} as {:?} (exit {:?}) from {}, not package_elf()'s {want}",
+                have.trim_end(),
+                out.status.code(),
+                manifest.display()
+            ));
+        }
+        Ok(())
+    }
+
+    fn kit(file: &str) -> String {
+        fs::read_to_string(root().join(KIT).join(file)).unwrap()
+    }
+
+    #[test]
+    fn the_kit_s_ledger_rows_are_the_ledger_s_at_head() {
+        let rows = kit_rows(&kit("rows.tsv"));
+        let dump = std::env::var_os("AET_KIT_DUMP");
+        for (prefix, elf, spec) in SETS {
+            let sheet = bench_rows_of(spec);
+            if let Some(dir) = &dump {
+                let name = Path::new(spec).file_stem().unwrap().to_str().unwrap();
+                fs::write(Path::new(dir).join(format!("{name}.bench-rows.md")), &sheet).unwrap();
+            }
+            assert_eq!(
+                bound(&rows, prefix, elf, &sheet),
+                Ok(()),
+                "{prefix} against {spec}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_kit_row_dropped_added_changed_or_moved_is_named() {
+        let (prefix, elf, spec) = SETS[0];
+        let sheet = bench_rows_of(spec);
+        let rows = kit_rows(&kit("rows.tsv"));
+        let set: Vec<Row> = rows
+            .iter()
+            .filter(|r| r.id.starts_with(prefix))
+            .cloned()
+            .collect();
+        assert!(set.len() > 3);
+        let named = |plant: Vec<Row>, id: &str| {
+            let e = bound(&plant, prefix, elf, &sheet).expect_err(id);
+            assert!(e.contains(id), "{e}");
+        };
+        let mut dropped = set.clone();
+        dropped.remove(1);
+        named(dropped, &set[2].id);
+        let mut added = set.clone();
+        let mut extra = set[0].clone();
+        extra.id = format!("{prefix}999");
+        added.push(extra);
+        named(added, &format!("{prefix}999"));
+        let mut masked = set.clone();
+        masked[2].mask = "0xffffffff".to_owned();
+        named(masked, &set[2].id);
+        let mut moved = set.clone();
+        moved.swap(0, 1);
+        named(moved, &set[1].id);
+        let mut elsewhere = set.clone();
+        elsewhere[3].elf = PACKAGE_ELF.to_owned();
+        named(elsewhere, &set[3].id);
+        let mut short = set.clone();
+        short.pop();
+        let e = bound(&short, prefix, elf, &sheet).unwrap_err();
+        assert!(e.contains("is not in the kit"), "{e}");
+    }
+
+    #[test]
+    fn the_kit_reads_the_package_elf_s_sha_only_from_manifest_json() {
+        let manifest = root().join(super::PACKAGE).join("MANIFEST.json");
+        assert_eq!(
+            package_binding(&kit("SHA256SUMS"), &manifest, &package_elf()),
+            Ok(())
+        );
+        let dir = std::env::temp_dir().join(format!("aet-3311-kit-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let text = fs::read_to_string(&manifest).unwrap();
+        let elf = package_elf();
+        let off = format!(
+            "{}{}",
+            if elf.starts_with('0') { '1' } else { '0' },
+            &elf[1..]
+        );
+        let planted = dir.join("MANIFEST.json");
+        fs::write(&planted, text.replace(&elf, &off)).unwrap();
+        let e = package_binding(&kit("SHA256SUMS"), &planted, &elf).unwrap_err();
+        assert!(e.contains(&off) && e.contains(&elf), "{e}");
+        let twice = format!("{}{elf}  {PACKAGE_ELF}\n", kit("SHA256SUMS"));
+        let e = package_binding(&twice, &manifest, &elf).unwrap_err();
+        assert!(e.contains("second binding"), "{e}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
