@@ -1,4 +1,4 @@
-# AET-WO-3311 bench run, 20261225T145242Z
+# AET-WO-3311 bench run, 20261225T163230Z
 
 - probe-rs: probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin) (/repo/bench/aet/twin/probe-rs); chip STM32H753ZITx; flash: download --verify
 - DBGMCU_IDC: 0x00000000; FLASH_OPTSR_CUR: 0x0406aaf0; bor.sh: unprogrammed
@@ -751,4 +751,4 @@
 | 3310-C-U5D.V2 | U5 data: value, word 2 (silicon not predicted) | `0x2000004c` | `-` | `-` | `0x00000000` | `-` | record | not predicted on silicon; recorded | - |
 | 3310-C-SR | SPI1.SR (TXTF, bit 4) at halt | `0x40013014` | `0x00000010` | `0x00000010` | `0x00001002` | `0x00000000` | disagree | differs in 0x00000010 | - |
 
-Results: /work/twin/selftest/all/kit/results-20261225T145242Z.md
+Results: /work/twin/selftest/all/kit/results-20261225T163230Z.md

@@ -2,6 +2,7 @@
 
 Base: `main` `dac6d4d8` (the merge of #528, which adds this work order). Builder `aet3310`, 2026-12-25. Step 0 began on `67c22bcb`; main moved only in `docs/` between the two.
 - Before the PR, main `ea1cbb7e` (#529, #530) is merged in. Of what it changed, two files touch this kit. `MANIFEST.json`'s `verdict_sha256` moved, but its `files` entries, the package ELF's sha among them, did not. `container/IMAGE` moved, so the twin record was re-run in the new image (`spike/3311/twin/COMMAND`). `spike/3311/fence.sha256` is retaken at `ea1cbb7e`: one line, MANIFEST.json's, which is main's change.
+- Then main `1b6ac846` (#531) is merged in. It touches no fenced file, no file of the kit and not `container/IMAGE`. Its RUL-23 ratchet passes (10 of 10). Run with `AET_RUL23_WRITE=1`, it leaves `rul23-baseline.tsv` unchanged, since this branch changes no `crates/*/src/`, so there is no baseline commit.
 
 ## Rulings relied on
 
@@ -70,7 +71,7 @@ Each finding: finding · where · type · recommendation · decision.
 
 ### The twin run (self-test and mutants)
 
-At `a93ec3f1`, in the pinned image under the lock (`spike/3311/twin/COMMAND`):
+At `8811ef78`, in main's image `7db85923…` (after #530), under the lock (`spike/3311/twin/COMMAND`). The first run at `a93ec3f1`, in the old image `5072d92f…`, matched it in everything but a pid and the timestamps. The kit is byte-identical at the PR's head (`git diff 8811ef78 HEAD -- bench/ spike/3311/ fab/ models/ boards/ container/` is empty).
 - **Self-test:** 76 ok, 0 FAIL. That is every case, the old ones included, plus the new ones: rank order, the refusals, the reset gate and its plant, boot-word clearing, the package ELF from MANIFEST.json, and P06's live stdin.
 - **Kit mutants:** 17 of 17 killed. I read each kill's log: each fails the case that holds its own guard.
 - **Binding-test mutants:** 12 of 12 killed (`spike/3311/rust-mutants.txt`), each log showing its plant failing.

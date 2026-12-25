@@ -1,7 +1,7 @@
 # AET-WO-3311: the twin's run of the second kit, and the rows it cannot tell
 
 `twin/all.md` is `run.sh --all-unattended` against the twin's stand-in (`bench/aet/twin/probe-rs`), in the pinned
-image, at `a93ec3f1` (`twin/COMMAND`, `twin/HEAD`). The self-test ran 76 cases: 76 ok, 0 FAIL (`twin/selftest.log`).
+image (main's `7db85923…`, after #530), at `8811ef78` (`twin/COMMAND`, `twin/HEAD`). The run at `a93ec3f1` in the old image `5072d92f…` gave the same counts, mutant table and self-test log, all but a pid and the timestamps. The self-test ran 76 cases: 76 ok, 0 FAIL (`twin/selftest.log`).
 The 17 kit mutants were all killed (`twin/mutants.txt`).
 
 - **The old 226 rows** (REF, 3304, 3310): every row reads the same raw word and gets the same verdict as 3310's
