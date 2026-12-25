@@ -275,6 +275,77 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   reusable workflow would hold one copy, but it would rename ci.yml's required checks (`tools-shard (K)`) and
   change ci.yml beyond slice H's sharding. Left for the operator.
 
+## Stage B1a: each tool's set holds what it runs (CQ1)
+
+- **Rulings:**
+  - 2026-12-25T15:05Z, CQ1 (a): "Add to each set what its tool runs: ngspice's `.cm` models and `spinit`; Kani's
+    gcc, cc1 and their libraries and headers; Renode's libssl, libcrypto and libzstd; KiCad's libtbbmalloc and its
+    gconv module; plus `/opt/rustup/settings.toml`. Resolve the libngspice alias to one path."
+  - 15:35Z: "bind exactly the ones the traces opened, not the tree. Name the trace runs in the set's comment." The
+    leftovers are "excluded, as you reasoned. List them in FEEDBACK."
+- **The measurement** (`spike/4420/out/stage-b/cr-h1.md`): two real verifies were traced in the pinned image
+  (`7db85923`).
+  - Sentinel-01-bench: 22 gates, 3 min 55 s.
+  - Sentinel-03 (`VERIFY_S03`): 47 gates, 27 min 17 s, at load 10.8–21.2.
+  - The Sentinel-03 run opened nothing outside the sets that the Sentinel-01 run had not.
+- **What B1a builds:** `container/tool-manifest.sh`'s roots and `container/TOOLS`.
+  - It adds 47 file lines. The only line that goes is libngspice's `/usr/lib` path, which is now named by the
+    loader's `/lib` path, with the same sha256 (`8b24e526…`).
+  - Every other line of the 2,928 is unchanged, measured by writing the manifest with B1a's script in the pinned
+    image: 2,974 lines, `container/TOOLS` written from them.
+  - The set counts: kicad-cli 285 (+2), renode 1,970 (+3), cargo 189 (+1), rustc 189 (+1), cargo-kani 327 (+32),
+    ngspice-library 14 (+7).
+- **Plants:** `planted` gains `loaded-<file>`, one file of each kind the traces found: spinit, a `.cm` model,
+  `settings.toml`, cc1, a header, libssl, libtbbmalloc, and `UTF-32.so`.
+  - Each has one byte appended through any link, and the manifest is rewritten. `PINS` must refuse it and name every
+    set the file is in. The file is then put back and compared.
+  - All 14 plants pass on the pinned image with B1a's script: refused as wanted, `TOOLS PLANTED`.
+- **Mutants:** two, both run in the pinned image. One is on a root, one on the plant's naming check:
+  - Dropping spinit's root → `PLANTED loaded-spinit PASSED, which it must not` (killed).
+  - Dropping rustc's `settings.toml` → `PLANTED loaded-settings.toml REFUSED BUT NOT NAMING rustc` (killed).
+- **A missing root fails the build:** a gcc-15 path in place of cc1 makes `write` exit 1 (`cargo-kani's
+  /usr/libexec/gcc/x86_64-linux-gnu/15/cc1 is not a file`). So a tool update that moves a root stops the image, and
+  never shrinks a set silently.
+- **Under B1a's manifest,** both traces leave only the files excluded below, the fonts, and directories.
+- **Excluded, with reasons:**
+  - **Files outside any tool's install, opened by more than one tool, or by a library for its process:** the image
+    digest pins them.
+    - `ld.so.cache`: every tool.
+    - `localtime`: the bridge, KiCad and Renode.
+    - `passwd` and `nsswitch.conf`: the bridge and KiCad.
+    - `openssl.cnf`: KiCad and Renode.
+    - `cert.pem`: cargo and Kani.
+    - `ca-certificates.crt`: KiCad.
+    - `gconv-modules.cache`: KiCad. glibc's index of gconv modules, which maps a charset name to the module file. The
+      module KiCad loads (`UTF-32.so`) is bound. This exclusion is mine, not one of the 15:35Z leftovers.
+  - **Fonts:** a stated limit, by measurement. The bench board's 356 text items have no `(face`, so all of them use
+    KiCad's stroke font. `pcb export gerbers` and `export drill` open no font path. Neither the 68 vendored library
+    files nor the emitter write a face.
+  - **Kani's `toolchain/bin/cargo`:** `toolchain` links to the nightly tree, which is in its set.
+  - **`libc.so`:** a GNU ld script (text).
+  - **`kicad.mo`:** the message catalogue.
+  - **`api.v1.schema.json`:** the API schema. It plots nothing.
+- **Predicted before the image builds:** no verdict moves at B1b's bump. The engine reads neither `/TOOLS-MANIFEST`
+  nor `container/TOOLS`, and the change is the manifest layer only. The CI build's `check` step tests the rest: the
+  cargo and rustc sets cover every file of the sysroot the campaign header hashes. If any of them differs from
+  `container/TOOLS`, the build is refused.
+- **Rebuild variance, checked before CI** (as #514's `components` file was not):
+  - Of the 40 paths new to the manifest, 39 belong to Debian packages from the pinned snapshot: libc6-dev 22, ngspice
+    7, libgcc-14-dev 2, and one each from cpp-14, gcc, libc6, libisl23, libmpc3, libmpfr6, libngspice0 and
+    libtbbmalloc2.
+  - The other, `/opt/rustup/settings.toml`, is rustup's: four fixed keys and an empty `[overrides]`, with no time or
+    order in it.
+- **What B1b will look up, in the pinned image:**
+  - Each name the 17 `Tool::find` callers ask for resolves on `PATH` to a `file` line of its own set: cargo,
+    cargo-kani, kicad-cli, renode and rustc.
+  - So do the three stock `.repl` files (renode) and libngspice at `ldconfig`'s path (ngspice-library).
+- **Adversarial pass (B1a):**
+  - A plant writes only in the throwaway `--rm` container and verifies its put-back.
+  - `HEADERS` is word-split unquoted, and holds no glob or space.
+  - A root that is a link is hashed through it, as every set's is.
+- **Reduction pass (diff):** nothing to remove. The roots are new facts. `HEADERS` and `SETTINGS` are each stated
+  once and named by every set that uses them.
+
 ## Adversarial pass (PR 1)
 
 Change review (`clearforge-security-audit`, one read-only `security-reviewer` on the diff at `45a3c6ce`): 2 findings

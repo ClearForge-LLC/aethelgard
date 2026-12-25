@@ -808,7 +808,10 @@ fn bounded(value: u32, max: u32, path: String) -> Result<(), IrValidationError> 
     Ok(())
 }
 
-pub(crate) fn source(value: &str, path: &str) -> Result<(), IrValidationError> {
+/// The repository's rule for a source or a reason: 1 to 200 bytes of printable
+/// ASCII, no space at either end (`InvalidSource`, naming `path`). Public for
+/// the re-bind's reason lines (`AET-WO-3310` F23).
+pub fn source(value: &str, path: &str) -> Result<(), IrValidationError> {
     let b = value.as_bytes();
     let ok = (1..=MAX_SOURCE).contains(&b.len())
         && b.iter().all(|c| (0x20..=0x7E).contains(c))
