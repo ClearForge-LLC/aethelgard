@@ -926,6 +926,99 @@ fn route_run(
     Ok(Outcome::Routed(routed, r.work))
 }
 
+/// One rule area of a declared envelope (`AET-WO-1325`), as the board
+/// file carries it: a hole's keep-out (the square its disc fits in) on every
+/// copper layer, or a keep-out rectangle on each layer it names, in board
+/// coordinates from the outline's top-left corner. A hole's area admits its
+/// own pad and footprint (KiCad judges a board-level area against every
+/// footprint); a rectangle admits nothing. The placer keeps every other
+/// part off both, and the judge holds every other part's pads off a hole's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EnvelopeArea {
+    pub name: String,
+    pub layer: String,
+    pub rect: Rect,
+    /// Whether pads are forbidden: a rectangle's, not a hole's.
+    pub pads: bool,
+}
+
+impl EnvelopeArea {
+    /// What the area forbids, KiCad's five kinds in its order: tracks, vias,
+    /// pads, copper pour, footprints. A hole's admits pads and footprints
+    /// (its own); a rectangle's admits nothing.
+    pub fn forbids(&self) -> [(&'static str, bool); 5] {
+        [
+            ("tracks", true),
+            ("vias", true),
+            ("pads", self.pads),
+            ("copperpour", true),
+            ("footprints", self.pads),
+        ]
+    }
+}
+
+/// Every rule area of `stack`'s envelope on a board with `outline`, sorted;
+/// empty with none declared.
+pub fn envelope_areas(outline: Rect, stack: &crate::stack::Stack) -> Vec<EnvelopeArea> {
+    let Some(e) = &stack.envelope else {
+        return Vec::new();
+    };
+    let at = |x: u32, y: u32| {
+        (
+            outline.x0 + i64::from(x) * 1000,
+            outline.y0 + i64::from(y) * 1000,
+        )
+    };
+    let mut out = Vec::new();
+    for h in e.holes() {
+        let (x, y) = at(h.x_um, h.y_um);
+        let r = i64::from(h.keep_out_um) * 1000;
+        for layer in &stack.copper {
+            out.push(EnvelopeArea {
+                name: format!("envelope {}", h.reference),
+                layer: layer.clone(),
+                rect: Rect {
+                    x0: x - r,
+                    y0: y - r,
+                    x1: x + r,
+                    y1: y + r,
+                },
+                pads: false,
+            });
+        }
+    }
+    for (i, k) in e.keep_outs().iter().enumerate() {
+        let (a, b) = (at(k.x0_um, k.y0_um), at(k.x1_um, k.y1_um));
+        for layer in &k.layers {
+            out.push(EnvelopeArea {
+                name: format!("envelope keep_outs[{i}]"),
+                layer: layer.clone(),
+                rect: Rect {
+                    x0: a.0,
+                    y0: a.1,
+                    x1: b.0,
+                    y1: b.1,
+                },
+                pads: true,
+            });
+        }
+    }
+    out.sort_by(|a, b| {
+        let key = |e: &EnvelopeArea| {
+            (
+                e.name.clone(),
+                e.layer.clone(),
+                e.rect.x0,
+                e.rect.y0,
+                e.rect.x1,
+                e.rect.y1,
+            )
+        };
+        key(a).cmp(&key(b))
+    });
+    out
+}
+
 mod read;
 pub use read::*;
 mod grid;
@@ -2099,6 +2192,7 @@ mod tests {
             junction: None,
             regions: Vec::new(),
             power_ground: None,
+            envelope: None,
         }
     }
 

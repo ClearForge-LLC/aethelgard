@@ -803,8 +803,6 @@ fn place(
                     .map(|p| (p.keep, Rule::gap(rule[i], rule[j])))
             })
             .chain(approach.iter().map(|&r| (r, 0)))
-            // `AET-WO-1325`: the envelope's holes, keep-outs and edges
-            .chain(blocked.iter().map(|&r| (r, 0)))
             // `AET-WO-4411` D2: no part of a radio module's group lands
             // beside or above its antenna edge, so the group moves to the
             // board's top-right corner ([`radio_corner`]) with nothing left
@@ -829,15 +827,31 @@ fn place(
                     .flatten(),
             )
             .collect();
+        // `AET-WO-1325`: the envelope's holes, keep-outs and edges, last
+        let free = taken.len();
+        let taken: Vec<_> = taken
+            .into_iter()
+            .chain(blocked.iter().map(|&r| (r, 0)))
+            .collect();
         if let Some(a) = item.part.owner.as_ref().and_then(|o| o.anchor.as_ref()) {
-            placed[i] = Some(place_anchored(
-                item,
-                &items[anchor],
-                at,
-                a,
-                &taken,
-                &no_spot,
-            )?);
+            let p = place_anchored(item, &items[anchor], at, a, &taken, &no_spot)?;
+            // An anchored part keeps the spot it takes with no envelope: one
+            // the envelope pushes from its pins would fail the rule it is
+            // anchored for (`check support`'s 2 mm, measured on a keep-out
+            // beside the MCU's VCAP pin), so it is refused here by name.
+            if frame.is_some() && free < taken.len() {
+                let want = place_anchored(item, &items[anchor], at, a, &taken[..free], &no_spot)?;
+                if (want.origin, want.rotation) != (p.origin, p.rotation) {
+                    return Err(EmitError::EnvelopeUnreachable {
+                        reference: Some(item.part.reference.clone()),
+                        why: format!(
+                            "`{}` cannot sit by {}'s pins as it is anchored to: a hole, keep-out, fixed part or edge of the envelope takes its spot",
+                            item.part.reference, items[anchor].part.reference
+                        ),
+                    });
+                }
+            }
+            placed[i] = Some(p);
             continue;
         }
         // A radio module is placed apart, a metre above the MCU, so its
@@ -3889,6 +3903,9 @@ pub(crate) fn write_placed_at(
         Sx::List(vec![Sx::atom("layer"), Sx::str("Edge.Cuts")]),
         uuid_sx(&format!("{project}/outline")),
     ]));
+    for (i, a) in route::envelope_areas(o, stack).iter().enumerate() {
+        out.push(envelope_zone(project, i, a));
+    }
     if let Some(routed) = &routed {
         // `AET-WO-4423` A3: each sense branch's pour keep-out
         let areas = route::sense::areas(&board, routed).map_err(EmitError::BoardUnroutable)?;
@@ -4142,6 +4159,27 @@ fn keep_out(project: &str, a: &route::sense::Area) -> Result<Sx, EmitError> {
         ),
         polygon(&corners),
     ]))
+}
+
+/// A declared envelope's rule area (`AET-WO-1325`, [`route::envelope_areas`]):
+/// on its one layer, with no net, drawn as its rectangle.
+fn envelope_zone(project: &str, i: usize, a: &route::EnvelopeArea) -> Sx {
+    let r = a.rect;
+    Sx::List(vec![
+        Sx::atom("zone"),
+        Sx::List(vec![Sx::atom("layer"), Sx::str(&a.layer)]),
+        uuid_sx(&format!("{project}/envelope/{i}")),
+        Sx::List(vec![Sx::atom("name"), Sx::str(&a.name)]),
+        Sx::node("hatch", &["edge", "0.5"]),
+        Sx::List(
+            std::iter::once(Sx::atom("keepout"))
+                .chain(a.forbids().iter().map(|&(kind, no)| {
+                    Sx::node(kind, &[if no { "not_allowed" } else { "allowed" }])
+                }))
+                .collect(),
+        ),
+        polygon(&[(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)]),
+    ])
 }
 
 /// `(polygon (pts (xy ..) ..))` through `corners`.

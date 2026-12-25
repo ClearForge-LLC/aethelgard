@@ -19,10 +19,14 @@ fn spec(path: &str) -> Value {
     serde_json::from_slice(&std::fs::read(root().join(path)).unwrap()).unwrap()
 }
 
+fn specification(v: &Value) -> aethelgard_ir::Specification {
+    serde_json::from_slice(&serde_json::to_vec_pretty(v).unwrap()).unwrap()
+}
+
 /// The board `v` emits, or the refusal.
 fn emit(v: &Value) -> Result<String, EmitError> {
     let bytes = serde_json::to_vec_pretty(v).unwrap();
-    let spec: aethelgard_ir::Specification = serde_json::from_slice(&bytes).unwrap();
+    let spec = specification(v);
     let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
     let sha: String = Sha256::digest(&bytes)
         .iter()
@@ -203,4 +207,86 @@ fn an_envelope_with_a_radio_module_is_refused_by_name() {
     v["board"]["envelope"] = json!({"outline_um": v["board"]["max_outline_um"].clone()});
     let e = emit(&v).expect_err("refused");
     assert_eq!(e.kind(), "EnvelopeUnsupported", "{e}");
+}
+
+/// `check drc --spec`'s read-back of `board` against `v`'s envelope: the
+/// refusal's kind, or `None`.
+fn declared(v: &Value, board: &str) -> Option<&'static str> {
+    let stack = aethelgard_eda::stack::Stack::of(&specification(v)).unwrap();
+    let tree = aethelgard_eda::strict::board(board).unwrap();
+    aethelgard_eda::route::declared(&tree, &stack)
+        .err()
+        .map(|d| d.kind)
+}
+
+/// `board` with the one line holding `needle` edited by `edit`.
+fn plant(board: &str, needle: &str, edit: impl Fn(&str) -> String) -> String {
+    let mut hits = 0;
+    let out: Vec<String> = board
+        .lines()
+        .map(|l| {
+            if l.contains(needle) && hits == 0 {
+                hits += 1;
+                edit(l)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    assert_eq!(hits, 1, "{needle}");
+    out.join("\n")
+}
+
+#[test]
+fn a_board_file_that_differs_from_its_envelope_is_refused_by_name() {
+    let mut v = holed();
+    fixed(&mut v, json!([part("U2", 30_000, 12_000, 90)]));
+    v["board"]["envelope"]["keep_outs"] = json!([
+        {"x0_um": 24_000, "y0_um": 1_000, "x1_um": 36_000, "y1_um": 2_000, "layers": ["B.Cu"]}
+    ]);
+    let board = emit(&v).unwrap();
+    assert_eq!(declared(&v, &board), None, "the board as emitted agrees");
+    let tree = sexpr::parse(&board).unwrap();
+    let ((x0, y0), _) = outline(&tree);
+    let mm = |nm: i64| {
+        format!("{}.{:06}", nm / 1_000_000, nm % 1_000_000)
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_owned()
+    };
+    // the hole moved by 0.1 mm, as an edit after emit would
+    let h1 = format!("(at {} {}", mm(x0 + 4_000_000), mm(y0 + 4_000_000));
+    let moved = format!("(at {} {}", mm(x0 + 4_100_000), mm(y0 + 4_000_000));
+    for (what, kind, planted) in [
+        (
+            "H1 moved",
+            "MountingHoleDisagrees",
+            plant(&board, &h1, |l| l.replacen(&h1, &moved, 1)),
+        ),
+        ("the outline a millimetre wider", "OutlineDisagrees", {
+            let (end, wider) = (
+                format!("(end {} {})", mm(x0 + 60_000_000), mm(y0 + 60_000_000)),
+                format!("(end {} {})", mm(x0 + 61_000_000), mm(y0 + 60_000_000)),
+            );
+            plant(&board, &end, |l| l.replacen(&end, &wider, 1))
+        }),
+        (
+            "U2 turned back",
+            "FixedPartDisagrees",
+            plant(
+                &board,
+                &format!("(at {} {} 90)", mm(x0 + 30_000_000), mm(y0 + 12_000_000)),
+                |l| l.replacen(" 90)", ")", 1),
+            ),
+        ),
+        (
+            "a hole's rule area renamed",
+            "EnvelopeAreasDisagree",
+            plant(&board, "(name \"envelope H1\")", |l| {
+                l.replacen("envelope H1", "envelope H9", 1)
+            }),
+        ),
+    ] {
+        assert_eq!(declared(&v, &planted), Some(kind), "{what}");
+    }
 }

@@ -270,6 +270,24 @@ impl<'a> Router<'a> {
                 }
             }
         }
+        // `AET-WO-1325`: a declared envelope's areas, on each layer they name:
+        // no track where its copper would reach in, and no via, which is
+        // drilled through every layer, near any of them.
+        for e in envelope_areas(board.outline, &board.stack) {
+            let layer = [Layer::F, Layer::B]
+                .into_iter()
+                .find(|l| l.name() == e.layer);
+            for (k, r) in kinds.iter().enumerate() {
+                if let Some(l) = layer {
+                    for node in grid.nodes(e.rect.grow(r.width_nm / 2 + EPS_NM)) {
+                        track[k][l.index()][node] = BLOCKED;
+                    }
+                }
+                for node in grid.nodes(e.rect.grow(r.via_nm / 2 + EPS_NM)) {
+                    via[k][node] = BLOCKED;
+                }
+            }
+        }
         // `AET-WO-4411` (b), ruled 2026-11-25T21:17Z: a buck's junction
         // screen reads the F.Cu pour joined to its thermal pad, which tracks
         // crossing near it cut off, so within [`pour_half_nm`] of the pad's
@@ -2095,6 +2113,9 @@ fn clear_of(
         && board.parts.iter().flat_map(|q| &q.keepouts).all(|k| {
             !(k.tracks && k.layer == Layer::F) || Shape { rect: k.rect, r: 0 }.clear(shape, 0)
         })
+        && envelope_areas(board.outline, &board.stack)
+            .iter()
+            .all(|e| e.layer != Layer::F.name() || Shape { rect: e.rect, r: 0 }.clear(shape, 0))
 }
 
 /// Lays every escape before any net is routed, claiming its copper in the

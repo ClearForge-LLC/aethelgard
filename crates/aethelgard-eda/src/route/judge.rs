@@ -369,6 +369,48 @@ fn items<'a>(board: &'a Board, routed: &'a Routed) -> Vec<Item<'a>> {
 /// on its layer, or a fill on its layer. Copper that touches its edge is not
 /// inside it.
 pub(super) fn keepouts(board: &Board, routed: &Routed, all: &[Item<'_>]) -> Result<(), String> {
+    // `AET-WO-1325`: a declared envelope's areas. A via is drilled through
+    // every layer, so it meets an area on any; a hole's area admits its own
+    // pad only. A fill may share the layer: KiCad's refill keeps it out, and
+    // the DRC gate judges the filled board.
+    for e in envelope_areas(board.outline, &board.stack) {
+        let own = e.name.strip_prefix("envelope ").filter(|_| !e.pads);
+        let layer = [Layer::F, Layer::B]
+            .into_iter()
+            .find(|l| l.name() == e.layer);
+        for item in all {
+            let on = layer.is_some_and(|l| item.layers[l.index()]);
+            let forbidden = match item.kind {
+                Copper::Track => on,
+                Copper::Via | Copper::Thermal => true,
+                Copper::Pad(owner) => on && own != Some(owner),
+            };
+            if forbidden && item.shape.enters(e.rect) {
+                return Err(format!(
+                    "{} is inside the {} on {}",
+                    item.what, e.name, e.layer
+                ));
+            }
+        }
+        // no other part's courtyard reaches into it
+        for part in board
+            .parts
+            .iter()
+            .filter(|p| own != Some(p.reference.as_str()))
+        {
+            let yard = part
+                .courtyard
+                .iter()
+                .map(|&(a, b)| span(a, b))
+                .reduce(|a, b| a.union(b));
+            if yard.is_some_and(|y| y.overlaps(e.rect)) {
+                return Err(format!(
+                    "{}'s courtyard reaches into the {}",
+                    part.reference, e.name
+                ));
+            }
+        }
+    }
     for part in &board.parts {
         for k in &part.keepouts {
             let l = k.layer.index();
