@@ -1,6 +1,7 @@
 # AET-WO-3311 FEEDBACK
 
 Base: `main` `dac6d4d8` (the merge of #528, which adds this work order). Builder `aet3310`, 2026-12-25. Step 0 began on `67c22bcb`; main moved only in `docs/` between the two.
+- Before the PR, main `ea1cbb7e` (#529, #530) is merged in. Of what it changed, two files touch this kit. `MANIFEST.json`'s `verdict_sha256` moved, but its `files` entries, the package ELF's sha among them, did not. `container/IMAGE` moved, so the twin record was re-run in the new image (`spike/3311/twin/COMMAND`). `spike/3311/fence.sha256` is retaken at `ea1cbb7e`: one line, MANIFEST.json's, which is main's change.
 
 ## Rulings relied on
 
