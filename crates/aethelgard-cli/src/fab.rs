@@ -1206,17 +1206,7 @@ mod tests {
                 spec.acknowledge_unwitnessed
                     .iter()
                     .filter(|a| a.reason.contains(wo))
-                    .map(|a| {
-                        let fields: Vec<String> =
-                            a.fields.iter().map(|f| format!("`{f}`")).collect();
-                        format!(
-                            "- `{}` ({}): {}. {}\n",
-                            a.register,
-                            a.class,
-                            fields.join(", "),
-                            a.reason
-                        )
-                    })
+                    .map(|a| format!("{}\n", aethelgard_eda::fab::acknowledged_line(a)))
                     .collect()
             };
             let added = added_by("AET-WO-4240v");

@@ -671,7 +671,7 @@ crates/aethelgard-svd-hal/src/board.rs	fn emit_root	1
 crates/aethelgard-svd-hal/src/board.rs	fn emit_schedule	122
 crates/aethelgard-svd-hal/src/board.rs	fn emit_select_kernels	19
 crates/aethelgard-svd-hal/src/board.rs	fn emit_spi_shared	2
-crates/aethelgard-svd-hal/src/board.rs	fn emit_spi_transfer	5
+crates/aethelgard-svd-hal/src/board.rs	fn emit_spi_transfer	6
 crates/aethelgard-svd-hal/src/board.rs	fn emit_spi_transfer_proofs	14
 crates/aethelgard-svd-hal/src/board.rs	fn emit_switch_proof	27
 crates/aethelgard-svd-hal/src/board.rs	fn emit_timer_proofs	8

@@ -385,29 +385,41 @@ pub struct Notes<'a> {
     pub acknowledged: &'a [aethelgard_ir::UnwitnessedAcknowledgement],
 }
 
+/// The heading of [`acknowledged_section`] (`AET-WO-3310` F23: a re-bind
+/// admits a moved reason line only inside this section).
+pub const ACKNOWLEDGED_HEADING: &str = "## Acknowledged ledger rows";
+
 /// The section naming every ledger row the specification acknowledges as
 /// unwitnessed (`RUL-20`, `AET-WO-4230` R1): one line per entry, its
 /// register, class, fields and reason as written, so a reader can match each
 /// line to the specification's entry.
 pub fn acknowledged_section(rows: &[aethelgard_ir::UnwitnessedAcknowledgement]) -> String {
-    let mut out = String::from(
-        "## Acknowledged ledger rows\n\nThe witness ledger classes these register fields as judged by no independent rule, model or bench reading. The specification acknowledges each by name, with its reason, and the bench reads them (`RUL-20`):\n\n",
+    let mut out = format!(
+        "{ACKNOWLEDGED_HEADING}\n\nThe witness ledger classes these register fields as judged by no independent rule, model or bench reading. The specification acknowledges each by name, with its reason, and the bench reads them (`RUL-20`):\n\n",
     );
     if rows.is_empty() {
         out.push_str("- None: the specification acknowledges no unwitnessed ledger row.\n");
     }
     for r in rows {
-        let fields: Vec<String> = r.fields.iter().map(|f| format!("`{f}`")).collect();
-        out.push_str(&format!(
-            "- `{}` ({}): {}. {}\n",
-            r.register,
-            r.class,
-            fields.join(", "),
-            r.reason
-        ));
+        out.push_str(&acknowledged_line(r));
+        out.push('\n');
     }
     out.push('\n');
     out
+}
+
+/// One row's line in [`acknowledged_section`], less its newline: its
+/// [`acknowledged_prefix`], then its reason as written.
+pub fn acknowledged_line(r: &aethelgard_ir::UnwitnessedAcknowledgement) -> String {
+    format!("{}{}", acknowledged_prefix(r), r.reason)
+}
+
+/// A row's line before its reason: `` - `<register>` (<class>): `<field>`, …. ``
+/// (`AET-WO-3310` F23: a re-bind tells a row's reason from the rest of its
+/// line by this prefix).
+pub fn acknowledged_prefix(r: &aethelgard_ir::UnwitnessedAcknowledgement) -> String {
+    let fields: Vec<String> = r.fields.iter().map(|f| format!("`{f}`")).collect();
+    format!("- `{}` ({}): {}. ", r.register, r.class, fields.join(", "))
 }
 
 /// `nm` in millimetres, with no trailing zeros: 1_600_000 is `1.6`.

@@ -321,18 +321,23 @@ fn digests() -> Vec<(&'static str, String)> {
 /// before, `9dc39731…5e1c`, `dc78bd76…2685` and `9fd746cd…a59f`, measured by
 /// `spike/4415/4415e/order/order_back_37.rs` with the specification-36
 /// document read from `2ceb5b06`); the boot image did not move.
+/// Moved in `AET-WO-3310b` (F8, the reference's TXTFC reason text;
+/// specification unchanged at 37) the same way (with `c841006e…d5d8` put back
+/// for `a7701f66…076e`, each text is byte-identical to the one main
+/// `67c22bcb`'s document gives, `a7efd5c0…5120`, `1587dd19…c800` and
+/// `94714d29…ba24`, measured); the boot image did not move.
 const BEFORE: [(&str, &str); 4] = [
     (
         "firmware/src/main.rs",
-        "a7efd5c084f09e72bab57b95ad793fbd9df140c0ac7480d846301d27586d5120",
+        "23cb97865108e949386d252c6d1779eb55322a9f8d59ced56bb1ea1edab29aec",
     ),
     (
         "platform",
-        "1587dd19b7d5a6fd0623f5cb281a5595d58996ff0459005cff81d84c0ce2c800",
+        "762f311293ba88cf25f9ac632e95882eb2b99cf03cbcfa508ec3000465f8c8fc",
     ),
     (
         "platform faulted",
-        "94714d292ed2b2a03a4c8f8cccc9602a6813245cfee40987c2c71a5425d1ba24",
+        "6af1e4d883927837444d20321d78b39ec0b7e473f769a7f812355c22cbacd893",
     ),
     (
         "boot image",

@@ -1,7 +1,7 @@
 {
   "project": "sentinel-01-bench",
-  "specification_sha256": "dc9d6b38975c74e324b6e40e7c4202aacd38fb3bd2f7db6c9435ea8c8597629e",
-  "topology_sha256": "cf61a369e172baf503cfb999089b38118887c91e8cedc8420a390c6eb79d2d35",
+  "specification_sha256": "f0c94a88f3535edd99fbc6c129a958a91716ebd827d785ed5fdb39070e24d1a7",
+  "topology_sha256": "ad030ba4950e419a30392b908369d79e5320b8e548911ecbd34ec1b1e8b1f0d8",
   "scenarios": [
     {
       "scenario": "pullup-3k3",
@@ -56,9 +56,9 @@
       ]
     }
   ],
-  "verdict_sha256": "eb0cb166ec6af43b30abc21369070dafaade298c42aabe43e094b8a040fcb219",
+  "verdict_sha256": "4cd1a5e6532ee586a3dbb974d80f428b82fcdeaf69fe238298c54787452200d3",
   "files": {
-    "FAB-NOTES.md": "66f4654954752e5cc746d956a77f37fb75978a74f1e88515e7f80b850f5ffa03",
+    "FAB-NOTES.md": "194a3cb7b7075d307839663074eacf97cefbc3cc4ff4cde819527fce6b981ad4",
     "sentinel-01-bench-B_Cu.gbl": "f62ed503c45239b2a87272f319bd0f3c5868b3a2665862211ba0c07eb732c81d",
     "sentinel-01-bench-B_Mask.gbs": "8506d631dae979f7d6457a62d8824d82ad058d25b3fa680aa8bedb4c7db39bc4",
     "sentinel-01-bench-B_Paste.gbp": "0d3db1fa132062fd09981dccb423680a458f024a145d0923b3c34fa271525be0",

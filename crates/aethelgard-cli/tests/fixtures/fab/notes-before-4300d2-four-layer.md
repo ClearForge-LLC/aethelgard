@@ -98,7 +98,7 @@ The witness ledger classes these register fields as judged by no independent rul
 - `RCC.D2CCIP2R` (ignored-by-model): `USART16SEL`, `USART28SEL`, `I2C123SEL`. Left at reset: I2C123SEL's rcc_pclk1 is what check_timingr assumes; ResetClock reads the USART selects though no port uses them. A tag in Renode (L420-425); the bench row reads each.
 - `SCB.CPACR` (same-source): `CP10`, `CP11`. The FPU enable in the generated Reset, outside every Kani harness; whether Renode faults a float with CPACR clear is not held. The bench row reads CP10/CP11 as full access.
 - `SPI1.CR2` (ignored-by-model): `TSER`. A tag (STM32H7_SPI.cs L149), written 0 with TSIZE: no reload is used. The bench row reads it back as 0.
-- `SPI1.IFCR` (ignored-by-model): `TXTFC`, `UDRC`, `OVRC`, `CRCEC`, `TIFREC`, `MODFC`, `TSERFC`. Tags in Renode (STM32H7_SPI.cs L258-266), written 0 beside EOTC; write-only, so no bench row. The boot record's flash identity, read on silicon, shows each transfer ended.
+- `SPI1.IFCR` (ignored-by-model): `TXTFC`, `UDRC`, `OVRC`, `CRCEC`, `TIFREC`, `MODFC`, `TSERFC`. Tags in Renode (STM32H7_SPI.cs L258-266). TXTFC written 1 with EOTC (AET-WO-3310 F19), the rest 0; write-only, no bench row. The boot record's flash identity, on silicon, shows each transfer ended.
 - `SPI1.SR` (ignored-by-model): `MODF`. MODF is a tag (STM32H7_SPI.cs L238) and MASTER always reads 1: no mode fault in the twin. SSM|SSI before SPE is proved by Kani; the bench row reads MODF as 0.
 
 ## Files
