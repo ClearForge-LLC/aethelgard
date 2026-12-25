@@ -402,7 +402,7 @@ pub fn bind(
                 Err(e) => return Err(format!("{path}: {e}")),
             }
         }
-        let got = hex(&h.finalize());
+        let got = crate::input::hex(h.finalize());
         if got != *listed {
             return Err(format!(
                 "{path}'s bytes hash to {got}, not the {listed} the image's manifest lists for `{tool}`"
@@ -410,7 +410,7 @@ pub fn bind(
         }
         set.update(format!("{got}  {path}\n"));
     }
-    let got = hex(&set.finalize());
+    let got = crate::input::hex(set.finalize());
     if (got.as_str(), files.len()) != (pin, count) {
         return Err(format!(
             "the image's `{tool}` set is {got} ({} files), not the {pin} ({count} files) this engine pins",
@@ -418,10 +418,6 @@ pub fn bind(
         ));
     }
     Ok(())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// A file's text, refused past `cap` bytes.
@@ -2444,13 +2440,13 @@ mod tests {
         for (name, bytes) in files {
             let path = dir.join(name);
             fs::write(&path, bytes).unwrap();
-            let sha = hex(&Sha256::digest(bytes));
+            let sha = crate::input::hex(Sha256::digest(bytes));
             set.update(format!("{sha}  {}\n", path.display()));
             manifest += &format!("file {tool} {sha} {}\n", path.display());
         }
         let m = dir.join("TOOLS-MANIFEST");
         fs::write(&m, manifest).unwrap();
-        (dir, m, hex(&set.finalize()), files.len())
+        (dir, m, crate::input::hex(set.finalize()), files.len())
     }
 
     /// A stub that answers `--version` as the real tool would.
@@ -2579,7 +2575,7 @@ mod tests {
     /// release build's refusal is proven on its binary (`container/engine-smoke.sh`).
     #[test]
     fn a_test_build_admits_an_unbound_tool() {
-        assert!(cfg!(feature = "stand-ins"));
+        const { assert!(cfg!(feature = "stand-ins")) };
         assert!(bound("kicad-cli", Some(Path::new("/nowhere/kicad-cli"))).is_err());
         assert!(admit("kicad-cli", Some(Path::new("/nowhere/kicad-cli"))).is_ok());
     }
