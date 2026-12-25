@@ -3996,7 +3996,7 @@ fn limits_loaded(
         for side in [d.as_str(), "GND"] {
             if !drawn.get(load).is_some_and(|nets| nets.contains(side)) {
                 return Err(Refusal::new(
-                    "SupplyTerminalMissing",
+                    aethelgard_cli::check_kinds::SUPPLY_TERMINAL_MISSING,
                     Some(d),
                     format!(
                         "the load {load} has no pin on `{side}`, so the drop limit on `{d}` judges nothing"
@@ -4070,7 +4070,7 @@ fn loads_drawn(
         match drawn.get(r) {
             None => {
                 return refuse(
-                    "LoadNamesUndrawnPart",
+                    aethelgard_cli::check_kinds::LOAD_NAMES_UNDRAWN_PART,
                     format!(
                         "{path} on `{}` names `{r}`, which the emitter does not draw for this specification",
                         l.domain
@@ -4082,7 +4082,7 @@ fn loads_drawn(
             {
                 let on: Vec<String> = nets.iter().map(|n| format!("`{n}`")).collect();
                 return refuse(
-                    "LoadPartOffRail",
+                    aethelgard_cli::check_kinds::LOAD_PART_OFF_RAIL,
                     format!(
                         "{path} on `{d}` names `{r}`, which the emitter draws with no pin on `{d}`: its pins are on {}",
                         on.join(", "),
