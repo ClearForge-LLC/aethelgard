@@ -129,6 +129,12 @@ fn a_hole_is_drawable_padded_on_the_board_and_apart() {
         "board.envelope.mounting_holes[1]",
     );
     assert_eq!(e.id(), Some("H2"));
+    // A keep-out that reaches the outline's edge exactly is on the board
+    // (adversarial: one micrometre further, above, is off it).
+    let mut v = declared();
+    v["board"]["envelope"]["mounting_holes"][1]["x_um"] = json!(3_500);
+    v["board"]["envelope"]["mounting_holes"][1]["y_um"] = json!(46_500);
+    verdict(&v).unwrap();
     // Discs that touch do not overlap.
     let mut v = declared();
     v["board"]["envelope"]["mounting_holes"][1]["x_um"] = json!(11_000);

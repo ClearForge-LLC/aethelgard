@@ -318,3 +318,41 @@ fn every_mounting_hole_is_a_drill_tool_hit_named_as_one() {
     assert_eq!(named, want);
     assert_eq!(tool.hits(), 4);
 }
+
+/// The gate's judges on a board as `check drc --spec` runs them, connectivity
+/// aside: the strict reader, the declared read-back, `route::read`, `check`.
+fn judged(v: &Value, board: &str) -> Result<(), String> {
+    let stack = aethelgard_eda::stack::Stack::of(&specification(v)).unwrap();
+    let tree = aethelgard_eda::strict::board(board).map_err(|e| e.to_string())?;
+    aethelgard_eda::route::declared(&tree, &stack).map_err(|d| d.message)?;
+    let (b, r) = aethelgard_eda::route::read(&tree, &stack)?;
+    aethelgard_eda::route::check(&b, &r)
+}
+
+#[test]
+fn a_via_through_a_keep_out_on_one_layer_is_refused() {
+    // adversarial: a keep-out on B.Cu alone, and a via passing through it
+    let mut v = holed();
+    v["board"]["envelope"]["keep_outs"] = json!([
+        {"x0_um": 20_000, "y0_um": 49_000, "x1_um": 40_000, "y1_um": 54_000, "layers": ["B.Cu"]}
+    ]);
+    let board = emit(&v).unwrap();
+    judged(&v, &board).unwrap();
+    let mut tree = sexpr::parse(&board).unwrap();
+    let ((x0, y0), _) = outline(&tree);
+    let items = tree.items_mut().unwrap();
+    let via = items.iter_mut().find(|i| i.head() == Some("via")).unwrap();
+    for f in via.items_mut().unwrap() {
+        if f.head() == Some("at") {
+            *f = Sx::node(
+                "at",
+                &[&sexpr::mm(x0 + 30_000_000), &sexpr::mm(y0 + 51_500_000)],
+            );
+        }
+    }
+    let e = judged(&v, &sexpr::write(&tree)).unwrap_err();
+    assert!(
+        e.contains("inside the envelope keep_outs[0] on B.Cu"),
+        "{e}"
+    );
+}
