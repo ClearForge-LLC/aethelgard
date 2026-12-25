@@ -1679,7 +1679,11 @@ pub(crate) fn design(
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<(Vec<Part>, BTreeSet<String>), EmitError> {
-    if spec.mcu.part != "STM32H753ZITx" || table.part != spec.mcu.part {
+    let drawn = matches!(
+        aethelgard_ir::family::of(&spec.mcu.part),
+        Some(aethelgard_ir::family::Family::H7)
+    );
+    if !drawn || table.part != spec.mcu.part {
         return Err(EmitError::UnknownPart {
             reference: "mcu".into(),
             part: spec.mcu.part.clone(),

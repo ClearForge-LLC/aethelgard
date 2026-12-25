@@ -480,10 +480,13 @@ fn topology_pin(net: &str, pin: &str) -> Result<PinId, Refusal> {
 }
 
 fn named(topology: &SolvedTopology, package: &PinTable) -> Result<Named, Refusal> {
-    if package.part != PART {
-        return Err(Refusal::UnsupportedPart {
-            part: package.part.clone(),
-        });
+    match aethelgard_ir::family::of(&package.part) {
+        Some(aethelgard_ir::family::Family::H7) => {}
+        None => {
+            return Err(Refusal::UnsupportedPart {
+                part: package.part.clone(),
+            });
+        }
     }
     if topology.mcu != package.part {
         return Err(Refusal::PartMismatch {
