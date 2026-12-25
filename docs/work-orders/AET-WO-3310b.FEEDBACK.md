@@ -177,8 +177,9 @@ The call site in `verify.rs` (the spec's rows passed, not `&[]`) is judged only 
 
 **End to end:** ci.yml's write step (`verify --fab-out … --rebind fab/sentinel-01-bench/package`, `VERIFY` read from ci.yml) in the pinned image, with (a): exit 0 in 224 s, the package written. Re-run after the section bound: exit 0 in 231 s, and every file of the written package is byte-identical to the first run's. Against the committed package, it moves only:
 - in `FAB-NOTES.md`, the specification line and L148;
-- in `MANIFEST.json`, `specification_sha256`, `topology_sha256`, `verdict_sha256`, the FAB-NOTES hash, and the ELF's line (`f309534a…`, the ELF that (i) admits);
-- the ELF itself.
+- in `MANIFEST.json`, `specification_sha256`, `topology_sha256`, `verdict_sha256` and the FAB-NOTES hash.
+
+(Corrected after merge, by the architect: this list first also named the ELF's `MANIFEST.json` line and the ELF itself. They moved in this local run only because #519's package was not yet committed on its base. Against `main`'s package, F11's dispatched write moved neither: the ELF is byte-identical, `f309534a…fedb`.)
 
 **Change review** (`clearforge-security-audit`, an independent read-only `security-reviewer`, given the diff and the ruling, not this record): **0 findings, 1 hardening item, 2 threat-model updates.**
 - **The hardening item, adopted:** `reason_line` was tried at every FAB-NOTES line, so "never a line outside the acknowledged rows' section" rested on no other renderer writing a row-shaped line, not on a bound the code enforced. Now bounded, with `ACKNOWLEDGED_HEADING` the renderer's own constant. It is planted, and its mutant is killed.
