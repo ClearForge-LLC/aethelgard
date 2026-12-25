@@ -385,13 +385,17 @@ pub struct Notes<'a> {
     pub acknowledged: &'a [aethelgard_ir::UnwitnessedAcknowledgement],
 }
 
+/// The heading of [`acknowledged_section`] (`AET-WO-3310` F23: a re-bind
+/// admits a moved reason line only inside this section).
+pub const ACKNOWLEDGED_HEADING: &str = "## Acknowledged ledger rows";
+
 /// The section naming every ledger row the specification acknowledges as
 /// unwitnessed (`RUL-20`, `AET-WO-4230` R1): one line per entry, its
 /// register, class, fields and reason as written, so a reader can match each
 /// line to the specification's entry.
 pub fn acknowledged_section(rows: &[aethelgard_ir::UnwitnessedAcknowledgement]) -> String {
-    let mut out = String::from(
-        "## Acknowledged ledger rows\n\nThe witness ledger classes these register fields as judged by no independent rule, model or bench reading. The specification acknowledges each by name, with its reason, and the bench reads them (`RUL-20`):\n\n",
+    let mut out = format!(
+        "{ACKNOWLEDGED_HEADING}\n\nThe witness ledger classes these register fields as judged by no independent rule, model or bench reading. The specification acknowledges each by name, with its reason, and the bench reads them (`RUL-20`):\n\n",
     );
     if rows.is_empty() {
         out.push_str("- None: the specification acknowledges no unwitnessed ledger row.\n");
