@@ -13,3 +13,27 @@
 ## Rulings quoted
 
 - *(filled in at the stop)*
+
+## Parked, 2026-12-25 23:55Z (the phone window closes at about 01:00Z; architect, bus 23:55Z)
+
+**Done:**
+- The predictions were pushed at `f9d57e54`, before any run.
+- The kit is copied and checked (6 of 6 digests).
+- The S1 and S2 captures are made: `~/.cache/aet-2316/cap/{s1,s2}`, with the lines in `kit/settings.log`.
+- The scripts are committed, `smoke.sh` included. `build.sh` takes a follow-on command, so step 0 waits for the lock once.
+
+**Running overnight, queued for the suite lock since 21:34Z:**
+- One container: `build.sh 'bash /w/sh/plants.sh; bash /w/sh/smoke.sh base s1 s2'`.
+- Its output goes to `~/.cache/aet-2316/kit/step0.txt`, and its start and end lines to `kit/caps.log`.
+- It needs no ruling or push to finish. Nothing else is queued, and no baseline batch has started.
+
+**Next, in order:**
+1. Read `step0.txt`.
+   - `binaries.txt` holds the sha256 of the loop and of tracediff.
+   - The plants: F1/F1b first differs at event 19,900; t1/t2 are identical; t1x differs.
+   - Each smoke's `setup.cmds` differs from F1b's only in paths and the setting's line.
+   - S1's read-back is `True`, and S2's is `0x64`. If `cpu` is not the CPU's name in the monitor, S2 is re-captured with the right name.
+2. Post on the bus: the settings table (S1 at `MonitorTimeExtensions.cs:58`; S2; S3 has no such setting, and S3′ is proposed; S4 is a fetch, which is a stop) and the batch plan. The plan is base B1–B3 of 4, 4 and 3 runs: `drive.sh base Bn 450 10000000000 1500 rN…`, each followed by a 15 min wait.
+3. The baseline. Fewer than 3 of its 11 runs differing is the power stop.
+
+**Lock-held spend so far:** none. The queued container is the first.
