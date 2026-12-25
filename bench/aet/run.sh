@@ -7,11 +7,11 @@
 #   run.sh ROW...             the rows named (ids as rows.tsv writes them; `run.sh --list` prints them)
 #   run.sh --list
 #
-# The rows run by rank (AET-WO-3311 (C), rank.tsv beside this script: the bench decision a disagreement would change),
-# R1 first, then R2, R3, and last the rows rank.tsv does not name, each in rows.tsv's order; the results file groups
-# them so, one table per rank, and its header counts them. A rank naming no row, or a rank other than R1-R3, is refused.
-# In each rank, each ELF its rows need, in the order of its first row (so an ELF with rows in two ranks is flashed
-# twice: an interrupted sitting has its R1 rows first):
+# The rows run in rank order (AET-WO-3311 (C), rank.tsv beside this script: the bench decision a disagreement would
+# change; ruled 2026-12-25T11:10Z as an ordering, not passes): each ELF is flashed once, the ELFs ordered by their
+# highest-ranked row (ties in rows.tsv's order), and each ELF's rows are read R1, then R2, R3, then the rows rank.tsv
+# does not name, each in rows.tsv's order. Each result line carries its rank, and the header counts the rows per rank.
+# A rank naming no row, a row ranked twice, or a rank other than R1-R3 is refused. Each ELF the rows need:
 #   1. its sha256 against SHA256SUMS beside this script, or for the package ELF (PACKAGE below) against the copy of
 #      its MANIFEST.json the kit is delivered with, through manifest.sh: never a second copy of that sha. A mismatch,
 #      or no single sha, refuses the ELF: its rows are `unclear`;
@@ -32,7 +32,7 @@
 #   - BOR_LEV: a row marked bor-programmed is judged only after bor.sh has programmed this part (bor.done beside this
 #     script); one marked bor-unprogrammed, only before.
 #
-# Output: a markdown header and one table per rank on stdout, copied to results-<UTC>.md in BENCH_RESULTS (default beside this
+# Output: a markdown header and table on stdout, copied to results-<UTC>.md in BENCH_RESULTS (default beside this
 # script). Exit 0 when every judged row agrees, 1 when any is disagree or unclear, 2 on a usage error.
 # Environment: PROBE_RS (default probe-rs, else ~/.local/bin/probe-rs), PROBE_RS_CHIP (default STM32H753ZITx),
 # BENCH_ELF (default ./elf), BENCH_SETTLE, BENCH_RESULTS. Needs bash, coreutils and probe-rs 0.32 (RUL-12: no other).
@@ -64,8 +64,8 @@ mapfile -t ALL < <(tail -n +2 "$ROWS")
 row_ids() { printf '%s\n' "${ALL[@]}" | cut -f1; }
 # Lookups are arrays, never `... | grep -q` under pipefail: grep -q exits at its first match, the writer can die of
 # SIGPIPE, and the pipeline then reads false (a row of the self-test's first full run went missing so).
-declare -A KNOWN PICKED ELF_OF RANK
-for r in "${ALL[@]}"; do IFS=$'\t' read -r id e _ <<< "$r"; KNOWN[$id]=1; ELF_OF[$id]=$e; done
+declare -A KNOWN ROW_OF ELF_OF RANK
+for r in "${ALL[@]}"; do IFS=$'\t' read -r id e _ <<< "$r"; KNOWN[$id]=1; ROW_OF[$id]=$r; ELF_OF[$id]=$e; done
 [ -r "$RANKS" ] || die "no $RANKS"
 while IFS=$'\t' read -r id k; do
   [ -n "${KNOWN[$id]+x}" ] || die "rank.tsv ranks $id, which rows.tsv has not"
@@ -80,7 +80,12 @@ case ${1:-} in
   *) PICK=("$@"); for id in "${PICK[@]}"; do [ -n "${KNOWN[$id]+x}" ] || die "no row $id in rows.tsv"; done ;;
 esac
 R1=() R2=() R3=() R0=()
-for id in "${PICK[@]}"; do case ${RANK[$id]:-} in R1) R1+=("$id") ;; R2) R2+=("$id") ;; R3) R3+=("$id") ;; *) R0+=("$id") ;; esac; done
+declare -A ONCE
+for id in "${PICK[@]}"; do [ -z "${ONCE[$id]+x}" ] || continue; ONCE[$id]=1; case ${RANK[$id]:-} in R1) R1+=("$id") ;; R2) R2+=("$id") ;; R3) R3+=("$id") ;; *) R0+=("$id") ;; esac; done
+# The read order; the ELFs in the order of their first row in it, which is their highest-ranked.
+ORDER=("${R1[@]}" "${R2[@]}" "${R3[@]}" "${R0[@]}")
+declare -A SEEN; ELFS=()
+for id in "${ORDER[@]}"; do [ -n "${SEEN[${ELF_OF[$id]}]+x}" ] || { SEEN[${ELF_OF[$id]}]=1; ELFS+=("${ELF_OF[$id]}"); }; done
 command -v "$PROBE" >/dev/null 2>&1 || die "no probe-rs ($PROBE)"
 [ -r "$SUMS" ] || die "no $SUMS"
 
@@ -106,20 +111,20 @@ echo "- probe-rs: $("$PROBE" --version </dev/null 2>/dev/null | head -n 1) ($PRO
 echo "- DBGMCU_IDC: $idc; FLASH_OPTSR_CUR: $optsr; bor.sh: $BOR$([ "$BOR" = programmed ] && echo " ($(head -n 1 "$here/bor.done"))")"
 echo "- kit: $(cat "$here/KIT-COMMIT" 2>/dev/null || echo 'no KIT-COMMIT'); rows: $(sha256sum "$ROWS" | cut -c1-16)…; settle ${SETTLE} s"
 echo "- rows by rank: R1 ${#R1[@]}, R2 ${#R2[@]}, R3 ${#R3[@]}, unranked ${#R0[@]}"
+echo
+echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note | Rank |"
+echo "|---|---|---|---|---|---|---|---|---|---|"
 bad=0
 
-# group ELF: flash, reset, settle, read, judge every picked row of that ELF (and its boot-word row, as the gate).
+# group ELF: flash, reset, settle, read, judge every picked row of that ELF in the read order (and its boot-word row,
+# as the gate).
 group() {
   local elf=$1 path=$ELFDIR/$1 want have note= gate r f addr ex baddr= magic=
   read -r baddr magic <<< "${BOOT[$elf]:-}"
   [ -n "$baddr" ] && gate=agree || gate="no boot word known for $elf"
   local -A word
   local -a rows=()
-  for r in "${ALL[@]}"; do
-    IFS=$'\t' read -r -a f <<< "$r"
-    [ "${f[1]}" = "$elf" ] || continue
-    [ -n "${PICKED[${f[0]}]+x}" ] && rows+=("$r")
-  done
+  for r in "${ORDER[@]}"; do [ "${ELF_OF[$r]}" = "$elf" ] && rows+=("${ROW_OF[$r]}"); done
   local src=SHA256SUMS
   if [ "$elf" = "$PACKAGE" ]; then src=MANIFEST.json; want=$(manifest_sha "$MANIFEST" "$elf" 2>/dev/null)
   else want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
@@ -165,21 +170,11 @@ judge() {
     fi
   fi
   [ "$v" = agree ] || [ "$v" = record ] || bad=1
-  printf '| %s | %s | `%s` | `%s` | `%s` | `%s` | `%s` | %s | %s |\n' "$id" "$reg" "$addr" "$mask" "$ex" "${raw:--}" "$masked" "$v" "$note"
+  printf '| %s | %s | `%s` | `%s` | `%s` | `%s` | `%s` | %s | %s | %s |\n' "$id" "$reg" "$addr" "$mask" "$ex" "${raw:--}" "$masked" \
+    "$v" "$note" "${RANK[$id]:--}"
 }
 
-# One pass per rank: its table, then each ELF its rows need, in the order of its first row.
-pass() { # pass TITLE ID...
-  local t=$1 id; shift
-  [ $# -gt 0 ] || return 0
-  PICKED=(); local -A seen; local -a elfs=()
-  for id; do PICKED[$id]=1; [ -n "${seen[${ELF_OF[$id]}]+x}" ] || { seen[${ELF_OF[$id]}]=1; elfs+=("${ELF_OF[$id]}"); }; done
-  echo; echo "## $t: $# rows"; echo
-  echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note |"
-  echo "|---|---|---|---|---|---|---|---|---|"
-  for e in "${elfs[@]}"; do group "$e"; done
-}
-pass R1 "${R1[@]}"; pass R2 "${R2[@]}"; pass R3 "${R3[@]}"; pass "Unranked (the sheets' rows)" "${R0[@]}"
+for e in "${ELFS[@]}"; do group "$e"; done
 echo
 echo "Results: $results"
 return $bad

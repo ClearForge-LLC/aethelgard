@@ -63,9 +63,9 @@ check "the full run exits 1 (the twin cannot tell every row)" '[ $rc -eq 1 ]'
 check "every row printed exactly once" \
   '[ -z "$(tail -n +2 "$here/rows.tsv" | cut -f1 | while read -r i; do [ "$(grep -cF "| $i |" "$OUT/all.md")" -eq 1 ] || echo "$i"; done)" ]'
 check "the header names download --verify" 'grep -q "flash: download --verify" "$OUT/all.md"'
-# AET-WO-3311 (C): by rank, each ELF in each rank that needs it; the unranked rows (3304's, 3310's) last, in their order.
-check "R1's ELFs flashed first, then R2's, R3's, and last 3304's, the TXTF fix's and its control" \
-  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "$(for k in 1 2 3; do printf "%s " sentinel-01-bench.elf sentinel-01-minimal-main.elf sentinel-02-bench-txtfc.elf; done; printf "%s " sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-txtfc.elf sentinel-02-bench-main.elf)" ]'
+# AET-WO-3311 (C), ruled 11:10Z: each ELF once, ordered by its highest-ranked row (rows.tsv's order breaks a tie).
+check "each ELF flashed once, the ELFs by their highest-ranked row" \
+  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "$(printf "%s " sentinel-01-bench.elf sentinel-01-minimal-main.elf sentinel-02-bench-txtfc.elf sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-main.elf)" ]'
 check "the TXTF fix's rows are judged on its own ELF" \
   '[ "$(verdict all 3310-T-U5C2.S)" = agree ] && [ "$(verdict all 3310-T-SR)" = agree ] && [ "$(verdict all 3310-T-U5I.V)" = record ]'
 check "the control's rows are judged on its own ELF (RXP and TXTF the twin cannot show)" \
@@ -85,17 +85,16 @@ check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$
 [ $skip = 1 ] || grep -E '^\| (3304|REF|3310)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
 
 # --- AET-WO-3311: the rank order, the package ELF, the BI-r reset gate, a live stdin ----------------------------------
-# rank_of ID: rank.tsv's rank, or "-". tables NAME: the run's table headings and their counts, in order.
-rank_of() { awk -F'\t' -v i="$1" '$1 == i { r = $2 } END { print (r == "" ? "-" : r) }' "$here/rank.tsv"; }
-tables() { grep -E '^## ' "$OUT/$1.md" | tr '\n' ';'; }
+# ranked RANK: how many rows rank.tsv gives it. printed: each result line's id, ELF (from rows.tsv) and Rank cell.
 ranked() { awk -F'\t' -v k="$1" '$2 == k' "$here/rank.tsv" | wc -l; }
-want_tables="## R1: $(ranked R1) rows;## R2: $(ranked R2) rows;## R3: $(ranked R3) rows;## Unranked (the sheets' rows): $(($(wc -l < "$here/rows.tsv") - $(wc -l < "$here/rank.tsv"))) rows;"
-check "the results group the rows by rank, R1 first, each table counted" '[ "$(tables all)" = "$want_tables" ]'
+printed() { awk -F'|' 'FILENAME != ARGV[2] { split($0, f, "\t"); elf[f[1]] = f[2]; next }
+  /^\| [A-Z0-9]+-/ { i = $2; r = $11; gsub(/ /, "", i); gsub(/ /, "", r); print i, elf[i], r }' "$here/rows.tsv" "$OUT/$1.md"; }
+check "each ELF's rows are read R1, R2, R3, then unranked" \
+  '[ -z "$(printed all | awk "{ k = (\$3 == \"-\") ? 4 : substr(\$3, 2) + 0; if (k < m[\$2]) print \$1; m[\$2] = k }")" ]'
 check "the header counts the rows per rank" \
   'grep -qx -- "- rows by rank: R1 $(ranked R1), R2 $(ranked R2), R3 $(ranked R3), unranked $(($(wc -l < "$here/rows.tsv") - $(wc -l < "$here/rank.tsv")))" "$OUT/all.md"'
-in_tables() { awk -F'|' '/^## / { t = $0; sub(/^## /, "", t); sub(/[:( ].*/, "", t) } /^\| [A-Z0-9]+-/ { i = $2; gsub(/ /, "", i); print i, t }' "$OUT/all.md"; }
-check "every row sits in its rank's table" \
-  '[ -z "$(in_tables | while read -r i t; do r=$(rank_of "$i"); [ "$r" = "$t" ] || { [ "$r" = - ] && [ "$t" = Unranked ]; } || echo "$i"; done)" ]'
+check "each result line carries rank.tsv's rank" \
+  '[ -z "$(printed all | while read -r i e r; do w=$(awk -F"\t" -v i="$i" "\$1 == i { r = \$2 } END { print (r == \"\" ? \"-\" : r) }" "$here/rank.tsv"); [ "$r" = "$w" ] || echo "$i"; done)" ]'
 check "the package ELF's rows are judged behind its boot word (BOOT names it)" \
   '[ "$(verdict all PKG-W0)" = agree ] && [ "$(verdict all PKG-B2-01)" = agree ]'
 check "every ELF of the kit has its boot word (BOOT names each)" '! grep -q "no boot word known" "$OUT/all.md"'

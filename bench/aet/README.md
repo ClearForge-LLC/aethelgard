@@ -7,7 +7,7 @@ A kit for the NUCLEO-H753ZI on the bench machine. It flashes, resets, reads, and
 | `run.sh` | the rows: `--all-unattended`, `ROW...` or `--list` |
 | `bor.sh` | programs `BOR_LEV` to 11 by `FAB-NOTES`' procedure, guarded; once only, unless `--again` |
 | `rows.tsv` | 3310's 226 rows, cut from the sheets (`spike/3310/README.md` says how), then `spike/3311/collect.sh`'s: the package ELF's 225, and main's builds of `sentinel-01-minimal` (`MIN-`, 153) and `sentinel-02-bench` (`S02-`, 139). Columns: id, ELF, source line, register, address, mask, expected, kind, precondition, in-120, the sheet's words (a B2 row's open `BI:` or `BI-r:`) |
-| `rank.tsv` | each ledger row's rank, R1-R3 (`spike/3311/RANK.md`); `run.sh` runs R1 first |
+| `rank.tsv` | each ledger row's rank, R1-R3 (`spike/3311/RANK.md`); `run.sh` flashes each ELF once, the ELFs by their highest-ranked row, and reads each ELF's rows R1 first; each result line carries its rank |
 | `SHA256SUMS` | the four ELFs built for 3304 and 3310, and main's `sentinel-01-minimal-main.elf` (main's `sentinel-02-bench` is the `-txtfc` file's bytes); `run.sh` refuses one that differs |
 | `MANIFEST.json`, `manifest.sh` | the package's manifest, copied from `fab/sentinel-01-bench/package/` at delivery (never committed here), and its reader: the only sha256 of `sentinel-01-bench.elf` the kit holds |
 | `elf/` | the ELFs (in the delivered kit; not in the repository) |
@@ -18,7 +18,7 @@ A kit for the NUCLEO-H753ZI on the bench machine. It flashes, resets, reads, and
 
 ```
 cd ~/aet-bench-kit && (cd elf && sha256sum -c ../SHA256SUMS)
-./run.sh --all-unattended      # R1, R2, R3, then 3304's and 3310's rows; bor.done says BOR_LEV is 11
+./run.sh --all-unattended      # six ELFs, each once, in rank order; bor.done says BOR_LEV is 11
 ```
 
 **This part's `BOR_LEV` is programmed** (`bor.done`, from the 2026-12-24 sitting). Rows predicting 11 are judged; 3304's brown-out word (00) reads `unclear`, and a ledger row predicting 00 is `record`. Do not run `bor.sh` again.

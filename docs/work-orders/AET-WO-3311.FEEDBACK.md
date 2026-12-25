@@ -34,15 +34,16 @@ Each finding: finding · where · type · recommendation · decision.
 - **PA9** (USART1 TX, push-pull, idles high) is on `USB_FS_VBUS` through SB23. Precondition: no cable in CN13 while the kit runs. U18 stays off, because the ELF leaves PD10 at reset.
 - **PB10/PB11** (I2C2, open-drain) are clear by default. Precondition: no USART-bootloader flying wires from PD8/PD9 (UM2407 §7.6.5).
 
-**F2. (C)'s order costs re-flashes.** `bench/aet/run.sh` `pass()` · design choice · as built · **architect's.**
-- I read "runs R1 rows first" literally: one pass per rank, and each ELF is flashed in every pass that has rows on it. An interrupted sitting then has every R1 row read first.
-- The cost: the two main-built ELFs, minimal and the package, are flashed three times each, nine flashes in all against six. Each download takes seconds, and the H7's flash endurance is 10 k cycles.
-- The alternative: one flash per ELF, ordering the ELFs by their first R1 row and the reads by rank inside each. Same rows, fewer flashes, but an R2 row of the first ELF is read before an R1 row of the second.
+**F2. (C) is an ordering, not passes.** `bench/aet/run.sh` · design · **ruled 11:10Z; rebuilt to it.**
+- As first built, `run.sh` made one pass per rank and flashed each ELF in every pass with rows on it: 9 flashes instead of 6.
+- The ruling, verbatim: "**F2: one flash per ELF,** each reading its rows in rank order (R1 first), with the ELFs ordered by their highest-ranked row. It's 6 flashes, not 9, and a sitting cut short still yields R1 rows first. `run.sh` prints the rank beside each row, so the order is checkable. FEEDBACK records that this reads (C) as ordering, not passes."
+- So the results file is one table in read order, with a `Rank` column after `Note`, and the header counts the rows per rank. "Groups by rank" is met within each ELF; the table is not split per rank.
+- The self-test checks the flash order (6, each ELF once), each ELF's rank sequence, and each line's rank against `rank.tsv`. Mutant `R01` reverses the order.
 
 **F3. Two items in one commit.** `895c5fbd` · process · (C)'s passes and (A3)'s MANIFEST check share `group()`'s lines, so I did not split them · none.
 
 **F4. Two old self-test checks change with (C).** `bench/aet/selftest.sh` · test change, listed as the WO asks · none.
-- The flash-order check now expects the rank passes (F2).
+- The flash-order check now expects the ruled order (F2): six ELFs, each once.
 - `ref_bor` is narrowed to `REF-`: `PKG-L-166` is a second `FLASH.OPTSR_CUR` row, and without the narrowing the check reads two rows as one.
 - No other old check is edited. The new cases are listed in `9cd77555`.
 

@@ -14,8 +14,8 @@ import sys
 
 M = [
     # id, file, old, new, cases (selftest ONLY), the guard
-    ("R01", "run.sh", 'pass R1 "${R1[@]}"; pass R2 "${R2[@]}";', 'pass R2 "${R2[@]}"; pass R1 "${R1[@]}";', "all",
-     "R1 runs first (C)"),
+    ("R01", "run.sh", 'ORDER=("${R1[@]}" "${R2[@]}" "${R3[@]}" "${R0[@]}")', 'ORDER=("${R0[@]}" "${R3[@]}" "${R2[@]}" "${R1[@]}")',
+     "all", "the rank order (C), ruled 11:10Z"),
     ("R02", "run.sh", 'src=MANIFEST.json; want=$(manifest_sha "$MANIFEST" "$elf" 2>/dev/null)',
      "src=MANIFEST.json; want=$(sha256sum \"$path\" | cut -d' ' -f1)", "pkgsha pkgman pkgnoman pkgdup",
      "the package ELF's sha is MANIFEST.json's"),
