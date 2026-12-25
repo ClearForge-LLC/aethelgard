@@ -16,12 +16,21 @@ M15 ratchet ignores a rise	KILLED		a_planted_token_raising_an_existing_item_fail
 M16 ratchet counts cfg(test) modules	KILLED		a_token_in_a_cfg_test_module_does_not_count no_neutral_item_gains_an_st_token
 M17 ratchet's .repl rule dropped	KILLED		the_token_matcher_is_places_sh_s_pattern
 M18 ratchet skips the family place by name only for ir	KILLED		no_neutral_item_gains_an_st_token
-M19 guard skips page-less rows	KILLED		a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails
-M20 guard skips source items	KILLED		a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails
+M19 guard skips page-less rows	KILLED		a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails the_adversarial_plants_fail
+M20 guard skips source items	KILLED		= a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails the_adversarial_plants_fail |
 M21 guard skips vanished ids	KILLED		a_row_whose_id_no_longer_exists_fails
 M22 guard admits an empty page	KILLED		a_row_with_no_page_fails
 M23 guard lets the ? rows rise	KILLED		a_new_unresolved_row_is_counted
 M24 guard admits two sha256s for a document	KILLED		a_row_with_a_page_for_the_wrong_document_fails
 M25 guard admits another document's bytes	KILLED		= a_row_with_a_page_for_the_wrong_document_fails |
 M26 guard's page pattern takes any p.	KILLED		the_finder_reads_1219s_patterns
-killed 25 of 26
+M27 the H7 default refused into no pins	KILLED		a_bus_no_instance_can_serve_says_why_for_each_instance a_cs_with_no_free_pin_left_is_refused a_hand_cs_pin_is_not_given_to_a_bus a_hand_pin_on_each_reserved_pin_refuses a_malformed_hash_is_refused_before_the_search_finds_infeasibility a_part_with_no_family_gets_exactly_the_h7s_reserved_pins a_pigeonhole_is_refused_at_once basic_solves_in_the_fixed_order_and_validates ceiling_refusals_come_before_the_pin_search_and_after_validation no_reserved_pin_is_ever_assigned the_budget_covers_the_whole_solve_minimal_set_included the_hse_pins_are_reserved_exactly_as_the_hse_declares
+M28 guard skips a non-string document	KILLED		the_adversarial_plants_fail
+M29 guard reads nested citations as its own text	KILLED		the_adversarial_plants_fail
+M30 guard lets one id hold two texts	KILLED		the_adversarial_plants_fail
+M31 guard skips a kept row's page	KILLED		the_adversarial_plants_fail
+M32 guard admits any page text	KILLED		the_adversarial_plants_fail
+M33 guard drops static mut	KILLED		the_adversarial_plants_fail
+M34 guard reads only /// blocks	KILLED		the_adversarial_plants_fail
+M35 guard ends a const only at a bare ;	KILLED		the_adversarial_plants_fail
+killed 34 of 35
