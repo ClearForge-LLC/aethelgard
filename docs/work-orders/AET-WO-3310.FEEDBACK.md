@@ -255,6 +255,35 @@ In the kit:
   - So no package can be written for any change to Sentinel-01's firmware under the current rules. F19 is the first such change.
   - **STOPPED, decision: the architect's** (bus, 00:56Z): (i) widen `--rebind` to admit a firmware-only move, (ii) the same as its own PR first, or (iii) meet readiness. The lean is (i).
 - That costs a second push and a CI pass beyond the one ruled. I found no way round it.
+- **Ruled 01:25Z: (i), in #519**, bus note "Architect → aet3310, 2026-12-25T01:25Z: rebind (i), in #519", quoted in part:
+  > - The rule's purpose is "no hardware byte moves" (`rebind.rs` L1–21). The ELF is firmware, so a firmware-only change belongs inside that purpose.
+  > - **What the re-bind admits:** `sentinel-01-bench.elf`, and only the MANIFEST and FAB-NOTES lines that bind it (its sha256 and its name); only when the ELF is the one this verify judged (its sha equals the verdict's), the findings are `[]`, and every other byte is equal, as today: each Gerber, the drill file, the BOM, the CPL, every precondition row, key order and spacing.
+  > - **Plants, each with a mutant:** ELF moved, all else equal: admitted. ELF moved plus one Gerber byte: refused. ELF moved but not the one the verdict judged: refused. A MANIFEST line other than the ELF's moved: refused.
+- **Built** (`crates/aethelgard-cli/src/rebind.rs`, the module doc citing this ruling; `verify.rs` passes it in):
+  - `rebind::Firmware`: the ELF's name, the verdict's `elf_sha256` and its findings, counted. It is admitted only when the derived ELF's sha256 is the judged one and there are no findings. The walk then compares the committed ELF with itself.
+  - `MANIFEST.json`'s `files` line for the ELF may move, only to exactly the judged sha256, same key, indent and comma. Every other line is compared as before.
+  - `FAB-NOTES.md` holds the ELF's name but no sha of it, so none of its lines is admitted for the ELF. Its own hash line in MANIFEST was already a binding line.
+- **The plants** (`a_rebind_admits_the_judged_elf_moved_with_no_finding_and_nothing_else`, `with_the_judged_elf_a_manifest_line_other_than_its_own_still_refuses`): the four ruled, plus four more.
+  - ELF moved, all else equal, judged, no finding: admitted.
+  - With one Gerber byte: refused, naming the Gerber.
+  - Not the judged ELF: refused.
+  - A MANIFEST line other than the ELF's moved: refused.
+  - The manifest naming the judged sha over another ELF's bytes: refused.
+  - The ELF's line at a sha other than the judged: refused.
+  - One finding: refused.
+  - No firmware given, as before F25: refused.
+- **Mutants, one per new guard, each killed** against the rebind tests:
+  - F1: the no-finding condition dropped.
+  - F2: the judged-sha condition dropped.
+  - F3: `&&` to `||` in the ELF line's match.
+  - F4: the committed ELF not put in the walk's expected set.
+  - F5: the manifest given a wrong judged sha.
+- **Not covered by a test:** the wiring in `verify.rs` (the verdict's `elf_sha256` and `findings.len()` into `Firmware`). No tier-2 plant was added: one more `--fab-out` verify there is about 579 s a shard, and it would move `TIER2_MIN` and the shard weights. The local check below and the write dispatch exercise it end to end.
+- **Measured locally, 01:32Z, on `a0b19211`:** ci.yml's write step (`verify … --fab-out … --rebind fab/sentinel-01-bench/package`, the six bench scenarios), in the pinned image.
+  - Exit 0, `fab.status` "written", findings `[]`.
+  - Against the committed package, two files differ: `sentinel-01-bench.elf`, and `MANIFEST.json` on two lines only: `verdict_sha256`, and the ELF's line, at the verdict's `elf_sha256` `f309534a…fedb`.
+  - `FAB-NOTES.md` and every hardware file are byte-equal.
+- **The series and FAB-NOTES** (bus, 01:31Z): FAB-NOTES L148 is the spec's `acknowledge_unwitnessed` reason. A spec-text series that edits it moves a notes line that (i) does not admit. Asked the architect before it lands.
 
 ## Adversarial pass
 

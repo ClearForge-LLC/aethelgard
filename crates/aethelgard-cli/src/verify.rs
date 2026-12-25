@@ -2932,7 +2932,7 @@ fn package(
         derived.insert(fab::MANIFEST.to_owned(), manifest.clone());
         // `AET-WO-3310` F25, ruled 2026-12-25T01:25Z: the ELF this verify
         // judged may move, and only with no finding (`rebind::Firmware`).
-        let elf_name = format!("{}.elf", report.project_name);
+        let elf_name = fab::elf_name(&report.project_name);
         let firmware = report
             .elf_sha256
             .as_deref()
