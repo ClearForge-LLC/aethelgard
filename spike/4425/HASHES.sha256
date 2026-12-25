@@ -1,11 +1,11 @@
-# AET-WO-4425: every committed fab file and verdict file, hashed at main 51cd4078 (after #519 merged), from git's objects.
+# AET-WO-4425: every committed fab file and verdict file, hashed at main 1b6ac846 (after #531 merged), from git's objects.
 # Check: sha256sum -c spike/4425/HASHES.sha256 from the repository root.
 94f9809a86b6f207a55665969d6f99077ec3f10b22790bf5c5f3c0abd0b637b6  fab/sentinel-01-bench/BENCH-EXT-BMP581.md
 e79e40fe480b16dacf7f662b04b044a7e8ec8ca05615197c40f70003ae41f5a9  fab/sentinel-01-bench/BENCH.md
 bac9302ad5cc3faf76ea6c12fd7e755ca45baac9f31680ca95cfdfa89d31c55f  fab/sentinel-01-bench/ORDER.md
 a71977376474c757244894722c56d246e095821df4c3102c021d7192c7a248f1  fab/sentinel-01-bench/ORDERED.sha256
 66f4654954752e5cc746d956a77f37fb75978a74f1e88515e7f80b850f5ffa03  fab/sentinel-01-bench/package/FAB-NOTES.md
-011ed90dafdb05fcd9e2156b1bd3e4d5aa9fdcc77597deacd168c4635ada8559  fab/sentinel-01-bench/package/MANIFEST.json
+a73267d7f0aa81c5867e94b1722f14c9f20f4e240a25e5cde10a507ba3e6f7fe  fab/sentinel-01-bench/package/MANIFEST.json
 f62ed503c45239b2a87272f319bd0f3c5868b3a2665862211ba0c07eb732c81d  fab/sentinel-01-bench/package/sentinel-01-bench-B_Cu.gbl
 8506d631dae979f7d6457a62d8824d82ad058d25b3fa680aa8bedb4c7db39bc4  fab/sentinel-01-bench/package/sentinel-01-bench-B_Mask.gbs
 0d3db1fa132062fd09981dccb423680a458f024a145d0923b3c34fa271525be0  fab/sentinel-01-bench/package/sentinel-01-bench-B_Paste.gbp
