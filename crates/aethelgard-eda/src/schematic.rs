@@ -61,6 +61,9 @@ const TEST_POINT_FOOTPRINT: &str = "TestPoint:TestPoint_Pad_D1.0mm";
 /// (the footprint's own datasheet link, ckswitches.com pts810.pdf; listed
 /// "Active" by digikey.sg, read by `AET-WO-3400`, FEEDBACK T8).
 pub(crate) const SWITCH: &str = "Switch:SW_Push";
+/// `AET-WO-1325`: a declared mounting hole's symbol, KiCad's plated hole
+/// with its one pin, which carries no net (a no-connect).
+pub(crate) const MOUNTING_HOLE: &str = "Mechanical:MountingHole_Pad";
 const SWITCH_FOOTPRINT: &str = "Button_Switch_SMD:SW_SPST_PTS810";
 const SWITCH_VALUE: &str = "PTS810 SJM 250 SMTR LFS";
 
@@ -265,6 +268,28 @@ pub enum EmitError {
         pin: String,
         net: String,
     },
+    /// `AET-WO-1325`: a fixed part (a mounting hole included) that does not
+    /// hold as declared, before anything is placed: its courtyard off the
+    /// outline (`FixedPartOffBoard`), on a mounting hole's keep-out
+    /// (`FixedPartOnHole`) or a keep-out rectangle (`FixedPartOnKeepOut`),
+    /// or its keep-out box on another fixed part's (`FixedPartsOverlap`).
+    #[error("`{reference}`, fixed, {why}")]
+    FixedPartRefused {
+        kind: &'static str,
+        reference: String,
+        why: String,
+    },
+    /// `AET-WO-1325`: the placer found no place inside the declared
+    /// envelope for a part, or the connectors' row does not fit an edge.
+    #[error("the envelope cannot be laid out: {why}")]
+    EnvelopeUnreachable {
+        reference: Option<String>,
+        why: String,
+    },
+    /// `AET-WO-1325`: an envelope with a layout this engine does not draw
+    /// inside one (a radio module, a power ground's strip).
+    #[error("an envelope with {what} is not laid out by this engine")]
+    EnvelopeUnsupported { what: String },
     #[error("{0}")]
     Internal(String),
 }
@@ -307,6 +332,9 @@ impl EmitError {
             Self::PinDeviceNotDrawable { .. } => "PinDeviceNotDrawable",
             Self::PassiveValueUnstated { .. } => "PassiveValueUnstated",
             Self::BridgeOutputNotOnConnector { .. } => "BridgeOutputNotOnConnector",
+            Self::FixedPartRefused { kind, .. } => kind,
+            Self::EnvelopeUnreachable { .. } => "EnvelopeUnreachable",
+            Self::EnvelopeUnsupported { .. } => "EnvelopeUnsupported",
             Self::Internal(_) => "EmitterError",
         }
     }
@@ -342,6 +370,9 @@ impl EmitError {
                 Some("power.ground_split")
             }
             Self::LoadCapacitorNoPart { .. } => Some("mcu.hse.crystal.load_caps_femtofarads"),
+            Self::FixedPartRefused { reference, .. } => Some(reference),
+            Self::EnvelopeUnreachable { reference, .. } => reference.as_deref(),
+            Self::EnvelopeUnsupported { .. } => Some("board.envelope"),
             Self::Library(_)
             | Self::BoardUnroutable(_)
             | Self::OutlineUnreachable { .. }
@@ -1053,11 +1084,11 @@ pub fn emit_moved(
             aethelgard_ir::ground_split::net(spec),
         )?,
         // A test point is a bare pad: its symbol is out of the BOM, as its
-        // footprint is (`AET-WO-1312`).
+        // footprint is (`AET-WO-1312`); so is a mounting hole (`AET-WO-1325`).
         bom: crate::bom::write(
             &parts
                 .iter()
-                .filter(|p| p.lib_id != TEST_POINT)
+                .filter(|p| p.lib_id != TEST_POINT && p.lib_id != MOUNTING_HOLE)
                 .map(BomRow::from)
                 .collect::<Vec<_>>(),
         ),
@@ -1137,6 +1168,44 @@ pub fn ladder_runs(spec: &Specification) -> Result<bool, &'static str> {
     Ok(crate::stack::RingRule::of(spec)?.is_some())
 }
 
+/// The bound the placer holds the outline to: an envelope's exact outline
+/// (`AET-WO-1325`; `validate` holds it inside `max_outline_um`), else
+/// `max_outline_um`, else none.
+fn outline_bound(spec: &Specification) -> Option<aethelgard_ir::board::OutlineBound> {
+    spec.board
+        .envelope
+        .as_ref()
+        .map(|e| e.outline_um)
+        .or(spec.board.max_outline_um)
+}
+
+/// `AET-WO-1325`: each declared mounting hole as a part, in document order:
+/// KiCad's plated hole of its drill, its one pad on no net.
+fn holes(spec: &Specification) -> Vec<Part> {
+    let Some(e) = &spec.board.envelope else {
+        return Vec::new();
+    };
+    e.holes()
+        .iter()
+        .filter_map(|h| {
+            let row = aethelgard_ir::envelope::mounting_hole_row(h.drill_um)?;
+            Some(Part {
+                lib_id: MOUNTING_HOLE,
+                reference: h.reference.clone(),
+                value: "MountingHole_Pad".to_owned(),
+                footprint: row.footprint.to_owned(),
+                conns: BTreeMap::new(),
+                note: None,
+                owner: None,
+                offboard: BTreeMap::new(),
+                seat: None,
+                dnp: false,
+                beside: None,
+            })
+        })
+        .collect()
+}
+
 /// Validates, designs and places, refusing by name as [`emit`] does: the
 /// specification, the via ring rule's inputs and classes
 /// (`FabToleranceUndeclared`, `ViaRingUnheld`), the declared outline
@@ -1150,7 +1219,10 @@ fn place(
     moves: &[crate::pcb::Move],
 ) -> Result<Placed, EmitError> {
     spec.validate().map_err(EmitError::InvalidSpecification)?;
-    let (parts, rails) = design(spec, solved, table)?;
+    let (mut parts, rails) = design(spec, solved, table)?;
+    // `AET-WO-1325` (Q1 (a), ruled): each declared mounting hole is a part,
+    // drawn after every part `design` draws
+    parts.extend(holes(spec));
     // the via ring rule (`AET-WO-1314`): every input it needs declared, and
     // no class declaring a via it cannot hold
     let stack = crate::stack::Stack::of(spec).map_err(EmitError::FabToleranceUndeclared)?;
@@ -1164,13 +1236,19 @@ fn place(
             pad_nm,
         });
     }
-    let bound = spec.board.max_outline_um;
+    let bound = outline_bound(spec);
     if let Some(b) = bound {
         crate::pcb::bound_holds(&parts, b)?;
     }
     // `AET-WO-4415` h2: a declared power ground's region is the placer's
-    let (footprints, outline, region) =
-        crate::pcb::placed(&spec.project_name, &parts, &stack, moves, bound)?;
+    let (footprints, outline, region) = crate::pcb::placed(
+        &spec.project_name,
+        &parts,
+        &stack,
+        moves,
+        bound,
+        spec.board.envelope.as_ref(),
+    )?;
     let mut stack = stack;
     if let Some(net) = stack.power_ground.clone() {
         // belt-and-suspenders: the placer lays out only a region the split
@@ -1666,8 +1744,10 @@ impl<'a> Drawing<'a> {
     /// parts at all, before any placement ([`crate::pcb::bound_holds`]). A
     /// specification that declares no bound passes.
     pub fn bound_holds(&self) -> Result<(), EmitError> {
-        match self.spec.board.max_outline_um {
-            Some(b) => crate::pcb::bound_holds(&self.parts, b),
+        let mut parts = self.parts.clone();
+        parts.extend(holes(self.spec));
+        match outline_bound(self.spec) {
+            Some(b) => crate::pcb::bound_holds(&parts, b),
             None => Ok(()),
         }
     }
