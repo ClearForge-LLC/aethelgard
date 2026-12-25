@@ -237,7 +237,16 @@ the image ID that each shard checks binds the image. A comment at the step says 
 
 **Wall time.** The old step took 212.5 min on #523 (run 51710273382, 02:38:29 to 06:11:04); the job took about 216 of
 its 240. The estimate, from ci.yml's run 51712907239 (tools-build 7 min, shards 12–38 min), is about 55–60 min. The
-measured time is PR 2's own run. It goes in READY on the bus once that run ends.
+measured time is PR 2's own run (#530, head `16e1708c`):
+- **tools-image run 51778408592: 57.8 min** (11:32:36Z to 12:30:22Z). The image job took 9.5 min. The shards started
+  from 11:42:31Z to 12:05:53Z, waiting for runners alongside ci.yml's own 20, and each took 12–34 min. The `shards`
+  job ended at 12:30:21Z, and publish was skipped, as on any PR.
+- **The aggregate:** 3,883 tests passed (3,875 names); tier 2, 234 against the floor of 226. ci.yml's `tools`
+  aggregate on the same head gave the same 234.
+- **The Docker round trip** held. Each shard's load step got the image job's ID under Docker 29.9.3 (the architect
+  checked shard 7's, 11:43:54Z).
+- **ci run 51778407994: 67.3 min**, with every job green but `bench-package`. That job's package moved, as F6 below
+  records.
 
 **Job count.** A pull request that touches `container/` now runs 20 shards here plus ci.yml's 20, against an account
 ceiling of about 60 concurrent jobs.
@@ -329,6 +338,27 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
 - **F5 — the unsharded step kept growing.** 57.8 min (2026-11-26) → 87.6+ → 138.5 (#514) → 144.5+ (main
   `d7198d2f`) → 212.5 (#523), each time past a limit set for it. Slice H ends the limit-raising; the shards' own
   refit rule (`ci/shard.sh`) now governs both workflows.
+- **F6: the bench package moved, as STOP.md predicted, but PREDICTIONS has no row for it (a miss).** On #530,
+  `bench-package` (job 160072028323) gave `against_fab: "differs"`.
+  - **The diff (from the architect's review, 11:55Z):** the six campaign `state_sequence_hash` values moved, and
+    through them `verdict_sha256`. Gerbers, drill, BOM and ELF are byte-identical. The job log I could fetch stops
+    at the verify step's command, so I did not check that list myself; I checked the artifact below. The architect dispatched `write=true` on `16e1708c` (run 51780542966,
+    11:50Z). Of its artifact's 17 files, only `MANIFEST.json` differs, and only at line 59: `verdict_sha256`
+    `e3c36298…fa5b` → `eb0cb166…b219`. That line is committed; `bench_board_tier1` passes 10/10 on it.
+    `bench-package-s03` and `-s03-bound` passed on #530 unchanged.
+  - **The cause, measured.** The two pins' rustc sysroots (`/opt/rustup/toolchains/1.99.1-…`, 174 files each)
+    differ in one file, `lib/rustlib/components`. That is the file the 19:19Z ruling sorts.
+    - The campaign header hashes the whole sysroot (`campaign.rs:1773`).
+    - Through `h0`, that hash seeds every state hash.
+  - **The score.** `spike/4420/STOP.md:96-97` says an IMAGE bump that changes a tool set moves `verdict_sha256`, and
+    that stage A's bump changes none.
+    - The 19:19Z ruling then changed the cargo and rustc sets: it sorted `components` and moved rustup to 1.29.4.
+    - I did not carry that to PR 2, and `PREDICTIONS.md` (P9) predicted only stage B's new field.
+    - So the move was predicted in the stop, missed for this PR, and caught by CI.
+- **F7: a correction.** My #530 body and bus notes said that no merge of main touched `tools-image.yml`. Merge
+  `95fce901` (main `de3c4adb`) brought #523's change to it, the 240-minute timeout, which slice H then replaced.
+  Only the later merges (`67c22bcb`, `dac6d4d8`, `6d32730b`) leave `container/`, `ci.yml` and `tools-image.yml`
+  alone.
 
 ## Backlog
 
