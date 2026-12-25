@@ -239,13 +239,10 @@ fn reason_line(held: &str, derived: &str, reasons: &[(String, String)]) -> bool 
     })
 }
 
-/// A specification's reason: 1 to 200 bytes of printable ASCII, no space at
-/// either end (`aethelgard_ir`'s `InvalidSource` rule).
+/// A specification's reason, by the IR's own rule for a source
+/// ([`aethelgard_ir::board::source`]).
 fn source(s: &str) -> bool {
-    (1..=200).contains(&s.len())
-        && s.bytes().all(|b| (b' '..=b'~').contains(&b))
-        && !s.starts_with(' ')
-        && !s.ends_with(' ')
+    aethelgard_ir::board::source(s, "").is_ok()
 }
 
 /// The FAB-NOTES lines a re-bind admits, by key (`AET-WO-4310` (4)).
