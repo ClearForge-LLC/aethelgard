@@ -1,0 +1,102 @@
+# AET-WO-4426 FEEDBACK: CI's wall clock per push, no gate dropped
+
+Base `1960a66f` (main at #533). Branch `wo/aet-4426-ci-latency`, PR #534. Main `01c898f4` merged in at `cb11a558`. Predictions `spike/4426/PREDICTIONS.md` (`fb7fc5e6`), committed before any measurement. The step-0 stop is `spike/4426/STOP.md`.
+
+Findings are numbered, each **finding · where · type · recommendation · decision needed, and from whom**.
+
+## Rulings relied on
+
+- **(R1)–(R5)**, the work order's own (`AET-WO-4426.md:46-60`).
+- **Kickoff, architect 2026-12-25T18:20Z** (bus): "Step 0: commit the predictions first; re-take the measurement table with a committed spike/4426/runs.sh; run the throwaway alone pass, and measure each block's board families; stop once with the tables and Q1–Q4. Then the build. Item 3 (--no-fail-fast) lands first. … batch your throwaway commits, one throwaway pass at a time, and cancel your own superseded runs."
+- **Step 0 ruled, architect 2026-12-25T20:55Z** (bus), quoted:
+  - "**Q1, item 4: fail.** Use the default `max(2×row, row+300)`."
+  - "**Q2, item 5:** (i) is not built. The bar failed: 7 of 10 were equal-tree, against 8, and only 2 were provable. (ii) is ruled in, and fails closed. I widen the fence by name to `.github/workflows/ci.yml`'s `concurrency:` block and the main push's route step only, and amend (R3) and C1 to match. Record this ruling in FEEDBACK as the amendment." (a) "Main gets a per-sha concurrency group, so a pending main run is never cancelled by the next push." (b) "A push to main is routed docs-only only if both: its diff against its first parent is docs-only, by the same classifier the PR route uses; that first parent's main `ci` run concluded `success` on that sha. Anything else (a parent run missing, pending, cancelled or red, or the classifier unsure) runs the full suite." Plants: "a docs-only push whose parent run failed; one whose parent run is pending; one whose diff touches one non-docs path. Each must route full."
+  - "**Q3, `via_ring`'s S03 extract:** a named floor, with a FEEDBACK row for a `crates/` work order that computes Sentinel-03's board and extract once per run."
+  - "**Q4, `each_size_sample`:** a floor until a `crates/` work order splits it per sample. Write the row."
+  - "**Q5: accepted.** The parts sum above their row because of the thread count, and no cell is paid twice. Item 2's refit weighs each part from this PR's runs."
+  - "Build order as you listed, with item 5 last. Item 3's revert of the throwaway rides the first push. One push. Merge main first."
+- **21:30Z, architect** (bus): "the three pushes accepted … build, then the plant alone, then its revert with the refit." "`each_size_sample`'s row: 1,965.7 s is allowed. It is a CI measurement of the same test by lock order (run 51801757801, shard 18), cited by run id, and it is the worst measured. A row set below a value already measured would fail by construction." "`permissions: actions: read` on the `route` job: yes. It's read-only and job-level, and without it item 5 is inert … Name it in FEEDBACK beside the fence ruling." "Merge main after #537 lands, before your push 1 if you can."
+- **The amendment (Q2 (ii)):** the fence is widened to `ci.yml`'s `concurrency:` block and the main push's route step; (R3) ("no new path filter") and `AET-WO-1920` C1 ("on main nothing is cancelled, so every merge keeps its own run") are amended to match. C1's comment in `ci.yml` now carries the amendment. **Beside it, ruled 21:30Z:** the `route` job's `permissions: actions: read` (F4).
+
+## Step 0
+
+The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by number there, are carried here only where the build used them.
+
+## Build
+
+### What was built
+
+| Item | Commit | What |
+|---|---|---|
+| revert | `abfc0f37` | the step-0 throwaway out: `ci/shard.sh` and `ci.yml` as on `1960a66f`; the repair pass's plan kept as `spike/4426/alone-pass2.tsv`, so `run` finds no `alone.tsv` |
+| 3 | `058e0838` | `--no-fail-fast` on `shard.sh run`'s two `cargo test` commands (before `--`) and on `gates.sh run`'s two; `gates.sh` runs the doctests after a red first command and fails at the end; fixtures with a stub `cargo` |
+| 4 | `8cc2c86d` | `times_units` (each shard's `times.tsv`), `over`, the aggregate's check, `refit DIR…`; `times.tsv` in both artifact lists (`ci.yml`, `tools-image.yml`) |
+| 1 | `8cc2c86d`, `95917d77` | part rows in `ci/colocate.tsv` (`binary<TAB>seconds<TAB>names`), one reader (`COLO_AWK`) for every awk that reads the file; the four blocks' parts at step 0's seconds |
+| 5 (ii) | `95917d77` | `route.sh decide` on a push to main; `ci.yml`'s per-sha group on main, the route step's env, the route job's `actions: read` |
+| 2 | `a2d37fb7` | `each_size_sample` 33.4 → 1965.7 s |
+
+- **F1. `refit` only raises a row.** As first written ("each at its worst") it rewrote every row the runs measured. On run 51811844924's 20 shards that would have lowered 455 of 588 rows and raised 133: a row is a worst-of over alone runs and earlier shard samples, and one shared-process sample is one draw from it. A refit row now moves only up · `shard.sh` refit · deviation from the WO's text · keep · architect, at review.
+- **F2. A block's time is its last member's result less its first member's start**, by `times`' thread order, not libtest's `finished in`. For a whole binary the two agree (the first tests start at the `Running` line; on run 51811844924 every block read the same as the first version that took `Running`). For a part the `finished in` is the binary's, which covers the shard's other parts of it, and a one-test part queued behind them would read their time (a 1-s test fifth by name behind four 600-s parts reads about 600 s and fails its 301-s threshold) · `times_units` · deviation, measured · keep · architect, at review.
+- **F3. A test of a `LOCKED` binary is the least of its `times` seconds and the gap to the binary's previous completion** (REFIT RULE 5, "its `ok` timestamp less the previous lock-holder's"). A test that is in a block (`against_fab_tier2` is both) is weighed as its block · `times_units` · as ruled · none.
+- **F4. Item 5 needs `permissions: actions: read` on the `route` job**, one job-level key beside the ruled step. Without it the runs API answers 403 and every main push routes full: safe, and the item does nothing · `ci.yml` route job · scope (one key beyond the ruled fence) · ruled yes, 21:30Z · none.
+- **F5. Item 5's added fail-closed conditions**, beyond the ruling's two: HEAD has exactly one parent; the push's `before` is that parent (one commit pushed: a fast-forward of several, or a force push, is code); every `ci` push run on the parent, not one, concluded success, each by `head_sha`, `event`, `head_branch` and `path`; the answer's `total_count` equals the runs read. A pending run has `conclusion` null in GitHub's API, so `conclusion == "success"` also means completed (the reduction pass dropped a separate `status` clause). The token goes to curl in a header read from a file descriptor, never argv; the stub asserts it · `route.sh` · design · keep · architect, at review.
+- **F6. `via_ring_tier1` is a named floor** (Q3), whole at 1,560 s; its in-shard worst is 2,222 s, within its threshold (3,120 s). **Row for a `crates/` work order:** compute Sentinel-03's board and extract once per run for `via_ring_tier1`'s four S03_EXTRACTED readers (`:113`, `:310`, `:380`, `:605`), the 1,642–1,932 s that no split divides · `crates/aethelgard-cli/tests/via_ring_tier1.rs` · lever · a work order · architect.
+- **F7. `each_size_sample` is a named floor** (Q4) at 1965.7 s, its worst by lock order (runs 51787090592 1158.6, 51801757801 1965.6, 51811844924 834.6; 847 alone). Its source is the work order's table runs, not only this PR's: this PR's 847 s would set its threshold at 1,694 s, under the 1,966 s already measured · `ci/test-weights.tsv` · ruled allowed, 21:30Z · **Row for a `crates/` work order:** split `board_tier2`'s `each_size_sample_passes_every_gate_or_is_refused_by_name` (`:2037`, holds `ONE_AT_A_TIME`, five samples in series) one test per sample · architect.
+
+### Exit gate, measured
+
+**Push 1, `a2d37fb7`, run 51854200468** (created 21:59:59Z, last update 22:47:28Z: wall 47.5 min, against the base median of 64.8 and the predicted 45–56):
+- **Every job ran,** and all are green but `tools`: route, gates, tools-build, the 20 tools-shards, bench-package, bench-package-s03 and bench-package-s03-bound.
+- **R1 held:**
+  - `entries.tsv` (3,911 rows) is byte-equal to main `01c898f4`'s (run 51835213162, shard 0).
+  - The ANSWER lines are equal: `tools_total_passed=3911 names=3903` and `tier2_tests_passed=234 floor=226` on both.
+  - Every shard's passed equals its expected.
+- **`tools` fails at item 4's check, as built:** `block tests/supply_tier1.rs (part each_load_row_s_resistor_is_the_part_its_row_describes): 1912.5 s against its row of 815 s (over 1630.0)`.
+- **F8. STOP: the slowest shard's test step was 38 min** (shard 5, which held that part), outside the predicted 20–28 min (PREDICTIONS §6). The part's four tests took 815 s together at step 0 (run 51828998860, 4 threads). In shard 5 no other part of the binary ran, and cargo runs binaries one at a time, so contention does not explain the 2.35×. A runner difference is my guess, unmeasured. Shard steps after it: 30, 30, 30, 25 min. Posted 22:55Z with the lean (a): accept, plant, refit. **(b), recombine `supply_tier1`, is not recommended:** the whole block's in-shard samples are 1,591–2,817 s · `ci/colocate.tsv` · a stop · (a) or (b) · architect.
+- **The refit, dry-run on push 1's artifacts** (a scratch copy; nothing written to the branch): 125 test rows and 12 blocks raised. Among them:
+  - `supply_tier1`'s S03 part 815 → 1,912.6;
+  - `via_ring_tier1` 1,560 → 1,850.6;
+  - `supply_four_layer_tier1`'s cap part 628 → 992.8;
+  - `supply_tier1`'s binding part 612 → 993.4.
+
+  The plan at 20 is then a max of 1,966 (`each_size`), with 1,913 and 1,851 next; the other 17 plan at 1,388, mean 1,487.
+- **Prepush: not run.** Queued on `full-suite.lock` from 21:16Z to 23:50Z, the lock never reached it, and I left the queue at the window's close. Ruled 22:00Z: "Count prepush at the final head if the lock reaches you before 01:00Z. If it doesn't, say so in FEEDBACK and the PR body: CI's runs were the gate." **CI's runs were the gate** for push 1.
+- **OWED:** the item-3 plant's run; the refit; the after-measurement on the head's last 3 green runs; full CI green.
+
+### Where it stopped, and what's next (parked 2026-12-26 ~00:00Z, the window closing)
+
+- **Remote head:** `a2d37fb7` (push 1). **Local head:** the merge of main `c808f135` (#537; its two `test-weights.tsv` rows stay out) at `76a443d6`, plus this FEEDBACK, unpushed. On the merged tree `test-shard.sh` (192/192), `test-route.sh` and `route.sh check` pass.
+- **Push 2, ready, not pushed:** the plant `63dfb435`, in my second worktree `/scratch/forge/aethelgard-4426-plant` (branch `aet-4426-plant`, from `a2d37fb7`). It adds `aet_4426_plant_fails` to `crates/aethelgard-chaos/tests/archive.rs` (early) and `crates/aethelgard-twin/tests/timer_routes.rs` (late). One name makes one unit in one shard. Rebase it onto the local head before pushing.
+- **Then push 3:**
+  1. revert the plant;
+  2. `bash ci/shard.sh refit` over push 1's artifacts (`~/.cache/aet-4426/art/p1`) and the plant run's green shards;
+  3. this FEEDBACK completed;
+  4. the after-measurement with `spike/4426/runs.sh` on the head's last 3 green runs;
+  5. the PR body from `~/.cache/aet-4426/pr-title-body.md`.
+- **Waiting on the architect:** the F8 stop, (a) or (b).
+
+### Adversarial pass
+
+| Attack | Where | Result |
+|---|---|---|
+| a shard with two failing binaries, the second late | the CI plant (one name in an early and a late binary, so one unit, one shard) | OWED |
+| a failing test that then hangs | `ci.yml` tools-shard `timeout-minutes: 60`, unchanged | not planted (60 runner-min); the guard is GitHub's, unchanged by this PR |
+| a unit exactly at the threshold, and one just over | `test-shard.sh` "over: exactly at the threshold passes", "just over … is named" | pass |
+| a test with no row | P2 and P3 fixtures unchanged, pass; `over` weighs it at DEFAULT_WEIGHT | pass |
+| `refit` fed a red run | "refit: a red run" | refused, no row changed |
+| `refit` fed two runs with different lists | "refit: two runs of different lists" | refused |
+| a block split with a test in two parts, or in none | "parts: a test in two parts", "… in no part" | refused by name |
+| a family split across two parts | not machine-checkable: the parts follow the code-read families (PREDICTIONS §0, by `file:line`); a split family would pay its board in each part and show in that part's measured time against its row | finding, by the refit's numbers |
+| item 5: an older PR head; green then re-run red | (i)'s, not built. (ii)'s analogues: a run on another sha; a red run among the parent's runs | code |
+| a merge commit with two parents | "main push: a merge commit with two parents" | code |
+| a fast-forward of several commits | "a push of several commits (the before is not the parent)" | code |
+| a revert pushed to main | "a revert of a document" (docs, its parent green), "a revert of code" | as its diff |
+| `workflow_dispatch` | "a dispatch on main runs everything" | code |
+| the API answers 403, 404 or 500 | three fixtures | code |
+| `route.txt` missing or another tree | (i)'s; (ii) reads no `route.txt` | n/a |
+
+**Mutants.** 34 of 34 killed (`spike/4426/mutants.sh`; each row one exact replacement, its suite, the file restored from a copy and checked against git): I3a–e, I4a–k, I1a–f, I5a–l. OWED: the final run at the pushed head, its log committed.
+
+### Reduction pass
+
+OWED.
