@@ -187,7 +187,13 @@ Measured 15:52–15:59Z, load 4.5–6.1 (S03 arm and reboot). The S02 and dshot 
     191.3 min (06:24:01Z to 09:35:18Z), inside the ~200-minute margin the architect set at 09:45Z, so this needs no
     margin row. Slice H removes that step.
   - Pulled by digest on Furnace: the revision label is `de3c4adb`, and `tool-manifest.sh check` binds its 6 sets,
-    2,928 files, to `container/TOOLS`. `doctor_tier1` (`with-tools`, offline) passed 17/17 in it at the head.
+    2,928 files, to `container/TOOLS`. `doctor_tier1` (`with-tools`, offline) passed 17/17 in it at `299006f4`.
+  - The tier-2 targets in that image at `5b1a0f6a` (main `dac6d4d8` merged, so #519's twin and board changes meet
+    the new pin), offline: doctor_tier1 17, models_tier2 15, board_tier2 30, campaign_tier2 12, twin_tier2 97, all
+    passed (09:49Z to 11:31Z, load 24 falling to 10). The first pass of that run failed 101 tests, every one from my
+    harness: I had not built the bridge, so 99 hit `BridgeUnavailable`, and I ran as uid 1001, so 2 refused with "tier 2
+    runs as root". The rerun built the bridge and ran as root, as ci.yml does. It reran twin_tier2 and campaign_tier2
+    in full and board_tier2's five failed tests.
 - `doctor_tier1.rs`: F1's early return is gone. The pinned image carries the release the engine binds, so another
   release there fails the test.
 - `tools-image.yml`, slice H, in its own commit so it could be split from the bump:
@@ -231,7 +237,7 @@ the image ID that each shard checks binds the image. A comment at the step says 
 
 **Wall time.** The old step took 212.5 min on #523 (run 51710273382, 02:38:29 to 06:11:04); the job took about 216 of
 its 240. The estimate, from ci.yml's run 51712907239 (tools-build 7 min, shards 12–38 min), is about 55–60 min. The
-measured time is PR 2's own run, given in its body and on the bus.
+measured time is PR 2's own run. It goes in READY on the bus once that run ends.
 
 **Job count.** A pull request that touches `container/` now runs 20 shards here plus ci.yml's 20, against an account
 ceiling of about 60 concurrent jobs.
