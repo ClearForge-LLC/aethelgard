@@ -1,0 +1,67 @@
+processes: 1979; by tool: {'cli': 250, 'kicad-cli': 210, 'cargo': 261, 'cargo-kani': 1092, 'bridge': 11, 'renode': 134, 'rustc': 21}
+kicad-cli: 1102 distinct paths opened or run; 278 in its set; 567 outside it and the run's trees; 0 relative
+       92  /usr/share/fonts/cmap/adobe-japan1/
+       70  /usr/share/fonts/type1/urw-base35/
+       56  /usr/share/fontconfig/conf.avail/
+       55  /usr/share/fonts/cmap/adobe-cns1/
+       43  /usr/share/fonts/cmap/adobe-gb1/
+       39  /usr/share/fonts/X11/Type1/
+       35  /usr/share/fonts/X11/encodings/
+       35  /usr/share/fonts/opentype/urw-base35/
+       34  /usr/share/fonts/cmap/adobe-korea1/
+       17  /usr/share/fonts/X11/encodings/large/
+       17  /usr/share/fonts/X11/util/
+       12  /etc/fonts/conf.avail/
+       12  /usr/lib/locale/C.utf8/
+        8  /usr/share/fonts/truetype/dejavu/
+        7  /usr/share/fonts/cmap/
+        6  /usr/share/fonts/
+        4  /etc/
+        3  /usr/share/fonts/X11/
+        3  /usr/share/fonts/truetype/
+        3  /usr/share/fonts/truetype/noto/
+        2  /usr/lib/x86_64-linux-gnu/gconv/
+        1  /etc/fonts/
+        1  /etc/ssl/certs/
+        1  /lib/x86_64-linux-gnu/
+        1  /usr/lib/locale/C.utf8/LC_MESSAGES/
+        1  /usr/lib/ssl/
+        1  /usr/local/share/
+        1  /usr/share/
+        1  /usr/share/fonts/cMap/
+        1  /usr/share/fonts/cmap/adobe-japan2/
+        1  /usr/share/fonts/opentype/
+        1  /usr/share/fonts/truetype/droid/
+        1  /usr/share/fonts/type1/
+        1  /usr/share/kicad/internat/en/
+        1  /usr/share/kicad/schemas/
+renode: 347 distinct paths opened or run; 212 in its set; 7 outside it and the run's trees; 0 relative
+        4  /lib/x86_64-linux-gnu/
+        2  /etc/
+        1  /usr/lib/ssl/
+cargo: 71 distinct paths opened or run; 17 in its set; 4 outside it and the run's trees; 3 relative
+        2  /opt/rustup/
+        1  /etc/
+        1  /usr/lib/ssl/
+rustc: 15 distinct paths opened or run; 11 in its set; 3 outside it and the run's trees; 1 relative
+        2  /opt/rustup/
+        1  /etc/
+cargo-kani: 1023 distinct paths opened or run; 44 in its set; 36 outside it and the run's trees; 4 relative
+       11  /usr/include/x86_64-linux-gnu/bits/
+        6  /usr/include/
+        5  /lib/x86_64-linux-gnu/
+        2  /opt/rustup/
+        2  /usr/include/x86_64-linux-gnu/bits/types/
+        2  /usr/include/x86_64-linux-gnu/gnu/
+        2  /usr/lib/gcc/x86_64-linux-gnu/14/include/
+        1  /etc/
+        1  /opt/kani/kani-0.68.0/toolchain/bin/
+        1  /usr/bin/
+        1  /usr/include/x86_64-linux-gnu/sys/
+        1  /usr/lib/ssl/
+        1  /usr/libexec/gcc/x86_64-linux-gnu/14/
+bridge: 29 distinct paths opened or run; 5 in its set; 12 outside it and the run's trees; 0 relative
+        6  /usr/lib/x86_64-linux-gnu/ngspice/
+        4  /etc/
+        1  /lib/x86_64-linux-gnu/
+        1  /usr/share/ngspice/scripts/
