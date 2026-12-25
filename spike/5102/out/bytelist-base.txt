@@ -221,7 +221,7 @@ ccab256bb4cc5e05ec503ee2e02d6518838aa678 fab/sentinel-01-bench/BENCH-EXT-BMP581.
 36a2529791a5ce69466e7ec1fef32085a4857f53 fab/sentinel-01-bench/ORDER.md
 8d1893b7adc870813205f8d6bbb79dc76ff06f45 fab/sentinel-01-bench/ORDERED.sha256
 157b6a9cd81926bfa279bbce6b4430caa1494e94 fab/sentinel-01-bench/package/FAB-NOTES.md
-c9475fd6c1ddce4dd2ab4ebb2c5e7d2eb432f042 fab/sentinel-01-bench/package/MANIFEST.json
+0ccec7fd3940a0cfdfc082ed2927744cd26cf236 fab/sentinel-01-bench/package/MANIFEST.json
 e774f66d9fc0f08e9b2a1fff4cf07a647872e1e0 fab/sentinel-01-bench/package/sentinel-01-bench-B_Cu.gbl
 1e021a5601dfc0f6f68a97ebd1bb1fda5cd31580 fab/sentinel-01-bench/package/sentinel-01-bench-B_Mask.gbs
 42a3b6630359c10ae86bc801c953f3929e483513 fab/sentinel-01-bench/package/sentinel-01-bench-B_Paste.gbp

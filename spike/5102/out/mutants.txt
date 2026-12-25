@@ -46,3 +46,8 @@ M3 cli validate admits every part	KILLED		an_mcu_part_with_no_pin_table_is_refus
 M4 cli validate refuses in other words	KILLED		an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
 M5 pin_table builds for any part	KILLED		tests::an_unknown_part_is_refused
 M6 pin_table refuses as another kind	KILLED		tests::an_unknown_part_is_refused
+
+# at the F28 fix (#531's review), the guard's document check:
+M38 guard admits a table row in another document	KILLED		a_row_moved_to_another_document_fails
+M39 guard admits an item row in another document	KILLED		a_row_moved_to_another_document_fails
+M40 guard admits an item row naming no document	KILLED		a_row_moved_to_another_document_fails
