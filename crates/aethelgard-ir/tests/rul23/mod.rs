@@ -52,7 +52,10 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
 pub fn is_token(w: &str) -> bool {
     let b = w.as_bytes();
     let digits = |s: &[u8]| s.iter().all(u8::is_ascii_digit);
-    let alnum = |s: &[u8]| s.iter().all(|c| c.is_ascii_digit() || c.is_ascii_lowercase());
+    let alnum = |s: &[u8]| {
+        s.iter()
+            .all(|c| c.is_ascii_digit() || c.is_ascii_lowercase())
+    };
     let hex = |s: &[u8]| s.iter().all(u8::is_ascii_hexdigit);
     let opt = |s: &[u8], f: &dyn Fn(u8) -> bool| s.is_empty() || (s.len() == 1 && f(s[0]));
     let lower = |c: u8| c.is_ascii_lowercase();
@@ -130,7 +133,9 @@ pub fn holds_token(line: &str) -> bool {
     let mut i = 0;
     while i < chars.len() {
         if word(chars[i]) {
-            let j = (i..chars.len()).find(|&k| !word(chars[k])).unwrap_or(chars.len());
+            let j = (i..chars.len())
+                .find(|&k| !word(chars[k]))
+                .unwrap_or(chars.len());
             let run: String = chars[i..j].iter().collect();
             if is_token(&run) {
                 return true;
@@ -443,7 +448,14 @@ fn under_cfg_test(c: &[char], start: usize) -> bool {
     }
 }
 
-fn items_in(c: &[char], lo: usize, hi: usize, inner: bool, parent: Option<usize>, out: &mut Vec<Item>) {
+fn items_in(
+    c: &[char],
+    lo: usize,
+    hi: usize,
+    inner: bool,
+    parent: Option<usize>,
+    out: &mut Vec<Item>,
+) {
     let mut j = lo;
     while j < hi {
         let line_start = j == 0 || c[j - 1] == '\n';
@@ -518,7 +530,8 @@ pub fn count_file(text: &str) -> BTreeMap<String, usize> {
     let raw: Vec<&str> = text.split('\n').collect();
     let lead = |s: &str| {
         let t = s.trim_start();
-        (t.starts_with("//") && !t.starts_with("//!")) || (t.starts_with("#[") && !t.starts_with("#!["))
+        (t.starts_with("//") && !t.starts_with("//!"))
+            || (t.starts_with("#[") && !t.starts_with("#!["))
     };
     // spans in lines, with leading lines credited
     let spans: Vec<(usize, usize)> = its
@@ -541,7 +554,11 @@ pub fn count_file(text: &str) -> BTreeMap<String, usize> {
         };
         let n = seen.entry(base.clone()).or_insert(0);
         *n += 1;
-        keys.push(if *n == 1 { base } else { format!("{base} #{n}") });
+        keys.push(if *n == 1 {
+            base
+        } else {
+            format!("{base} #{n}")
+        });
         let _ = i;
     }
     let mut out = BTreeMap::new();
@@ -613,7 +630,9 @@ pub fn compare(
 
 /// The baseline file: `path<TAB>key<TAB>count`, one per line, sorted.
 pub fn render(counts: &BTreeMap<(String, String), usize>) -> String {
-    let mut s = String::from("# RUL-23 ratchet baseline (AET-WO-5102). Rewrite only with AET_RUL23_WRITE=1.\n");
+    let mut s = String::from(
+        "# RUL-23 ratchet baseline (AET-WO-5102). Rewrite only with AET_RUL23_WRITE=1.\n",
+    );
     for ((p, k), n) in counts {
         s.push_str(&format!("{p}\t{k}\t{n}\n"));
     }

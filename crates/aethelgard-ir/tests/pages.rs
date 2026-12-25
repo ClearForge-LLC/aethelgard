@@ -73,7 +73,11 @@ fn documents(s: &str) -> Vec<String> {
         for p in [&b"DS"[..], b"RM", b"AN", b"ES", b"UM", b"DB"] {
             if rest.starts_with(p) {
                 let mut k = 2 + usize::from(rest.get(2) == Some(&b'-'));
-                let d = rest[k..].iter().take(5).take_while(|c| c.is_ascii_digit()).count();
+                let d = rest[k..]
+                    .iter()
+                    .take(5)
+                    .take_while(|c| c.is_ascii_digit())
+                    .count();
                 if d >= 3 {
                     k += d;
                     end = Some(k);
@@ -129,7 +133,11 @@ fn rows(ir: &Path) -> Vec<(String, bool, Option<String>)> {
                         .or_else(|| docs.get(d).and_then(|e| e.get("sha256")))
                         .and_then(Value::as_str)
                         .map(str::to_owned);
-                    out.push((format!("row|{f}|{d}|{section}"), has_page(&v.to_string()), sha));
+                    out.push((
+                        format!("row|{f}|{d}|{section}"),
+                        has_page(&v.to_string()),
+                        sha,
+                    ));
                 }
                 for x in m.values() {
                     walk(x, f, docs, out);
@@ -142,7 +150,8 @@ fn rows(ir: &Path) -> Vec<(String, bool, Option<String>)> {
     let mut out = Vec::new();
     for f in TABLES {
         let v: Value =
-            serde_json::from_str(&std::fs::read_to_string(ir.join("data").join(f)).unwrap()).unwrap();
+            serde_json::from_str(&std::fs::read_to_string(ir.join("data").join(f)).unwrap())
+                .unwrap();
         walk(&v, f, v.get("documents").unwrap_or(&Value::Null), &mut out);
     }
     out
@@ -185,7 +194,9 @@ fn source_items(ir: &Path) -> Vec<SourceItem> {
             if tests.iter().any(|(a, b)| *a <= here && here <= *b) {
                 continue;
             }
-            let Some(name) = const_name(line) else { continue };
+            let Some(name) = const_name(line) else {
+                continue;
+            };
             let mut block = Vec::new();
             let mut j = n;
             while j > 0 && {
@@ -215,10 +226,9 @@ fn source_items(ir: &Path) -> Vec<SourceItem> {
 fn const_name(line: &str) -> Option<&str> {
     let mut t = line.trim_start();
     if let Some(r) = t.strip_prefix("pub") {
-        t = r.strip_prefix(|c| c == ' ').map_or_else(
-            || r.split_once(") ").map_or(r, |(_, x)| x),
-            |x| x,
-        );
+        t = r
+            .strip_prefix(|c| c == ' ')
+            .map_or_else(|| r.split_once(") ").map_or(r, |(_, x)| x), |x| x);
     }
     let t = t
         .strip_prefix("const ")
@@ -272,7 +282,9 @@ fn judge(ir: &Path, side: &[Row]) -> (Vec<String>, usize) {
     // the finder: each page-less citation has a sidecar row
     for (id, paged, _) in &table {
         if !paged && !by_id.contains_key(id.as_str()) {
-            fail.push(format!("a page-less row citation with no sidecar row: {id}"));
+            fail.push(format!(
+                "a page-less row citation with no sidecar row: {id}"
+            ));
         }
     }
     for it in &items {
@@ -310,7 +322,10 @@ fn judge(ir: &Path, side: &[Row]) -> (Vec<String>, usize) {
         }
         let hex = r.sha256.len() == 64 && r.sha256.bytes().all(|c| c.is_ascii_hexdigit());
         if !(hex || r.sha256 == "?") {
-            fail.push(format!("a sha256 that is neither 64 hex digits nor `?`: {}", r.id));
+            fail.push(format!(
+                "a sha256 that is neither 64 hex digits nor `?`: {}",
+                r.id
+            ));
         }
         // the same document, the same bytes; and a row resolved in its own
         // table's document carries that document's sha256
@@ -346,7 +361,9 @@ fn every_held_citation_names_a_page() {
         "{unresolved} `?` pages, more than the {UNRESOLVED} held: resolve a page, never from memory"
     );
     if unresolved < UNRESOLVED {
-        eprintln!("pages.tsv: {unresolved} `?` pages, below {UNRESOLVED}; lower UNRESOLVED to lock it in");
+        eprintln!(
+            "pages.tsv: {unresolved} `?` pages, below {UNRESOLVED}; lower UNRESOLVED to lock it in"
+        );
     }
 }
 
@@ -370,7 +387,10 @@ fn a_removed_sidecar_row_fails() {
 
 #[test]
 fn a_row_whose_id_no_longer_exists_fails() {
-    for id in ["H:solve:NO_SUCH_ITEM", "row|parts.json|No Such Document|1.1"] {
+    for id in [
+        "H:solve:NO_SUCH_ITEM",
+        "row|parts.json|No Such Document|1.1",
+    ] {
         let mut side = committed();
         side[0].id = id.into();
         let (fail, _) = judge(&ir(), &side);
@@ -386,12 +406,20 @@ fn a_row_with_no_page_fails() {
     let mut side = committed();
     side[0].page = String::new();
     let (fail, _) = judge(&ir(), &side);
-    assert!(fail.iter().any(|f| f.starts_with("a sidecar row with no page")), "{fail:?}");
+    assert!(
+        fail.iter()
+            .any(|f| f.starts_with("a sidecar row with no page")),
+        "{fail:?}"
+    );
     let mut side = committed();
     let q = side.iter().position(|r| r.page == "?").unwrap();
     side[q].document = "?".into();
     let (fail, _) = judge(&ir(), &side);
-    assert!(fail.iter().any(|f| f.starts_with("a `?` page with no document")), "{fail:?}");
+    assert!(
+        fail.iter()
+            .any(|f| f.starts_with("a `?` page with no document")),
+        "{fail:?}"
+    );
 }
 
 #[test]
@@ -413,19 +441,33 @@ fn a_row_with_a_page_for_the_wrong_document_fails() {
         .unwrap()
         .sha256
         .clone();
-    let rm = side.iter().position(|r| r.document.contains("RM0433 Rev 9")).unwrap();
+    let rm = side
+        .iter()
+        .position(|r| r.document.contains("RM0433 Rev 9"))
+        .unwrap();
     side[rm].sha256 = ds;
     let (fail, _) = judge(&ir(), &side);
-    assert!(fail.iter().any(|f| f.starts_with("two sha256s")), "{fail:?}");
+    assert!(
+        fail.iter().any(|f| f.starts_with("two sha256s")),
+        "{fail:?}"
+    );
     // a row resolved in its own table's document, with another sha256
     let mut side = committed();
     let own = side
         .iter()
-        .position(|r| r.id.starts_with("row|parts.json|") && r.sha256 != "?" && r.id.split('|').nth(2) == Some(r.document.as_str()))
+        .position(|r| {
+            r.id.starts_with("row|parts.json|")
+                && r.sha256 != "?"
+                && r.id.split('|').nth(2) == Some(r.document.as_str())
+        })
         .unwrap();
     side[own].sha256 = "0".repeat(64);
     let (fail, _) = judge(&ir(), &side);
-    assert!(fail.iter().any(|f| f.starts_with("a row resolved in its own document")), "{fail:?}");
+    assert!(
+        fail.iter()
+            .any(|f| f.starts_with("a row resolved in its own document")),
+        "{fail:?}"
+    );
 }
 
 /// A copy of the IR's `src` and `data`, for plants.
@@ -453,7 +495,8 @@ fn a_planted_citation_with_no_page_is_found() {
     std::fs::write(&p, s).unwrap();
     let (fail, _) = judge(&root, &committed());
     assert!(
-        fail.iter().any(|f| f.contains("H:solve:PLANTED_FLOOR") && f.contains("RM0433")),
+        fail.iter()
+            .any(|f| f.contains("H:solve:PLANTED_FLOOR") && f.contains("RM0433")),
         "{fail:?}"
     );
     // with a page, it needs no row
@@ -465,13 +508,18 @@ fn a_planted_citation_with_no_page_is_found() {
 
     let root = copy_ir("plant-row");
     let p = root.join("data/parts.json");
-    let s = std::fs::read_to_string(&p)
-        .unwrap()
-        .replacen("\"section\": \"6.2 (SDO to GND 0x76, to VDDIO 0x77)\"", "\"section\": \"6.3 planted, no page\"", 1);
+    let s = std::fs::read_to_string(&p).unwrap().replacen(
+        "\"section\": \"6.2 (SDO to GND 0x76, to VDDIO 0x77)\"",
+        "\"section\": \"6.3 planted, no page\"",
+        1,
+    );
     std::fs::write(&p, s).unwrap();
     let (fail, _) = judge(&root, &committed());
     assert!(
-        fail.iter().any(|f| f.starts_with("a page-less row citation with no sidecar row") && f.contains("6.3 planted")),
+        fail.iter().any(
+            |f| f.starts_with("a page-less row citation with no sidecar row")
+                && f.contains("6.3 planted")
+        ),
         "{fail:?}"
     );
 }
@@ -482,10 +530,19 @@ fn the_finder_reads_1219s_patterns() {
     assert!(has_page("pp.64-88"));
     assert!(!has_page("step 4, sec. 3"));
     assert!(!has_page("app. 2"));
-    assert_eq!(documents("DS12117 Rev 10 and RM0433, UM10204"), ["DS12117", "RM0433", "UM10204"]);
-    assert_eq!(documents("DS-009 and IPC-4101B, SNVSAN3F"), ["DS-009", "IPC-4101B", "SNVSAN3F"]);
+    assert_eq!(
+        documents("DS12117 Rev 10 and RM0433, UM10204"),
+        ["DS12117", "RM0433", "UM10204"]
+    );
+    assert_eq!(
+        documents("DS-009 and IPC-4101B, SNVSAN3F"),
+        ["DS-009", "IPC-4101B", "SNVSAN3F"]
+    );
     assert!(documents("the AN12 and DS12 docs").is_empty());
-    assert_eq!(const_name("pub(crate) const RESERVED_PINS: [&str; 4] = ["), Some("RESERVED_PINS"));
+    assert_eq!(
+        const_name("pub(crate) const RESERVED_PINS: [&str; 4] = ["),
+        Some("RESERVED_PINS")
+    );
     assert_eq!(const_name("    static X1: u8 = 1;"), Some("X1"));
     assert_eq!(const_name("const fn f() {}"), None);
 }

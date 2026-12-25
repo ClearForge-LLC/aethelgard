@@ -78,7 +78,8 @@ fn a_planted_token_in_a_new_item_fails() {
         );
     });
     assert!(
-        rose.iter().any(|l| l.contains("const PLANTED_ADDRESS") && l.contains("new")),
+        rose.iter()
+            .any(|l| l.contains("const PLANTED_ADDRESS") && l.contains("new")),
         "{rose:?}"
     );
 }
@@ -93,7 +94,8 @@ fn a_planted_token_raising_an_existing_item_fails() {
         std::fs::write(p, s).unwrap();
     });
     assert!(
-        rose.iter().any(|l| l.contains("solve.rs\tfn reserved_pins\t") && l.contains("->")),
+        rose.iter()
+            .any(|l| l.contains("solve.rs\tfn reserved_pins\t") && l.contains("->")),
         "{rose:?}"
     );
 }
@@ -108,7 +110,8 @@ fn a_planted_token_in_a_new_file_fails() {
         .unwrap();
     });
     assert!(
-        rose.iter().any(|l| l.starts_with("crates/aethelgard-chaos/src/planted.rs\t<file>")),
+        rose.iter()
+            .any(|l| l.starts_with("crates/aethelgard-chaos/src/planted.rs\t<file>")),
         "{rose:?}"
     );
 }
@@ -159,20 +162,92 @@ fn leading_docs_go_to_their_item_and_file_docs_to_the_file() {
 #[test]
 fn the_token_matcher_is_places_sh_s_pattern() {
     for t in [
-        "stm32h753zitx", "stm32", "h7", "h753", "rm0433", "ds12117", "es0392", "an5293", "rcc",
-        "moder", "ospeedr", "pupdr", "afr", "afrl", "afrh", "bsrr", "idr", "odr", "dmamux",
-        "dmamux1", "exti", "pwr", "syscfg", "bor_lev", "vos", "vos1", "timingr", "brr", "af0",
-        "af15", "pa0", "pa15", "pk9", "hse", "hsi", "csi", "lse", "pll", "pll1", "pll1q", "pllq",
-        "nucleo", "chibios", "hwdef", "cmsis", "svd", "ldo", "smps", "bor", "ft", "fta", "tt",
-        "ttb", "optsr", "ccmr", "ccmr1", "ccmr2", "ccer", "bdtr", "psc", "0x58024400",
+        "stm32h753zitx",
+        "stm32",
+        "h7",
+        "h753",
+        "rm0433",
+        "ds12117",
+        "es0392",
+        "an5293",
+        "rcc",
+        "moder",
+        "ospeedr",
+        "pupdr",
+        "afr",
+        "afrl",
+        "afrh",
+        "bsrr",
+        "idr",
+        "odr",
+        "dmamux",
+        "dmamux1",
+        "exti",
+        "pwr",
+        "syscfg",
+        "bor_lev",
+        "vos",
+        "vos1",
+        "timingr",
+        "brr",
+        "af0",
+        "af15",
+        "pa0",
+        "pa15",
+        "pk9",
+        "hse",
+        "hsi",
+        "csi",
+        "lse",
+        "pll",
+        "pll1",
+        "pll1q",
+        "pllq",
+        "nucleo",
+        "chibios",
+        "hwdef",
+        "cmsis",
+        "svd",
+        "ldo",
+        "smps",
+        "bor",
+        "ft",
+        "fta",
+        "tt",
+        "ttb",
+        "optsr",
+        "ccmr",
+        "ccmr1",
+        "ccmr2",
+        "ccer",
+        "bdtr",
+        "psc",
+        "0x58024400",
         "0x40013000",
     ] {
         assert!(is_token(t), "{t}");
     }
     for t in [
-        "stm32_x", "h7_", "an529", "an52931", "af123", "pa16", "pl0", "pa", "pll12", "pllqq",
-        "vos12", "ftab", "0x5802440", "0x580244000", "0x6000_0000", "rccx", "border", "svdhal",
-        "x_rcc", "hsex",
+        "stm32_x",
+        "h7_",
+        "an529",
+        "an52931",
+        "af123",
+        "pa16",
+        "pl0",
+        "pa",
+        "pll12",
+        "pllqq",
+        "vos12",
+        "ftab",
+        "0x5802440",
+        "0x580244000",
+        "0x6000_0000",
+        "rccx",
+        "border",
+        "svdhal",
+        "x_rcc",
+        "hsex",
     ] {
         assert!(!is_token(t), "{t}");
     }
