@@ -126,6 +126,17 @@ The architect's bus notes to this builder (`~/.cache/aet-bus/4424.md`), quoted.
 - **What I did:** ran `AET_RUL23_WRITE=1 cargo test -p aethelgard-ir --test rul23_ratchet` in the image. The baseline diff is that one key, which this PR's ruled edit moves. I committed it on its own, naming the key. The CRCSIZE cut's item (`fn spi_facts`) doesn't move: its `RM0433` stays on the line it held.
 - **The alternative, not taken without a ruling:** cite `(§50.4.11, p. 2174)` as before. The count would stay 5, but all seven generated drivers would move again, and `serial_ports`' digest would need a re-take.
 
+**F11. The package write, and aet3310's F26: the ELF didn't move, so `BENCH.md:5` stays** (ruled 09:40Z; dispatched 16:45Z on `3fe2c947`, run 51816288617, job `bench-package` green).
+- **What moved:** the artifact matches the committed package in its file list. Byte for byte, against the committed package, it moves only:
+  - `FAB-NOTES.md`: L4, the spec sha (`dc9d6b38…` → `f0c94a88…`), and L148, the `SPI1.IFCR` reason;
+  - `MANIFEST.json`: `specification_sha256`, `topology_sha256` (`cf61a369…` → `ad030ba4…`), `verdict_sha256` (`eb0cb166…` → `4cd1a5e6…`), and the `FAB-NOTES.md` hash.
+- **Everything else is byte-identical:** the ELF (`f309534a…fedb`), every Gerber, the drill file and the BOM/CPL files. Those two files are committed as the artifact wrote them, and nothing else under `fab/` changes.
+- **F26:** the ELF's sha is unchanged, so `fab/sentinel-01-bench/BENCH.md:5` still names it, and stays as it is.
+- **Then, in the pinned image:**
+  - `bench_board_tier1`: 10 of 10, :93 green. #528 (3311) hasn't merged, so its added test isn't on this branch.
+  - also `fab_tier1` 20, `ledger_tier1` 19, `rebind::` 13.
+- **The grep F7 taught:** the package's old shas (`eb0cb166`, `66f46549`, `cf61a369`, `dc9d6b38`) appear nowhere outside FEEDBACK and spike.
+
 ## Backlog
 
 | Row | Why | Ruled |
