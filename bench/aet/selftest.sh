@@ -147,6 +147,23 @@ fresh h8; TWIN_WORD=0x5200201C:0x0406aaf4:1:1 bor h8
 check "BOR_LEV 01 at the start is programmed to 11 (only bits 3:2 change)" '[ $rc -eq 0 ] && grep -q "write 0x52002020 <- 0x0406aafc" "$OUT/h8.log"'
 fresh h9; TWIN_WORD=0x5200201C:0x0406aaf0:2 bor h9
 check "BOR_LEV not 11 after the change: exit 1" '[ $rc -eq 1 ] && grep -q "read-back is wrong: BOR_LEV 0" "$OUT/h9.log"'
+# A failed read mid-wait, and an abort mid-wait (#519 review, 2026-12-25T06:05Z): OPTLOCK is set again after OPTSTART,
+# once. relocks counts the OPTLOCK writes the twin took after OPTSTART.
+relocks() { awk '$0 == "W 0x52002018 0x00000002" { s = 1; next } s && $0 == "W 0x52002018 0x00000001" { n++ } END { print n + 0 }' "$S/journal"; }
+fresh p1; TWIN_WORD=0x5200201C:0x0406aafd:2 TWIN_FAIL_READ=0x5200201C:21 bor p1
+check "the last OPT_BUSY poll failing: exit 1, refused, relocked once, no arithmetic on a failed read" \
+  '[ $rc -eq 1 ] && grep -q "did not clear" "$OUT/p1.log" && [ "$(relocks)" -eq 1 ] && ! grep -q "syntax error" "$OUT/p1.log"'
+fresh p2
+if [ $skip = 0 ]; then  # bor.sh in a session of its own; the whole group is hung up once OPTSTART is written
+  TWIN_WORD=0x5200201C:0x0406aafd:2 setsid bash -c 'echo $$ > "$1"; exec "$2"' _ "$OUT/p2.pgid" "$K/bor.sh" </dev/null > "$OUT/p2.log" 2>&1 &
+  bp=$!
+  # Each twin read replays through Renode, seconds apiece: wait on the journal, not a clock, while bor.sh runs.
+  while kill -0 "$bp" 2>/dev/null && ! grep -qx "W 0x52002018 0x00000002" "$S/journal"; do sleep 0.2; done
+  pg=$(cat "$OUT/p2.pgid"); sleep 1; kill -HUP -- "-$pg"; wait "$bp"; rc=$?
+  # The top level dies at once; the EXIT trap's relock runs on in main's subshell: wait for the whole group.
+  while kill -0 -- "-$pg" 2>/dev/null; do sleep 0.2; done
+fi
+check "a hang-up mid-wait (the link or the terminal lost): relocked once by the EXIT trap" '[ $rc -ne 0 ] && [ "$(relocks)" -eq 1 ]'
 bor g8 extra; check "bor.sh refuses an unknown argument" '[ $rc -eq 2 ]'
 
 echo "selftest: $pass ok, $failed FAIL"

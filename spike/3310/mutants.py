@@ -33,7 +33,13 @@ M = [
     ("B15", "bor.sh", "[ $((after & ~0xd)) -ne $((cur & ~0xd)) ]; then", "false; then", "h6", "no other bit moved"),
     ("B16", "bor.sh", '[ "$optcr2" != unread ] && [ $((optcr2 & 1)) -eq 1 ] ||', "true ||", "h7", "OPTCR locked after OPTLOCK (exit 3)"),
     ("B17", "bor.sh", "$(((cur & ~0xc) | 0xc))", "$((cur | 0x8))", "bor", "the word as read with bits 3:2 set"),
-    ("B18", "bor.sh", "relock() { wr $OPTCR 0x00000001 || true; }", "relock() { :; }", "h3", "a refusal after the keys relocks"),
+    ("B18", "bor.sh", "relock() { trap - EXIT; wr $OPTCR 0x00000001 || true; }", "relock() { trap - EXIT; }", "h3 p1",
+     "a refusal after the keys relocks"),
+    # #519 review (2026-12-25T06:05Z): a failed read's message stays out of the captured value, and an EXIT trap
+    # relocks on any way out from the keys on.
+    ("B19", "bor.sh", 'say "read $1 failed: $(err)" >&2; return 1; }', 'say "read $1 failed: $(err)"; return 1; }', "p1",
+     "a failed read's message is not taken as its value"),
+    ("B20", "bor.sh", "  trap relock EXIT\n", "", "p2", "an abort after the keys relocks (the EXIT trap)"),
     ("R01", "run.sh", '[ "$have" != "$want" ]; then note="refused', 'false; then note="refused', "badsha", "the ELF's sha256"),
     ("R02", "run.sh", "[[ $ex =~ ^0x[0-9a-f]{8}$ ]] && [ $((ex)) -eq $((magic)) ] || gate=", "true || gate=", "gate gate-ref",
      "the boot word gates its group, each ELF its own"),
@@ -59,6 +65,9 @@ M = [
     ("R14", "run.sh", '[ -n "${PICKED[${f[0]}]+x}" ] && rows+=("$r")', 'rows+=("$r")', "one", "only the rows asked for"),
     ("R15", "run.sh", '[ -n "$baddr" ] && gate=agree || gate="no boot word known for $elf"', "gate=agree", "noboot",
      "an ELF with no boot word known is never judged"),
+    # The two BOOT entries the F19 ELFs added (named B01, B02 in FEEDBACK before the review; renamed, as bor.sh has those).
+    ("R16", "run.sh", '[sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" ', "", "all", "the TXTF fix's ELF has its boot word"),
+    ("R17", "run.sh", ' [sentinel-02-bench-main.elf]="0x20000000 0x2100b007")', ")", "all", "the control's ELF has its boot word"),
     ("P01", "probe.sh", '|| { bad "no word"; return 1; }', '|| { bad "no word"; }', "read-garbage", "a read with no word"),
     ("P02", "probe.sh", """[ "$(printf '%s\\n' "$line" | wc -l)" -eq 1 ] ||""", "true ||", "read-two-lines", "exactly one word"),
     ("P03", "probe.sh", "[ $((16#$a)) -eq $(($1)) ] ||", "true ||", "read-wrong-address", "the address asked for"),

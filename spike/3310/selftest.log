@@ -49,5 +49,8 @@ ok   a bit other than BOR_LEV moved: exit 1
 ok   OPTCR unlocked after OPTLOCK: exit 3
 ok   BOR_LEV 01 at the start is programmed to 11 (only bits 3:2 change)
 ok   BOR_LEV not 11 after the change: exit 1
+ok   the last OPT_BUSY poll failing: exit 1, refused, relocked once, no arithmetic on a failed read
+/repo/bench/aet/selftest.sh: line 162: 32444 Hangup                  TWIN_WORD=0x5200201C:0x0406aafd:2 setsid bash -c 'echo $$ > "$1"; exec "$2"' _ "$OUT/p2.pgid" "$K/bor.sh" < /dev/null > "$OUT/p2.log" 2>&1
+ok   a hang-up mid-wait (the link or the terminal lost): relocked once by the EXIT trap
 ok   bor.sh refuses an unknown argument
-selftest: 52 ok, 0 FAIL
+selftest: 54 ok, 0 FAIL

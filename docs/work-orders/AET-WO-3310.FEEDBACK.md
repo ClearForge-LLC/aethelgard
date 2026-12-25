@@ -306,11 +306,50 @@ In the kit:
   - `git grep fadfa1ef` afterwards: history in two FEEDBACK files (this one and 4240e's), plus `spike/4400i/out/req/{main,req}/verify.json`, verdicts that spike recorded. Left as they are.
 - **Recommendation:** either the re-bind path, (i) or later, names BENCH.md:5 as a binding it moves, or the READY step after a package write runs `bench_board_tier1`.
 
+**F27. RUL-23 and `SpiFacts.txtfc`; the quoted RM0433 sentence in the generated SPI comment.** `crates/aethelgard-svd-hal/src/board.rs` (`SpiFacts.txtfc`; the emitted `transfer_within` comment, ~L918–923); ruling; **ruled 06:05Z and 06:29Z**.
+- **Admitted, as the EOTC precedent** (#519 review, 06:05Z): `SpiFacts.txtfc` names the field (`SPI_IFCR_TXTFC_Pos`), and its value is read from the held header, exactly as `EOTC`'s is. That keeps it inside RUL-23.
+- **The quoted sentence:** the emitted comment quotes RM0433 ("any write to the TxFIFO is ignored"), vendor text in a neutral emitter. The review asked for a citation only (`RM0433 Rev 9 §50.4.11`, `§50.11.6`).
+- **Deferred, ruled 06:29Z, (b):** the cut rides aet4415's follow-up PR.
+  - The verdict hashes every generated file, `board/src/board.rs` among them (`verify.rs` `files`; the 01:32Z verdict lists it). So the cut moves `verdict_sha256` and needs a package write.
+  - The follow-up needs one anyway (FAB-NOTES L148, F23), so one dispatch covers both, and #519 stays at one push.
+
+**F28. bor.sh could leave `FLASH_OPTCR` unlocked after OPTSTART.** `bench/aet/bor.sh` (`rd`, the OPT_BUSY wait); defect (mine), found by the #519 review; **ruled 06:05Z: fix it, with a case and a mutant**.
+- **The defect (the review's):** `rd` printed its failure to stdout, so `busy=$(rd …)` captured the message as the value. If the last OPT_BUSY poll failed, `$((busy & 1))` was a bash arithmetic error that ended `main` before `relock`. The review reproduced it with a stand-in probe-rs failing the 20th poll: exit 1, no OPTLOCK write.
+- **Reproduced here** (`ORIG`, the pre-review bor.sh, against the new cases): p1 ends in "line 82: … arithmetic syntax error" after OPTSTART with no OPTLOCK write; p2 ends with no OPTLOCK write.
+- **The fix:**
+  - `rd`'s failure message goes to stderr, so only a word is ever captured.
+  - `rd` refuses any value that is not `0x` and eight hex digits. This is labelled `belt-and-suspenders:` because `read_word` already prints only `0x%08x`, so no case can reach it.
+  - An EXIT trap armed before the first key relocks on any way out from step 5 on. `relock` disarms it first, so OPTLOCK is written once on every path.
+- **Measured in this bash, before relying on the trap:**
+  - An EXIT trap set in a pipeline's subshell runs when an arithmetic error ends that subshell.
+  - It also runs when the whole group gets INT, TERM or HUP.
+  - On a hang-up, bor.sh's top level and `tee` die at once, so the log stops there. `main`'s subshell still runs the trap, and its relock is a fresh probe-rs call. Its write is in the twin's journal, not in the log.
+- **The cases** (`bench/aet/selftest.sh`; the stand-in gains `TWIN_FAIL_READ=<address>:<n>[:<m>]`):
+  - **p1**, the review's case: OPT_BUSY held at 1, and the 20th poll's read fails. The script must exit 1 with "did not clear", write OPTLOCK exactly once after OPTSTART (from the twin's journal), and hit no arithmetic error.
+  - **p2:** bor.sh in a session of its own, with its whole group hung up once OPTSTART is in the journal. OPTLOCK must be written exactly once after OPTSTART.
+  - HUP, not INT: a background job in a non-interactive shell ignores SIGINT, so the harness cannot send a Ctrl-C. INT was measured separately, above.
+- **The mutants** (`spike/3310/mutants.py`; results `spike/3310/mutants-review.txt`), each against its own cases:
+  - B18 (updated to the new `relock`): the OPTLOCK write removed, against h3 and p1.
+  - B19: `rd`'s failure message back on stdout, against p1.
+  - B20: the EXIT trap removed, against p2.
+  - Each kill was read, not just counted: B19's p1 relocked through the trap but hit the arithmetic error; B20's p2 reached OPTSTART and never relocked.
+- **Three harness defects I found on the way, all fixed:**
+  - `mutants.sh` did not export `FIXP`. Since FIX_REPL was added, every mutant's self-test had an empty 4th argument, ran no check, and read SURVIVED. So no false kill was recorded, but the run was void.
+  - `xargs` split a mutant's case list, so only its first case ran. That was true of R02 ("gate gate-ref") in the 39-mutant run, which was still killed by `gate`.
+  - My first rerun passed `models` for MODELS_DIR, not `models/renode` as FEEDBACK says. Every twin read in the mutant trees failed, and B20's first "kill" was for that reason. Caught by reading its log.
+- **Results** (07:39Z, the pinned image):
+  - `bench/aet/selftest.sh`: **54 ok, 0 FAIL** (52 before, plus p1 and p2; `spike/3310/selftest.log`).
+  - The mutants: **6 killed, 0 survived** (B18, B19, B20, R16, R17, and ORIG as the reproduction; `spike/3310/mutants-review.txt`).
+  - The rebind's F1–F5, now with a script and a log: 5 killed (`spike/3310/rebind-mutants.sh`, `.log`).
+  - The rebind unit tests: 11 passed. `bench_board_tier1`: 10 passed.
+  - The new bor.sh's sha256 is `0ef1202615c6b40a14b95a339c19de97b0b3e7b1809fcb2768227b3cea8e20c9`.
+- **The delivered kit** (`/home/forge/aet-bench-kit/`) still has the pre-review bor.sh (`61c2f6f1…`). Redelivering it is the architect's call, once they have read the new one (bus).
+
 ## Adversarial pass
 
 **Mutants: 39, one per guard the kit adds. 37 killed, 2 survived.** Lists: `spike/3310/mutants.py` (each mutation, and the case meant to kill it) and `spike/3310/mutants.txt` (the results).
 - Each mutant is a one-line change, checked by `diff`. It runs against the self-test cases named for it (`ONLY=…`), four at a time in the pinned image, under `~/bin/capped-run --mem 12G`.
-- Reproduce: `python3 -I spike/3310/mutants.py bench/aet models/renode <dir>`, then `bash spike/3310/mutants.sh <dir> <elf dir> <held repl> <ref repl>` in the image.
+- Reproduce: `python3 -I spike/3310/mutants.py bench/aet models/renode <dir>`, then `bash spike/3310/mutants.sh <dir> <elf dir> <held repl> <ref repl> <fix repl>` in the image.
 - About 22 min wall time.
 
 **Survivors:**
@@ -319,7 +358,7 @@ In the kit:
 
 **The F19 fix and its ELFs** (diff-sized: one mutant per guard the ruling added):
 - **The Kani harness:** the driver word `0x00000008` (main's) and `0x00000038`. Both fail on "IFCR cleared other than EOTC and TXTFC" (`prove-txtfc.log`), so both are killed.
-- **`run.sh`'s `BOOT` entries for the two new ELFs, each removed** (B01, B02, against case `all`). Each one's rows read "no boot word known", and the new check fails, so both are killed.
+- **`run.sh`'s `BOOT` entries for the two new ELFs, each removed** (R16, R17 in `mutants.py`, against case `all`; named B01 and B02 here before the #519 review, which found them clashing with bor.sh's B01 and B02). Each one's rows read "no boot word known", and the new check fails, so both are killed (`spike/3310/mutants-review.txt`).
 - **`collect.sh`'s new sheet cut** is checked by output, not by a mutant. The 202 rows, then the 214, came out byte-identical by `cmp`. The 12 and 12 new rows are listed in each predictions file.
 
 **What the pass found, beyond counting:**

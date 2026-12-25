@@ -69,6 +69,8 @@ U5 identity's and U5 data's values do read MISO, so they are record rows.
 | `TXTFC-PREDICTIONS.md` | the 12 rows for the fix's ELF, and why; committed before the ELF was built | written |
 | `build-txtfc.sh` | this branch's CLI, then `examples/sentinel-02-bench.json` generated and built as `sentinel-02-bench-txtfc.elf` (`39e38946…2268`) | the pinned image, `~/bin/capped-run --mem 12G` |
 | `prove-txtfc.sh`, `prove-txtfc.log` | the SPI transfer harness proved on the fix's crate, and on two mutants of the driver's IFCR word (`0x08`, `0x38`); the fix passes and both fail | the pinned image, `~/bin/capped-run --mem 20G` |
+| `rebind-mutants.sh`, `rebind-mutants.log` | F25: one mutant per guard the firmware re-bind adds (F1–F5), each against the cli's rebind unit tests; all killed |
+| `mutants-review.txt` | F28 and the review's renames: bor.sh's B18 (updated), B19, B20, run.sh's R16, R17 (the BOOT entries), and ORIG, the pre-review bor.sh, reproducing the review's finding; all killed |
 
 `collect.sh` cuts `TXTFC-PREDICTIONS.md`'s table after every other row, so the 202 rows before it are byte-identical (`head -n 203` of the new `rows.tsv` against the old, by `cmp`).
 

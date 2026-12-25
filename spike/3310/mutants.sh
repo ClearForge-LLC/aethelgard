@@ -17,7 +17,8 @@ one() {
     echo "$id SURVIVED ($last)"
   fi
 }
-export -f one; export MUT ELFS HELD REFP
-cut -f1,3 "$MUT/mutants.tsv" | xargs -P 4 -L 1 bash -c 'one "$0" "$1"' | sort > "$MUT/results.txt"
+export -f one; export MUT ELFS HELD REFP FIXP
+# "$*", not "$1": a mutant's cases are a space-separated list, which xargs splits into words.
+cut -f1,3 "$MUT/mutants.tsv" | xargs -P 4 -L 1 bash -c 'one "$0" "$*"' | sort > "$MUT/results.txt"
 join -t $'\t' <(sed 's/ /\t/' "$MUT/results.txt" | sort) <(cut -f1,4 "$MUT/mutants.tsv" | sort) | tr '\t' ' '
 echo "killed $(grep -c ' killed ' "$MUT/results.txt"), survived $(grep -c ' SURVIVED ' "$MUT/results.txt")"

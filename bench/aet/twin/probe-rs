@@ -20,7 +20,8 @@
 # TWIN_READ=garbage|wrong-address|two-lines (read prints that instead of the word; with
 # TWIN_READ_AT=<address>, only there), TWIN_FAIL=<command> (it exits 1),
 # TWIN_FAIL_WRITE=<address> (a write there exits 1), TWIN_WORD=<address>:<word>:<n>[:<m>] (reads n to m there,
-# or from n on, print that word; the twin's state is untouched).
+# or from n on, print that word; the twin's state is untouched), TWIN_FAIL_READ=<address>:<n>[:<m>] (reads n to m
+# there, or from n on, exit 1, as a lost probe would; counted apart from TWIN_WORD's reads).
 set -uo pipefail
 export LC_ALL=C
 S=${TWIN_STATE:?TWIN_STATE is not set}
@@ -106,6 +107,14 @@ case $cmd in
     for v in "${args[@]:2}"; do echo "W $(hexa $a) $(hexa "$v")" >> "$S/journal"; a=$((a + 4)); done ;;
   read) [ "${args[0]:-}" = b32 ] && [ ${#args[@]} -eq 3 ] || { echo "Error: twin reads b32 ADDRESS N only" >&2; exit 2; }
     want=(); for ((i = 0; i < args[2]; i++)); do want+=("$(hexa $((args[1] + 4 * i)))"); done
+    if [ -n "${TWIN_FAIL_READ:-}" ] && [ ${#want[@]} -eq 1 ]; then
+      IFS=: read -r fa fn fm <<< "$TWIN_FAIL_READ"
+      if [ $((fa)) -eq $((want[0])) ]; then
+        echo x >> "$S/failcount.${want[0]}"
+        c=$(wc -l < "$S/failcount.${want[0]}")
+        [ "$c" -ge "$fn" ] && [ "$c" -le "${fm:-$c}" ] && { echo "Error: the twin was told to fail read $c at $fa" >&2; exit 1; }
+      fi
+    fi
     for w in "${want[@]}"; do grep -qxF "$w" "$S/addrs" || echo "$w" >> "$S/addrs"; done
     words=$(replay "${want[@]}") || exit 1
     # A FLASH-block read is journalled (Q) after it is answered and replayed in its place: Renode's OPTLOCK takes a

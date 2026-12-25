@@ -13,9 +13,12 @@
 #      the word as read, AET-WO-4230 Q-J); refuse unless it reads back exactly that word;
 #   7. OPTSTART (OPTCR <- 0x2: MER, OPTCHANGEERRIE and the reserved bits 0, §4.9.7); poll OPT_BUSY to 0 (10 s);
 #   8. OPTLOCK (OPTCR <- 0x1); read OPTSR_CUR and OPTCR; print both OPTSR words.
-# A refusal after step 5 sets OPTLOCK again. Exit 0: BOR_LEV reads 11 and no other bit of OPTSR_CUR moved (or it read
-# 11 already); 1: the change ran and the read-back is wrong; 2: refused before OPTSTART; 3: as 0, but OPTCR does not
-# read locked afterwards. Every read and write is printed, and copied to bor-<UTC>.log beside this script.
+# A refusal after step 5 sets OPTLOCK again, and so does any other way out from step 5 on: an EXIT trap armed before
+# the first key relocks once, whatever ends the run (#519 review, 2026-12-25T06:05Z). Every value read must be a word,
+# 0x and eight hex digits, or the read fails, so no failed read reaches arithmetic. Exit 0: BOR_LEV reads 11 and no
+# other bit of OPTSR_CUR moved (or it read 11 already); 1: the change ran and the read-back is wrong; 2: refused
+# before OPTSTART; 3: as 0, but OPTCR does not read locked afterwards. Every read and write is printed, and copied
+# to bor-<UTC>.log beside this script.
 #
 #   bor.sh [--again]
 # Environment as run.sh's (PROBE_RS, PROBE_RS_CHIP). Bash, coreutils and probe-rs 0.32 only (RUL-12).
@@ -40,9 +43,17 @@ fi
 main() {
   local cur optcr pair c p want prg busy after optcr2 i
   say() { echo "bor.sh: $*"; }
-  rd() { local v; v=$(read_word "$1") || { say "read $1 failed: $(err)"; return 1; }; say "read  $1 = $v" >&2; echo "$v"; }
+  # A read's messages go to stderr: only the word itself is ever captured.
+  rd() {
+    local v
+    v=$(read_word "$1") || { say "read $1 failed: $(err)" >&2; return 1; }
+    # belt-and-suspenders: read_word prints only 0x%08x; this keeps any other text out of the arithmetic even so.
+    [[ $v =~ ^0x[0-9a-f]{8}$ ]] || { say "read $1 gave \"$v\", not a word" >&2; return 1; }
+    say "read  $1 = $v" >&2; echo "$v"
+  }
   wr() { write_word "$1" "$2" || { say "write $1 <- $2 failed: $(err)"; return 1; }; say "write $1 <- $2"; }
-  relock() { wr $OPTCR 0x00000001 || true; }
+  # Disarms the trap first, so OPTLOCK is written once on every path from step 5 on.
+  relock() { trap - EXIT; wr $OPTCR 0x00000001 || true; }
   refuse() { say "refused: $*"; return 2; }
 
   say "$(date -u +%Y-%m-%dT%H:%M:%SZ), probe-rs $("$PROBE" --version </dev/null 2>/dev/null | head -n 1), chip $CHIP"
@@ -63,6 +74,7 @@ main() {
   done
   want=$(printf '0x%08x' $(((cur & ~0xc) | 0xc)))
   say "to write: OPTSR_PRG $want (OPTSR_CUR $cur with BOR_LEV 11)"
+  trap relock EXIT
   wr $OPTKEYR 0x08192A3B && wr $OPTKEYR 0x4C5D6E7F || { relock; return 2; }
   optcr=$(rd $OPTCR) || { relock; refuse "FLASH_OPTCR not read after the keys"; return; }
   [ $((optcr & 1)) -eq 0 ] || { relock; refuse "FLASH_OPTCR reads $optcr after the keys: still locked"; return; }
