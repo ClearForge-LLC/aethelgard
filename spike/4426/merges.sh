@@ -13,6 +13,9 @@
 #   tested_tree   `git merge-tree --write-tree Y head`, and X^{tree} itself when X can still be fetched
 #   equal         yes when one PR, one parent, the last run green on the final head, and tested_tree = C^{tree}
 #   main_runs     C's own `ci` push runs: each conclusion, `none` when no job of it started (cancelled while pending)
+#   run_class     `code` when the last PR run's tools-build ran and passed (the full suite ran on the tested tree), else `docs`
+#   parent_main   C's first parent's own `ci` push runs, each `id:conclusion:completed_at` (whether a docs-only squash
+#                 could be proven by its parent's green full run), and C's own first main run's created_at
 set -euo pipefail
 export LC_ALL=C
 R=ClearForge-LLC/aethelgard
@@ -21,12 +24,12 @@ out=${1:?usage: merges.sh OUT.tsv [N]}
 n=${2:-10}
 api() { "$GH" api "repos/$R/$1"; }
 git fetch -q origin main
-printf 'commit\tparents\tprs\tpr\thead\tlast_run\tlast_run_head\tlast_run_conclusion\ttested_merge\ttested_base\ttested_tree\tgithub_merge_tree\tsquash_tree\tequal\tmain_runs\n' >"$out"
+printf 'commit\tparents\tprs\tpr\thead\tlast_run\tlast_run_head\tlast_run_conclusion\ttested_merge\ttested_base\ttested_tree\tgithub_merge_tree\tsquash_tree\tequal\tmain_runs\trun_class\tparent_main\tmain_created\n' >"$out"
 for c in $(git rev-list --first-parent -n "$n" origin/main); do
   parents=$(($(git rev-list --parents -n 1 "$c" | wc -w) - 1))
   pulls=$(api "commits/$c/pulls" | jq -c --arg c "$c" '[.[] | select(.merged_at != null and .merge_commit_sha == $c)]')
   nprs=$(jq 'length' <<<"$pulls")
-  pr="" head="" lr="" lrh="" lrc="" tm="" tb="" tt="" gt="" eq=no
+  pr="" head="" lr="" lrh="" lrc="" tm="" tb="" tt="" gt="" eq=no cls=""
   if [ "$nprs" -eq 1 ]; then
     pr=$(jq -r '.[0].number' <<<"$pulls"); head=$(jq -r '.[0].head.sha' <<<"$pulls")
     # The PR's runs are found by its final head's sha: a merged PR's runs may list no pull request, and a branch name
@@ -35,7 +38,9 @@ for c in $(git rev-list --first-parent -n "$n" origin/main); do
       | jq -c '.workflow_runs | sort_by(.created_at) | last')
     if [ "$run" != null ]; then
       lr=$(jq -r '.id' <<<"$run"); lrh=$(jq -r '.head_sha' <<<"$run"); lrc=$(jq -r '.conclusion' <<<"$run")
-      job=$(api "actions/runs/$lr/jobs?per_page=100" | jq -r '.jobs[] | select(.name == "route") | .id')
+      jobs=$(api "actions/runs/$lr/jobs?per_page=100")
+      job=$(jq -r '.jobs[] | select(.name == "route") | .id' <<<"$jobs")
+      cls=$(jq -r 'if any(.jobs[]; .name == "tools-build" and .conclusion == "success") then "code" else "docs" end' <<<"$jobs")
       line=$("$GH" api "repos/$R/actions/jobs/$job/logs" 2>/dev/null | grep -o 'route: the merge commit [0-9a-f]* against its first parent [0-9a-f]*' | head -1 || true)
       tm=$(awk '{ print $5 }' <<<"$line"); tb=$(awk '{ print $NF }' <<<"$line")
       if [ -n "$tb" ]; then
@@ -56,8 +61,10 @@ for c in $(git rev-list --first-parent -n "$n" origin/main); do
     [ "$started" -gt 0 ] || r="$id:none"
     mains="${mains:+$mains,}$r"
   done
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${c:0:8}" "$parents" "$nprs" "$pr" "${head:0:8}" "$lr" \
-    "${lrh:0:8}" "$lrc" "${tm:0:8}" "${tb:0:8}" "${tt:0:8}" "${gt:0:8}" "${st:0:8}" "$eq" "$mains" >>"$out"
+  pm=$(api "actions/workflows/ci.yml/runs?event=push&head_sha=$(git rev-parse "$c^1")" | jq -r '[.workflow_runs[] | "\(.id):\(.conclusion // .status):\(.updated_at)"] | join(",")')
+  mc=$(api "actions/workflows/ci.yml/runs?event=push&head_sha=$c" | jq -r '[.workflow_runs[].created_at] | sort | first // ""')
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${c:0:8}" "$parents" "$nprs" "$pr" "${head:0:8}" "$lr" \
+    "${lrh:0:8}" "$lrc" "${tm:0:8}" "${tb:0:8}" "${tt:0:8}" "${gt:0:8}" "${st:0:8}" "$eq" "$mains" "$cls" "$pm" "$mc" >>"$out"
 done
-awk -F'\t' 'NR > 1 { k++; if ($14 == "yes") y++; if ($15 ~ /:none/ || $15 == "") p++ }
-  END { printf "merges: %d; squash tree equal to the tested tree: %d; no main run of their own (cancelled while pending, or none): %d\n", k, y, p }' "$out"
+awk -F'\t' 'NR > 1 { k++; if ($14 == "yes") { y++; if ($16 == "code") yc++; else yd++ }; if ($15 ~ /:none/ || $15 == "") p++ }
+  END { printf "merges: %d; squash tree equal to the tested tree: %d (%d after a full code run, %d after a docs-only run); no main run of their own (cancelled while pending, or none): %d\n", k, y, yc, yd, p }' "$out"
