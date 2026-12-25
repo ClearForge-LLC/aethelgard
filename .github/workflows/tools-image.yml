@@ -203,6 +203,7 @@ jobs:
             target/ci-shard/result.txt
             target/ci-shard/entries.tsv
             target/ci-shard/shard.tsv
+            target/ci-shard/times.tsv
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7

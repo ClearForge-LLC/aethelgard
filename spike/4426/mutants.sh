@@ -19,6 +19,22 @@ I3b	ci/shard.sh	ci/test-shard.sh	cargo test "${BRIDGE[@]}" --no-fail-fast -- --e
 I3c	ci/gates.sh	ci/test-shard.sh	cargo test --workspace --locked --no-fail-fast --lib --bins	cargo test --workspace --locked --lib --bins
 I3d	ci/gates.sh	ci/test-shard.sh	cargo test --workspace --locked --no-fail-fast --doc	cargo test --workspace --locked --doc
 I3e	ci/gates.sh	ci/test-shard.sh	--lib --bins "${args[@]}" || status=1	--lib --bins "${args[@]}"
+I4a	ci/shard.sh	ci/test-shard.sh	if ($4 + 0 > lim) printf	if ($4 + 0 < lim) printf
+I4b	ci/shard.sh	ci/test-shard.sh	lim = row * fct;	lim = row;
+I4c	ci/shard.sh	ci/test-shard.sh	[ -f "$base/times.tsv" ] || die	[ -f "$base/times.tsv" ] || touch "$base/times.tsv" || die
+I4d	ci/shard.sh	ci/test-shard.sh	[ -z "$o" ] || die	[ -z "$o" ] || true ||
+I4e	ci/shard.sh	ci/test-shard.sh	if (($1 in lockb) && $4 + 0 < v + 0) v = $4	if (0) v = $4
+I4f	ci/shard.sh	ci/test-shard.sh	id != "" { if (!(id in bt)	0 { if (!(id in bt)
+I4g	ci/shard.sh	ci/test-shard.sh	up(m[k]) <= row + 0) return 0	up(m[k]) == row + 0) return 0
+I4h	ci/shard.sh	ci/test-shard.sh	|| die "refit: $f: passed is not expected (a red run)"	|| true
+I4i	ci/shard.sh	ci/test-shard.sh	|| die "refit: $f listed different tests from $first (refit runs of one list)"	|| true
+I4j	ci/shard.sh	ci/test-shard.sh	[ -f "$f/times.tsv" ] || die "refit: $f left no times.tsv"	[ -f "$f/times.tsv" ] || continue
+I1a	ci/shard.sh	ci/test-shard.sh	printf "%.6f\t%s\t%s\t%d\n", csec[bl[k]]	printf "%.6f\t%s\t%s\t%d\n", dflt
+I1b	ci/shard.sh	ci/test-shard.sh	if ((eb[i] in cparted) && colo_id(eb[i], et[i]) == "")	if (0)
+I1c	ci/shard.sh	ci/test-shard.sh	if ((f[1] "\t" nm[i]) in cmem) colo_bad(	if (0) colo_bad(
+I1d	ci/shard.sh	ci/test-shard.sh	for (m in cmem) if (!(m in listed))	for (m in cmem) if (0)
+I1e	ci/shard.sh	ci/test-shard.sh	if ((f[1] in cwhole) || (n == 2 && (f[1] in cparted))) colo_bad	if (0) colo_bad
+I1f	ci/shard.sh	ci/test-shard.sh	colo_id($1, $2) == "" && !(($1 "\t" $2) in w)	!(($1 "\t" $2) in w)
 M
 }
 
