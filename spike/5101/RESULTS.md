@@ -1,44 +1,46 @@
 # AET-WO-5101 results: the refreshed counts
 
-The base is `main` at `675a8163`. The IR units are classed by `spike/1219/RULES.md`, and the places by `spike/5100/CLASSES.md`, both unchanged; the method choices are in `AMENDMENTS.md` A1–A7. The detail is in `NEW.md`, `COUNT.md`, `LIST.md` and `places-recall.tsv`.
+The base is `main` at `675a8163`. The IR units are classed by `spike/1219/RULES.md`, and the places by `spike/5100/CLASSES.md`, both unchanged; the method choices are in `AMENDMENTS.md` A1–A9. The detail is in `NEW.md`, `COUNT.md`, `LIST.md` and `places-recall.tsv`.
 
 ## The answer
 
-- **The IR:** it now has 1,842 classed units, against `1219`'s 1,433: 420 new, 4 changed and 11 gone.
-  - **The acceptance count** (K, R, H) is 993, with S at 96 (9.7 %), against `1219`'s 778, with S at 79 (10.2 %). The IR's schema stays shallowly coupled: the new keys and refusal kinds are almost all V.
-  - **Where the new coupling went:** into the solved topology's types (T S 68 → 99) and into held ST tables in source (H S 33 → 49). Both are mostly `kernel_clock.rs`.
+- **The IR:** it now has 1,844 units under 1,842 ids, against `1219`'s 1,433: 422 new, 3 changed and 11 gone. Two ids each name two source items (§1, `AMENDMENTS.md` A8).
+  - **The acceptance count** (K, R, H) is 993, with S at 95 (9.6 %), against `1219`'s 778, with S at 79 (10.2 %). The IR's schema stays shallowly coupled: of the 176 new or changed keys and refusal kinds, one is S.
+  - **Where the new coupling went:** into the solved topology's types (T S 68 → 99) and into held ST tables in source (H S 33 → 48). Of the 48 new S units, 38 are in `kernel_clock.rs` and 4 in `clock.rs`.
 - **The engine outside the IR:** 946 places, against `5100`'s 892.
   - **S+A:** 470, against 444, so 49.7 % of the places, as before. They hold about 28,400 item lines, against about 27,800.
   - **What made the difference:** 54 new places found by reading the five files in full, less 10 S+A places that `5100`'s single-lens recall rows lose on a second lens.
-- **The scan's miss rate is higher than `5100` estimated:** 23 % of the places in the five files (54 of 238), and 22.5 % of their S+A places (36 of 160), against `5100`'s 11–17 %. So `5100`'s "at least" was right to say "at least", and the gap was larger than it stated.
+- **The recall gap, measured in the five largest files:**
+  - **By `5100`'s own measure** (places found among the unflagged items read), it is 15 %: 54 of 359. That is inside `5100`'s 11–17 %.
+  - **As a share of places,** it is larger: `5100`'s count held 184 of the 238 places in these files, so 23 % were missing (36 of 160 S+A, 22.5 %).
+  - **These files were chosen, not sampled:** `5100` did not read them item by item. So the rate is a measurement of them, not an estimate for the crates not re-read.
 - **No BUG and no stop condition.**
   - No new place is a correctness bug today.
   - No new unit needs an amendment that changes one of `1219`'s committed classes.
-  - One entry's class moved because its code changed: `H:solve:RANGES`, from D to S, because it gained the PLL1RGE register code as a column (`NEW.md` §2).
+  - No committed class moved. `H:solve:RANGES` only looked changed: a second function's `const RANGES` (PLL1RGE codes, S) shares the id with `1219`'s unchanged one (D). `classes.tsv` keeps `1219`'s D for the id, so `COUNT.md` counts one H unit as D that is S (§1).
 - **`BOUNDARY.md`:** its five modules and their order stand, and no new seam appears. M2 (clock and supply) grows the most, and its `INV-08` risk widens (§4). `BOUNDARY.md` is not edited.
 
 ## 1. IR units: `1219` against now
 
 From `spike/1219/COUNT.md` and `spike/5101/COUNT.md`, which `reader.py` generates. The generated title still reads "AET-WO-1219", because a parsing-only copy may not change the reader's text (`FEEDBACK` F12).
 
+**One hand correction:** `COUNT.md`'s H row reads S 47, D 43. The join gives one class row to every entry of an id. `H:solve:RANGES` names two units: `h1_words`'s range table (`solve.rs:1053`, `1219`'s, D) and `hsi_switch_words`'s (`solve.rs:1141`, new). The new one is S, because its third column is the PLL1RGE code, and both lenses agree. So the true H row is S 48, D 42, and the row below gives it. The other shared id, `H:supervisor:RULE` (two citation strings), is V either way (`NEW.md` §2).
+
 | unit | 1219: V / N / S / D (total) | now: V / N / S / D (total) | change in S |
 |---|---|---|---|
 | K | 291 / 8 / 13 / 0 (312) | 378 / 10 / 13 / 0 (401) | 0 |
 | R | 248 / 11 / 33 / 0 (292) | 327 / 15 / 34 / 0 (376) | +1 |
-| H | 104 / 5 / 33 / 32 (174) | 121 / 5 / 49 / 41 (216) | +16 |
-| **K + R + H, the acceptance count** | 643 / 24 / 79 / 32 (778) | 826 / 30 / 96 / 41 (993) | +17 |
+| H | 104 / 5 / 33 / 32 (174) | 121 / 5 / 48 / 42 (216) | +15 |
+| **K + R + H, the acceptance count** | 643 / 24 / 79 / 32 (778) | 826 / 30 / 95 / 42 (993) | +16 |
 | H columns (tallied) | 369 / 12 / 9 / 0 (390) | 513 / 12 / 10 / 0 (535) | +1 |
 | T (tallied) | 163 / 34 / 68 / 0 (265) | 181 / 36 / 99 / 0 (316) | +31 |
 
 - **The 92 new or changed specification keys:** 90 are V and 2 are N (`lib:McuWire.reset_supervisor` and `lib:ReservedPin.pin`). None is S.
 - **The 84 new refusal kinds:** one is S, `R:ConnectorPinNotFt` (the FT pin structure). The rest are V or N.
-- **The new S:** most of it is `kernel_clock.rs` (`AET-WO-4240e`):
-  - its RCC selector tables and VCO ranges (H);
-  - its refusal and solved types (T);
-  - `SolvedClock`'s new `kernel_switch` and `adc` words (T).
+- **The new S:** 48 units. 38 are in `kernel_clock.rs` (`AET-WO-4240e`): its RCC selector tables and VCO ranges (11 H), and its refusal and solved types (27 T). Four are in `clock.rs`: the register words that `SolvedClock`'s new fields hold. They are `SolvedKernelSwitch.pllckselr`, `.pllcfgr` and `.pll1divr`, and `SolvedAdcClock.ckmode`. The fields themselves are not S: `kernel_switch` is N and `adc` is V, as ruled.
 - **Step 2, `ardupilot-h7-clock.tsv`:** six rows and eight columns. Its two neutral columns are V (`oscillator_hz` and `lines`), and its six PLL divider factors are N, so the table is **D** (`NEW.md` §5). It is tallied apart, because it is not a reader unit.
 - **Lens agreement on IR units:**
-  - **S and `?` rows:** lens 2 agreed with lens 1's class on 43 of 62. All 19 disagreements are ruled in `overrides.tsv`: 14 moved down a class, and 5 kept S with lens 2's doubt.
+  - **S and `?` rows:** lens 2 agreed with lens 1's class on 43 of 62. All 19 disagreements are ruled in `overrides.tsv`: 14 to N or V, and 5 to S `?`.
   - **The seeded sample:** lens 2 agreed on all 30 of lens 1's N, V and D rows, so lens 1 missed no S in the sample.
   - **The clock table:** the two lens-2 workers split with each other on the PLL dividers (N; S `?`). It is ruled N (`FEEDBACK` F5).
 
@@ -56,7 +58,7 @@ From `spike/1219/COUNT.md` and `spike/5101/COUNT.md`, which `reader.py` generate
   - `ir/src/solve.rs`: 13, of which 8 S+A;
   - `cli/src/renode.rs`: 13, of which 4 S+A;
   - the two `board.rs` files in `ir` and `eda`: none, since both are entirely neutral.
-- **The leaf check:** none of the new places is a duplicate of a `5100` row or inside one (`assemble.py`'s check). That check used `5100`'s leaf rule, with `renode.rs`'s rows moved by name to the base.
+- **The leaf check:** no new place duplicates a `5100` row, sits inside a `5100` function, contains a `5100` leaf, or nests in another new place. This is `5100`'s leaf rule, with `renode.rs`'s rows moved by name to their item at the base. One `5100` `renode.rs` row could not be moved by name: P139 `commands`, a name two functions share. Neither of its two spans holds a new place (`AMENDMENTS.md` A9).
 - **Every new place's `inv08` is `no`.**
 
 ## 3. `5100`'s 55 single-lens recall rows, second-lensed
@@ -86,8 +88,8 @@ The modules and their order stand. Every new S or A place carries one of the eig
 | M4 Twin | 74 | +4 | +4 | 82 | `FLASH_LOG`, `timer_hooks`, `timer_witnesses`, `anchor_findings` |
 | M5 Ecosystem | 19 | 0 | +1 | 20 | none |
 
-- **M2 grows the most,** by 18 places net, and by the IR's new kernel-clock surface, which is not counted as places: 31 new T S entries and 15 new held-table S entries.
-- **M2's `INV-08` risk widens.** `BOUNDARY.md` found it from `SolvedClock` being serialised into every topology (`ir/src/motor.rs:291-293`). `SolvedClock` has since gained `kernel_switch` (RCC register words) and `adc` (CKMODE), at `motor.rs:328` and `:335`. Both are serialised at `clock.kernel_switch` and `clock.adc`, so the bytes an M2 extraction must keep identical now include ST register words. The rule is unchanged: extract byte for byte. The surface it covers is larger.
+- **M2 grows the most,** by 18 places net, and by the IR's new clock surface, which is not counted as places: 31 new T S entries (`kernel_clock.rs` 27, `clock.rs` 4) and 15 new held-table S entries (`kernel_clock.rs` 11, `motor.rs` 2, `solve.rs` 2).
+- **M2's `INV-08` risk widens.** `BOUNDARY.md` found it from `SolvedClock` being serialised into every topology (`ir/src/motor.rs:291-293`). `SolvedClock` has since gained the fields `kernel_switch` and `adc` (`motor.rs:328` and `:335`). They hold `clock::SolvedKernelSwitch`'s RCC register words (`pllckselr`, `pllcfgr`, `pll1divr`) and `SolvedAdcClock`'s `ckmode`, all four S. They are serialised at `clock.kernel_switch.*` and `clock.adc.ckmode`. So the bytes an M2 extraction must keep identical now include ST register words. The rule is unchanged: extract byte for byte. The surface it covers is larger.
 - **The order stands:** M1 in `4500`, M4's identity in `4420`, then M2, M3 and M5. M2 stays the largest by places, and M3 stays the largest by lines. Nothing found here argues for moving M2 ahead of M1, which every later module needs.
 
 ## 5. Counts this audit does not change

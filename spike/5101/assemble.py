@@ -105,6 +105,7 @@ base_items = {}
 for pl, it in items.items():
     base_items.setdefault((pl.rsplit(":", 1)[0], it["kind"], it["name"]), []).append((int(it["line"]), int(it["end"])))
 spans = []
+unmoved = []
 for p in P:
     if ":" not in p["path:line"] or p["count"] != "yes":
         continue
@@ -116,7 +117,8 @@ for p in P:
     if f.endswith("renode.rs"):
         hit = base_items.get((f, p["kind"], p["name"].rstrip(":")))
         if not hit or len(hit) != 1:
-            continue  # a 5100 renode row not found by name at the base: left out of the check, counted below
+            unmoved.append((p["id"], hit or []))  # a name two items share: checked below against every span
+            continue
         a, b = hit[0]
     spans.append((f, a, b, p["kind"], p["id"]))
 for o in out:
@@ -137,6 +139,26 @@ for o in out:
             c = "in-fn:" + pid
             break
     o.append(c)
+
+# The rest of 5100's leaf rule (AMENDMENTS.md A9): a new place contains no
+# 5100 leaf and nests in no other new place, and no 5100 row that could not
+# be moved by name has a span holding a new place.
+newspan = []
+for o in out:
+    if o[1].startswith("5101 step 3"):
+        m = re.match(r"L(\d+)-L(\d+)", o[3])
+        newspan.append((o[0] or o[2], o[2].rsplit(":", 1)[0], int(m.group(1)), int(m.group(2))))
+for i, f, a, b in newspan:
+    for g, x, y, kind, pid in spans:
+        if g == f and a <= x and y <= b:
+            sys.exit("a new place contains a 5100 leaf: %s %s" % (i, pid))
+    for j, g, x, y in newspan:
+        if j != i and g == f and x <= a and b <= y:
+            sys.exit("a new place nests in another: %s in %s" % (i, j))
+    for pid, hits in unmoved:
+        if any(x <= a and b <= y for x, y in hits):
+            sys.exit("a new place sits in an unmoved 5100 row: %s %s" % (i, pid))
+print("leaf check: %d new places clean; 5100 rows not moved by name: %s" % (len(newspan), ", ".join(p for p, _ in unmoved) or "none"))
 
 with open(here / "places-recall.tsv", "w") as fh:
     fh.write("\t".join(HDR) + "\n")

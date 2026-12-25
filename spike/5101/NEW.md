@@ -10,22 +10,30 @@ New: an id absent from `1219`'s `out/inventory.json`. Changed: the same id with 
 |---|---|---|---|---|---|---|---|---|
 | K | 90 | 2 | 0 | 0 | 0 | 90 | 2 | 92 |
 | R | 79 | 4 | 1 | 0 | 0 | 84 | 0 | 84 |
-| H (source items) | 16 | 0 | 15 | 9 | 1 | 39 | 1 | 40 |
+| H (source items) | 17 | 0 | 15 | 9 | 1 | 41 | 0 | 41 |
 | H (data tables) | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 1 |
 | H columns | 154 | 1 | 1 | 0 | 1 | 155 | 1 | 156 |
 | T | 18 | 2 | 31 | 0 | 4 | 51 | 0 | 51 |
-| **all** | 357 | 9 | 48 | 10 | 6 | 420 | 4 | 424 |
+| **all** | 358 | 9 | 48 | 10 | 6 | 422 | 3 | 425 |
 
-## 2. The four changed entries
+## 2. The 3 changed entries
 
 | id | what changed | 1219's class | now | reason now |
 |---|---|---|---|---|
 | `motor:MotorOutput.esc` | variants | V | V | What the output drives: no ESC, or an ESC fed through the board battery copper; no ST concept |
 | `power:Power.drop_limits` | rust_type | V | V | Supply and ground drop limits per domain, in mV |
-| `H:solve:RANGES` | json | D | S | third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration |
 | `H:power-parts.json|power_parts:RawRow.kind` | variants | V | V | Part-kind labels (buck, ldo, resistor, fuse, mcu...) generic electronics vocabulary; no ST register or enumeration |
 
-## 3. The eleven gone entries
+### Two ids that name two source items each
+
+The reader names a function-local `const` by its module and its name, so two functions' consts of one name share an id (AMENDMENTS.md A8). Within an id, `delta.py` matches entries by signature. `classes.tsv` holds one row per id, and the join gives it to every entry, so where `1219` classed the id its committed class stays and the new entry's class is listed here; `RESULTS.md` §1 corrects the count.
+
+| id | entries now (at) | in 1219 (at) | class in classes.tsv | the new entry's class |
+|---|---|---|---|---|
+| `H:solve:RANGES` | `solve.rs:1053`, `solve.rs:1141` | `solve.rs:908` | D | S (third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration) |
+| `H:supervisor:RULE` | `supervisor.rs:939`, `supervisor.rs:1306` | none | V | V (citation string of a work-order item; plumbing) |
+
+## 3. The 11 gone entries
 
 Each is still in `spike/1219/`'s files; none is deleted there. The new id that replaced it, where one did, is classed above.
 
@@ -68,6 +76,7 @@ Each is still in `spike/1219/`'s files; none is deleted there. The new id that r
 | `H:motor:RCC_D3CFGR` | S | the RCC_D3CFGR register name and offset 0x020, RM0433 §8.7.10 p. 397; an ST register |
 | `H:motor:UP_REQUESTS` | S | DMAMUX1 request input numbers per timer, an ST numbering, RM0433 Table 124 p. 697 |
 | `H:solve:ADC_CKMODE_SCLK_DIV4` | S | ADCx_CCR.CKMODE code 11 (adc_sclk/4), an ST bit-field value, RM0433 p. 1039 |
+| `H:solve:RANGES` | S | third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration |
 | `H:power-parts.json|power_parts:RawMcu.bor_falling_min_millivolts` | S? | BOR falling minima held as exactly four levels VBOR0 to VBOR3, the ST BOR level enumeration; doubt: values are mV, BOR may be name only |
 | `H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz` | N | Builder ruling: Keyed by SPI1 to SPI6, only matched (amendment 3), values in Hz: 1219 classed the same column N as RawMcuArduPilot.spi_kernel_hz, which this one replaced. |
 | `motor:SolvedClock.kernel_switch` | N | Builder ruling: A container (tie-break g) whose own name 'kernel switch' is RCC vocabulary: N, as 1219's SolvedClock.hse. |
@@ -103,7 +112,6 @@ Each is still in `spike/1219/`'s files; none is deleted there. The new id that r
 | `kernel_clock:KernelClockRefusal.to` | S | Mux input the select chooses, an RCC clock-tree signal name, RM0433 §8.7.20-22 |
 | `kernel_clock:KernelClockRefusal.input` | S? | Builder ruling: Lens 2's doubt kept: an ST clock-tree signal name at a kernel mux position (RM0433 Figure 51), its value set read from held Selector tables. |
 | `kernel_clock:KernelClockRefusal.why` | S | NotRunning and Unknown variants: PLL1 words, ADCx_CCR.CKMODE code, shared RCC select fields, RM0433 §8.5.10, §25.7.2 p. 1039, §8.7.20 |
-| `H:solve:RANGES` | S | third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration |
 
 ## 5. Step 2: `crates/aethelgard-ir/data/ardupilot-h7-clock.tsv` (an H table, RULES §3)
 

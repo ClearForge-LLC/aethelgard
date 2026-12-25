@@ -721,7 +721,7 @@ H:solve:I2C_CR1	S			-	ST register offset, bit, field or field value (RM0433 RCC,
 H:solve:I2C_MODES	D			-	Reviewer: the solver's copy of the same generic columns (solve.rs:1054); doubt cleared.
 H:solve:MOTORS	V			-	Unit constant or solver engine limit.
 H:solve:NODE_LIMIT	V			-	Unit constant or solver engine limit.
-H:solve:RANGES	S			solve.rs:1141	third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration
+H:solve:RANGES	D			-	PLL input-frequency ranges (RM0433 §8.7.11 PLLRGE rows); generic columns, a second vendor adds rows.
 H:solve:RESERVED_PINS	D			-	List of ST pin or peripheral names (PUPDR reset pulls, modelled ADCs, SWD/LSE pins); a second vendor adds rows.
 H:solve:ROWS	S			-	Flash wait-state rows keyed to ST FLASH_ACR LATENCY/WRHIGHFREQ field values (RM0433 Table 17, VOS scale).
 H:solve:SERIAL	V			-	Unit constant or solver engine limit.

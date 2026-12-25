@@ -189,3 +189,27 @@ The scratch path is `~/.cache/aet-5101`. The output, `$here/out`, is already `sp
 - **`RawArduPilotOscillator.spi_kernel_hz`:** lens 1 put it at S and lens 2 at N. It replaced `RawMcuArduPilot.spi_kernel_hz`, which `1219` classed N by its amendment 3, so it is N.
 
 No amendment here changes one of `1219`'s committed classes, or a class rule.
+
+## A8 · One id, two source items
+
+**Why:** the reader names a source item by its module and its name. A `const` declared inside a function therefore takes the same id as a `const` of the same name in another function of that module. At the base, two ids each name two source items:
+- `H:solve:RANGES`: `h1_words`'s range table at `solve.rs:1053`, which is `1219`'s, unchanged, D; and `hsi_switch_words`'s at `solve.rs:1141`, new, with a PLL1RGE code column;
+- `H:supervisor:RULE`: two work-order citation strings, at `supervisor.rs:939` and `:1306`. Both are new.
+
+`1219`'s inventory had no shared id. Matching entries by id alone therefore read `RANGES` as one changed entry and `RULE` as one new one. The first version of `NEW.md` made the same mistake, reporting 420 new and 4 changed, and a D→S move. The ruling of 2026-12-25T00:45Z limits the reader copy to three named hunks, so the reader's ids are not changed here.
+
+**The rule:**
+- **Matching:** `delta.py` matches the entries within one id by signature. An entry equal to one of `1219`'s is that entry; the rest are new. That gives 422 new and 3 changed, and the shared ids are listed in `out/delta.json` under `shared_ids`.
+- **The class row:** `classes.tsv` holds one row per id, and the join gives it to every entry of the id. Where `1219` classed the id, its committed class stays. The new entry's own class goes in `out/shared-ids.tsv`, and `RESULTS.md` §1 corrects the count by hand: one H unit that `COUNT.md` counts D is S.
+- **The second `RULE`:** lens 1 saw one of the two `RULE` entries, and classed it V (a citation string, plumbing). The other has the same shape, so the id's V covers both.
+
+Giving each such entry its own id is a reader change; it is `FEEDBACK` F6's recommendation.
+
+## A9 · The leaf check, for places found by reading
+
+`assemble.py` checks each new place by `5100`'s leaf rule (`spike/5100/count.awk`):
+- it does not duplicate a `5100` leaf, nor sit inside a `5100` `fn`;
+- it contains no `5100` leaf;
+- it does not nest in another new place.
+
+`renode.rs` changed after `5100`'s base, so its `5100` rows are moved to their item's span at the base by kind and name. One cannot be moved: P139 `commands`, a name two functions share (L109–118 and L1150–1192). Neither of those spans holds a new place. The other four files are unchanged since `5100`'s base, and their rows are used as they are.

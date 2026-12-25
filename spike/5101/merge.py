@@ -68,6 +68,23 @@ for i, r in over.items():
     cls, _, flag = r[2].partition(" ")
     final[i] = [i, cls, flag, base[3], base[4], "Builder ruling: " + r[3]]
 
+# A shared id (delta.py, AMENDMENTS.md A8) holds one row in classes.tsv, and
+# the join gives that row to every entry of the id. Where 1219 classed the id,
+# its committed class stays (its unit is unchanged); the new entry's own class
+# goes to out/shared-ids.tsv, and RESULTS.md corrects the count by hand.
+shared_rows = []
+for d in delta["shared_ids"]:
+    i = d["id"]
+    if i in old:
+        shared_rows.append(final[i][:4] + [d["at"][-1] if d["at"][-1] not in d["at_1219"] else d["at"][0]] + final[i][5:])
+        final[i] = old[i]
+    else:
+        shared_rows.append(final[i])
+with open(here / "out" / "shared-ids.tsv", "w") as fh:
+    fh.write("\t".join(HDR) + "\n")
+    for r in shared_rows:
+        fh.write("\t".join(r) + "\n")
+
 for h in inv["H"]:
     if h["id"] not in tables:
         continue
