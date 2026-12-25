@@ -13,6 +13,7 @@
 | F1 | `flight25` | 100 µs | 25 s, the flight as first written: **the defective run** (its input's mask, F-MASK; ruled 10:00Z) | 1,982 s | 20–37 | ran clean; **never lifted** (F-MASK, F-DELAY) |
 | F1b | `flight25b` | 100 µs | 25 s, the input corrected (PREDICTIONS §8) | 1,486 s | 11–30 | **flew**: lift-off, hover, land, disarm |
 | F2b | `flight25b` | 100 µs | 25 s, F1b again on cores 0–1, after the stop (10:00Z; PREDICTIONS §9) | 1,423 s | 10–20 | **identical to F1b**: trace, state, telemetry bytes and filtered Renode log |
+| F3 | `flight25b` | 100 µs, then **10 µs from 14.0 to 16.0 s** | 16 s, the hover window on cores 0–5, after the stop (10:00Z; PREDICTIONS §9) | 1,351 s | 8–24 | the hover holds at 10 µs: 397 s of wall per virtual second; **identical to F1b to 14.0 s** (trace and filtered Renode log) |
 | X1 | — | — | SITL: `waf configure --board sitl` offline in the pinned ArduPilot image | 1 min | — | **refused**: no C++ compiler (`out/sitl/configure.log`) |
 
 ## The flight (F1b; PREDICTIONS §8, graded; §3's first-version rows graded in §8)
@@ -72,7 +73,7 @@
 | id | quantity | predicted | measured | cause |
 |---|---|---|---|---|
 | P4.1 | two runs, byte-identical traces | yes, p 0.7 | **no: the stop.** F1 and F1b, with byte-identical input to 9.63 s, split at **8.137749890 s against 8.137748419 s** (event 19,900) | `out/determinism/F1-F1b.txt`, and STOP.md §1 |
-| P4.2 | the trace replayed by `replay_dir` | ok, the same state hash | **ok** in every run: `replay_ok` true in each `summary.json` (S0, smoke, flush, t1, t2, F1, F1b), read at the stop | — |
+| P4.2 | the trace replayed by `replay_dir` | ok, the same state hash | **ok** in every run: `replay_ok` true in each `summary.json` (S0, smoke, flush, t1, t2, F1, F1b), read at the stop; F2b and F3 too, after it | — |
 | P4.3 | sensors that echo the setpoint | absent by construction; A1 is the proof | absent by construction (`physics.rs`: the sensors are a function of the body's state alone). **A1 not run** | — |
 | P4.4 | a parameter whose only source is "it flew" | none | **none.** `model/params.tsv` was committed in `42ba5bcb`, before any run, and is unchanged since (`git log -- spike/2315/model/params.tsv`) | — |
 | P4.5 | memory that grows with virtual time | sampled every virtual second; flat | sampled every 0.1 virtual second (`summary.json` `renode_rss_samples`, 250 a run): bounded (P1.6) | — |
@@ -90,6 +91,21 @@ F2b and F3 ran on the loop at `8d72e0e9`: `ca14d981`'s source plus the `window=`
 | — | `Thread has been woken up` | — | F1b 9 lines, F2b 12, at **no common instant**, with identical traces (`out/determinism/F2b-F1b.txt`) | the warning's host-thread races do not by themselves move the emulation |
 
 **Sample 4, so n = 4 for the same input at 100 µs:** F1, F1b, S0 (to 9.0 s) and F2b. Only F1 split (at 8.14 s) from the others, so the share is 1 in 4.
+
+**F3** ran `flight25b` at 100 µs to 14.0 s, then at 10 µs to 16.0 s, where it ended. It used cores 0–5, at load 8–24, and finished rc 0 in 1,351 s with `replay_ok`. Its trace is 7,759,333 B and 374,183 events, `trace_sha256` `09278909…`. Figures are from `out/runs/F3/` (`seconds.tsv`, `state.tsv`, `summary.json`), with F1b's same seconds beside them.
+
+| id | quantity | predicted | measured | cause |
+|---|---|---|---|---|
+| P9.4 | F3's prefix to 14.0 s against F1b | identical, p 0.6 | **identical** ✓. `trace.cbor` is byte-identical to F1b's for its first 2,002,851 bytes, which run through the 14.000000000 s events. The first differing byte is the timestamp of the next event: 14.000010000 s in F3, the window's first 10 µs quantum, against 14.000100000 s in F1b. Renode's log, with the F2b filter, is identical for 671,235 lines and first differs at 14.0003900 s against 14.0003895 s, inside the window. `seconds.tsv` agrees too: trace bytes and writes equal F1b's at 13 and 14 s (`out/determinism/F3-F1b.txt`) | the window starts at 14.0 s, so the first difference is where it should be. F3 had 9 `woken up` lines before 14.0 s, at instants F1b does not share |
+| P9.5 | wall per virtual second at 10 µs, in the hover | 270–700 s; the run 20–35 min | **397 s** ✓: 398.2 s for 14–15 s and 396.4 s for 15–16 s, at load 16–24. Renode's share of the window is 98.0 % (778.7 of 794.6 s). The run took 22.5 min ✓. F1b's same 2 s at 100 µs took 129.1 s (64.5 s each), so a tenth of the quantum costs **6.2×** per virtual second, not 10×: 3.97 ms a quantum at 10 µs against 6.45 ms at 100 µs in the air | each quantum is a monitor round trip, and its emulated share shrinks with the quantum. STOP §3 estimated the round trip alone at 2.6–6 ms, and 3.97 ms falls inside that range |
+| P9.6 | trace at 10 µs | 3–8 MB per virtual second | **2.88 MB/s** ✗, just under: 3,048,159 B for 14–15 s and 2,708,418 B for 15–16 s. Sensor writes 134,929 and 123,696 a second, against F1b's 30,402 and 30,457 at 100 µs. R3 does not fire: 256 MiB holds about 93 s of air at this rate the writes, 124,000–135,000 a second, fall just under the 140,000–350,000 estimated: each of the 7 channels changes about every 5.4 quanta of 10 µs, at the slow end of the estimated 2–5 (F1b: every 2.3 quanta of 100 µs) |
+| P9.7 | log at 10 µs | 22–25 MB per virtual second | **23.05 MB/s** ✓ (23,045,512 and 23,051,648 B) | — |
+| P9.8 | zero-order-hold step at 10 µs, in the hover | accel ≤ 10 µg; gyro ≤ 3 × 10⁻⁴ deg/s; pressure from motion ≤ 0.1 mPa | accel **6 µg** (14–15 s) and **1 µg** (15–16 s) ✓; gyro **2 × 10⁻⁴ deg/s** in both seconds ✓. Pressure: the column reads 160 mPa, the rest flip (F-ZOH), the same as F1b's at 100 µs. It does not separate motion. The motion part is *derived, not measured*: ρg·\|v_z\|·Δt with \|v_z\| ≤ 0.197 m/s in the window (`state.tsv`) is ≤ **0.024 mPa** ✓ | the hold's step falls with the quantum for the inertial sensors (F1b at 100 µs: 6–64 µg, 16–17 × 10⁻⁴ deg/s) |
+| P9.9 | outcome in the window | 0.85–0.93 m; roll and pitch within 0.05°; 0 late; Renode peak within ±5 % of F1b's | hover **0.872–0.916 m** from 14.5 to 16 s ✓ (F1b, same span: 0.872–0.916 m). Roll ≤ **0.013°**, pitch ≤ **0.023°** ✓ (F1b: 0.019°, 0.027°). **0 late** of 12,821 ✓. Renode peak **771,272 KiB** ✗, 8.2 % under F1b's 840,524 KiB | the peak is host-side: F3 sat about 59 MB under F1b from its first second (682,188 against 741,172 KiB at 1 s), long before the window. Over F1b, F2b and F3 the peak spans 771–854 MB for the same emulation |
+| — | the outcome, 10 µs against 100 µs | — | at 16.0 s: height 0.871908 against 0.871835 m (73 µm); roll −0.0027° against +0.0111°; pitch +0.0057° against +0.0247° | the quantum moves the hover by tens of micrometres and hundredths of a degree, inside every band above |
+| — | `Thread has been woken up` | — | F3 15 lines, 9 of them before 14.0 s, at instants F1b does not share (F1b: 9 in 25 s) | — |
+
+**Sample 5, so n = 5 for the same input at 100 µs, to 14.0 s for F3 and 9.0 s for S0.** F1 is still the only divergent run: 1 in 5. In F2b and F3, the `woken up` warnings moved and the trace did not.
 
 ## SITL (§5)
 

@@ -1,0 +1,21 @@
+# F3 vs F1b (PREDICTIONS §9 P9.4; ruling 10:00Z item 4). Same input (flight25b.json), mode (a), cores 0–5. F3: 100 µs to 14.0 s, then 10 µs from 14.0 to 16.0 s (window=14000000000:16000000000:10000), ending at 16.0 s; F1b: 100 µs throughout, 25 s. The loop: F1b ran ca14d981's source, F3 8d72e0e9's (the same plus the window= option). Load 8–24 against 11–30
+## cmp (1-based byte)
+trace/trace.cbor: byte 2002852, line 8669
+usart1.bin: byte 14215, line 79 (not located in time; the telemetry was not decoded for F3)
+## the events around the first differing trace byte (od, 8-byte CBOR timestamps of the AnalogSample events, ns)
+the 14.0 s group's events (imu.gx, imu.gy, baro.p), here imu.gx's timestamp (bytes 2002783–2002790, 1-based; the group ends with baro.p at byte 2002843): F1b 14000000000  F3 14000000000
+the first event after them, imu.az (bytes 2002847–2002854): F1b 14000100000  F3 14000010000
+so the traces are byte-identical through every event at or before 14.000000000 s; the first difference is the next event's time, the window's first 10 µs quantum against F1b's next 100 µs quantum
+## sha256
+76be2bdd10f27cdfb85b42734367481068291b263d88a91e6ee4ebe7517039ac  F1b/trace/trace.cbor
+0927890988add1e1f6cb3522aa40cfc3f81d1260ffb97435abf75586d7b5e92e  F3/trace/trace.cbor
+d053793d526f72292626834554e33c232a3ba3d43368e3ad5a23b98ce0f36dcb  F3/usart1.bin
+50b3f2921042955923105b91d516eebb5f52fccf2b7f96bc1eaaa468907b2e04  F3/renode.log
+## Thread has been woken up (virtual instants)
+F1b: 00:00:00.948800000 00:00:02.898400000 00:00:09.265400000 00:00:11.270600000 00:00:12.795400000 00:00:13.820000000 00:00:15.721700000 00:00:19.494300000 00:00:19.612100000 
+F3: 00:00:02.927200000 00:00:06.942700000 00:00:07.003700000 00:00:08.344100000 00:00:12.134100000 00:00:12.136800000 00:00:12.154300000 00:00:12.233100000 00:00:13.021000000 00:00:14.148560000 00:00:14.269350000 00:00:14.373400000 00:00:14.773790000 00:00:15.410710000 00:00:15.633120000 
+## renode.log, host lines filtered (Including script, Machine paused/resumed, Thread has been woken up) and run paths normalised (the same filter as F2b-F1b.txt; it reproduces F1b's bdbf1930…)
+first difference: line 671236
+common prefix (lines 1–671235): F1b d3db979d792724b67b399d0608e34168157e66edc177df0a5d4e70b6146c76b4  F3 d3db979d792724b67b399d0608e34168157e66edc177df0a5d4e70b6146c76b4
+F1b line 671236: [00:00:14.000389500]  [WARNING] rcc: Unhandled write to offset 0x110. Unhandled bits: [14] when writing value 0xE8FF8BFF. Tags: SPI2LPEN (0x0).
+F3  line 671236: [00:00:14.000390000]  [WARNING] rcc: Unhandled write to offset 0x110. Unhandled bits: [14] when writing value 0xE8FF8BFF. Tags: SPI2LPEN (0x0).
