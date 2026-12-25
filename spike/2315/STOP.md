@@ -1,6 +1,6 @@
 # AET-WO-2315 STOP: the closed loop flies; two runs give different traces
 
-**The stop (WO §7, "two runs give different traces").** The closed loop works: unmodified ArduPilot Copter-4.7.2 flew Sentinel-03 in the twin in virtual time, with motors to physics to sensors. It armed, lifted off at 12.01 s, held 0.86–0.92 m within 0.027° of level, landed and disarmed (RESULTS, F1b). But Renode does not produce the same virtual timeline twice from the same input, so `INV-04` does not hold for the loop. The remaining runs (F2b, F3 at 10 µs, B1, A1, A2) were not started. What they would have measured is estimated below, labelled as estimates.
+**The stop (WO §7, "two runs give different traces").** The closed loop works: unmodified ArduPilot Copter-4.7.2 flew Sentinel-03 in the twin in virtual time, with motors to physics to sensors. It armed, lifted off at 12.01 s, held 0.86–0.92 m within 0.027° of level, landed and disarmed (RESULTS, F1b). But Renode did not produce the same virtual timeline twice from the same input, so `INV-04` does not hold for the loop. The evidence is a prefix comparison, not WO §5's same-input re-run (F2b was not run): three runs share byte-identical input to 9.0 s, and one of them diverges inside it. The remaining runs (F2b, F3 at 10 µs, B1, A1, A2) were not started. What they would have measured is estimated below, labelled as estimates.
 
 ## 1. The divergence
 
@@ -8,10 +8,11 @@
 - **The traces** agree for 19,899 events and split at event 19,900, a DShot transfer's end: **8,137,749,890 ns in F1 against 8,137,748,419 ns in F1b**, 1,471 ns apart. Before 9.63 s, 1,470 of 5,177 transfer ends differ, in steps of 1,471 ns (`out/determinism/F1-F1b.txt`).
 - **Renode's own log,** with the host-side lines removed (`Including script`, `Machine paused/resumed`, `Thread has been woken up`), first differs at **8.1338385 s against 8.1338429 s**. There the firmware reconfigures SPI2 (`[ERROR] spi2: Attempted to set peripheral into SPI slave mode`), 4.41 µs later in F1b. The emulated CPU reached the same code at a different virtual instant.
 - **Before that, only host-side lines differ.** `[WARNING] Thread has been woken up 2 times, verify your condition` appears at different virtual instants in the two runs before the split: in F1b alone at 0.9488 s and 2.8984 s, and in F1 alone at 5.8231, 6.4124, 7.0147 and 8.0219 s. That warning comes from a Renode host thread, so it depends on the host's scheduling. These lines alone do not shift the timeline: the traces stay identical through the first five of them. They show that host timing reaches Renode's run, not where it lands. The mechanism is not identified.
+- **A third sample (S0).** S0 has the same input and setup to 9.0 s. It ran an earlier build (unflushed log, so its DCR/ARR monitor reads fell in other quanta) with the body kinematic, which is the same as F1's until 9.0 s. Its 4,421 transfer ends before 9.0 s equal **F1b's in all 4,421** and differ from F1's in 850. F1 is the outlier, and the monitor reads look inert. n = 3, one divergent.
 - **Other pairs agree.** F1, F1b and the 6.5 s `flush` run are identical up to 6.5 s (1,418 transfers), and `t1`/`t2` (2 s) are identical. The divergence is intermittent, as `4412` §6 (3) found: 5 of 19 runs there, on the CLI's own free-running path. This spike adds that it happens **under lock-step**, and that once it happens it shifts every later DShot transfer.
 - **Not the loop.** Every input the loop gives Renode is a function of virtual time and the trace alone. The quantum lines are a constant `include`; the byte schedule equals the CLI's (`smoke`); the DCR and ARR reads come only in quanta with transfers. Nothing the loop reads from the host (`/proc`, the wall clock for `seconds.tsv`) is written back. The first difference is inside Renode, 3.9 ms before any trace event differs.
 
-**What it means for slice C.** A flight verdict needs a run that can be re-run (`INV-04`). Under lock-step every quantum is a pause and a resume, so there are 10,000 chances a second for a host-thread race to land. A loop built on today's Renode pin would pass or fail by chance. §7.1 row 1461 ("Renode re-simulation is not bit-stable", `4412` §6 (3)) is tagged *after P4* and given to Tviburi or the next Renode pin. **This stop asks for it to become slice C's first work order** (§5, C0).
+**What it means for slice C.** A flight verdict needs a run that can be re-run (`INV-04`). Under lock-step every quantum is a pause and a resume, so there are 10,000 chances a second for a host-thread race to land. *That is a hypothesis, not measured here:* `4412` saw the divergence in the CLI's own runs too, so lock-step is not shown to make it more frequent. Either way, a loop built on today's Renode pin would pass or fail by chance. §7.1 row 1461 ("Renode re-simulation is not bit-stable", `4412` §6 (3)) is tagged *after P4* and given to Tviburi or the next Renode pin. **This stop asks for it to become slice C's first work order** (§5, C0).
 
 ## 2. R1: the model's home
 
@@ -28,7 +29,7 @@
 
 **Proposal: (a).** The cost does not decide it: the model is 0.07 % of the wall either way, and the round trip to Renode is 95 %. What decides it is northstar §3.1: "Aethelgard runs without Tviburi, on the stock twin, and its verdict says so". A flight verdict whose physics lives in Tviburi could not be reached on the stock twin. Under (a) Tviburi can still ship a richer model later, pinned by hash as one declared step. The seam stays where §3.1 puts it, and nothing in (a) blocks it.
 
-**The cost that would decide slice C is not the model's home but the round trip.** Measured: 3.7 ms a quantum at boot and 7 ms in the air, against 1.1 ms per 100 µs of virtual time for the CLI's free run of the same ELF. The in-Renode route avoids it, and it is the only route estimated under 25 s per virtual second. That route is C#, so it needs a ruling on `RUL-12`. It is named here, not proposed.
+**The cost that would decide slice C is not the model's home but the round trip.** Measured: 3.7 ms a quantum at boot and 7 ms in the air, against 1.1 ms per 100 µs of virtual time for the CLI's own run of the same ELF (stepped by its input timeline, with its start-up included). The in-Renode route avoids it, and it is the only route estimated under 25 s per virtual second. That route is C#, so it needs a ruling on `RUL-12`. It is named here, not proposed.
 
 ## 3. R2 and R3
 
@@ -37,7 +38,7 @@
   - nothing is read from ArduPilot's code, parameters or SITL frames, with one declared exception: the motor order and spin (`params.tsv` motor rows, ArduPilot's QUAD X from memory), which is the wiring, not the physics.
 - **R3 at 100 µs: does not fire.** The 25 s flight is 7.77 MB, 2.9 % of 256 MiB, and about 300 s of air would fit.
 - **R3 at 10 µs: not measured (F3, the stop).** *Estimate, labelled:* the air's sensor writes rise from about 32,000 a second to 140,000–350,000 (a value changes every 2–5 quanta of 10 µs rather than every 2 of 100 µs), or 3–8 MB/s. That fits 32–90 s of air in 256 MiB. This flight's 8.7 s of air would be 30–75 MB, so R3 would not fire for it.
-- **The 10 µs wall, extrapolated:** at today's 3.7–7 ms a quantum, 10 µs is 370–700 s per virtual second, and the 25 s flight is 2.6–4.9 h. That passes the 2 h spend, so F3 would have been cut to a window (PREDICTIONS §8).
+- **The 10 µs wall, extrapolated:** today's 3.7–7 ms a quantum includes about 1.1 ms of emulation per 100 µs (the CLI's own run), which shrinks tenfold at 10 µs. Without it, the round trip alone is 2.6–6 ms. So 10 µs costs 270–700 s per virtual second, and the 25 s flight takes 1.9–4.9 h. That passes the 2 h spend, so F3 would have been cut to a window (PREDICTIONS §8).
 
 ## 4. SITL: refused, with its reason
 
@@ -67,4 +68,5 @@ Slice C (roadmap §5: "physics in virtual time, motors back to sensors, lock-ste
    - `INS_ACCOFFS_X` 0.001 and the accel-cal accept (241) stand in for the calibration a real craft performs once on the bench.
 
    I read none as existing only for the twin, but the last pair is closest. Is the WO's naming of `arm12` the ruling, or does it need one?
-4. **F1's input defect** (F-MASK) was fixed after F1 and before F1b, with the predictions revised and committed first (`0482d55b`). Is that accepted as the flight's record?
+4. **Resume?** On the kept kit at 100 µs: F2b (25 s) about 25–35 min, B1 (to 16 s) about 15–20 min, A1 (to 19 s) about 20 min, A2 (15 s) about 15 min, or 1.3–1.5 h together. Is that worth running before C0, or only after it?
+5. **F1's input defect** (F-MASK) was fixed after F1 and before F1b, with the predictions revised and committed first (`0482d55b`). Is that accepted as the flight's record?

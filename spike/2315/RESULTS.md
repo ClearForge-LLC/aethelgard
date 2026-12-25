@@ -1,6 +1,6 @@
 # AET-WO-2315 RESULTS: the table (predicted, measured, cause)
 
-**The stop came first (WO §7, "two runs give different traces"),** so this table holds what was measured before it: S0, F1 and F1b at 100 µs in configuration (a), and X1. F2b, F3 (10 µs), B1 ((b)), A1 and A2 were not run. Each cell they would fill says so. Every figure is read from `out/` and carries the host's 1-minute load. The host is Furnace, 20 threads, shared with the builders in WO §4. Every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks; read back in `out/caps.log`) at nice 10, under the suite lock.
+**The stop came first (WO §7, "two runs give different traces"),** so this table holds what was measured before it: S0, F1 and F1b at 100 µs in configuration (a), and X1. F2b, F3 (10 µs), B1 ((b)), A1 and A2 were not run. Each cell they would fill says so. Every figure is read from `out/` and carries the host's 1-minute load. **S0, smoke, flush, t1 and t2 ran on loop source before `ca14d981`, which no commit holds:** before the log-flush switch, the tmpfs `q.resc` and the wall breakdown. F1 and F1b ran on `ca14d981`'s source, unchanged since. The host is Furnace, 20 threads, shared with the builders in WO §4. Every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks; read back in `out/caps.log`) at nice 10, under the suite lock.
 
 ## The runs
 
@@ -22,7 +22,7 @@
 | P3.2 | arm | 8.7–8.9 s | **8.814 s** (`COMMAND_ACK 400 0`) | — |
 | P3.3 | GUIDED_NOGPS | accepted at 9.5 s | **9.514 s** | — |
 | P8.1 | the motors leave arm idle | 10.80–10.95 s | **10.92 s** | — |
-| P8.2 | lift-off | 11.3–11.9 s | **12.01 s** ✗ | The spool's ramp from idle to the hover throttle took 1.09 s (0.025 at 11.0 s, 0.163 at 11.5 s, 0.429 at 12.0 s), against the 0.5 s `MOT_SPOOL_TIME` I took for the whole rise. In 4.7.2 the spool reaches full range at 0.5 s, then the vertical controller's own rise follows |
+| P8.2 | lift-off | 11.3–11.9 s | **12.01 s** ✗ | *Inferred from the ramp, not read at source:* the spool's ramp from idle to the hover throttle took 1.09 s (0.025 at 11.0 s, 0.163 at 11.5 s, 0.429 at 12.0 s), against the 0.5 s `MOT_SPOOL_TIME` I took for the whole rise. In 4.7.2 the spool reaches full range at 0.5 s, then the vertical controller's own rise follows |
 | P8.3 | the hover | 0.7–1.4 m, ±5°, p 0.55 | **yes**: 0.862–0.916 m from 14.5 to 18.5 s; roll and pitch within **0.027°** | — |
 | P8.4 | the command at hover | mean 0.40–0.45 | **0.418–0.422** (the model's hover 0.4208) | — |
 | P8.5 | touch-down | 20.6–21.8 s | **20.68 s** | — |
@@ -36,11 +36,11 @@
 
 | id | quantity | predicted | measured | cause, where it failed |
 |---|---|---|---|---|
-| P1.1 | wall per virtual second: boot (0–5 s) | 7–14 s | **36.8 s** at load 20–23 (F1: 40.7 s at 27–29) ✗ | One monitor round trip a quantum costs 3.7 ms at boot. 95 % of wall is Renode's side of it (`renode_s`); the loop's log tail costs 4.5 % and the model 0.07 %. I predicted from `2303`'s and `2304`'s probes on an idle Precision, not from a shared Furnace at load 20–30 |
+| P1.1 | wall per virtual second: boot (0–5 s) | 7–14 s | **36.8 s** at load 20–23 (F1: 40.7 s at 27–29) ✗ | One monitor round trip a quantum costs 3.7 ms at boot. 95 % of wall is Renode's side of it (`renode_s`); the loop's log tail with the DCR/ARR monitor read (`tail_s`, partly Renode's side) costs 4.5 % and the model 0.07 %. I predicted from `2303`'s and `2304`'s probes on an idle Precision, not from a shared Furnace at load 20–30 |
 | P1.2 | wall per virtual second: ground with DShot (5–12 s) | 20–35 s | **52.9 s** at load 19–27 (F1: 77 s at 27–37) ✗ | As P1.1, plus the DMA model's transfer lines and the 13 MB/s log (P2.6) |
 | P1.3 | wall per virtual second: air (12–21 s) | 25–45 s | **70.2 s** at load 12–30 ✗ | As P1.2. The cost also **grows with virtual time at falling load**: Renode's own share rises from 50.7 s per virtual second (5–12 s) to 69.8 s (21–25 s, landed, load 11–14), and F1 shows the same rise. F-GROW: cause not known |
 | P1.4 | the run's whole wall | 8–18 min | **24.8 min** (F1: 33.0 min) ✗ | P1.1–P1.3 |
-| P1.5 | Renode's peak RSS (the process tree) | 650–900 MB | **840,524 KiB = 860.7 MB** (802‰ of 1 GiB); F1 761,112 KiB (726‰), S0 773,292 KiB | — |
+| P1.5 | Renode's peak RSS (the process tree) | 650–900 MB | **840,524 KiB = 860.7 MB** (802‰ of 1 GiB); F1 761,112 KiB (726‰), S0 773,292 KiB. Spread on identical input: at 5 s F1b read 754,468 KiB and F1 679,724, 73 MiB apart, against C1's 1 GiB stop | — |
 | P1.6 | Renode's RSS slope after 10 s | under 5 MiB per virtual second, flat | **+1.0 MiB per virtual second** from 10 to 25 s in F1b (824,828 → 840,524 KiB); F1 falls (719,480 → 687,384). Bounded, not flat. From 5 s: 4.2 MiB/s in F1b | — |
 | P1.7 | the loop's peak RSS | under 64 MiB, flat | **4,136 KiB**, flat | — |
 | P1.8 | the bridge's 1 GiB | not met | not met: the loop is 0.4 % of it | — |
@@ -62,7 +62,7 @@
 | P2.5 | a DShot frame shorter than the quantum | about 26.7 µs, none missed | a transfer spans **26.48 µs** (`EN` to `end`); none missed (P2.1). The 8 frames that are not packets are the first two transfers at 5.318 and 5.319 s: all 76 words zero, before the firmware filled its buffer (2 × 4 motors) | — |
 | P2.6 | Renode's log bytes per virtual second | 1.2–2.0 MB/s | **1.4 MB/s at boot; 12.87 MB/s with DShot** (269,194,172 B over 25 s) ✗ | With DShot on, the log is dominated by `Unhandled write` WARNINGs from the DMA and SPI models (each about 8,000 a second) beside the transfer lines and the two INFO lines a quantum. I counted only the INFO and transfer lines (`2303` F6) |
 | P2.7 | the timer's wakes | not measured (no counter; `models/` fenced) | not measured, as stated | — |
-| P2.8 | DMA lines against `4412`'s 145.85 s | the ground phase's wall against about 20 s per virtual second on CI | **52.9 s per virtual second** in the loop, against the CLI's own free run of the same ELF at **10.9 s per virtual second** (`cap/cli12`: 130.5 s over 12 s, load 22–31). Lock-step at 100 µs costs about 4.2× the free run here | the round trip (P1.1) |
+| P2.8 | DMA lines against `4412`'s 145.85 s | the ground phase's wall against about 20 s per virtual second on CI | **52.9 s per virtual second** in the loop, against the CLI's own run of the same ELF at **10.9 s per virtual second** (`cap/cli12`: 130.5 s over 12 s with its start-up, load 22–31; stepped by its input timeline, not lock-step). Over the same 12 s, F1b took 554 s, 4.2× the CLI. In the DShot phase alone the ratio is 4.85× | the round trip (P1.1) |
 | P2.9 | ngspice in the loop | no (`esc: none`) | no | — |
 | P2.10 | the monitor protocol off the console | 0 sentinel misses, 0 split replies | **0 and 0** over every run. The console still carries 1,137,997 lines that are not the sentinel in F1b, among them the 81,995 `[ERROR] spi2: … SPI slave mode` lines of the log, which `logLevel 3 console` lets through | — |
 
@@ -71,7 +71,7 @@
 | id | quantity | predicted | measured | cause |
 |---|---|---|---|---|
 | P4.1 | two runs, byte-identical traces | yes, p 0.7 | **no: the stop.** F1 and F1b, with byte-identical input to 9.63 s, split at **8.137749890 s against 8.137748419 s** (event 19,900) | `out/determinism/F1-F1b.txt`, and STOP.md §1 |
-| P4.2 | the trace replayed by `replay_dir` | ok, the same state hash | **ok** in every run (S0, F1, F1b, flush, t1, t2, smoke) | — |
+| P4.2 | the trace replayed by `replay_dir` | ok, the same state hash | **ok** in every run: `replay_ok` true in each `summary.json` (S0, smoke, flush, t1, t2, F1, F1b), read at the stop | — |
 | P4.3 | sensors that echo the setpoint | absent by construction; A1 is the proof | absent by construction (`physics.rs`: the sensors are a function of the body's state alone). **A1 not run** | — |
 | P4.4 | a parameter whose only source is "it flew" | none | **none.** `model/params.tsv` was committed in `42ba5bcb`, before any run, and is unchanged since (`git log -- spike/2315/model/params.tsv`) | — |
 | P4.5 | memory that grows with virtual time | sampled every virtual second; flat | sampled every 0.1 virtual second (`summary.json` `renode_rss_samples`, 250 a run): bounded (P1.6) | — |

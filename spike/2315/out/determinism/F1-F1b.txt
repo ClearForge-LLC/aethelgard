@@ -39,3 +39,7 @@ one is a prefix of the other
 < [00:00:08.021900000]  [WARNING] Thread has been woken up 2 times, verify your condition
 ## DShot transfer ends before 9.63 s: F1, F1b, differing
 5177 1470
+## third sample: S0 (an earlier build, unflushed log, body kinematic = F1's until 9.0 s), DShot transfer ends before 9.0 s
+S0 vs F1: 4421 compared, 850 differing
+S0 vs F1b: 4421 compared, 0 differing
+## setup.cmds, F1 against F1b, run path normalised: identical
