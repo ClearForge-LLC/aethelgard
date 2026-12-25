@@ -20,7 +20,7 @@
 ## Method, and its costs
 
 1. **Re-run `1219`'s reader** at the base.
-   - Copy `spike/1219/run.sh`, `dump.rs` and `citations.tsv` into `spike/5101/`, changing only the copy's scratch path (`~/.cache/aet-5101`) and its output (`spike/5101/out`). `reader.py` is run from `spike/1219/` unchanged. It looks for `citations.tsv` beside its `--out` directory, which is why that file is copied.
+   - Copy `spike/1219/run.sh`, `dump.rs` and `citations.tsv` into `spike/5101/`, changing only three things in the copy: its scratch path (`~/.cache/aet-5101`), its output (`spike/5101/out`), and the reader's path (`$here/../1219/reader.py`, since `run.sh` calls `$here/reader.py`). `reader.py` itself is run from `spike/1219/` unchanged. It looks for `citations.tsv` beside its `--out` directory, which is why that file is copied.
    - `run.sh` builds `dump.rs` against the IR with `cargo build --release --offline` under `nice -n 10`, in scratch. **That one build is allowed.** It runs no solver.
    - **New** means an entry `id` absent from `spike/1219/out/inventory.json`. **Changed** means the same `id` with a different `json`, `variants` or `rust_type`. A moved `at` line is neither. **Gone** means an `id` in `1219`'s inventory and not in the new one: list it, and never delete it from `1219`'s files.
    - Class only new and changed entries, by `RULES.md`, unchanged.

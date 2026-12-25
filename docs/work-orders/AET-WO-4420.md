@@ -53,10 +53,33 @@
 
 ## Amendment 1 (2026-12-25, the architect, from `AET-WO-5100` Q5 and Q7)
 
-The twin's identity in **guarded** output changes before P5. "Guarded" means the campaign header and every guarded verdict: what `INV-08` keeps byte-identical.
-- **Tviburi:** guarded output names the sha256 of each Tviburi member the run loaded, in load order, taken from the format-3 tarball's `file` lines. It does not name the release's sha alone. `twin: stock | tviburi@<release sha>` stays, in the **trace** only. A new Tviburi release that leaves the H7's members unchanged then moves no H7 verdict.
-- **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set. A second family's files then never enter an H7 verdict.
-- **Where it lands:** in this work order's identity work, as one header change, not two.
-  - It is **not** part of PR 2, the IMAGE bump.
-  - At stage B's start, report whether it fits stage B at no extra cost. If not, it is this work order's next stage. Either way it lands before P5's first build work order merges.
-- **Its proof:** a planted Tviburi release that changes only a non-H7 member moves no committed H7 verdict, and one that changes an H7 member does.
+**What it changes.** Two places change what a guarded H7 verdict binds of Tviburi:
+- the campaign header's `TVIBURI` and `TVIBURI_LEDGER` entries, which `campaign.rs:1658-1664` hashes whole;
+- the guarded form of `:28`'s twin field.
+
+As both stand, a Tviburi release that only *adds* a second family's model changes the release hash and the ledger hash. Every guarded H7 verdict then moves, against `INV-08`.
+
+**What it replaces, and what stands.**
+- **Replaced:** `:28`'s `tviburi@<release sha>` form, for guarded verdicts only; and the two whole-file header entries.
+- **Unchanged:** `:28`'s other fields (each tool's binary sha256), `:33`'s plants, and `:38`. Every twin verdict names its twin, a stock verdict says `twin: stock`, and a verdict without `twin` is refused.
+
+**The new binding.**
+- **Members:** a guarded verdict's twin field names the Tviburi members the run loaded, in load order, each with its file's sha256 from the format-3 tarball's `file` lines.
+- **Ledger:** the header carries, for each member loaded, the sha256 of that member's `LEDGER.jsonl` rows, in file order. It never carries the whole ledger's hash. The same goes for any MANIFEST rows the header binds today.
+  - If schema 3 can't attribute a ledger row to exactly one member, stop and report. That is a Tviburi change, not this work order's.
+- **The trace keeps the rest:** the release sha and the whole ledger's sha go in the trace only.
+- **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set.
+
+**Its proof (plants, each with a mutant):**
+- (a) A planted release that **adds** one non-H7 member, with its ledger and MANIFEST rows, moves no committed H7 verdict and no header.
+- (b) A planted release that changes one H7 member's file, or one of its ledger rows, moves both.
+
+**Committed files.** This change moves every committed guarded verdict and campaign header **once, by design**.
+- List every moved file. Re-derive each with the repository's own tooling (the Sentinel-01-bench package by the `write` dispatch, as `:40` says), and show that each diff is the twin and header lines only.
+- `:52`'s stop ("a committed ordered file moves") is lifted for this change, but only for files whose diff is exactly those lines.
+- `ORDERED.sha256` pins the Gerbers and the drill file, so it must still hold 10 of 10. If it moves, stop.
+
+**Where it lands.** In this work order's identity work, as one header change, not two.
+- It is **not** part of PR 2, the IMAGE bump.
+- At stage B's start, report whether it fits stage B at no extra cost. If not, it is this work order's next stage.
+- Either way, it lands before P5's first build work order merges.
