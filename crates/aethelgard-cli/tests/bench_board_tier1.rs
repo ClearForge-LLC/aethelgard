@@ -738,15 +738,24 @@ mod kit_binding {
     /// `MANIFEST.json`'s `files`.
     const PACKAGE_ELF: &str = "sentinel-01-bench.elf";
 
-    /// The kit's ledger-cut sets: the id prefix, the ELF its rows run on, and
-    /// the specification whose `ledger::bench_rows` they are.
-    const SETS: [(&str, &str, &str); 2] = [
+    /// The kit's ledger-cut sets on its main-built ELFs: the id prefix, the
+    /// ELF its rows run on, and the specification whose `ledger::bench_rows`
+    /// they are. `REF-` is not bound: its ELF (`6c08709b`) is no longer
+    /// main's, and its rows stay as the record of what ran (`MIN-` re-cuts
+    /// them on main's build). main's `sentinel-02-bench` is byte-identical to
+    /// the kit's `-txtfc` ELF, so `S02-` runs on that file.
+    const SETS: [(&str, &str, &str); 3] = [
+        ("PKG-L-", PACKAGE_ELF, super::SPEC),
         (
-            "REF-",
-            "sentinel-01-minimal.elf",
+            "MIN-",
+            "sentinel-01-minimal-main.elf",
             "examples/sentinel-01-minimal.json",
         ),
-        ("PKG-L-", PACKAGE_ELF, super::SPEC),
+        (
+            "S02-",
+            "sentinel-02-bench-txtfc.elf",
+            "examples/sentinel-02-bench.json",
+        ),
     ];
 
     /// A row of the kit's `rows.tsv`, as the binding compares it.
@@ -1021,7 +1030,7 @@ mod kit_binding {
         moved.swap(0, 1);
         named(moved, &set[1].id);
         let mut elsewhere = set.clone();
-        elsewhere[3].elf = PACKAGE_ELF.to_owned();
+        elsewhere[3].elf = "sentinel-01-minimal.elf".to_owned();
         named(elsewhere, &set[3].id);
         let mut short = set.clone();
         short.pop();

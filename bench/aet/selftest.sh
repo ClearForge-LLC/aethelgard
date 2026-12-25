@@ -4,7 +4,8 @@
 #
 #   selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT PKG_REPL
 # ELF_DIR holds sentinel-02-bench.elf (the held one), sentinel-01-minimal.elf, sentinel-02-bench-txtfc.elf (the TXTF
-# fix's) and sentinel-02-bench-main.elf (its control); HELD_REPL is 3304's platform (051883e2…, with the repository's
+# fix's, and main's sentinel-02-bench), sentinel-02-bench-main.elf (its control) and sentinel-01-minimal-main.elf
+# (main's minimal, AET-WO-3311; on REF_REPL); HELD_REPL is 3304's platform (051883e2…, with the repository's
 # models/renode/*.cs), REF_REPL main's sentinel-01.repl and FIX_REPL the platform generated beside the fix's ELF
 # (spike/3310/build-txtfc.sh), byte-identical to the control's. PKG_REPL is the package ELF's platform
 # (boards/sentinel-01-bench/sentinel-01-bench.repl); the package ELF and its MANIFEST.json come from the repository's
@@ -32,11 +33,11 @@ fresh() {
     "$here"/SHA256SUMS "$PKG/MANIFEST.json" "$K/"
   cp "$PKG/sentinel-01-bench.elf" "$K/elf/"
   cp "$ELFS/sentinel-02-bench.elf" "$ELFS/sentinel-01-minimal.elf" "$ELFS/sentinel-02-bench-txtfc.elf" \
-    "$ELFS/sentinel-02-bench-main.elf" "$K/elf/"
+    "$ELFS/sentinel-02-bench-main.elf" "$ELFS/sentinel-01-minimal-main.elf" "$K/elf/"
   local models="$root/models/renode/BMP581.cs $root/models/renode/ICM42688P.cs"
   printf 'sentinel-02-bench.elf\t%s\t%s\nsentinel-01-minimal.elf\t%s\n' "$HELD" "$models" "$REFP" > "$S/map"
   printf 'sentinel-02-bench-%s.elf\t%s\t%s\n' txtfc "$FIXP" "$models" main "$FIXP" "$models" >> "$S/map"
-  printf 'sentinel-01-bench.elf\t%s\n' "$PKGP" >> "$S/map"
+  printf 'sentinel-01-bench.elf\t%s\nsentinel-01-minimal-main.elf\t%s\n' "$PKGP" "$REFP" >> "$S/map"
   { tail -n +2 "$here/rows.tsv" | cut -f5; printf '0x%08x\n' 0x5c001000 0x52002018 0x5200201c 0x52002020 \
       0x52002028 0x5200202c 0x52002030 0x52002034 0x52002038 0x5200203c 0x52002040 0x52002044 \
       0x52002128 0x5200212c 0x52002130 0x5200213c 0x52002134 0x52002138; } | sort -u > "$S/addrs"
@@ -64,7 +65,7 @@ check "every row printed exactly once" \
 check "the header names download --verify" 'grep -q "flash: download --verify" "$OUT/all.md"'
 # AET-WO-3311 (C): by rank, each ELF in each rank that needs it; the unranked rows (3304's, 3310's) last, in their order.
 check "R1's ELFs flashed first, then R2's, R3's, and last 3304's, the TXTF fix's and its control" \
-  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "$(printf "%s " sentinel-01-minimal.elf sentinel-01-bench.elf sentinel-01-minimal.elf sentinel-01-bench.elf sentinel-01-minimal.elf sentinel-01-bench.elf sentinel-02-bench.elf sentinel-02-bench-txtfc.elf sentinel-02-bench-main.elf)" ]'
+  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "$(for k in 1 2 3; do printf "%s " sentinel-01-bench.elf sentinel-01-minimal-main.elf sentinel-02-bench-txtfc.elf; done; printf "%s " sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-txtfc.elf sentinel-02-bench-main.elf)" ]'
 check "the TXTF fix's rows are judged on its own ELF" \
   '[ "$(verdict all 3310-T-U5C2.S)" = agree ] && [ "$(verdict all 3310-T-SR)" = agree ] && [ "$(verdict all 3310-T-U5I.V)" = record ]'
 check "the control's rows are judged on its own ELF (RXP and TXTF the twin cannot show)" \
@@ -76,7 +77,7 @@ check "the reference's BOR_LEV row waits for bor.sh" '[ "$(verdict all "$ref_bor
 check "record rows are never judged" \
   '[ -z "$(awk -F"\t" "\$8 == \"record\" { print \$1 }" "$here/rows.tsv" | while read -r i; do [ "$(verdict all "$i")" = record ] || echo "$i"; done)" ]'
 # Re-judge every printed row from its own raw word, mask and expected value: agree exactly when they match.
-check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF|3310|PKG)-/ {
+check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF|3310|PKG|MIN|S02)-/ {
     v = \$9; gsub(/ /, \"\", v); if (v != \"agree\" && v != \"disagree\") next
     for (i = 4; i <= 7; i++) { x[i] = \$i; gsub(/[ \`]/, \"\", x[i]) }
     print x[7], x[5], x[6], v }" "$OUT/all.md" | while read -r raw mask ex v; do

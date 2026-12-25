@@ -221,11 +221,17 @@ supply() { # supply NAME KIND MASK NOTE: NAME's "after the boot" row, its addres
 supply PWR_CSR1 judge 0x0000e000 'BI: rule for ACTVOSRDY; ACTVOS 10 inferred (the sheet)'
 supply PWR_D3CR judge 0xffffffff 'BI: rule'
 supply PWR_CR3 record - 'record: write-once since power-on, the first writer'"'"'s word (ruled 10:00Z)'
+
+# Main's two bench builds (step 0 item 4, spike/3311/build-elfs.sh at 24126be9, STEP0.md §4). sentinel-01-minimal moved
+# (6c08709b -> ca265252: F19's IFCR fix reached its SPI driver), so it is re-cut as MIN- on its own ELF; REF's rows and
+# ELF stay, unranked, as the record of what ran (AET-WO-3311 build 2). (B) main's sentinel-02-bench is byte-identical
+# to the kit's sentinel-02-bench-txtfc.elf (39e38946), so its rows run on that file: one copy of those bytes.
+ledger_set MIN sentinel-01-minimal-main.elf "$D/sentinel-01-minimal.bench-rows.md"
+ledger_set S02 sentinel-02-bench-txtfc.elf "$D/sentinel-02-bench.bench-rows.md"
 fi
 
 # ==== rank.tsv (AET-WO-3311 (C)): id and rank for each new row, read by run.sh --all-unattended (R1 first, then R2, R3,
-# then the rows no rank names: the sheets' rows that 3310 ran). REF's dump is sentinel-01-minimal's at HEAD, which
-# kit_binding holds equal to REF's rows. A ledger set's ranks are spike/3311/rank.sh's, row by
+# then the rows no rank names: the sheets' rows that 3310 ran, and REF's, its record). A ledger set's ranks are spike/3311/rank.sh's, row by
 # row in the dump's order (gawk runs there, on Furnace; the kit only reads the result). BENCH.md's own rows are its pass
 # lines, so R1.
 if [ "${2:-}" = rank ]; then
@@ -233,7 +239,8 @@ if [ "${2:-}" = rank ]; then
   rank_set() { # rank_set PREFIX DUMP
     bash "$here/rank.sh" "$SB" "$2" | awk -F'\t' -v p="$1" '{ printf "%s-%03d\t%s\n", p, NR, $2 }'
   }
-  rank_set REF "$D/sentinel-01-minimal.bench-rows.md"
   rank_set PKG-L "$D/sentinel-01.bench-rows.md"
+  rank_set MIN "$D/sentinel-01-minimal.bench-rows.md"
+  rank_set S02 "$D/sentinel-02-bench.bench-rows.md"
   bash "$0" "$ref" | awk -F'\t' '$1 ~ /^PKG-(B2-|W|CSR1$|D3CR$|CR3$)/ { print $1 "\tR1" }'
 fi

@@ -149,6 +149,25 @@ Quoted from `~/.cache/aet-bus/aet3310.md`, "10:00Z: AET-WO-3311 step 0 item 2 ru
 
 The scratch test solves and builds all three ledgers and their bench rows in **0.24 s** (libtest's "finished in"). Each spec: solve 0.017–0.026 s, `ledger::build` 0.055–0.067 s, `bench_rows` 0.001 s (`times.tsv`, host, debug). The binding test does that work plus string compares, so it is two orders under `P3_SECONDS` (10 s). **No weight row, no stop.** Prediction 2–8 s: **MISS** (faster). The CI runner is slower than Furnace's host, but not 40-fold.
 
+## 4. The main-built ELFs (measured 2026-12-25, after the 10:00Z ruling)
+
+**How:** `spike/3311/build-elfs.sh`, as committed, in `container/IMAGE` (`aethelgard-tools@sha256:5072d92f…ea38`), from `git archive` of the branch head `24126be9` (its `crates/`, `examples/`, `boards/`, `Cargo.*` equal `origin/main` `dac6d4d8`'s: `git diff --quiet origin/main HEAD -- crates examples boards Cargo.lock Cargo.toml` exits 0), mounted read-only:
+
+```
+flock -o ~/.cache/aet-architect/full-suite.lock nice -n 10 ~/bin/capped-run --mem 12G --tasks 8192 -- --rm \
+  -v /scratch/forge/aet-3311-work/src-24126be9:/repo:ro -v /scratch/forge/aet-3311-work/elfs:/work -w /repo \
+  -e CARGO_HOME=/work/cargo-home -e CARGO_TARGET_DIR=/work/target-img -e CARGO_BUILD_JOBS=6 -e RUST_TEST_THREADS=6 \
+  "$(cat container/IMAGE)" env -u TMPDIR bash /repo/spike/3311/build-elfs.sh
+```
+
+| ELF | sha256 | Prediction |
+|---|---|---|
+| `sentinel-01-minimal` | `ca26525231ea1b8639375a06573ee2b623ea1d6d141e6715b80f1b69b414e7e5` | moves from `6c08709b…`: **hit** |
+| `sentinel-02-bench` | `39e3894672a9fad2bb76f361b26ce6f3fc68a9fe23ecbb42cc8c229d43fa2268`, the kit's `sentinel-02-bench-txtfc.elf` | `39e38946…2268`: **hit** |
+| the package ELF | `f309534a…fedb` = `MANIFEST.json`'s (`bench_board_tier1`) | **hit** |
+
+**So:** `sentinel-01-minimal` is re-cut as `MIN-` on a new kit ELF, `sentinel-01-minimal-main.elf`; `REF-` and its ELF stay, unranked and unbound, as the record of what ran. `sentinel-02-bench`'s rows (`S02-`) run on the kit's `-txtfc` file, the same bytes: no second copy.
+
 ## 5. The rank
 
 `spike/3311/RANK.md`, made by `spike/3311/rank.sh`, whose header gives the rule. GPIO rows are R1 only for the pins the package configures, and only on a Sentinel-01 build. Otherwise B2's whole-word `OTYPER`/`PUPDR` masks would make every pin of a port a pass line, which is what a first run did (130 of 167 R1).
@@ -164,3 +183,8 @@ Prediction "R1 15–35": **MISS**. Every configured pin's `MODER`/`AFR`/`OTYPER`
 ## 6. The fence
 
 No worktree on Furnace, and no unmerged remote branch, changes `crates/aethelgard-cli/tests/bench_board_tier1.rs`, `docs/work-orders/AET-WO-3302.bench.md` or `AET-WO-3304.bench.md` against `origin/main`. Read with `git diff --name-only $(git merge-base …) -- <files>` for each of the 16 worktrees (`git worktree list`), and for each `origin/*` branch ahead of main. Prediction: **hit**. No stop.
+
+## 7. The cost (measured at the build)
+
+- **The kit's new rows: 517** (package 225, `MIN-` 153, `S02-` 139). Predicted 380–450: **MISS**, because the minimal re-cut (153) was not counted. The amended estimate, about 517, holds.
+- **Counted lines** (code and tests) are in FEEDBACK's gates, measured at the end.

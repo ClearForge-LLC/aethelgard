@@ -53,8 +53,8 @@ SETTLE=${BENCH_SETTLE:-3}
 # CONTROL-PREDICTIONS.md).
 declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007"
   [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007"
-  [sentinel-01-bench.elf]="0x20000000 0x2100b007")
-# The package ELF's word is BENCH.md's word 0 (row PKG-W0), written last by the same firmware.rs.
+  [sentinel-01-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal-main.elf]="0x20000000 0x2100b007")
+# The package ELF's word is BENCH.md's word 0 (row PKG-W0); main's minimal (AET-WO-3311) is the same firmware.rs.
 . "$here/probe.sh"
 . "$here/manifest.sh"
 die() { echo "run.sh: $*" >&2; exit 2; }
