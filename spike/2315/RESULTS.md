@@ -1,6 +1,6 @@
 # AET-WO-2315 RESULTS: the table (predicted, measured, cause)
 
-**The stop came first (WO §7, "two runs give different traces"),** so this table holds what was measured before it: S0, F1 and F1b at 100 µs in configuration (a), and X1. F2b, F3 (10 µs), B1 ((b)), A1 and A2 were not run. Each cell they would fill says so. Every figure is read from `out/` and carries the host's 1-minute load. **S0, smoke, flush, t1 and t2 ran on loop source before `ca14d981`, which no commit holds:** before the log-flush switch, the tmpfs `q.resc` and the wall breakdown. F1 and F1b ran on `ca14d981`'s source, unchanged since. The host is Furnace, 20 threads, shared with the builders in WO §4. Every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks; read back in `out/caps.log`) at nice 10, under the suite lock.
+**The stop came first (WO §7, "two runs give different traces"),** so this table holds what was measured before it: S0, F1 and F1b at 100 µs in configuration (a), and X1. F2b and F3 ran after the stop, as ruled at 10:00Z: §"After the stop". B1 ((b)) was dropped by that ruling, and A1 and A2 wait for C0. Each cell they would fill says so. Every figure is read from `out/` and carries the host's 1-minute load. **S0, smoke, flush, t1 and t2 ran on loop source before `ca14d981`, which no commit holds:** before the log-flush switch, the tmpfs `q.resc` and the wall breakdown. F1 and F1b ran on `ca14d981`'s source, unchanged since. The host is Furnace, 20 threads, shared with the builders in WO §4. Every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks; read back in `out/caps.log`) at nice 10, under the suite lock.
 
 ## The runs
 
@@ -12,6 +12,7 @@
 | t1 / t2 | `flight25` | 100 µs | 2 s, flushed / unflushed | 65 / 62 s | 25–29 | traces identical to each other |
 | F1 | `flight25` | 100 µs | 25 s, the flight as first written: **the defective run** (its input's mask, F-MASK; ruled 10:00Z) | 1,982 s | 20–37 | ran clean; **never lifted** (F-MASK, F-DELAY) |
 | F1b | `flight25b` | 100 µs | 25 s, the input corrected (PREDICTIONS §8) | 1,486 s | 11–30 | **flew**: lift-off, hover, land, disarm |
+| F2b | `flight25b` | 100 µs | 25 s, F1b again on cores 0–1, after the stop (10:00Z; PREDICTIONS §9) | 1,423 s | 10–20 | **identical to F1b**: trace, state, telemetry bytes and filtered Renode log |
 | X1 | — | — | SITL: `waf configure --board sitl` offline in the pinned ArduPilot image | 1 min | — | **refused**: no C++ compiler (`out/sitl/configure.log`) |
 
 ## The flight (F1b; PREDICTIONS §8, graded; §3's first-version rows graded in §8)
@@ -76,6 +77,19 @@
 | P4.4 | a parameter whose only source is "it flew" | none | **none.** `model/params.tsv` was committed in `42ba5bcb`, before any run, and is unchanged since (`git log -- spike/2315/model/params.tsv`) | — |
 | P4.5 | memory that grows with virtual time | sampled every virtual second; flat | sampled every 0.1 virtual second (`summary.json` `renode_rss_samples`, 250 a run): bounded (P1.6) | — |
 | P4.6 | the likely stops | RSS p 0.15, traces p 0.3, spend p 0.1 | **traces differ** | — |
+
+## After the stop: F2b and F3 (rulings 09:30Z and 10:00Z; PREDICTIONS §9, graded)
+
+F2b and F3 ran on the loop at `8d72e0e9`: `ca14d981`'s source plus the `window=` option, which F2b does not give. They ran after the stop, under the 10:00Z ruling's 1.5 h. They are judged on outcome, as 09:30Z asks, and F2b on its trace as well (sample 4).
+
+| id | quantity | predicted | measured | cause |
+|---|---|---|---|---|
+| P9.1 | F2b against F1b: the trace | identical, p 0.6 | **identical**. `trace_sha256` `76be2bdd…`, `state_hash` `4842d960…`, 380,732 events and `end_reads` equal. `trace.cbor`, `state.tsv` and `usart1.bin` byte-identical (`cmp`), and Renode's log identical once host lines and run paths are filtered (`out/determinism/F2b-F1b.txt`) | — |
+| P9.2 | F2b's outcome | lift-off 12.00–12.05 s; hover 0.85–0.93 m; ≤ 0.05°; touch-down 20.6–20.8 s; disarm 24.1–24.4 s; 0 late; Renode 740–880 MB | **F1b's, exactly**, because `state.tsv` and `usart1.bin` are byte-identical: lift-off 12.01 s; hover 0.862–0.916 m; 0.027°; touch-down 20.68 s; disarm 24.25 s; 0 late of 23,621. Renode peak **854,388 KiB** (875 MB, 815‰ of 1 GiB), 1.6 % above F1b's 840,524 KiB for the same trace | the peak is host-side: same emulation, different resident memory |
+| P9.3 | F2b's wall | 1,800–3,000 s | **1,423 s** ✗, faster than F1b's 1,486 s on three times the cores | *Inferred, not measured apart:* the load was lower (10–20 against 11–30), and Renode's work is about two busy threads (the CPU's and the monitor's), so two cores do not bind it. My prediction scaled with cores |
+| — | `Thread has been woken up` | — | F1b 9 lines, F2b 12, at **no common instant**, with identical traces (`out/determinism/F2b-F1b.txt`) | the warning's host-thread races do not by themselves move the emulation |
+
+**Sample 4, so n = 4 for the same input at 100 µs:** F1, F1b, S0 (to 9.0 s) and F2b. Only F1 split (at 8.14 s) from the others, so the share is 1 in 4.
 
 ## SITL (§5)
 

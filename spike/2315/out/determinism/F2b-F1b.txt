@@ -1,0 +1,18 @@
+# F2b vs F1b (sample 4; ruling 10:00Z item 4). Same input (flight25b.json 72ad3732…), 25 s at 100 µs, mode (a). The loop: F1b ran ca14d981's source, F2b 8d72e0e9's (the same plus the window= option, not given here). Cores 0–1 against 0–5; load 10–20 against 11–30
+## cmp
+trace/trace.cbor: identical
+state.tsv: identical
+usart1.bin: identical
+## sha256
+76be2bdd10f27cdfb85b42734367481068291b263d88a91e6ee4ebe7517039ac  F1b/trace/trace.cbor
+76be2bdd10f27cdfb85b42734367481068291b263d88a91e6ee4ebe7517039ac  F2b/trace/trace.cbor
+d320284f2a2ec66cf93d7e382186ff021bba60cd81ae506999c661e1e0a35d28  F1b/usart1.bin
+d320284f2a2ec66cf93d7e382186ff021bba60cd81ae506999c661e1e0a35d28  F2b/usart1.bin
+e91c00a021d8e2a58e3974f1bbc8701c9fcad33efbe3e61f11fb9bf8aafc1299  F2b/renode.log
+## Thread has been woken up (virtual instants)
+F1b: 00:00:00.948800000 00:00:02.898400000 00:00:09.265400000 00:00:11.270600000 00:00:12.795400000 00:00:13.820000000 00:00:15.721700000 00:00:19.494300000 00:00:19.612100000 
+F2b: 00:00:00.147800000 00:00:02.641900000 00:00:05.174200000 00:00:11.697100000 00:00:12.623400000 00:00:18.146900000 00:00:18.208000000 00:00:19.676900000 00:00:20.214200000 00:00:20.282700000 00:00:20.961600000 00:00:21.874100000 
+## renode.log, host lines filtered (Including script, Machine paused/resumed, Thread has been woken up) and run paths normalised
+F1b bdbf1930ec3797e8f9656cf4ac5444b16c89b40bade70fee31c37b0664ce44ad
+F2b bdbf1930ec3797e8f9656cf4ac5444b16c89b40bade70fee31c37b0664ce44ad
+identical
