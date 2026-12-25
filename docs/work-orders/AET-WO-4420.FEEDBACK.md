@@ -372,7 +372,7 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - So `gates` and the shards carry it without a `ci/` edit. Every CI step that runs real tools builds with `cargo
     build` inside the image, so it runs the binding for real: bench-package, S03, s03-bound and the foreign judge.
   - Cargo.lock gains one line (aethelgard-cli among its own dependencies) and no package. Q7 was asked on the bus
-    (18:59Z).
+    (18:46Z, corrected 18:52Z).
 - **Measured hash cost** in the image, warm: kicad-cli 0.21 s (574 MiB), renode 0.11 s, cargo 0.64 s (1.8 GiB),
   cargo-kani 0.87 s (2.6 GiB).
 - **Plants** (run.rs, all pass):
