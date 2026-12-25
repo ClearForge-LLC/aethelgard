@@ -395,7 +395,12 @@ fn claimants(spec: &Specification) -> Vec<Claimant<'_>> {
 /// connector-facing net.
 pub(crate) fn validate(spec: &Specification) -> Result<(), IrValidationError> {
     use OffboardKind as K;
-    let engine = crate::reserved_pins(crate::solve::engine_family(spec), spec.mcu.hse.as_ref());
+    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
+    // contract); M2 replaces this default with a refusal
+    let engine = crate::reserved_pins(
+        crate::family::of(&spec.mcu.part).unwrap_or(crate::family::Family::H7),
+        spec.mcu.hse.as_ref(),
+    );
     let mut seen = BTreeSet::new();
     for (i, r) in spec.mcu.reserved_pins.iter().enumerate() {
         let at = format!("mcu.reserved_pins[{i}].pin");

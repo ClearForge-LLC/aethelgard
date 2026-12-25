@@ -41,15 +41,6 @@ pub fn reserved_pins(family: Family, hse: Option<&crate::clock::Hse>) -> Vec<&'s
     }
 }
 
-/// The family the engine solves `spec` as (`AET-WO-5102`): its part's, or,
-/// for a part no family holds, the H7's, as before the dispatcher. The
-/// library admits a synthetic part (`Specification::validate` does not check
-/// that a part exists; the solver's own tests name one), and only the CLI
-/// refuses it by name, before any solve.
-pub(crate) fn engine_family(spec: &Specification) -> Family {
-    crate::family::of(&spec.mcu.part).unwrap_or(Family::H7)
-}
-
 /// What the engine's reservation is, as [`SolveError::ReservedPin`] names it.
 const ENGINE_RESERVED: &str = "debug port or oscillator";
 
@@ -57,7 +48,10 @@ const ENGINE_RESERVED: &str = "debug port or oscillator";
 /// the specification's `mcu.reserved_pins` (`AET-WO-4300i` F7), which every
 /// candidate filter reads, so no branch offers one.
 pub(crate) fn all_reserved(spec: &Specification) -> Vec<&str> {
-    let mut pins = reserved_pins(engine_family(spec), spec.mcu.hse.as_ref());
+    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
+    // contract); M2 replaces this default with a refusal
+    let family = crate::family::of(&spec.mcu.part).unwrap_or(Family::H7);
+    let mut pins = reserved_pins(family, spec.mcu.hse.as_ref());
     pins.extend(spec.mcu.reserved_pins.iter().map(|r| r.pin.as_str()));
     pins
 }
@@ -65,10 +59,13 @@ pub(crate) fn all_reserved(spec: &Specification) -> Vec<&str> {
 /// The refusal of a hand pin on a reserved `pin`: the engine's reason, or
 /// the declared one (`AET-WO-4300i` F7).
 pub(crate) fn reserved_refusal(spec: &Specification, pin: &str, claimant: &str) -> SolveError {
+    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
+    // contract); M2 replaces this default with a refusal
+    let family = crate::family::of(&spec.mcu.part).unwrap_or(Family::H7);
     let reason = match spec.mcu.reserved_pins.iter().find(|r| r.pin == pin) {
         // belt-and-suspenders: validate refuses a declared pin the engine also
         // reserves (`ReservedPinEngineReserved`); the engine's reason wins here.
-        Some(r) if !reserved_pins(engine_family(spec), spec.mcu.hse.as_ref()).contains(&pin) => {
+        Some(r) if !reserved_pins(family, spec.mcu.hse.as_ref()).contains(&pin) => {
             format!("`mcu.reserved_pins`: {}", r.reason)
         }
         _ => ENGINE_RESERVED.to_owned(),
