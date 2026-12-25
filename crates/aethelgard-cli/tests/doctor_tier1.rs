@@ -541,6 +541,36 @@ fn a_bridge_whose_version_names_no_ngspice_is_unusable() {
     }
 }
 
+/// `AET-WO-4420` B1b: in the pinned image, each tool `doctor` finds on the image's own `PATH` binds to the set this
+/// engine pins, and the bridge's ngspice library binds to its own. Every test build carries `stand-ins`, which runs
+/// an unbound tool, so this is where tier 2 shows that the real tools are the pinned ones.
+#[cfg(feature = "with-tools")]
+#[test]
+fn the_image_s_tools_bind_to_their_pinned_sets() {
+    let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+        .arg("doctor")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
+    for tool in [
+        "kicad-cli",
+        "renode",
+        "aethelgard-bridge",
+        "cargo",
+        "cargo-kani",
+    ] {
+        let line = v["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["tool"] == tool)
+            .unwrap_or_else(|| panic!("no {tool} line: {v}"));
+        assert_eq!(line["bound"], true, "{tool}: {v}");
+    }
+}
+
 #[test]
 fn doctor_takes_no_argument() {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
@@ -548,6 +578,26 @@ fn doctor_takes_no_argument() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(64));
+}
+
+/// `AET-WO-4420` B1b: a stand-in is found and probed (this test build carries `stand-ins`), and its line says it is
+/// not bound: no stand-in passes for a pinned tool in doctor's report.
+#[test]
+fn a_stand_in_s_line_says_it_is_not_bound() {
+    let cli = cli(Some(VERSION_BRIDGE), true);
+    let tb = toolbox(&[]);
+    let tmp = private_tmp("doctor-stand-in-unbound");
+    let (_, v) = doctor(&cli, &tb, &tmp.0);
+    for tool in ["kicad-cli", "renode", "cargo", "cargo-kani"] {
+        let line = v["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["tool"] == tool)
+            .unwrap_or_else(|| panic!("no {tool} line: {v}"));
+        assert!(line.get("path").is_some(), "{tool} found: {v}");
+        assert_eq!(line["bound"], false, "{tool}: {v}");
+    }
 }
 
 /// Each probe runs in a scratch of its own, as each subcommand's tool does:

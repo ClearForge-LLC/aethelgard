@@ -120,6 +120,11 @@ struct ToolLine {
     /// Where it was found; absent when it was not.
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
+    /// For a found tool, whether its set binds to this engine's pin (`run::bound`; AET-WO-4420): always true in a
+    /// release build, which refuses an unbound tool, and false for a test build's stand-in. For the bridge, the
+    /// ngspice library's set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bound: Option<bool>,
     /// What its probe reported; absent when it was not probed.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
@@ -362,6 +367,13 @@ fn absent(tool: &'static str, path: Option<&run::Tool>) -> ToolLine {
     ToolLine {
         tool,
         path: path.map(|t| t.path.display().to_string()),
+        bound: path.map(|t| {
+            match t.name {
+                analog::BRIDGE => run::bound(analog::NGSPICE_LIBRARY, None),
+                name => run::bound(name, Some(&t.path)),
+            }
+            .is_ok()
+        }),
         version: None,
         sandbox: None,
         ngspice_loaded: None,
