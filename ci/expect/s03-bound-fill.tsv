@@ -1,6 +1,8 @@
 # AET-WO-4423 A3b, ruled 2026-12-17T15:30Z and 17:31Z (a): Sentinel-03's board as KiCad 10.0.7 fills it under the board's
 # own rules (the copy `check drc` prepares, exactly as `fab` plots it), measured and judged by `aethelgard check fill` in
-# bench-package-s03-bound. Each row is a measured row prefixed by its board, written by `check fill --rows`. Since
+# bench-package-s03-bound. Each row is a measured row prefixed by its board. The `a3` rows are written by `check fill
+# --rows`. The `base` rows are held as AET-WO-4424 stage 2 wrote them (b74ca090, #518): `--rows` reads the board as
+# `extract` does, so it refuses the stripped base board, and a base writer is AET-WO-4427's (ruled 2026-12-25T20:10Z). Since
 # AET-WO-4424 stage 2 the board is Sentinel-03 itself (examples/sentinel-03.json, U32 tied by R92, U30 and U31.B bound),
 # not the retired plant:
 #   base    the same emitted board with its one sense keep-out (`sense U32.1`) removed and nothing else

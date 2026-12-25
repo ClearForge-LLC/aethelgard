@@ -14,11 +14,16 @@ pub mod records;
 
 /// `AET-WO-4425` (Q4, ruled 2026-12-25T08:05Z): the kinds `validate`'s checks
 /// after the parse refuse with, in their order (the binary's `checks`, which
-/// `verify` shares). The enumeration test plants every one and holds it
-/// refused alike, by kind, id, path and exit code, by `validate` and `verify`.
-/// A kind a check refuses with that is not listed here has no plant, and fails
-/// that test. The three spelled here are the binary's own; the rest are their
-/// errors' kinds.
+/// `verify` shares), listed by hand from reading those checks. The enumeration
+/// test plants each kind listed here and holds it refused alike, by kind, id,
+/// path and exit code, by `validate` and `verify`. It cannot see a kind a
+/// check refuses with that is missing from this list: the list is kept by
+/// reading the checks, not by a test. The three constants below are the
+/// binary's own, and its checks use them. `ledger::Stale::KIND` and
+/// `readiness::DRIFTED` are shared constants. `UnknownPart`, `PartNotDrawable`
+/// and `OutlineTooSmall` are literals: they spell the kinds the checks pass
+/// through `kind()`, from svd-hal's `PinTableError`, the IR's drawable
+/// refusal and eda's `EmitError`.
 pub mod check_kinds {
     /// A `power.loads` entry names a part the emitter does not draw.
     pub const LOAD_NAMES_UNDRAWN_PART: &str = "LoadNamesUndrawnPart";

@@ -14,7 +14,8 @@
 //! is refused by `validate` and by `verify` alike: the same exit code and the
 //! same error object (kind, id, path, message). A plant's in-process refusal
 //! is matched to its key, so it plants the variant it says. The CLI checks'
-//! kinds are `aethelgard_cli::check_kinds::ALL`, in the checks' order.
+//! kinds are `aethelgard_cli::check_kinds::ALL`, in the checks' order, a
+//! list kept by hand: a kind missing from it is not seen here.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

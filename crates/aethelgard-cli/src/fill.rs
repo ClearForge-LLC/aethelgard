@@ -20,8 +20,11 @@
 //! `--rows`, the board is also read as `extract` reads it (its keep-outs held
 //! to the ones its sense branches derive), so the rows carry its `sense` rows
 //! (`AET-WO-4424` F7). `--expect` judges the measured facts
-//! (`aethelgard_eda::fill::judge`); `--rows` writes the measured rows, the
-//! one way `ci/expect/s03-bound-fill.tsv` is written.
+//! (`aethelgard_eda::fill::judge`); `--rows` writes the measured rows. That
+//! is how `ci/expect/s03-bound-fill.tsv`'s `a3` block is written. Its `base`
+//! block is held as `AET-WO-4424` stage 2 wrote it (`b74ca090`, #518): the
+//! `base` board has its sense keep-out stripped, so this reading refuses it,
+//! and restoring a `base` writer is `AET-WO-4427`'s (ruled 2026-12-25T20:10Z).
 
 use std::ffi::OsString;
 use std::fs;

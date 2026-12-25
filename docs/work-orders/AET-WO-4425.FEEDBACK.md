@@ -2,6 +2,33 @@
 
 Builder `aetver`. Base `main` `2d9f8337` (#524). Predictions `a91625d5` were committed before any measurement. The measured record is `spike/4425/KINDS.md`, with `kinds.tsv` and `plants/`. The `:1566` proposal is `spike/4425/NOT-JUDGED.md`.
 
+## Rulings relied on
+
+Each ruling is quoted from the bus (`~/.cache/aet-bus/aetver.md`), beside the departure from the work order it allows. Line numbers are at this branch's head.
+
+- **Step 0, architect 2026-12-25T08:05Z:**
+  - **Q1: (ii).** "Widen the fence to `crates/aethelgard-cli/src/generate.rs`, for the guard's call only. The IR type and function hold the rule. svd-hal's public `board::generate`/`generate_with` get the precondition in their doc comment. Don't add (i)'s I2C half: one guard, one place."
+    - Allows the `:1570` guard in the cli's `generate.rs` (`power_up_held`, `generate.rs:115`, called at `:226` and `:266`), not in svd-hal. svd-hal may not read `Specification` (`RUL-16`, `spike/4425/KINDS.md:112`), so it gets only the doc precondition (F15).
+  - **Q2:** "right after the parse, before `draws_a_board` and the solve. `verify` then names exactly what `validate` names."
+    - Allows `checks()` before the solve, at `verify.rs:2277` (F14).
+  - **Q3:** "Edit the TSV header lines 8–9 so they're true. A `ci/expect/` byte moves, named, in FEEDBACK. Don't regenerate the `base` block. … 1325's byte gate covers `ci/expect/*`, so tell aet1325 on the bus which bytes your PR moves."
+    - Allows the TSV header bytes in `ci/expect/s03-bound-fill.tsv` (`c54b1626`; lines 3–5 again at F20). aet1325 was told at 08:09Z, and again for F20.
+  - **Q4:** "the full shape is confirmed, with the nested enums matched exhaustively. The `macro_rules!` list generates the match and the iterable list; the JSONL plants are read at run time."
+    - Allows the enumeration test's shape (`tests/enumeration/mod.rs`, the `kinds!` lists, `tests/fixtures/refusal-plants.jsonl`).
+  - **Q5:** "Build the one `supply_tier1.rs:241` case at `validate`, and keep eda's as the late guard. Acceptance line 3 will measure about 0: record that measured value plainly, with the reason (that job runs no `verify`). Don't change the job to make a saving appear."
+    - Allows `limits_loaded`'s check, and acceptance line 3 recorded as ≈0 (F18).
+  - **F-a:** "the 61 unplantable kinds are arms with a reason, each named in `kinds.tsv`. Not a stop."
+  - **F-b:** "Add a plant for it … so the refusal is tested, since no committed fixture reaches it."
+  - **`:1566`: (d).**
+- **The fence, architect 08:40Z:** ":1570 as built is accepted. … (b): drop the tier-2 test. Add `--rows s03-board/rows.tsv` and a `cmp` against the `a3` block to the existing `ci.yml:697` step, and show the 'rows ignore senses' mutant killed there. … Touch only that one step, and tell aet4419 on the bus which step and lines."
+  - Allows the `ci.yml:702-710` step's `--rows`, `sed` and `cmp` lines, and `with_tools.rs` restored (F12). aet4419 was told.
+- **09:10Z (to all builders):** #519 merged; merge main by a merge commit. That led to `verify`'s call and svd-hal's precondition, after #519.
+- **09:15Z (to all builders):** prune your own `/scratch` trees, and check `df -h /scratch` before a job writing over 10 GiB.
+- **12:20Z:** "no reorder. The lock queue stays first come, first served. Push when your prepush is green."
+- **16:15Z (to all builders), #531's ratchet:** "run `AET_RUL23_WRITE=1 cargo test -p aethelgard-ir --test rul23_ratchet`, check that the baseline diff is only the keys your change meant to move, and commit it with a message naming them."
+  - Allows `780ace44`'s baseline key, `generate.rs fn power_up_held 1`.
+- **#536's review, 20:10Z:** "One push." The blocker: remove `enumeration::probe` (F19). The `base` block: "don't add an input in this PR. Make the two statements true instead … Restoring a `base` writer moves to `AET-WO-4427`" (F20). The rulings quoted here. `lib.rs`'s `check_kinds` doc (F21). Merge main and regenerate the hash list (F16). The PR body's counts, and acceptance item 3 from this push's CI.
+
 ## §0. Step 0: measured
 
 ### F1. `verify` refused five of `validate`'s seven check kinds differently, or not before any gate
@@ -251,6 +278,7 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
   - `battery_sag_tier1` gives `ScratchUnsafe`: `env_clear` leaves no HOME, and it passes as root in the image;
   - `supply_four_layer_tier1` gives `ToolMissing kicad-cli` (`ci/tools-only.tsv:11`).
 - **Acceptance line 3:** the time saved on `bench-package-s03-bound` is ≈0. That job runs no `verify` (Q5, ruled: record it plainly; the job is unchanged).
+  - Measured on #536's CI at `7244170b` (run `51834617005`): `bench-package-s03-bound` took 30 m 52 s, against 31.2–35.7 min on main, within main's spread.
 - **The stage's size** (the ceiling as `docs/process.md` counts it, #525), counted from main `51cd4078`:
   - **Counted:** 1,931 lines in all.
     - tests, plants included, 1,288: the enumeration list and its 306 plants, which no test regenerates, so they count;
@@ -259,9 +287,30 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
     - `ci.yml` 7.
   - **Not counted:** evidence 952; required records 314; held data (the TSV header) 4.
   - So it is under about 2,500, and not a stop.
+  - **After #536's review fixes:** 1,945 counted, +14. Code +8 (`fill.rs` and `lib.rs` docs). Tests −25 (the probe out, one header line in). The probe moved to `spike/4425/probe.rs` is counted as a spike script, +31. The TSV's header (+2) is held data, and `rul23-baseline.tsv` (+1) is a generated fixture its test rewrites. Neither is counted.
 
 ### F19. CI on #536: `tools-shard (7)` refused the ignored probe; the probe moved to `spike/4425/probe.rs`
 
 - **What failed:** run `51834617005`, job `tools-shard (7)`. Every test passed ("shard: ws: 0 failed, 1 ignored"), but `ci/shard.sh:333` refuses any ignored test (`die "$suite: $f failed, $ig ignored"`). The ignored test was `enumeration::probe`, the `#[ignore]`d helper I used to find plants. It is not a test of anything. `pin_table_sources.rs:381` already records the rule.
 - **Fix:** the probe now sits in `spike/4425/probe.rs`, uncompiled, as spike 2309's and 4416's probes do, with a header saying how to paste it back. The enumeration module loses 26 lines. `validate_cli`: 27 passed, 0 ignored. Clippy and fmt are clean. No test changed.
 - **Why prepush passed:** prepush runs `ci/gates.sh`, which reads cargo's results and does not apply shard.sh's ignored-test refusal. So a new `#[ignore]` passes prepush and fails CI. This is a backlog finding: one rule, now checked in only one of the two gates.
+
+### F20. The `base` block of `ci/expect/s03-bound-fill.tsv` is held, not written (#536's review, ruled 20:10Z)
+
+- **What changed:** `--rows` now reads the board as `extract` does (F8). On the `base` board, whose sense keep-out is stripped, that read refuses (`readiness_tier1::check_fill_refuses_…`). So `--rows` cannot write the `base` block, though two statements said it could.
+- **Ruled:** "don't add an input in this PR. Make the two statements true." Both now are, and the README's copy of the claim is corrected too:
+  - `fill.rs:23-27`: `--rows` writes the `a3` block. The `base` block is held as `AET-WO-4424` stage 2 wrote it (`b74ca090`, #518), and a `base` writer is `AET-WO-4427`'s.
+  - the TSV header, lines 3–5, says the same. It is a named `ci/expect/` byte move (Q3), and aet1325 is told on the bus;
+  - `crates/aethelgard-cli/README.md:281`.
+  - The `base` rows are unchanged: their `sha256` at the head equals `b74ca090`'s.
+- **What CI does with `base`:** it never re-measures the `base` board. `--expect` reads its `touch` rows only as the reference, the contacts the keep-out is judged against.
+  - **Prediction:** if `--rows` could read that board, it would write the same 135 `island`, 7 `mode` and 135 `touch` rows. It would add one `sense` row, `base sense U32.1 GND F.Cu`, because the sense branch is derived from the specification, not from the keep-out.
+- **`AET-WO-4427`'s carried item 3** (`AET-WO-4427.md:48`: "`check fill --rows` alone writes no `sense` rows") is done by this change for the `a3` board, which the gate measures (F8, and the `ci.yml` `cmp`). What remains there is the `base` writer above.
+- **Left, a finding for 4427:** the `--rows` help, `main.rs:325` ("how the expectation file is written"), is copied into `crates/aethelgard-cli/tests/mcp-tools.json:258`, the MCP tool surface. So it is unchanged here. It is true of the `a3` block, which is the one written.
+
+### F21. `check_kinds`'s doc said more than the test can see (#536's review)
+
+- **The claim was false:** `lib.rs` said "a kind a check refuses with that is not listed here has no plant, and fails that test". No test can find a kind missing from `check_kinds::ALL`. The enumeration plants and judges only the kinds listed.
+  - `UnknownPart`, `PartNotDrawable` and `OutlineTooSmall` are literals spelling the kinds that the checks pass through `kind()`, from svd-hal's `PinTableError`, the IR's drawable refusal and eda's `EmitError`.
+- **Chosen:** say what the test holds, not shared constants. A shared constant in three crates would still not let a test see a kind `checks()` returns but `ALL` omits, because the kinds come from other crates' `kind()` methods.
+- **Now:** the doc says the list is kept by hand from reading the checks. The test holds each listed kind planted and refused alike, and does not see a missing one. The enumeration module's header says the same.
