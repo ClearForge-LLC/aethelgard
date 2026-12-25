@@ -2930,7 +2930,18 @@ fn package(
     if let FabMode::Rebind { committed, .. } = mode {
         let mut derived = exported.files.clone();
         derived.insert(fab::MANIFEST.to_owned(), manifest.clone());
-        rebind::matches(committed, &derived).map_err(crate::stopped)?;
+        // `AET-WO-3310` F25, ruled 2026-12-25T01:25Z: the ELF this verify
+        // judged may move, and only with no finding (`rebind::Firmware`).
+        let elf_name = fab::elf_name(&report.project_name);
+        let firmware = report
+            .elf_sha256
+            .as_deref()
+            .map(|judged_sha256| rebind::Firmware {
+                name: &elf_name,
+                judged_sha256,
+                findings: report.findings.len(),
+            });
+        rebind::matches(committed, &derived, firmware).map_err(crate::stopped)?;
     }
     fab_report.fabrication_ready = not_refused_on(mode, gap);
     match mode {

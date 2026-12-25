@@ -1,0 +1,40 @@
+B01 killed (selftest: 6 ok, 1 FAIL) a second run is refused (G1)
+B02 killed (selftest: 0 ok, 1 FAIL) RDP 0xAA (G3)
+B03 killed (selftest: 0 ok, 1 FAIL) OPT_BUSY 0 at the start
+B04 killed (selftest: 0 ok, 1 FAIL) OPTCHANGEERR 0 at the start
+B05 killed (selftest: 6 ok, 1 FAIL) BOR_LEV 11 already: nothing written (G2)
+B06 killed (selftest: 0 ok, 1 FAIL) OPTCR locked at the start (G4)
+B07 killed (selftest: 0 ok, 1 FAIL) every _PRG equals its _CUR (G5)
+B08 killed (selftest: 0 ok, 1 FAIL) a failed key write stops
+B09 killed (selftest: 0 ok, 1 FAIL) OPTCR unlocked after the keys
+B10 killed (selftest: 0 ok, 1 FAIL) the pairs again after the keys
+B11 killed (selftest: 0 ok, 1 FAIL) OPTSR_PRG reads back the word written
+B12 killed (selftest: 0 ok, 1 FAIL) bor.done before OPTSTART
+B13 killed (selftest: 0 ok, 1 FAIL) OPT_BUSY clears within 10 s
+B14 killed (selftest: 1 ok, 1 FAIL) BOR_LEV reads 11 after
+B15 killed (selftest: 0 ok, 1 FAIL) no other bit moved
+B16 killed (selftest: 0 ok, 1 FAIL) OPTCR locked after OPTLOCK (exit 3)
+B17 killed (selftest: 3 ok, 4 FAIL) the word as read with bits 3:2 set
+B18 killed (selftest: 0 ok, 1 FAIL) a refusal after the keys relocks
+P01 SURVIVED (selftest: 1 ok, 0 FAIL) a read with no word
+P02 killed (selftest: 0 ok, 1 FAIL) exactly one word
+P03 killed (selftest: 0 ok, 1 FAIL) the address asked for
+P04 killed (selftest: 1 ok, 1 FAIL) never a probe prompt
+P05 killed (selftest: 0 ok, 1 FAIL) no verdict from a dry run
+P06 SURVIVED (selftest: 2 ok, 0 FAIL) stdin /dev/null
+R01 killed (selftest: 0 ok, 1 FAIL) the ELF's sha256
+R02 killed (selftest: 0 ok, 1 FAIL) the boot word gates its group, each ELF its own
+R03 killed (selftest: 0 ok, 1 FAIL) an ungated row is not judged
+R04 killed (selftest: 12 ok, 1 FAIL) agree only when (raw & mask) == expected
+R05 killed (selftest: 0 ok, 1 FAIL) no word: unclear
+R06 killed (selftest: 12 ok, 1 FAIL) the BOR_LEV row waits for bor.sh
+R07 killed (selftest: 6 ok, 1 FAIL) the as-delivered row is not judged after bor.sh
+R08 killed (selftest: 9 ok, 4 FAIL) record rows are never judged
+R09 killed (selftest: 0 ok, 1 FAIL) --verify only if the help offers it
+R10 killed (selftest: 0 ok, 1 FAIL) verify only if the command exists
+R11 killed (selftest: 0 ok, 1 FAIL) a failed download
+R12 killed (selftest: 12 ok, 1 FAIL) exit 0 only if every judged row agrees
+R13 killed (selftest: 12 ok, 1 FAIL) an unknown row is refused
+R14 killed (selftest: 1 ok, 1 FAIL) only the rows asked for
+R15 killed (selftest: 0 ok, 1 FAIL) an ELF with no boot word known is never judged
+killed 37, survived 2
