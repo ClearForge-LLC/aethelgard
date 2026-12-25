@@ -1,0 +1,251 @@
+# AET-WO-4425 FEEDBACK
+
+Builder `aetver`. Base `main` `2d9f8337` (#524). Predictions `a91625d5` were committed before any measurement. The measured record is `spike/4425/KINDS.md`, with `kinds.tsv` and `plants/`. The `:1566` proposal is `spike/4425/NOT-JUDGED.md`.
+
+## §0. Step 0: measured
+
+### F1. `verify` refused five of `validate`'s seven check kinds differently, or not before any gate
+
+- **Where:** `verify.rs:2259` (base). The table is `KINDS.md`.
+- **Type:** defect. It is the false pass of `AET-WO-4424.FEEDBACK.md:241`, measured.
+- **Same in both commands:** every kind before the checks. That covers 2 `read_input`, 4 `parse_spec` and 279 planted IR kinds: 285 of 285 byte-identical.
+- **Differs:**
+  - **Kind differs:** `PartNotDrawable`, where `verify` names the emitter's `UnknownPart`. The no-ledger `UnwitnessedAcknowledgementStale`, where `verify` names solve's own kind.
+  - **Path dropped:** `UnwitnessedAcknowledgementStale` and `OutlineTooSmall` (`verify.rs:518`'s `refuse` carries no path).
+  - **Not before any gate:** `LoadNamesUndrawnPart` and `LoadPartOffRail`.
+- **Recommendation:** step 1 (1).
+- **Decision:** none. It is the work order.
+
+### F2. 61 of the 342 IR kind strings cannot be planted from a specification
+
+- **Where:** `kinds.tsv`, its last 61 rows, each with its construction site.
+  - 33 only from `SolvedTopology::validate`.
+  - 2 only from `ardupilot_clock::hold`.
+  - 4 only from a malformed compiled-in table.
+  - **22 reachable from `Specification::validate`, but only through a table row no committed table holds, or through words `solve` derives itself.**
+- **Type:** limit. It is also a measured value the predictions did not state (P1 1 said 301 planted; 279 were).
+- **Recommendation:** the enumeration test holds each as an arm with its reason and no plant. Because both commands share `parse_spec`, a later table that makes one reachable is refused identically.
+- **Decision:** the architect (Q4, on the bus 07:30Z).
+
+### F3. `:1570`'s live under-wait is a power-up part on the MCU's own rail at about 2.83–3.299 V. The row's 1.8 V example is already refused
+
+- **Where:** `KINDS.md` §`:1570`.
+- **Type:** limit. It is a measured value the predictions did not state (P3 21).
+- **What refuses lower rails today:**
+  - a BMP581 board at 1.9 V: `DomainOutsideConsumer` (the MCU's 2,680 mV floor);
+  - at 2.8 V: `SupplyOutsidePart` (the flash);
+  - behind a crossing: `PartOnWrongBus` (BMP581) and `OutputDelayMissing` (ICM42688P).
+- **What passes:** `sentinel-01-ext-bmp581` at 2,850 mV validates, and `generate` writes the same 2,341 µs as at 3.3 V.
+- **Fixtures:** no committed fixture has a power-up part below 3,300 mV.
+- **Recommendation:** Q1.
+- **Decision:** the architect.
+
+### F4. `roadmap.md:1446` is partly stale
+
+- **Where:** `roadmap.md:1446`; `ci.yml:671-775`.
+- **Type:** process (a steering document).
+- **What it gets wrong:**
+  - `bench-package-s03-bound` runs no `verify`. The 42-minute `verify` is `bench-package-s03`'s.
+  - Neither reaches `monitor_untapped` on Sentinel-03 since `4424`.
+- **Measured** (main's last three green runs): `-bound` 31.2–35.7 min, of which `extract` is 25.8–28.6 min; `bench-package-s03`'s `verify --fab-out` 29.6–33.2 min.
+- **What stays late, named:** `monitor_untapped` (copper-judged), and `SupplyTerminalMissing`'s board-read cases.
+- **Recommendation:** the architect rewords the row.
+- **Decision:** the architect (Q5).
+
+### F5. `roadmap.md:1566` cites "`4418` I3 (b), deferred", but the record says "ruled (a)"
+
+- **Where:** `AET-WO-4418.FEEDBACK.md` I3 reads "Informational, exit 0 (ruled (a))". The "(b)" is the other option in `spike/4418/RESULTS.md:115`.
+- **Type:** process (a steering document).
+- **Recommendation:** correct the row when `:1566` is ruled.
+- **Decision:** the architect.
+
+### F6. `verify` refuses a kind `validate` does not check: `ConditionAcknowledgementStale`
+
+- **Where:** `verify.rs:2327`; `validate`'s `conditions_current` checks drift only.
+- **Type:** backlog. It is the reverse direction, outside this work order ("`verify` refuses what `validate` refuses").
+- **Recommendation:** a §7.1 row. `validate` could refuse it from `readiness::stale`, which takes the specification alone.
+- **Decision:** the architect.
+
+### F7. Failed predictions
+
+- **P1 11:** `validate`'s checks on Sentinel-03, predicted at 3–15 s, measured at 0.12–0.13 s (load 33).
+- **P2 14:** `-bound`'s steps (`KINDS.md` table); `check fill` takes 7–10 s, not minutes.
+- **P1 10:** `drawing_holds` does judge an undrawn board.
+- **P1 1** and **P3 21:** above, F2 and F3.
+- **P4 26:** `--rows` on the `base` board (its keep-out stripped) does not gain a sense row: the read refuses it (F8).
+
+## §1. Step 1: built
+
+### F8. `check fill --rows` writes its `sense` rows (`AET-WO-4424.FEEDBACK.md:183`, F7)
+
+- **Where:** `fill.rs:115` (`7895d2ea`). `--rows` now reads the prepared board as `extract` does, as `--expect` does. Plain `check fill` is unchanged.
+- **Measured in the image** (`capped-run`, 8 GiB, swap 0; load 39.3). On main's emitted Sentinel-03 (`1a1bad12…`), `--rows` writes the `a3` block of `ci/expect/s03-bound-fill.tsv` byte for byte: 290 rows, sha256 `b7c86a8a…`. `sense_pins` is `["U32.1 F.Cu"]`. At the base it wrote 289, lacking exactly `sense U32.1 GND F.Cu`.
+- **Tests:**
+  - `readiness_tier1::check_fill_refuses_…` (tier 1): a keep-out-stripped board under `--rows` alone is refused before any tool, as under `--expect`, and no file is written.
+  - the byte-for-byte check is CI's `check fill` step, not a tier-2 test (F12, ruled (b)).
+- **Mutant:** the guard reverted to `--expect` only. Killed by the tier-1 test (`ToolMissing` instead of the refusal).
+- **Adversarial (§5, a planted `--rows` file):** I planted two expectation files. One has `a3`'s sense row as `U33.1`; the other drops it. `--expect` fails both (exit 1): "senses: the board is not the one the file states: run only [U32.1 GND F.Cu], file only [U33.1 …]" (or `[]`). The committed file passes.
+- **Type:** defect, fixed.
+- **Open:** Q3, the TSV's header lines 8–9 ("`--rows` alone writes none"), which are now untrue. The `base` block cannot be regenerated by `--rows`: its board has its keep-out stripped, which the read refuses (the tier-1 case above).
+
+### F9. `roadmap.md:1570`: a power-up wait on a rail below 3.3 V is refused where the crate is generated
+
+- **Where:**
+  - the IR type and function: `crates/aethelgard-ir/src/power_up.rs` (`RailBelowRamp`, kind `PowerUpRailBelowRamp`; `held`);
+  - the calls: `generate.rs` `tree` and `board_tree`, after `generable` (commit `1c9726dd`).
+- **Ruled:** (b) 06:40Z and (ii) 08:05Z.
+- **The rule:** `held` judges every declared I2C and SPI device whose part has a wait in svd-hal's own table (`power_up_us`, passed in, so the parts judged are exactly the ones waited for). The device is refused when its domain's nominal is below 3,300 mV, or when the domain is not declared.
+- **The plant:** `sentinel-01-ext-bmp581` at 2,850 mV.
+  - `validate` and `solve` accept it.
+  - `generate`, `prove --spec` and `verify` each refuse it by name (exit 2, id `U5`) before any tool, writing nothing (`generate_tier1::a_power_up_wait_…`, 3.0 s).
+  - At 3,300 mV, `generate` writes it.
+- **Mutants:** four, all killed, each log read.
+  - The threshold `<` → `<=`: the IR boundary test, and the CLI's 3,300 mV generate.
+  - The wait condition dropped: the IR test, and `generate_tier1`'s 1.8 V stand-in now refused (`U2 (BME280) … 0 us`).
+  - `tree`'s call dropped: `generate` exit 0.
+  - `board_tree`'s call dropped: `prove` reaches `cargo`.
+- **The 1.8 V fixtures** keep their coverage (§7). `generate_tier1`, `own_models_tier1`, `cli_backlog_tier1`, and svd-hal's `kernel_scar` and `board` all pass. Their parts have no wait.
+- **`ledger.rs:1926` needs no guard:** in `verify` it is reached only after `generated` → `tree` (`verify.rs:2297` before `:2310`). One guard, one place, as ruled.
+- **Outside the fence, besides the guard's call:**
+  - one `GenerateError` variant (its `Display`, `kind`, `id` and `internal` arms);
+  - one `pub mod power_up;` line in IR `lib.rs` (no variant).
+- **Waits for #519:** svd-hal's `board::generate`/`generate_with` doc precondition. Those functions are in `board.rs`, which is #519's.
+- **Does `validate` accept that spec, and is that consistent with `roadmap.md:839`?** Yes, and it is consistent.
+  - It is a generator's limit of the class `generable` already holds (`HseNotGenerated`, `CoreSupplyNotGenerated`): a true specification, accepted by `validate` and `solve`, that the generator cannot yet serve.
+  - The 2026-11-15 ruling (`:839`) keeps a lower rail valid.
+  - The wait table is svd-hal's, and `validate` names no generator's limit. So it is not a stop.
+- **Type:** defect, fixed.
+
+### F10. `roadmap.md:1446`: `validate` names a drop limit its load has no pin on (Q5)
+
+- **Where:** `main.rs` `limits_loaded`, called by `drawing_holds` (`f1fc1bf4`).
+- **The check:** on a drawn board, each `power.drop_limits` entry's load must be drawn with a pin on the domain and on `GND`. The load is a radio module on its own rail apart from the MCU's, or else the MCU, as eda's `load_of` (`supply.rs:1624`) chooses.
+- **The refusal:** `SupplyTerminalMissing`, with eda's message, plus `id` (the domain) and `path`. Eda's check (`supply.rs:1968`) stays as the late guard.
+- **Equal to the gate, measured:** `supply_tier1::a_limit_on_a_domain_…` now holds `validate`'s kind and message equal to `extract`'s on the emitted unsplit board (120 s, host).
+  - First run: `validate` named `ConditionAcknowledgementDrifted` instead. The `gated()` helper rewrites the stackup, so the acknowledged conditions drift. `validate` holds them before the drawing, and `extract` judges no acknowledgement.
+  - That is §5's "two refusals at once": `validate`'s order is right. The test now drops the acknowledgements, so both judge the one defect.
+- **No committed spec moves:** `validate` on all 98 is byte-identical before and after.
+- **`board.drawn: false` is not refused** (§5): only a drawn board reaches the gate.
+- **The widened early return:** a drawn board with drop limits and no outline bound or named load (the power fixture reduced to its MCU and regulators, `validate_cli`) was accepted before and is refused now.
+- **Mutants:** four, all killed. The call; the widened early return; the drawn filter; the radio-module load (Sentinel-03 then refused on `VDD_3V3_RF`).
+- **Not built:**
+  - the `GND` side has no plant: every load is drawn with a ground pin;
+  - `SupplyTerminalMissing`'s other spec-level cases are already shadowed by IR validation (step 0).
+- **Acceptance line 3:** `bench-package-s03-bound` runs no `verify`, so the time saved there will measure about 0. That will be recorded plainly, as ruled.
+- **Type:** defect, fixed.
+
+### F11. Step 0's table missed five IR variants; five kind strings are shared by eleven variants
+
+- **Where:** the enumeration list (`tests/enumeration/mod.rs`), generated from the enums by `spike/4425/plants/enumerate.py`.
+- **Missing from step 0's table:** `kinds.tsv` has no row for these five IR variants, each a real variant with its own kind string:
+  - `PinCapacitanceBelowTypical`
+  - `MotorTiming`
+  - `OffDomainAboveLimit`
+  - `SerialBaudOutOfRange`
+  - `SerialBaudTolerance`
+- **Shared kind strings:** five strings are spelled by more than one variant, so a plant keyed by kind string proved only one variant of each group:
+  - `UnknownDomain`: the top-level variant and the pin-device one;
+  - `DuplicateReference`: `DuplicateReference` and `EmitterReference`;
+  - `SupplyOutsideSpeedTable`: the top-level variant and `speeds::SupplyOutsideTable`;
+  - `PowerPartUnknown`: power, `pin_device::PassivePartUnknown`, and offboard;
+  - `McuPinStructureUnheld`: pin-device and offboard.
+- **Step 0's counts were by kind string.** By variant there are 353 (187 top-level plus 166 nested).
+- **One provisional resolution was wrong, and the in-process match caught it:** the `McuPinStructureUnheld` plant reaches `offboard::McuPinStructureUnheld`, not the pin-device variant.
+- **Type:** defect in step 0's record, corrected here. `KINDS.md` is left as measured.
+
+### F12. The fence question, ruled (b): `--rows` is checked in CI's existing step
+
+- **Where:** `.github/workflows/ci.yml:698-710`, the step "Sentinel-03's fill gives up only its sense pins" (`c0f805a1`).
+- **The change:** the same `check fill --expect` run writes `--rows s03-board/rows.tsv`, and a `cmp` holds it to the file's `a3` block byte for byte.
+- **The tier-2 test is dropped:** `with_tools.rs` is back to its bytes before `7895d2ea`. aet4419, who is rewriting `ci.yml`'s shards, is told the step and its lines.
+- **Measured in the pinned image** (`capped-run` 8 GiB, swap 0; load 21.3), on main's emitted Sentinel-03, running the step's own script text:
+  - the fixed binary passes (rc 0);
+  - **mutant: the `--rows` file drops its `sense` rows.** The judged rows keep them, so `--expect` passes (verdict pass, `sense_pins ["U32.1 F.Cu"]`), and the `cmp` refuses (rc 1, line 8, `sense U32.1 GND F.Cu`). Killed;
+  - **mutant: the rows ignore the senses.** `--expect` itself refuses it ("senses: … run only [], file only [U32.1 GND F.Cu]"), so it says nothing about the `cmp`;
+  - restored, the step passes again.
+- **The other mutant**, the `--rows` guard (`fill.rs:116` reverted to `--expect` only), is killed by `readiness_tier1` (F8). In CI's step, `--expect` is also given, so the senses are derived anyway.
+- **Type:** defect, fixed.
+
+### F13. §5, the adversarial pass (the items that need no `verify`)
+
+The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for each, `validate` and `generate`:
+
+| plant | `validate` | `generate` |
+|---|---|---|
+| rail at 3,300 mV | 0 | 0 |
+| rail at 3,299 mV | 0 | 2 `PowerUpRailBelowRamp` `U5` |
+| `U5` on `VDD_NONE`, a domain no one declares | 2 `UnknownDomain` | 2 `UnknownDomain` (the parse's IR validation, first) |
+| `U5` with no `supply` | 2 `SchemaViolation` | 2 `SchemaViolation` (`supply` is required) |
+
+- **The undeclared domain:** `held` itself refuses it (`nominal_millivolts: None`, the IR unit test), so a library caller of `tree` that skips `validate` is not passed.
+- **Two refusals at once:**
+  - stale plus drawing: `validate` names the stale acknowledgement first (step 0's plant 13);
+  - drifted conditions plus the drop-limit defect: `validate` names `ConditionAcknowledgementDrifted` first (F10).
+  - In each, `validate`'s order is the checks' order. `verify` will share it.
+- **`board.drawn: false`:**
+  - the drop-limit check judges nothing (F10);
+  - step 0's undrawn `LoadPartOffRail` plant (row 14) stays refused by `validate`, as at the base.
+- **A `validate` refusal with an exit code other than invalid-spec:** `UnreadableInput`, `InputTooLarge` and `InvalidJson` (exit 3). They are in the enumeration's read group, held to the same exit code in both commands.
+- **The planted `--rows` file:** F8.
+- **The shared check's wall time:** F14.
+
+### F14. `verify` runs `validate`'s checks: the one call, right after the parse (Q2, after #519)
+
+- **Where:** `verify.rs`, right after `parse_spec`. Before `draws_a_board`, the solve, `generated`, the ledger and every gate, `verify` calls `crate::checks(&spec, &spec_sha256)`, the function `validate` calls (`main.rs`). Its refusal is emitted whole, so its path is kept: `verify`'s `refuse` at `verify.rs:518` takes none.
+- **Measured by the enumeration test:**
+  - every plant, 306 of them, is refused by `validate` and by `verify` with the same exit code and error object (kind, id, message, path);
+  - each `cli::` check plant is also refused that way by `verify --fab-out`, writing no package.
+  - `validate_cli`, 5 of 5, runs in 2.6–2.8 s at load 24.
+- **Mutants of the call, each log read:**
+
+  | mutant | killed by |
+  |---|---|
+  | the call removed | `cli::PartNotDrawable` and `ir::PartNotDrawable`: `verify` goes on to the solve |
+  | moved after the solve | `cli::UnwitnessedAcknowledgementStale` #1, the no-ledger plant: the solve names `PinClaimedTwice` first |
+  | moved after `draws_a_board` | `cli::LoadPartOffRail` #1, the undrawn plant, under `--fab-out`: `draws_a_board` names the undrawn board first |
+
+  The third is killed only because the test also runs `--fab-out`, which was added for this mutant. Plain `verify` never calls `draws_a_board`.
+- **A kind planted in one command only fails the test** (the acceptance). Temporarily:
+  - `read_spec` (`validate`'s path only) refused a spec named `planted-in-validate-only` as `PlantedInValidateOnly`;
+  - `check_kinds::ALL` listed it;
+  - the JSONL file carried its plant.
+
+  `every_check_and_read_kind_is_refused_alike` failed: "`cli::PlantedInValidateOnly` #0: verify refuses its plant otherwise than validate". Validate gave (2, `PlantedInValidateOnly`), and `verify` went on to its first gate, giving (4, `ToolMissing` `kicad-cli`). All three edits were then removed by restoring the files, and the test passes (`git status` clean for them).
+- **The shared check's wall time on Sentinel-03:**
+  - `validate`, which is the parse plus every check, takes 0.12–0.16 s (debug, five runs at load 31–32);
+  - `solve` takes 0.03–0.04 s;
+  - so the call adds at most ≈0.13 s to a `verify` whose gates take minutes. P1 11 (3–15 s) failed at step 0 (F7); this is the same figure.
+- **`verify`'s own stale check** at `ledger::stale` (`verify.rs:2324`) now never fires first: `checks()` builds the same ledger from the same solve and judges it the same way. The reduction pass removes it, and `readiness::drifted`'s copy too (F17).
+- **Type:** the WO's core, built.
+
+### F15. `:1570` after #519: `ledger.rs` needs no guard; svd-hal's precondition
+
+- **`ledger.rs`'s one `power_up_us` use** (`ledger.rs:1938`, in `wait_rows`) is reached only through `twin_limits` (`ledger.rs:2178`). That is called only at `verify.rs:2317`, after `crate::generated` (`verify.rs:2304`), whose `generate::tree` refuses `PowerUpRailBelowRamp` first (`generate_tier1`'s test, for `verify`). `ledger::build`, which `acknowledgements_current` also calls, never calls `wait_rows`. A guard in `ledger.rs` would be unreachable, so none is added (KINDS.md:102 lists the reach).
+- **svd-hal `board.rs`:** `generate` and `generate_with` now state the precondition, a device with a power-up wait on a rail of 3.3 V or more, which the caller holds with `aethelgard_ir::power_up::held` (Q1 (ii)). Docs only.
+- **Type:** as ruled.
+
+### F16. The hash list (acceptance)
+
+- **`spike/4425/HASHES.sha256`:** 86 files, every committed `fab/` file and every committed `verdict*.json`/`.txt`, hashed from main `51cd4078`'s objects, after #519 merged.
+- **At this branch's head:** `sha256sum -c` gives 86 of 86 OK. `fab/sentinel-01-bench/ORDERED.sha256` holds 10 of 10.
+- **No verdict or fab byte moved.**
+
+### F17. The reduction pass (diff), by a fresh subagent; each proposal's trace checked against the source
+
+- **Removed: `verify`'s `ledger::stale` refusal.** After `checks()` passes, it can never fire. `acknowledgements_current` builds the same ledger from the same solve and judges it: `solve_spec` → `solve_admitting(…, ∅)` and `aethelgard_ir::solve` → `solve_with_limit(…, NODE_LIMIT)` both reach `solve_inner(spec, table, sha, NODE_LIMIT, true, ∅)` (`solve.rs:413-466`). Where it skips (bypass, non-H1 HSE), `generated` refuses before the ledger.
+- **Removed: `verify`'s `readiness::drifted` refusal.** `conditions(spec)` and `drifted` read the spec alone, and `conditions_current` judged them. Where `conditions` errs, `verify`'s own `conditions` refusal stands first. `readiness::stale` stays: `checks()` has no copy.
+- **Trimmed: `check_kinds`.** It keeps the three kinds the binary spells (`main.rs`). `ALL` lists the others by their errors' own kinds, so the doc no longer claims a single source it isn't.
+- **Proved:** `validate_cli` 27/27. The call's three mutants (dropped, after the solve, after `draws_a_board`) are re-run after the removal and still killed, each log read.
+- **Findings, outside the fence:**
+  - `limits_loaded`'s load rule restates `aethelgard-eda` `supply.rs`'s `load_of`; making `load_of` public would give it one source.
+  - `"SupplyTerminalMissing"` is spelled four times in `supply.rs`.
+  - `PinTableError`'s exit mapping exists in three copies in `main.rs`.
+  - When acknowledgements exist, `verify` builds the ledger twice.
+- Reduction pass (diff): −27 lines net · 2 duplicates removed · 2 dead paths removed · 0 protected kept · 4 findings above.
+
+### F18. Host runs, and what CI decides
+
+- **Host, the cli, svd-hal and IR suites, at `ebbb9741`'s tree** (6,230 s, under the full-suite lock, load 31 falling to 11). Every target passes but two, both environmental and predating this branch:
+  - `battery_sag_tier1` gives `ScratchUnsafe`: `env_clear` leaves no HOME, and it passes as root in the image;
+  - `supply_four_layer_tier1` gives `ToolMissing kicad-cli` (`ci/tools-only.tsv:11`).
+- **Acceptance line 3:** the time saved on `bench-package-s03-bound` is ≈0. That job runs no `verify` (Q5, ruled: record it plainly; the job is unchanged).
