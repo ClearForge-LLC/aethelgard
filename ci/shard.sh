@@ -10,7 +10,8 @@
 #
 # Job steps (run from the repository root, inside the image; the cargo commands are the job's own):
 #   shard.sh plan OUT       list every test, assign them to the shards (ci/SHARDS), run the guard
-#   shard.sh run OUT K      run shard K's tests, then check the passes against the assignment; the tests' ANSWER lines
+#   shard.sh run OUT K      run shard K's tests, every binary even after a red one (--no-fail-fast, AET-WO-4426), then
+#                           check the passes against the assignment; the tests' ANSWER lines
 #                           go to OUT/answers.log (AET_ANSWERS), printed after the tests (AET-WO-1920 F1)
 # AET-WO-1911 §1.2, build once and test many (the cargo commands stay the shards' own; only where the build happens moves):
 #   shard.sh build          the `tools-build` job, in the image with the network: every test binary the shards run
@@ -482,18 +483,20 @@ run() {
   # after the tests, before any refusal.
   AET_ANSWERS=$(cd "$out" && pwd)/answers.log; export AET_ANSWERS
   : >"$AET_ANSWERS"
+  # AET-WO-4426 item 3: every red in one push. `--no-fail-fast` runs every binary after a failed one, and the bridge suite
+  # runs after a failed workspace run; the step still fails, before `result`.
   # An empty name list would make --exact run every test: refuse it per suite.
   mapfile -t ws < <(names "$shard" ws)
   mapfile -t br < <(names "$shard" bridge)
   if [ "${#ws[@]}" -gt 0 ]; then
     set +e
-    cargo test --workspace "${FEATURES[@]}" -- --exact "${ws[@]}" 2>&1 | stamp_lines | tee "$out/test-ws.log"
+    cargo test --workspace "${FEATURES[@]}" --no-fail-fast -- --exact "${ws[@]}" 2>&1 | stamp_lines | tee "$out/test-ws.log"
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     set -e
   fi
   if [ "${#br[@]}" -gt 0 ]; then
     set +e
-    cargo test "${BRIDGE[@]}" -- --exact "${br[@]}" 2>&1 | stamp_lines | tee "$out/test-bridge.log"
+    cargo test "${BRIDGE[@]}" --no-fail-fast -- --exact "${br[@]}" 2>&1 | stamp_lines | tee "$out/test-bridge.log"
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     set -e
   fi

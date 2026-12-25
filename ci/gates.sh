@@ -7,7 +7,8 @@
 #                                    second package (a `--test NAME` would run both), and any target of a kind neither
 #                                    job runs by these flags
 #   gates.sh run                     build the examples (tier 1's stand-in tools are examples), then test the libraries,
-#                                    binaries and every other test target by name, then the doctests; TMPDIR unset, the
+#                                    binaries and every other test target by name, then the doctests, each command to its
+#                                    end and the doctests after a red first command (AET-WO-4426); TMPDIR unset, the
 #                                    tests' ANSWER lines printed after (AET-WO-1920 F4, F1)
 set -euo pipefail
 export LC_ALL=C
@@ -61,8 +62,12 @@ run() {
   AET_ANSWERS=$(mktemp); export AET_ANSWERS
   trap 'answers' EXIT
   cargo build --workspace --locked --examples
-  cargo test --workspace --locked --lib --bins "${args[@]}"
-  cargo test --workspace --locked --doc
+  # AET-WO-4426 item 3: every red in one push. Each command runs every target after a failed one, and the doctests run
+  # after a failed first command; the step fails at the end.
+  local status=0
+  cargo test --workspace --locked --no-fail-fast --lib --bins "${args[@]}" || status=1
+  cargo test --workspace --locked --no-fail-fast --doc || status=1
+  [ "$status" -eq 0 ] || die "a test run failed (every target ran, --no-fail-fast; the failures are above)"
 }
 
 # The ANSWER lines the run wrote, after it.

@@ -328,4 +328,48 @@ clone; echo edited >"$tmp/s/src/a.rs"
 refuses "unpack: over an edited checkout" "the checkout is not clean:  M src/a.rs" bash -c "cd '$tmp/s' && bash ci/shard.sh unpack '$tmp/art'"
 clone; mkdir -p "$tmp/s/target"
 refuses "unpack: over an existing target/" "target/ exists before the archive is unpacked" bash -c "cd '$tmp/s' && bash ci/shard.sh unpack '$tmp/art'"
+
+echo "== every red in one push (AET-WO-4426 item 3)"
+# A stub cargo on PATH: each call's argv is one line of $STUB_LOG; a `cargo test` whose argv matches $STUB_FAIL prints a
+# failed binary and exits 101, any other prints one that passed. `cargo metadata` prints $STUB_META.
+mkdir -p "$tmp/stub"
+cat >"$tmp/stub/cargo" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$STUB_LOG"
+case $1 in
+  metadata) cat "$STUB_META"; exit 0 ;;
+  build) exit 0 ;;
+esac
+echo "     Running tests/x.rs (target/debug/deps/x-1)"
+echo "running 1 test"
+if [ -n "${STUB_FAIL:-}" ] && [[ "$*" == *"$STUB_FAIL"* ]]; then
+  echo "test t ... FAILED"; echo "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"; exit 101
+fi
+echo "test t ... ok"; echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+STUB
+chmod +x "$tmp/stub/cargo"
+# flag_before_dashdash LOG PATTERN: every logged call matching PATTERN carries --no-fail-fast before its `--`.
+flag_before_dashdash() { awk -v p="$2" 'index($0, p) { n++; split($0, a, " -- "); if (index(a[1], "--no-fail-fast") == 0) bad++ } END { exit (n == 0 || bad > 0) }' "$1"; }
+mkdir -p "$tmp/nff"; printf 'ws\tw1\t1\nbridge\tb1\t1\n' >"$tmp/nff/shard-0.tsv"
+: >"$tmp/nff.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/nff.log" STUB_FAIL="--workspace" bash "$here/shard.sh" run "$tmp/nff" 0 >"$tmp/out" 2>&1; st=$?
+flag_before_dashdash "$tmp/nff.log" "test --workspace" && ok "run: the workspace's cargo test carries --no-fail-fast before --" || bad "run: the workspace command lacks --no-fail-fast"
+flag_before_dashdash "$tmp/nff.log" "test --manifest-path bridge/Cargo.toml" && ok "run: the bridge's cargo test carries --no-fail-fast before --" || bad "run: the bridge command lacks --no-fail-fast"
+{ [ "$st" -ne 0 ] && grep -q 'shard 0: a test run failed' "$tmp/out" && grep -q 'bridge/Cargo.toml' "$tmp/nff.log" && [ ! -e "$tmp/nff/result.txt" ]; } \
+  && ok "run: a red workspace run still runs the bridge suite, exits nonzero and never reaches result" || bad "run: after a red workspace run (exit $st): $(tail -1 "$tmp/out")"
+# gates.sh run: a metadata naming every tools-only row's target and one target gates runs, so `targets` accepts it.
+awk -F'\t' '!/^#/ && NF == 2 { if (!($1 in t)) o[++n] = $1; t[$1] = t[$1] ",{\"kind\":[\"test\"],\"name\":\"" $2 "\"}" }
+  END { printf "{\"packages\":[{\"name\":\"g\",\"targets\":[{\"kind\":[\"test\"],\"name\":\"gate_me\"}]}"
+    for (i = 1; i <= n; i++) printf ",{\"name\":\"%s\",\"targets\":[%s]}", o[i], substr(t[o[i]], 2); print "]}" }' "$here/tools-only.tsv" >"$tmp/gmeta.json"
+: >"$tmp/gates.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL="--lib --bins" bash "$here/gates.sh" run >"$tmp/out" 2>&1; st=$?
+flag_before_dashdash "$tmp/gates.log" "test --workspace --locked" && [ "$(grep -c '^test .*--no-fail-fast' "$tmp/gates.log")" -eq 2 ] \
+  && ok "gates: both cargo test commands carry --no-fail-fast" || bad "gates: a cargo test without --no-fail-fast: $(grep '^test' "$tmp/gates.log" | tr '\n' ';')"
+{ [ "$st" -ne 0 ] && grep -q -- '--doc' "$tmp/gates.log" && grep -q 'gates: a test run failed' "$tmp/out"; } \
+  && ok "gates: the doctests run after a red first command, and the step exits nonzero" || bad "gates: after a red first command (exit $st): $(grep -c -- '--doc' "$tmp/gates.log") doctest calls; $(tail -1 "$tmp/out")"
+: >"$tmp/gates.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL="--doc" bash "$here/gates.sh" run >"$tmp/out" 2>&1; st=$?
+{ [ "$st" -ne 0 ] && grep -q 'gates: a test run failed' "$tmp/out"; } && ok "gates: a red doctest run alone fails the step" || bad "gates: a red doctest run passed (exit $st)"
+: >"$tmp/gates.log"
+accepts "gates: a green run passes" env PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL= bash "$here/gates.sh" run
 exit "$fail"
