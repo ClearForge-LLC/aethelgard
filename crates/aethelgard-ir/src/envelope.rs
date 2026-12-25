@@ -25,6 +25,11 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::board::{MAX_OUTLINE_UM, OutlineBound, copper_names, present};
 
+/// Copper to the outline: KiCad 10.0.7's board default under the gate's
+/// project (measured: "board setup constraints edge clearance 0.5000 mm"),
+/// which a hole's pad keeps as every pad does (the router's `EDGE_NM`).
+pub const EDGE_CLEARANCE_UM: u32 = 500;
+
 /// The mounting holes this engine draws: KiCad 10.0.7's plated
 /// `MountingHole_<drill>_<screw>_Pad` footprints, by drill, with each pad's
 /// radius (measured from the footprints in the pinned image: the pad's
@@ -276,7 +281,10 @@ impl Envelope {
                     ),
                 ));
             }
-            let r = u64::from(hole.keep_out_um);
+            // The pad is copper, so it keeps the edge clearance too
+            // (adversarial: a keep-out touching the edge left an M3 pad
+            // 0.3 mm from it, and `check drc` refused the board).
+            let r = u64::from(hole.keep_out_um.max(row.pad_radius_um + EDGE_CLEARANCE_UM));
             let (x, y) = (u64::from(hole.x_um), u64::from(hole.y_um));
             if x < r || y < r || x + r > w || y + r > h {
                 return Err(refuse(
@@ -284,7 +292,7 @@ impl Envelope {
                     path,
                     id,
                     format!(
-                        "the keep-out disc of {r} um round ({x}, {y}) um leaves the {w} x {h} um outline"
+                        "the keep-out disc, or the pad and its edge clearance, of {r} um round ({x}, {y}) um leaves the {w} x {h} um outline"
                     ),
                 ));
             }

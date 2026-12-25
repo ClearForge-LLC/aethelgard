@@ -70,9 +70,8 @@ pub const PITCH_NM: i64 = 125_000;
 /// The gate's Default net class via: 0.6 mm, drilled 0.3 mm.
 pub const VIA_NM: i64 = 600_000;
 pub const DRILL_NM: i64 = 300_000;
-/// Copper to the board edge: KiCad 10.0.7's board default under the gate's
-/// project (measured: "board setup constraints edge clearance 0.5000 mm").
-pub const EDGE_NM: i64 = 500_000;
+/// Copper to the board edge (one source: the envelope's hole rule reads it).
+pub const EDGE_NM: i64 = aethelgard_ir::envelope::EDGE_CLEARANCE_UM as i64 * 1000;
 /// Hole to hole: KiCad's default minimum.
 pub const HOLE_GAP_NM: i64 = aethelgard_ir::thermal::HOLE_GAP_UM as i64 * 1000;
 /// The zone's minimum width, as the zone states it.

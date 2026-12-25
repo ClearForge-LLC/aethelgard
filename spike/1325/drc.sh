@@ -9,7 +9,8 @@ bin=$1 root=$2 list=$3
 mkdir -p -m 711 /opt/p
 while read -r spec; do
   name=$(printf '%s' "$spec" | tr '/' '_' | sed 's/\.json$//')
-  pcb=$(find "$root/$name/emit" -maxdepth 1 -name '*.kicad_pcb' 2>/dev/null | head -1)
+  # a specification emit refuses leaves no directory
+  pcb=$(find "$root/$name/emit" -maxdepth 1 -name '*.kicad_pcb' 2>/dev/null | head -1 || true)
   [ -n "$pcb" ] || continue
   for gate in drc drc-spec; do
     w=$(mktemp -d /opt/p/b.XXXXXX); chmod 711 "$w"

@@ -28,6 +28,7 @@ MUTANTS = [
      "let Some(row) = mounting_hole_row(hole.drill_um).or(mounting_hole_row(3_200)) else {", IR),
     ("ir-keep-out-under-pad", E, "if hole.keep_out_um < row.pad_radius_um {", F, IR),
     ("ir-hole-off-board", E, "if x < r || y < r || x + r > w || y + r > h {", "if x < r || y < r || x + r > w {", IR),
+    ("ir-hole-pad-edge", E, "hole.keep_out_um.max(row.pad_radius_um + EDGE_CLEARANCE_UM)", "hole.keep_out_um", IR),
     ("ir-holes-overlap", E, "if dx * dx + dy * dy < reach * reach {", "if dx * dx + dy * dy < reach {", IR),
     ("ir-fixed-rotation", E, "if !matches!(f.rotation, 0 | 90 | 180 | 270) {", F, IR),
     ("ir-fixed-back", E, "if f.side == Side::Back {", F, IR),

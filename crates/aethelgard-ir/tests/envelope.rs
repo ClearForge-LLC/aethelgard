@@ -116,7 +116,14 @@ fn a_hole_is_drawable_padded_on_the_board_and_apart() {
         "MountingKeepOutUnderPad",
         "board.envelope.mounting_holes[1].keep_out_um",
     );
-    for (field, value) in [("x_um", 3_499), ("y_um", 46_501), ("x_um", 1_000_000)] {
+    // 3_699: the keep-out is on the board, but the M3 pad (3.2 mm) is nearer
+    // the edge than its 0.5 mm clearance
+    for (field, value) in [
+        ("x_um", 3_499),
+        ("y_um", 46_501),
+        ("x_um", 1_000_000),
+        ("x_um", 3_699),
+    ] {
         let e = refused(|v| v["board"]["envelope"]["mounting_holes"][1][field] = json!(value));
         named(&e, "EnvelopeOffBoard", "board.envelope.mounting_holes[1]");
     }
@@ -129,11 +136,11 @@ fn a_hole_is_drawable_padded_on_the_board_and_apart() {
         "board.envelope.mounting_holes[1]",
     );
     assert_eq!(e.id(), Some("H2"));
-    // A keep-out that reaches the outline's edge exactly is on the board
+    // A pad whose edge clearance reaches the outline exactly is on the board
     // (adversarial: one micrometre further, above, is off it).
     let mut v = declared();
-    v["board"]["envelope"]["mounting_holes"][1]["x_um"] = json!(3_500);
-    v["board"]["envelope"]["mounting_holes"][1]["y_um"] = json!(46_500);
+    v["board"]["envelope"]["mounting_holes"][1]["x_um"] = json!(3_700);
+    v["board"]["envelope"]["mounting_holes"][1]["y_um"] = json!(46_300);
     verdict(&v).unwrap();
     // Discs that touch do not overlap.
     let mut v = declared();
