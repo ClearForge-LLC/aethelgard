@@ -133,5 +133,5 @@ and no whole set.
 STOP.md §8 already offers B1 (the binding) and B2 (the twin). Amendment 1 belongs with B2, the twin and header half,
 so B2 stays one header change. I size B before building it.
 
-**Not done yet: CR-H1** (each tool set against what the tool opens at run time). It does not wait on these rulings,
-and I am measuring it now.
+**CR-H1** (each tool set against what the tool opens at run time) is measured beside this record, in
+`spike/4420/out/stage-b/cr-h1.md`, with its own ruling asked (CQ1).
