@@ -11,14 +11,14 @@ log=${MUTANT_LOG:-spike/4426/out/mutants.txt}
 mkdir -p "$(dirname "$log")"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-# id|file|suite|old|new  (the fields split on the first four `|`; old and new are literal text)
+# id<TAB>file<TAB>suite<TAB>old<TAB>new  (tab-separated: old and new are literal text and may hold `|`)
 mutants() {
   cat <<'M'
-I3a|ci/shard.sh|ci/test-shard.sh|cargo test --workspace "${FEATURES[@]}" --no-fail-fast -- --exact|cargo test --workspace "${FEATURES[@]}" -- --exact
-I3b|ci/shard.sh|ci/test-shard.sh|cargo test "${BRIDGE[@]}" --no-fail-fast -- --exact|cargo test "${BRIDGE[@]}" -- --exact
-I3c|ci/gates.sh|ci/test-shard.sh|cargo test --workspace --locked --no-fail-fast --lib --bins|cargo test --workspace --locked --lib --bins
-I3d|ci/gates.sh|ci/test-shard.sh|cargo test --workspace --locked --no-fail-fast --doc|cargo test --workspace --locked --doc
-I3e|ci/gates.sh|ci/test-shard.sh|--lib --bins "${args[@]}" || status=1|--lib --bins "${args[@]}"
+I3a	ci/shard.sh	ci/test-shard.sh	cargo test --workspace "${FEATURES[@]}" --no-fail-fast -- --exact	cargo test --workspace "${FEATURES[@]}" -- --exact
+I3b	ci/shard.sh	ci/test-shard.sh	cargo test "${BRIDGE[@]}" --no-fail-fast -- --exact	cargo test "${BRIDGE[@]}" -- --exact
+I3c	ci/gates.sh	ci/test-shard.sh	cargo test --workspace --locked --no-fail-fast --lib --bins	cargo test --workspace --locked --lib --bins
+I3d	ci/gates.sh	ci/test-shard.sh	cargo test --workspace --locked --no-fail-fast --doc	cargo test --workspace --locked --doc
+I3e	ci/gates.sh	ci/test-shard.sh	--lib --bins "${args[@]}" || status=1	--lib --bins "${args[@]}"
 M
 }
 
@@ -28,10 +28,8 @@ killed=0 total=0
 mapfile -t lines < <(mutants)
 for line in "${lines[@]}"; do
   [ -n "$line" ] || continue
-  id=${line%%|*}; rest=${line#*|}
-  file=${rest%%|*}; rest=${rest#*|}
-  suite=${rest%%|*}; rest=${rest#*|}
-  old=${rest%%|*}; new=${rest#*|}
+  IFS=$'\t' read -r id file suite old new <<<"$line"
+  [ -n "$new" ] || { echo "$id ERROR: want 5 tab-separated fields" | tee -a "$log"; continue; }
   if [ "$#" -gt 0 ]; then case " $* " in *" $id "*) ;; *) continue ;; esac; fi
   total=$((total + 1))
   cp "$file" "$tmp/orig"
