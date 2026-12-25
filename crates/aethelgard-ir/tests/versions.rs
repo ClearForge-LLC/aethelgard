@@ -203,6 +203,8 @@ fn current_specifications() -> Vec<(String, Value)> {
     for dir in [
         "examples",
         "crates/aethelgard-cli/tests/fixtures",
+        // `AET-WO-1219` D2, `roadmap.md` 1351 (`AET-WO-5102`): the solve fixtures.
+        "crates/aethelgard-cli/tests/fixtures/solve",
         "crates/aethelgard-ir/tests/fixtures",
     ] {
         let mut paths: Vec<_> = std::fs::read_dir(repo().join(dir))
