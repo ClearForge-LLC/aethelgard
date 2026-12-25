@@ -37,8 +37,11 @@ jobs:
     outputs:
       id: ${{ steps.save.outputs.id }}
       matrix: ${{ steps.save.outputs.matrix }}
+      build: ${{ steps.pack.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: runner disk
         run: echo "ANSWER runner disk_free_before=$(df -BG --output=avail / | tail -1 | tr -d ' ')"
@@ -114,12 +117,15 @@ jobs:
 
       # ci.yml's tools-build, in this image: every test binary the shards run, and the analog bridge, built once
       # with the network (ci/shard.sh build, pack). The stamp names container/IMAGE, which is not this image: here
-      # the image ID each shard checks binds it.
+      # the image ID each shard checks binds the image, and the archive's sha256, this job's output, binds the build.
       - name: fetch crates and build every test binary and the analog bridge, with the network
         run: $RUN "$IMAGE" bash ci/shard.sh build
 
       - name: pack target/ with its stamp
-        run: bash ci/shard.sh pack "$RUNNER_TEMP/tools-build"
+        id: pack
+        run: |
+          bash ci/shard.sh pack "$RUNNER_TEMP/tools-build"
+          echo "sha256=$(sed -n 's/^sha256=//p' "$RUNNER_TEMP/tools-build/stamp")" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,6 +157,8 @@ jobs:
         shard: ${{ fromJSON(needs.image.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -171,8 +179,14 @@ jobs:
           name: tools-build
           path: ${{ runner.temp }}/tools-build
 
+      # unpack holds the archive to its stamp; the stamp's sha256 is held here to the image job's output.
       - name: unpack the shared build
-        run: bash ci/shard.sh unpack "$RUNNER_TEMP/tools-build"
+        env:
+          WANT: ${{ needs.image.outputs.build }}
+        run: |
+          got=$(sed -n 's/^sha256=//p' "$RUNNER_TEMP/tools-build/stamp")
+          [ -n "$WANT" ] && [ "$got" = "$WANT" ] || { echo "the build's stamp says sha256 $got, not the image job's $WANT" >&2; exit 1; }
+          bash ci/shard.sh unpack "$RUNNER_TEMP/tools-build"
 
       - name: list every test, assign the shards, run the guard
         run: $RUN --network none "$IMAGE" bash ci/shard.sh plan target/ci-shard
@@ -206,6 +220,8 @@ jobs:
           test "${{ needs.shard.result }}" = success || { echo "shard: ${{ needs.shard.result }}"; exit 1; }
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
