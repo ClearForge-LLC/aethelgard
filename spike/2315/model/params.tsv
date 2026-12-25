@@ -1,0 +1,54 @@
+# AET-WO-2315 — the physics model's parameters, frozen in the predictions commit, before any run (R2).
+# Columns, tab-separated: name, value, unit, source. "from memory" means no held source: no airframe is declared in
+# this repository (slice E's Sentinel-02 owns the drone body) and nothing was fetched. No value is read from
+# ArduPilot's code, parameters or SITL frames, and none is changed after a run: a later change is a correction,
+# recorded in FEEDBACK with its reason, never a tune.
+#
+# The airframe class: a 4S, 5-inch X quad. Chosen from the board, not the firmware. Sentinel-03 declares DShot600
+# on four outputs and a 3S-4S pack (examples/sentinel-03.json `motor_outputs`, `power.battery.cells`); DShot600 on
+# 4S is the 5-inch class's norm (from memory).
+g	9.80665	m/s^2	standard gravity (CGPM 1901, from memory)
+mass	0.650	kg	from memory: 5-inch 4S quad, all-up, with pack
+arm	0.110	m	from memory: centre to motor axis, 220 mm motor-to-motor diagonal
+ixx	0.0024	kg m^2	from memory: 5-inch class roll inertia
+iyy	0.0024	kg m^2	from memory: equal to ixx, a symmetric X
+izz	0.0042	kg m^2	from memory: 5-inch class yaw inertia
+thrust_max	9.0	N	from memory: one motor-prop at full throttle, static, on 4S (about 0.92 kgf)
+thrust_law	2	exponent	from memory: static thrust ~ rotor speed^2, rotor speed ~ throttle (an idealisation): T = thrust_max * u^2
+motor_tau	0.030	s	from memory: first-order rotor-speed lag of a 5-inch motor-prop
+yaw_coeff	0.0125	m	from memory: rotor reaction torque Q = yaw_coeff * T
+drag_lin	0.25	N s/m	from memory: linear translational drag, isotropic
+drag_rot	0.0002	N m s/rad	from memory: rotational damping, each axis
+# Wiring (R2 exception, declared): which output drives which arm, and its spin. A builder wires ESCs to the
+# firmware's documented motor order, so this is the airframe's wiring, not its dynamics. Source: from memory,
+# ArduPilot's documented QUAD X order; no ArduPilot code was read for it. Angle from forward, positive to the right
+# (FRD); spin seen from above. Falsifier: if any row is wrong, the craft yaws or flips at liftoff.
+motor1	45 ccw	deg, spin	from memory (wiring): front right
+motor2	225 ccw	deg, spin	from memory (wiring): rear left
+motor3	315 cw	deg, spin	from memory (wiring): front left
+motor4	135 cw	deg, spin	from memory (wiring): rear right
+# DShot throttle to u: values 48..2047 map linearly onto 0..1; 0 is motor stop; 1..47 are commands, not throttle
+# (DShot's frame definition, from memory; aethelgard-twin dshot.rs decodes the frame).
+dshot_min	48	value	from memory: DShot's lowest throttle value
+dshot_max	2047	value	from memory: DShot's highest (11 bits)
+# The barometer: ISA troposphere, take-off at sea level (ISO 2533, from memory).
+isa_p0	101325	Pa	ISO 2533 sea-level pressure (from memory)
+isa_t0	288.15	K	ISO 2533 sea-level temperature (from memory)
+isa_lapse	0.0065	K/m	ISO 2533 troposphere lapse rate (from memory)
+isa_exp	5.25588	-	g*M/(R*L) for ISO 2533 (from memory)
+# The barometer's rest alternation, kept all run, added to the ISA pressure: crates/aethelgard-twin/data/rest.tsv
+# (BMP581 row, 80 mPa, 83,300,000 ns, BST-BMP581-DS004-13 Table 9), the CLI's own declared rest stimulus.
+baro_alt_mpa	80	mPa	crates/aethelgard-twin/data/rest.tsv, BMP581 row
+baro_alt_ns	83300000	ns	crates/aethelgard-twin/data/rest.tsv, BMP581 row
+# Ground: flat, rigid, at height 0. While on the ground and the thrust's vertical part is at most the weight, the
+# body is held: height 0, velocity 0, rates 0, roll and pitch 0, yaw kept. Lift-off is the first instant it exceeds
+# the weight. Touch-down is height reaching 0 while descending. A declared simplification (no gear dynamics).
+ground_h	0	m	declared simplification
+# Numerics: a fixed 10 us step for every quantum, so the physics is the same ODE solution at 100 us and at 10 us and
+# only the coupling differs. Semi-implicit Euler; attitude by the quaternion exponential.
+step	10000	ns	declared (a tenth of the twin's 100 us quantum)
+# Sensor values as sent to Renode: fixed resolutions finer than either model's LSB, so the model's own rounding decides
+# what the firmware reads, and the trace holds exactly the text sent.
+q_accel	0.000001	g	declared (ICM-42688-P's finest accel LSB is 1/16384 g)
+q_gyro	0.0001	deg/s	declared (finest gyro LSB is 1/2097.2 deg/s)
+q_press	0.001	Pa	declared (BMP581 raw is Pa*64, models/renode/BMP581.cs)
