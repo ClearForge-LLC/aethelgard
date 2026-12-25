@@ -115,12 +115,23 @@ The architect's bus notes to this builder (`~/.cache/aet-bus/4424.md`), quoted.
 - **And CI showed only one red:** a shard runs its tests as one `cargo test --workspace -- --exact …`, which stops at the first failing binary. So shard 11's binaries after `order_2203`, and shard 10's after `bench_board_tier1`, never ran. Before this push, both shards' assigned tests (run 51800044708's `shard.tsv` artifacts) were run in the image with `--no-fail-fast`. The result is under "Gates as run".
 - **Lesson:** after a spec's bytes move, run every test target that reads that spec (`grep -l` on its path), not only the ones that hold its sha.
 
+**F9. A tools shard hides every red after its first failing binary** (CI gap; ruled 16:15Z: a finding with a `--no-fail-fast` recommendation, out of #527's fence, not fixed here).
+- **Where:** `ci/shard.sh run` runs a shard's workspace tests as one `cargo test --workspace "${FEATURES[@]}" -- --exact "${ws[@]}"`. Without `--no-fail-fast`, cargo stops at the first test binary that fails. That shard's binaries after it never run, and the job shows only the first red.
+- **Seen here:** on `a9142067`, shard 10 stopped at the expected `bench_board_tier1.rs:93`, and shard 11 at `order_2203`. Neither showed whether anything after them was green, until I ran both shards' `shard.tsv` locally with `--no-fail-fast` (F8). Shard 10 hides its later binaries on every PR that awaits its package write, the state the write dispatch is meant to fix.
+- **Recommendation:** add `--no-fail-fast` to that command, and to the bridge's beside it. `run` already sets `status=1` from cargo's exit code, so the job still fails. And `result`, which compares passes against the assignment, still runs only when every test passed. The cost is the full shard time on a red run. To check the change, plant a failing test early in a shard's binary order, and see the later binaries' passes in the log. The `gates` step in `ci/gates.sh run` has the same shape, and could take the same flag.
+
+
+**F10. The RUL-23 ratchet (#531, merged here at `1b6ac846`) counts the F6 cut as a rise.** In `crates/aethelgard-svd-hal/src/board.rs`, `fn emit_spi_transfer` goes from 5 to 6.
+- **Why:** the old comment cited `(§50.4.11, p. 2174)`; the cut wrote the 06:29Z citation, `(RM0433 Rev 9 §50.4.11)`. So the token `rm0433` now sits on a comment line that held none, and the item has one more token line. The facts didn't rise: the quoted sentence went out, and nothing came in. This is the ratchet's own F29: it counts token lines per item, not facts.
+- **What I did:** ran `AET_RUL23_WRITE=1 cargo test -p aethelgard-ir --test rul23_ratchet` in the image. The baseline diff is that one key, which this PR's ruled edit moves. I committed it on its own, naming the key. The CRCSIZE cut's item (`fn spi_facts`) doesn't move: its `RM0433` stays on the line it held.
+- **The alternative, not taken without a ruling:** cite `(§50.4.11, p. 2174)` as before. The count would stay 5, but all seven generated drivers would move again, and `serial_ports`' digest would need a re-take.
 
 ## Backlog
 
 | Row | Why | Ruled |
 |---|---|---|
 | RUL-23 in the emitted PWR driver comment: `board.rs` L4617 quotes RM0433's "must be kept at reset value" for `PWR_CR3`'s reserved bits. Cut it to a citation in the next WO that regenerates every board and writes the package anyway | It's vendor prose in a neutral emitter, the same class as F6. Cutting it alone moves every generated board and the verdict | 10:22Z: leave it here, backlog row |
+| `ci/shard.sh run`: `--no-fail-fast` on the shard's `cargo test` commands (F9), and perhaps on `ci/gates.sh run`'s | A shard shows only its first failing binary. Every binary after it goes unrun and unreported, which hid `order_2203`'s state behind the expected `bench_board_tier1` red on #527 | 16:15Z: a finding, out of #527's fence |
 
 ## Adversarial pass
 
@@ -205,6 +216,13 @@ Also: clippy `-D warnings` on cli, eda, ir and svd-hal (all targets), and `cargo
 - shard 10: 264 passed out of its 265 assigned occurrences. The one red is the expected `bench_board_tier1.rs:93`.
 - shard 11: 281 passed out of 281, `order_2203` included.
 - Every other shard of that run passed in CI, as did their bridge parts.
+
+**After merging main `1b6ac846` (#531, the RUL-23 ratchet), in the pinned image** (16:09–16:16Z, load 10.7 at start and 16.7 at end):
+- `rul23_ratchet`: red as merged (F10). After the baseline write, 10 of 10 passed.
+- Whole packages: ir 1005, svd-hal 154, hwdef 29, pincheck 86, eda lib 296.
+- cli: bin 315, lib 22, `validate_cli` 21, `parts_arms_tier1` 3, `solve_cli` 18, `fab_tier1` 20, `ledger_tier1` 19.
+- `bench_board_tier1`: 9 passed, plus the expected red at :93.
+- Workspace clippy (`--all-targets`, with-tools, `-D warnings`) and fmt: clean.
 
 **The local prepush, on `4779d54b`, before main was merged** (09:48–12:25Z): every step passed except `gates`, which stopped at the expected `bench_board_tier1.rs:93`.
 
