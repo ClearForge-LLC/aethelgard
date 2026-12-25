@@ -96,8 +96,10 @@ As both stand, a Tviburi release that only *adds* a second family's model change
 
 ## Amendment 2 (2026-12-25, the architect): the tools image's test step, from PR 2's stop
 
-Main's tools-image run from `d7198d2` (run 51687082155) was cancelled at the image job's 150-minute limit. Its unsharded in-image `cargo test` took 138.5 min on #514 and ran past 150 on main. **No test failed**, and nothing was published, so PR 2 has no digest to pin.
-- **The interim:** a small PR raises `tools-image.yml`'s image-job timeout to 240 min. Its comment names this amendment and the measured times. It runs on main's pushes only, so it adds no PR wall clock.
+Main's tools-image run from `d7198d2` (run 51687082155) was cancelled at the image job's 150-minute limit. Its unsharded in-image `cargo test` took 138.5 min on #514. On main it was cut off at 144.5 min, when the job reached its limit. **No test failed**, and nothing was published, so PR 2 has no digest to pin.
+- **The interim:** a small PR raises `tools-image.yml`'s image-job timeout to 240 min. Its comment names this amendment and the measured times.
+  - The job runs on main's pushes **and on every PR that touches `container/**` or the workflow** (`tools-image.yml:10-13`), so the 240 min applies to those PRs too. The interim PR and PR 2 are among them.
+- **The fence widens** for this amendment to `.github/workflows/tools-image.yml`, and to `.github/workflows/ci.yml` for slice H's sharding only.
 - **The fix, slice H, is this work order's next stage after PR 2,** together with Amendment 1's measurement:
   - shard the in-image `cargo test` the way `ci.yml`'s shards are cut;
   - or make publish depend on `ci.yml`'s shards for the same tree, **if and only if** they ran in the same image.

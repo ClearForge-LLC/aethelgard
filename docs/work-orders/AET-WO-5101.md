@@ -58,6 +58,8 @@
 
 ## Amendment 1 (2026-12-25, the architect): the stop's rulings, from the bus
 
+The files and finding numbers cited below (`RESULTS.md`, `AMENDMENTS.md` A2 and A8, F6, F7, F9) are on PR #521.
+
 **At step 1's stop** (00:45Z): `1219`'s reader, unchanged, cannot parse the IR at the base. v30's `VersionChange{}` literal, the new table roots and the new refusal enums are beyond it.
 - **A parsing-only copy, `spike/5101/reader.py`.**
   - It may add only parsing: the literal rows, the new roots and the new refusal enums. It must not change a class rule or what counts as a unit.
