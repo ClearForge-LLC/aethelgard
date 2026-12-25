@@ -176,12 +176,14 @@ Any HTTP status but 200, a missing artifact, or an unparsable line is `code`. Pe
 - **Q1, item 4's check: fail or report?**
   - **Recommendation: fail.**
   - The default threshold is `measured > max(2 × row, row + 300 s)`, and the remedy is one command (`shard.sh refit`).
-  - On the WO's table, it would have failed these runs:
-    - `each_size_sample` (33.4 against 835–1,966);
-    - `emit_tier1` `every_motor_net…` (81.8 against 308);
-    - `hot_plug_tier1` (123.9 against 342);
-    - `twin_tier2` `m1_…` (9.8 against 108).
-  - It would have passed the rest (`readiness_tier1` 385 against 563; `battery_sag` 414.5 against 614).
+  - On the WO's table, it would have failed only `each_size_sample`: 33.4 against 835–1,966, past its 333.4-s threshold.
+  - It would have passed every other over-row, because the `row + 300 s` term sets the threshold for a small row:
+    - `emit_tier1` `every_motor_net…`: 81.8 against 308, threshold 381.8;
+    - `hot_plug_tier1`: 123.9 against 342, threshold 423.9;
+    - `twin_tier2` `m1_…`: 9.8 against 108, threshold 309.8;
+    - `readiness_tier1`: 385 against 563, threshold 770;
+    - `battery_sag`: 414.5 against 614, threshold 829.
+  - **The `+ 300 s` term is what keeps a fast test's noise from failing a run.** It also lets an 11× miss on a 10-s row through. Those rows still plan within 300 s of their time, so the plan's floor does not move.
 - **Q2, item 5: is it built?**
   - **Measured:** 7 of the last 10 merges are equal-tree, but **only 2** of them were proven by a full code run. The other five were docs-only PRs, whose runs ran no shard.
   - The recommendation's own bar ("at least 8 of the 10 equal-tree") is **not met**.
