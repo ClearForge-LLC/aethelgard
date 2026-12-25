@@ -327,3 +327,10 @@ fn the_retyped_declarations_are_the_stock_files_word_for_word() {
     }
     assert!(text.contains("dmamux1: Miscellaneous.STM32_DMAMUX @ sysbus 0x40020800\n    numberOfInputRequestChannels: 115\n    numberOfOutputRequestChannels: 16\n    numberOfRequestGeneratorChannels: 8\n    [0-7] -> dma1@[0-7]\n    [8-15] -> dma2@[0-7]\n"));
 }
+
+// AET-WO-4426 item 3 CI PLANT (THROWAWAY, reverted in the next commit): one name in an early and a late binary, so
+// one unit in one shard; with --no-fail-fast both reds show and every binary after them still runs.
+#[test]
+fn aet_4426_plant_fails() {
+    panic!("AET-WO-4426 item 3 plant: this test fails by design");
+}

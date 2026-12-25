@@ -1175,3 +1175,10 @@ fn a_foreign_runs_records_round_trip_in_parts_and_refuse_their_bad_shapes() {
         "a foreign run's record (kinds 38 to 40) is not a campaign's"
     );
 }
+
+// AET-WO-4426 item 3 CI PLANT (THROWAWAY, reverted in the next commit): one name in an early and a late binary, so
+// one unit in one shard; with --no-fail-fast both reds show and every binary after them still runs.
+#[test]
+fn aet_4426_plant_fails() {
+    panic!("AET-WO-4426 item 3 plant: this test fails by design");
+}
