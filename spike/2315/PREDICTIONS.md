@@ -178,3 +178,15 @@ The phases:
 | P6.3 | Under `INV-08`: (a)'s model change moves every flight verdict in Aethelgard. (b)'s moves them only through a re-pin, one declared step |
 | P6.4 | The lean at the stop: **(a)**, because a flight verdict must exist without Tviburi and the model is not a silicon model (Tviburi's scope is guarded silicon) |
 | P6.5 | R3: at 100 µs a gate's flight fits with an order of magnitude to spare. At 10 µs it fits (P1.13), with about 1.3–2.5× margin |
+
+## 7. Addendum: R1 (b) ruled (i) (architect, bus 07:25Z), committed before any loop run
+
+**(b) is built as ruled:** the Rust model, packaged as Tviburi would ship it, as §0 describes. A C# in-Renode stand-in is **not built**, because WO §3 (`RUL-12`) puts the loop and the model in Rust.
+
+**What that leaves unmeasured:** a model stepped on Renode's own clock, with no per-quantum monitor round trip. The estimate below is labelled an estimate, not a prediction to be graded by a run.
+
+| # | estimate (not measured) |
+|---|---|
+| P7.1 | Wall per virtual second, in the air: about the CLI's own free-running foreign rate plus the model's step, at either quantum. The model costs about 0.1 s per virtual second (100,000 steps of 10 µs at about 1 µs each in C#, from memory). The CLI's rate was measured before this addendum, on the 12 s capture run `cap/cli12` (130.5 s of wall for 12 s at load 22–31, about 11 s per virtual second on average, with DShot from 5.32 s). So 9–25 s per virtual second. |
+| P7.2 | It does not depend on the coupling quantum, because no round trip remains. The quantum's cost in P1 is lock-step's monitor overhead, which this route would remove. Against P1.3, that is about 1.5–2.5× at 100 µs and 5–10× at 10 µs. |
+| P7.3 | What it would add: the model's code inside Renode's process, under the consumer's sandbox (Tviburi §4.1), and the model's state outside the loop's trace unless it emits records (`TVI-RUL-11`'s shape). |
