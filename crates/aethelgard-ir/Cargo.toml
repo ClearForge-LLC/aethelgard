@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
+# The RUL-23 ratchet reads the repository at run time; a published crate
+# carries neither it nor its baseline (AGENTS.md, AET-WO-4423 F44; AET-WO-5102).
+exclude = ["tests/rul23_ratchet.rs", "tests/rul23/", "tests/rul23-baseline.tsv"]
 keywords = ["schema","validation","hardware","embedded"]
 categories = ["data-structures","embedded"]
 
