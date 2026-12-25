@@ -21,6 +21,8 @@ M = [
  ("M16 ratchet counts cfg(test) modules", f"{IR}/tests/rul23/mod.rs", "Some((k, _)) if its[k].test || ancestors_test(&its, k) => continue,", "Some((k, _)) if false && ancestors_test(&its, k) => continue,", "-p aethelgard-ir --test rul23_ratchet"),
  ("M17 ratchet's .repl rule dropped", f"{IR}/tests/rul23/mod.rs", 'if lower[end..].chars().next().is_none_or(|c| !word(c)) {', "if false {", "-p aethelgard-ir --test rul23_ratchet"),
  ("M18 ratchet skips the family place by name only for ir", f"{IR}/tests/rul23/mod.rs", "    out.retain(|p| !FAMILY_PLACES.contains(&p.as_str()));\n", "", "-p aethelgard-ir --test rul23_ratchet"),
+ ("M36 ratchet passes a fall", f"{IR}/tests/rul23_ratchet.rs", "    if !fell.is_empty() {", "    if false {", "-p aethelgard-ir --test rul23_ratchet"),
+ ("M37 ratchet ignores a vanished key", f"{IR}/tests/rul23/mod.rs", "        if !now.contains_key(k) {", "        if false {", "-p aethelgard-ir --test rul23_ratchet"),
  ("M19 guard skips page-less rows", f"{IR}/tests/pages.rs", "if !paged && !by_id.contains_key(id.as_str()) {", "if false && !paged && !by_id.contains_key(id.as_str()) {", "-p aethelgard-ir --test pages"),
  ("M20 guard skips source items", f"{IR}/tests/pages.rs", "if !it.documents.is_empty() && !it.paged && !by_id.contains_key(it.id.as_str()) {", "if false {", "-p aethelgard-ir --test pages"),
  ("M21 guard skips vanished ids", f"{IR}/tests/pages.rs", "        if !exists {\n", "        if false && !exists {\n", "-p aethelgard-ir --test pages"),

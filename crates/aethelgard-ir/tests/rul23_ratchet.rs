@@ -1,9 +1,10 @@
 //! `RUL-23`'s ratchet (`AET-WO-5102`, `roadmap.md` 1590), counting items by
 //! span (`AET-WO-5101` Q4, F7): no item in a neutral module gains an ST-token
 //! line, and no new item holds one, against the committed baseline
-//! `tests/rul23-baseline.tsv`. A lower count passes and is printed; the
-//! baseline is rewritten only by `AET_RUL23_WRITE=1`, so a reviewer sees every
-//! change to it. Reads the repository at run time; excluded from the package.
+//! `tests/rul23-baseline.tsv`. A lower count fails too (F21, ruled 09:30Z), so
+//! the baseline moves only by a commit rewriting it with `AET_RUL23_WRITE=1`,
+//! which a reviewer sees, and a fall leaves no headroom for a later rise.
+//! Reads the repository at run time; excluded from the package.
 
 mod rul23;
 
@@ -28,16 +29,32 @@ fn no_neutral_item_gains_an_st_token() {
         return;
     }
     let baseline = parse(&std::fs::read_to_string(baseline_path()).unwrap());
-    let (rose, fell) = compare(&now, &baseline);
-    for f in &fell {
-        eprintln!("RUL-23 ratchet, lower than the baseline (rewrite it to lock in): {f}");
+    if let Err(e) = judge(&now, &baseline) {
+        panic!("{e}");
     }
-    assert!(
-        rose.is_empty(),
-        "RUL-23: a new ST fact belongs in a family place, never a neutral one \
-         (architecture.md RUL-23 (1)-(3)); these rose or are new:\n{}",
-        rose.join("\n")
-    );
+}
+
+/// The ratchet's verdict: any difference from the baseline fails.
+fn judge(
+    now: &BTreeMap<(String, String), usize>,
+    baseline: &BTreeMap<(String, String), usize>,
+) -> Result<(), String> {
+    let (rose, fell) = compare(now, baseline);
+    let mut e = String::new();
+    if !rose.is_empty() {
+        e += &format!(
+            "RUL-23: a new ST fact belongs in a family place, never a neutral one \
+             (architecture.md RUL-23 (1)-(3)); these rose or are new:\n{}\n",
+            rose.join("\n")
+        );
+    }
+    if !fell.is_empty() {
+        e += &format!(
+            "RUL-23: lower than the baseline: rewrite it with AET_RUL23_WRITE=1 and commit:\n{}\n",
+            fell.join("\n")
+        );
+    }
+    if e.is_empty() { Ok(()) } else { Err(e) }
 }
 
 /// A copy of the scope's sources under a fresh directory, for plants: the
@@ -113,6 +130,46 @@ fn a_planted_token_in_a_new_file_fails() {
         rose.iter()
             .any(|l| l.starts_with("crates/aethelgard-chaos/src/planted.rs\t<file>")),
         "{rose:?}"
+    );
+}
+
+#[test]
+fn a_key_that_falls_unrewritten_fails() {
+    let root = copy_tree("fall");
+    let before = count_tree(&root);
+    assert_eq!(judge(&count_tree(&root), &before), Ok(()));
+    let p = root.join("crates/aethelgard-ir/src/solve.rs");
+    let s = std::fs::read_to_string(&p).unwrap();
+    let line = "/// `AET-WO-5102`: the family's arm; the H7's is the list above.\n";
+    assert!(s.contains(line));
+    std::fs::write(&p, s.replacen(line, "", 1)).unwrap();
+    let e = judge(&count_tree(&root), &before).unwrap_err();
+    assert!(
+        e.contains("lower than the baseline: rewrite it with AET_RUL23_WRITE=1 and commit"),
+        "{e}"
+    );
+    assert!(e.contains("solve.rs\tfn reserved_pins\t9 -> 8"), "{e}");
+    assert!(!e.contains("rose or are new"), "{e}");
+    // a key that vanishes is a fall to 0
+    let s = std::fs::read_to_string(&p).unwrap();
+    let (from, to) = (
+        s.find("/// Never assigned").unwrap(),
+        s.find("pub fn reserved_pins").unwrap(),
+    );
+    let cut = &s[from..to];
+    assert!(cut.contains("pub const RESERVED_PINS"));
+    let keep = cut
+        .split_once("pub const RESERVED_PINS")
+        .unwrap()
+        .1
+        .split_once('\n')
+        .unwrap()
+        .1;
+    std::fs::write(&p, format!("{}{}{}", &s[..from], keep, &s[to..])).unwrap();
+    let e = judge(&count_tree(&root), &before).unwrap_err();
+    assert!(
+        e.contains("solve.rs\tconst RESERVED_PINS\t") && e.contains(" -> 0"),
+        "{e}"
     );
 }
 

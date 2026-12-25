@@ -606,7 +606,7 @@ pub fn count_tree(root: &Path) -> BTreeMap<(String, String), usize> {
 }
 
 /// What the tree holds against a baseline: each key whose count rose or is
-/// new (failures), and each whose count fell or vanished (passes, printed).
+/// new (failures), and each whose count fell or vanished (also failures, F21).
 pub fn compare(
     now: &BTreeMap<(String, String), usize>,
     baseline: &BTreeMap<(String, String), usize>,
