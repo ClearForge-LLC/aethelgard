@@ -181,8 +181,13 @@ Measured 15:52–15:59Z, load 4.5–6.1 (S03 arm and reboot). The S02 and dshot 
 > - Run your local checks, then mint, push once, revoke and post the head. An independent review comes before merge.
 
 **What PR 2 builds:**
-- `container/IMAGE`: the digest main's tools-image run 51738758157 published from `de3c4adb` (Tviburi v0.3.0, the tool
-  sets of `container/TOOLS`).
+- `container/IMAGE`: `sha256:7db85923f459a5b244e1378737fa95480505e6bca14618f800baee365f1414be`, the digest main's
+  tools-image run 51738758157 published from `de3c4adb` (Tviburi v0.3.0, the tool sets of `container/TOOLS`).
+  - The run took 06:21:17Z to 09:40:18Z, 199 min; its image job took 193.8 min. Its unsharded `cargo test` step took
+    191.3 min (06:24:01Z to 09:35:18Z), inside the ~200-minute margin the architect set at 09:45Z, so this needs no
+    margin row. Slice H removes that step.
+  - Pulled by digest on Furnace: the revision label is `de3c4adb`, and `tool-manifest.sh check` binds its 6 sets,
+    2,928 files, to `container/TOOLS`. `doctor_tier1` (`with-tools`, offline) passed 17/17 in it at the head.
 - `doctor_tier1.rs`: F1's early return is gone. The pinned image carries the release the engine binds, so another
   release there fails the test.
 - `tools-image.yml`, slice H, in its own commit so it could be split from the bump:
