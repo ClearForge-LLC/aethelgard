@@ -10,7 +10,7 @@
 | S0 | `flight25` | 100 µs | 13 s, the body kinematic (WO §2's frame check) | 723 s | 15–43 | **pass, no correction**: `ATTITUDE` +10.0° roll at 10 s, +9.8° pitch at 11 s, +21.5° yaw at 12 s (`out/runs/S0/telemetry.tsv`) |
 | flush | `flight25` | 100 µs | 6.5 s, Renode's log flushed per line | 252 s | 29–32 | 0 late of 1,418 (S0, unflushed: 701 late of 818) |
 | t1 / t2 | `flight25` | 100 µs | 2 s, flushed / unflushed | 65 / 62 s | 25–29 | traces identical to each other |
-| F1 | `flight25` | 100 µs | 25 s, the flight as first written | 1,982 s | 20–37 | ran clean; **never lifted** (F-MASK, F-DELAY) |
+| F1 | `flight25` | 100 µs | 25 s, the flight as first written: **the defective run** (its input's mask, F-MASK; ruled 10:00Z) | 1,982 s | 20–37 | ran clean; **never lifted** (F-MASK, F-DELAY) |
 | F1b | `flight25b` | 100 µs | 25 s, the input corrected (PREDICTIONS §8) | 1,486 s | 11–30 | **flew**: lift-off, hover, land, disarm |
 | X1 | — | — | SITL: `waf configure --board sitl` offline in the pinned ArduPilot image | 1 min | — | **refused**: no C++ compiler (`out/sitl/configure.log`) |
 

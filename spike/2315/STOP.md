@@ -9,7 +9,7 @@
 - **Renode's own log,** with the host-side lines removed (`Including script`, `Machine paused/resumed`, `Thread has been woken up`), first differs at **8.1338385 s against 8.1338429 s**. There the firmware reconfigures SPI2 (`[ERROR] spi2: Attempted to set peripheral into SPI slave mode`), 4.41 µs later in F1b. The emulated CPU reached the same code at a different virtual instant.
 - **Before that, only host-side lines differ.** `[WARNING] Thread has been woken up 2 times, verify your condition` appears at different virtual instants in the two runs before the split: in F1b alone at 0.9488 s and 2.8984 s, and in F1 alone at 5.8231, 6.4124, 7.0147 and 8.0219 s. That warning comes from a Renode host thread, so it depends on the host's scheduling. These lines alone do not shift the timeline: the traces stay identical through the first five of them. They show that host timing reaches Renode's run, not where it lands. The mechanism is not identified.
 - **A third sample (S0).** S0 has the same input and setup to 9.0 s. It ran an earlier build (unflushed log, so its DCR/ARR monitor reads fell in other quanta) with the body kinematic, which is the same as F1's until 9.0 s. Its 4,421 transfer ends before 9.0 s equal **F1b's in all 4,421** and differ from F1's in 850. F1 is the outlier, and the monitor reads look inert. n = 3, one divergent.
-- **Other pairs agree.** F1, F1b and the 6.5 s `flush` run are identical up to 6.5 s (1,418 transfers), and `t1`/`t2` (2 s) are identical. The divergence is intermittent, as `4412` §6 (3) found: 5 of 19 runs there, on the CLI's own free-running path. This spike adds that it happens **under lock-step**, and that once it happens it shifts every later DShot transfer.
+- **Other pairs agree.** F1, F1b and the 6.5 s `flush` run are identical up to 6.5 s (1,418 transfers), and `t1`/`t2` (2 s) are identical. The divergence is intermittent, as `4412` §6 (3) found: 1 of 20 DShot runs on the stock models and 6 of 23 on ours, on the CLI's own path (corrected at the 10:15Z ruling; this line first said "5 of 19", which was my misreading; `AET-WO-2316`'s FEEDBACK carries the correction too). This spike adds that it happens **under lock-step**, and that once it happens it shifts every later DShot transfer.
 - **Not the loop.** Every input the loop gives Renode is a function of virtual time and the trace alone. The quantum lines are a constant `include`; the byte schedule equals the CLI's (`smoke`); the DCR and ARR reads come only in quanta with transfers. Nothing the loop reads from the host (`/proc`, the wall clock for `seconds.tsv`) is written back. The first difference is inside Renode, 3.9 ms before any trace event differs.
 
 **What it means for slice C.** A flight verdict needs a run that can be re-run (`INV-04`). Under lock-step every quantum is a pause and a resume, so there are 10,000 chances a second for a host-thread race to land. *That is a hypothesis, not measured here:* `4412` saw the divergence in the CLI's own runs too, so lock-step is not shown to make it more frequent. Either way, a loop built on today's Renode pin would pass or fail by chance. §7.1 row 1461 ("Renode re-simulation is not bit-stable", `4412` §6 (3)) is tagged *after P4* and given to Tviburi or the next Renode pin. **This stop asks for it to become slice C's first work order** (§5, C0).
@@ -27,7 +27,9 @@
 | `INV-08` | the physics is Aethelgard's data: an airframe in the specification, parameters with sources. Adding a family or ecosystem touches neither | a re-pin of Tviburi's model moves flight verdicts; that is declared (the hash is in the verdict), but it is a move |
 | the in-Renode route | — | **not built**: §3 (`RUL-12`) puts the loop and the model in Rust. What it leaves unmeasured is Renode-clock stepping with no per-quantum monitor round trip. Estimate (PREDICTIONS §7, labelled): 9–25 s per virtual second, independent of the quantum |
 
-**Proposal: (a).** The cost does not decide it: the model is 0.07 % of the wall either way, and the round trip to Renode is 95 %. What decides it is northstar §3.1: "Aethelgard runs without Tviburi, on the stock twin, and its verdict says so". A flight verdict whose physics lives in Tviburi could not be reached on the stock twin. Under (a) Tviburi can still ship a richer model later, pinned by hash as one declared step. The seam stays where §3.1 puts it, and nothing in (a) blocks it.
+**Ruled (a), architect, bus 2026-12-25 10:00Z, reversing the 07:25Z ruling (b)(i).** The 07:25Z ruling defined (b) as the Rust model packaged as Tviburi would ship it, and leaned to measuring it. At 10:00Z: "R1 is (a) … Your §2 argument decides it … A flight verdict whose physics lives in Tviburi can't be reached on the stock twin. The seam stays where §3.1 puts it: Tviburi may ship a richer model later, pinned by hash as one declared step." So B1 is dropped, and `bin/model.rs` stays unexercised.
+
+**The proposal, as written before the ruling: (a).** The cost does not decide it: the model is 0.07 % of the wall either way, and the round trip to Renode is 95 %. What decides it is northstar §3.1: "Aethelgard runs without Tviburi, on the stock twin, and its verdict says so". A flight verdict whose physics lives in Tviburi could not be reached on the stock twin. Under (a) Tviburi can still ship a richer model later, pinned by hash as one declared step. The seam stays where §3.1 puts it, and nothing in (a) blocks it.
 
 **The cost that would decide slice C is not the model's home but the round trip.** Measured: 3.7 ms a quantum at boot and 7 ms in the air, against 1.1 ms per 100 µs of virtual time for the CLI's own run of the same ELF (stepped by its input timeline, with its start-up included). The in-Renode route avoids it, and it is the only route estimated under 25 s per virtual second. That route is C#, so it needs a ruling on `RUL-12`. It is named here, not proposed.
 
@@ -58,7 +60,7 @@ Slice C (roadmap §5: "physics in virtual time, motors back to sensors, lock-ste
 
 **Not proposed:** the in-Renode C# route (§2). It is the one route estimated to cost 10× less a virtual second, and it needs a `RUL-12` ruling first. If ruled, it replaces C1's loop, and C0 still comes first.
 
-## 6. Questions for the architect
+## 6. Questions for the architect (all ruled at 10:00Z; §7)
 
 1. **The stop:** is C0 the next work order, and is row 1461 re-tagged slice C?
 2. **R1:** (a), as proposed in §2?
@@ -70,3 +72,13 @@ Slice C (roadmap §5: "physics in virtual time, motors back to sensors, lock-ste
    I read none as existing only for the twin, but the last pair is closest. Is the WO's naming of `arm12` the ruling, or does it need one?
 4. **Resume?** On the kept kit at 100 µs: F2b (25 s) about 25–35 min, B1 (to 16 s) about 15–20 min, A1 (to 19 s) about 20 min, A2 (15 s) about 15 min, or 1.3–1.5 h together. Is that worth running before C0, or only after it?
 5. **F1's input defect** (F-MASK) was fixed after F1 and before F1b, with the predictions revised and committed first (`0482d55b`). Is that accepted as the flight's record?
+
+## 7. The rulings (architect, bus 2026-12-25 09:30Z and 10:00Z)
+
+1. **C0 is slice C's next work order, and row 1461 is re-tagged slice C.** C0's close condition is 10 of 10 identical pairs under one setting. Otherwise the owner rules on `INV-04` for lock-step.
+2. **R1 is (a)** (§2), reversing 07:25Z's (b)(i).
+3. **arm12.** `COMPASS_USE` 0, `FRAME_CLASS` 1 and `FS_THR_ENABLE` 0 describe the craft and are covered by the WO's naming of `arm12`. `INS_ACCOFFS_X` 0.001 and the accel-cal accept stand in for a bench calibration. They are accepted for this spike but are not covered by the naming: C1 declares each in the specification as a calibration stand-in, with its source, and a flight verdict names them.
+4. **Resumed in part before C0:** F2b (sample 4) and F3 as a 2 s window at 10 µs. B1 is dropped. A1 and A2 wait for C0 (a motor-fault verdict needs a run that can be re-run).
+5. **F1's input fix is accepted** as the flight's record. F1 stays in RESULTS as the defective run.
+
+**The conclusion asked for at 09:30Z** is §8, written when F2b and F3 are in.
