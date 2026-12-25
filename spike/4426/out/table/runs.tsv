@@ -1,0 +1,25 @@
+run	workflow	event	branch	head	attempt	conclusion	class	created	wall_min	last_job	last_work_job	last_work_end_min	tools_build_min	shards	slowest_shard	slowest_step_min	median_step_min	ratio	shard_queue_median_min	shard_queue_max_min	slowest_job_queue
+51712907239	ci	push	main	c453e18f	1	success	code	2026-12-25T02:55:08Z	60.3	tools	tools-shard (18)	59.7	7.1	20	tools-shard (18)	34.5	15	2.3	0.1	2.3	tools-shard (18) 2.3
+51738758157	tools-image	push	main	de3c4adb	1	success	docs	2026-12-25T06:21:17Z	199	source	source	199		0							publish 0.6
+51738758231	ci	push	main	de3c4adb	1	success	code	2026-12-25T06:21:17Z	43	tools	tools-shard (18)	42.2	5	20	tools-shard (18)	34.5	13.9	2.49	0.1	0.4	tools-shard (5) 0.4
+51742924786	ci	push	main	2d9f8337	1	success	code	2026-12-25T06:53:16Z	82.8	tools	tools-shard (18)	80.7	7.1	20	tools-shard (18)	48	14.6	3.28	13.3	21.6	tools-shard (14) 21.6
+51749921396	ci	push	main	1d0a6d39	1	success	code	2026-12-25T07:46:45Z	98	tools	tools-shard (18)	97.1	7.4	20	tools-shard (1)	26.3	15	1.76	7.2	16.6	tools-shard (4) 16.6
+51759452844	ci	push	main	51cd4078	1	cancelled	none	2026-12-25T09:00:45Z	0.5					0							
+51759519757	ci	push	main	67c22bcb	1	success	code	2026-12-25T09:01:13Z	68.7	tools	bench-package-s03	68.2	6.1	20	tools-shard (18)	35.2	14.3	2.46	0.1	2.7	tools-shard (14) 2.7
+51764595438	ci	push	main	dac6d4d8	1	cancelled	none	2026-12-25T09:40:35Z	29.1					0							
+51766651877	ci	pull_request	claude/argon-repo-docs-synthesis-rjrb0d	f1d5c6ec	1	success	docs	2026-12-25T09:57:19Z	2.6	gates	gates	2.6		0							tools 1.3
+51767453410	ci	pull_request	claude/argon-repo-docs-synthesis-rjrb0d	e1922324	1	success	docs	2026-12-25T10:03:49Z	4.2	tools	gates	4		0							tools 3.1
+51768185354	ci	push	main	6d32730b	1	success	code	2026-12-25T10:09:37Z	55.2	tools	tools-shard (18)	54.6	6.7	20	tools-shard (18)	44.9	15	2.99	0.4	2.5	tools-shard (14) 2.5
+51778407994	ci	pull_request	wo/aet-4420-image-bump	16e1708c	1	failure	code	2026-12-25T11:32:36Z	67.3	tools	tools-shard (3)	65.7	5.7	20	tools-shard (3)	39.1	14.6	2.67	13.7	29.3	tools-shard (16) 29.3
+51778408592	tools-image	pull_request	wo/aet-4420-image-bump	16e1708c	1	success	code	2026-12-25T11:32:36Z	57.8	shards	shard (18)	57.3		20	shard (18)	29.8	14	2.13	12.8	23.7	shard (8) 23.7
+51787090592	ci	pull_request	wo/aet-4420-image-bump	095e4834	1	success	code	2026-12-25T12:44:46Z	67.5	tools	tools-shard (3)	67	7.4	20	tools-shard (3)	37.1	14.3	2.6	14.7	18.7	tools-shard (2) 18.7
+51787090594	tools-image	pull_request	wo/aet-4420-image-bump	095e4834	1	success	code	2026-12-25T12:44:46Z	75	shards	shard (18)	73.2		20	shard (1)	45.4	14.5	3.12	6.8	17.1	shard (18) 17.1
+51798060513	ci	pull_request	wo/aet-5102-family-gate	d71582a4	1	cancelled	code	2026-12-25T14:14:48Z	31.8	tools	tools-shard (4)	30.4	6.2	20	tools-shard (2)	21.9	14.2	1.53	0.1	0.3	tools 1.3
+51798984983	ci	push	main	ea1cbb7e	1	success	code	2026-12-25T14:22:16Z	50.9	tools	tools-shard (1)	50.1	7	20	tools-shard (1)	38.8	15.4	2.51	7.2	12	tools-shard (17) 12
+51798985050	tools-image	push	main	ea1cbb7e	1	success	code	2026-12-25T14:22:16Z	62.5	source	source	62.5		20	shard (2)	34.7	14.7	2.36	14.9	21.5	shard (16) 21.5
+51800044708	ci	pull_request	wo/aet-3310b-txtfc-text	a9142067	1	failure	code	2026-12-25T14:30:56Z	74.7	tools	tools-shard (18)	74.4	5.7	20	tools-shard (18)	41	15.1	2.71	15.4	23.2	tools-shard (6) 23.2
+51801757801	ci	pull_request	wo/aet-5102-family-gate	ed5bf1a8	1	success	code	2026-12-25T14:44:54Z	75.7	tools	tools-shard (18)	75.2	6.9	20	tools-shard (18)	48.2	14.8	3.25	9.7	12.2	tools-shard (10) 12.2
+51810588115	ci	pull_request	wo/aet-3310b-txtfc-text	2588470b	1	cancelled	code	2026-12-25T15:56:14Z	21.4	tools	tools-shard (8)	21.2	7.2	20	tools-shard (11)	12	11	1.09	0.1	0.4	tools-shard (13) 0.4
+51811844924	ci	push	main	1b6ac846	1	success	code	2026-12-25T16:06:23Z	62.2	tools	tools-shard (1)	61.6	7.3	20	tools-shard (1)	47	14.1	3.33	0.1	0.3	bench-package 6.8
+51813188981	ci	pull_request	wo/aet-3310b-txtfc-text	3fe2c947	1	cancelled	code	2026-12-25T16:17:05Z	37.4	tools	tools-shard (1)	36.8	6.4	20	tools-shard (1)	27.5	15.3	1.79	0.1	0.4	tools 0.5
+51823937076	ci	pull_request	claude/argon-repo-docs-synthesis-rjrb0d	c8ba67b1	1	success	docs	2026-12-25T17:44:43Z	6	gates	gates	6		0							tools 4.8
