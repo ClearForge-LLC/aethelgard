@@ -77,5 +77,21 @@ libraries the loader finds), `/etc/passwd`, `nsswitch.conf` and `localtime`.
 **The image-wide files stay out of every set** (`/etc/ld.so.cache`, `passwd`, `nsswitch.conf`, `localtime`, and the
 CA bundle and `openssl.cnf`): the image's digest binds them, and they are no tool's.
 
+**The fonts, measured (CQ1, ruled 15:05Z): no system font reaches the Gerbers, so they stay a stated limit.**
+- The bench board `emit` writes, `sentinel-01-bench.kicad_pcb` (sha256 `465568c9…`), is the verdict's
+  `kicad/sentinel-01-bench.kicad_pcb` and the DRC gate's input.
+- It holds 356 text items (53 `fp_text`, 303 `property`) and 355 `(font …)` specifications, with no `(face …)` among
+  them. Without a face, KiCad draws with its built-in stroke font, so no system font file shapes the plotted text.
+- The font files KiCad opens are fontconfig's scan at start, not fonts the plot uses. Measured in the trace:
+  - `sch erc`, `pcb drc` and `sch export netlist` each open the same 669 paths under `/fonts/`, 281 of them font
+    files, whatever the board.
+  - `pcb export gerbers` and `pcb export drill` open none.
+- The only `(face` in the repository's sources is a comment about graph faces (`aethelgard-eda/src/flow.rs:345`).
+  None of the 68 vendored KiCad library files (`aethelgard-kicad-lib/data`, the only footprints and symbols the
+  emitter places, pinned in `aethelgard-eda/src/library.rs`) writes a font face, and the emitter writes none. So the
+  limit holds for every board the CLI emits today.
+- Per the ruling, no font joins a set. The limit: a board with a TrueType text item would plot through a font no
+  set binds. The image digest pins the fonts either way.
+
 **Not measured:** a run that uses KiCad's other gates or plugins, or Renode's other platforms. This is one verify of
 one board. Stage B should rerun the probe on Sentinel-03's package as well, since it drives more of Renode.
