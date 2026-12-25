@@ -1,0 +1,29 @@
+[package]
+name = "aet2315-loop"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# AET-WO-2315 spike: the closed flight loop around unmodified ArduPilot in the twin (R1 (a), bridge/-shaped: outside
+# the root workspace, its own Renode child), and the same physics as its own pinned executable (R1 (b)'s stand-in).
+# No `unsafe`. Dependencies only from the root Cargo.lock: the real trace writer and the twin's own DShot and MAVLink
+# readers, by path.
+[workspace]
+
+[[bin]]
+name = "loop"
+path = "src/main.rs"
+
+[[bin]]
+name = "model"
+path = "src/bin/model.rs"
+
+[lib]
+name = "physics"
+path = "src/physics.rs"
+
+[dependencies]
+aethelgard-chaos = { path = "../../../crates/aethelgard-chaos" }
+aethelgard-twin = { path = "../../../crates/aethelgard-twin" }
+serde_json = "1"
+sha2 = "0.11"
