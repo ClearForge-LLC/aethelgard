@@ -95,3 +95,12 @@ Of the not-judged rows of the kit's main-built ELFs:
   - (A2) 49 judged plus about 6 records;
   - (B) 150–200.
   - Each is fewer by any row the binding test or the rank shows to be a duplicate.
+
+## Addendum, after the work order's amendment (`89db335b` on #528, bus 10:10Z), before measuring items 3, 4 and the test time
+
+The predictions above stand as written. Where the amendment changed a rule, the old prediction is judged against the old rule and the change is noted in `STEP0.md`.
+- **Item 1** is no longer a stop. The amendment's precedent is that `sentinel-01-minimal`'s pins are the package ELF's, less I2C2. So I predict the **new pins are PB10 and PB11 only** (open-drain).
+- **Item 2, the selectors under the amended rule:** a selector's read-back is judged. So the three B2 selector rows (`D2CCIP1R`, `D1CCIPR`, `D2CCIP2R`) are **board-independent**, and the item 2 totals become **52 judged**.
+- **Item 3, the amended rule:** **0** of either spec's `bench_rows` judge a mux's behaviour (an SCK or a frequency). Every ledger bench row is a register read.
+- **Item 4, `sentinel-01-minimal` from main:** **its sha256 moves from `6c08709b…`**, because #519 changed the SPI driver's `IFCR` word and this spec uses SPI1. I don't predict the new sha. `sentinel-02-bench` stays `39e38946…2268`, as above.
+- **The binding test's time:** building three ledgers (`sentinel-01`, `sentinel-01-minimal`, `sentinel-02-bench`) as `ledger_tier1.rs:66-69` does, plus the compares, takes **2–8 s** in the test profile on Furnace. That is under `P3_SECONDS`, so it needs no weight row. Low confidence, since I have not timed a ledger build.
