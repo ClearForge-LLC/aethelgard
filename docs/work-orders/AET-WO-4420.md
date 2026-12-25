@@ -63,16 +63,23 @@ As both stand, a Tviburi release that only *adds* a second family's model change
 - **Replaced:** `:28`'s `tviburi@<release sha>` form, for guarded verdicts only; and the two whole-file header entries.
 - **Unchanged:** `:28`'s other fields (each tool's binary sha256), `:33`'s plants, and `:38`. Every twin verdict names its twin, a stock verdict says `twin: stock`, and a verdict without `twin` is refused.
 
-**The new binding.**
+**The new binding** (read against Tviburi at `ddeaad6e`, the commit `container/TVIBURI` pins):
 - **Members:** a guarded verdict's twin field names the Tviburi members the run loaded, in load order, each with its file's sha256 from the format-3 tarball's `file` lines.
-- **Ledger:** the header carries, for each member loaded, the sha256 of that member's `LEDGER.jsonl` rows, in file order. It never carries the whole ledger's hash. The same goes for any MANIFEST rows the header binds today.
-  - If schema 3 can't attribute a ledger row to exactly one member, stop and report. That is a Tviburi change, not this work order's.
+- **`Tviburi.cs`:** this is the shared overlay every guarded run loads (`scripts/prelude.resc:6`), and it is not a `file` line. It is bound by its own sha256 in the member list. Today the release hash binds it, so leaving it out would leave it unbound, against `INV-03`.
+- **Ledger:** schema 3 keys a row by (peripheral, register, field), and no field names a member. So rows are attributed **by peripheral**, through the guard's map from a peripheral to its `stm32h7-{name}-restate.repl`.
+  - The header carries one sha256 per loaded member, over that member's rows in file order.
+  - It carries one more sha256 over the rows of the H7's peripherals that have no restate file (`inherited-unaudited`, `stock-wrong`, `reserved`). The guard uses those rows as its allow-list (Tviburi `RUL-17`), so they bind as one H7 group.
+  - It never carries the whole ledger's hash.
+- **Measure before you build:** list every schema-3 row with the member or group it falls to. If any row maps to no H7 peripheral, or to more than one member, stop and report.
 - **The trace keeps the rest:** the release sha and the whole ledger's sha go in the trace only.
 - **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set.
+
+**The limit, stated.** A second family's change to `Tviburi.cs` still moves every H7 verdict. Closing that takes a per-family overlay on Tviburi's side. That is a Tviburi change, recorded in the roadmap's §7.1, and a condition of P5's exit gate. It is not this work order's.
 
 **Its proof (plants, each with a mutant):**
 - (a) A planted release that **adds** one non-H7 member, with its ledger and MANIFEST rows, moves no committed H7 verdict and no header.
 - (b) A planted release that changes one H7 member's file, or one of its ledger rows, moves both.
+- (c) A planted release that changes only `Tviburi.cs` moves every guarded H7 verdict and header. That is the stated limit, made visible.
 
 **Committed files.** This change moves every committed guarded verdict and campaign header **once, by design**.
 - List every moved file. Re-derive each with the repository's own tooling (the Sentinel-01-bench package by the `write` dispatch, as `:40` says), and show that each diff is the twin and header lines only.
