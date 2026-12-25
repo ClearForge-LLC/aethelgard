@@ -58,7 +58,7 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
   - **The finding:** a campaign header hashes Tviburi's release and ledger (`cli/src/campaign.rs:1658-1664`), and `container/TVIBURI` pins one release. A family that needs a Tviburi release (Tviburi R17: scheduling the RP2350 starts Tviburi's Phase 5) therefore moves every guarded verdict's header on the H7, whatever the H7 path does.
   - **Type:** cost (an `INV-08` risk).
   - **Recommendation:** a BOUNDARY question.
-  - **Decision:** the architect's (Q5).
+  - **Decision:** ruled 2026-12-25 (Q5): a guarded header names only the Tviburi members the verdict used. Into `4420`, before P5's baseline.
 - **F6 · The count is a lower bound.**
   - **The finding:** the token scan missed ST-specific items, at 11 % in lens 1's reading and 17 % in a full reading of the small crates (55 new leaf places). The big files were not read item by item for recall.
   - **Type:** limit.
@@ -78,12 +78,12 @@ Every claim a worker made that a count rests on was checked as `CLASSES.md` amen
   - **The finding:** for the RP2350, nothing is held (G1), and the held ArduPilot tree has no target for it (M5 refuses). The F405 shares the twin's GPIO and timer classes (HELD.md: `STM32_GPIOPort`, `STM32_Timer`), has an ArduPilot table, and needs no new Tviburi model for those two. `R5` and `RUL-08` put the RP2350 second, so this is data for that ruling, not a recommendation against it.
   - **Type:** cost.
   - **Recommendation:** hold G1 (the RP2350 datasheet) before any RP2350 work order.
-  - **Decision:** the architect's (Q6).
+  - **Decision:** ruled 2026-12-25 (Q6): the order stands, as it is Scotty's. F9 is put to him as data. G1 is held before any RP2350 work order.
 - **F10 · A rule-for-new-work check, not built.**
   - **The finding:** `places.sh` could ratchet ST-token lines in the neutral modules once M1 exists (`BOUNDARY.md` §4).
   - **Type:** backlog (the scope test: it protects nothing yet).
   - **Recommendation:** a CI work order after M1.
-  - **Decision:** the architect's.
+  - **Decision:** ruled 2026-12-25 (Q7): a CI work order after M1, as a §7.1 row. Until then, review checks `RUL-23`.
 
 ## Gates
 
@@ -124,3 +124,34 @@ Lens 1's six Sonnet workers and the Step 0 reader are not restated here; their c
 7. **Q7 · Adoption.** Should `4500` take M1 (the `Family` dispatcher) and `4420` take the per-family `.repl` binding, as `BOUNDARY.md` §3 proposes? And should the rule for new work (§4) go into `docs/process.md` now?
 
 **STOPPED.** This is the end of AET-WO-5100's work. Nothing more is pushed after the stop commit; the architect merges or rules.
+
+## The architect's rulings at the stop (2026-12-25)
+
+Answered from this file, `spike/5100/BOUNDARY.md` and `PRIOR.md` (R5, R11, R12a). Each ruling is recorded where it binds: the roadmap rows and log, and `architecture.md` `RUL-08` and `RUL-23`.
+
+- **Q2 · the `1219` refresh: yes, now, as `AET-WO-5101`.** It reads only and runs no solver, so it fits the load rule. It also turns a known lower bound into a count before any P5 work order spends against it.
+  - It re-runs `spike/1219/reader.py` at a pinned `main` and classes only the units the reader reports as new since `8225ebd1`, plus `data/ardupilot-h7-clock.tsv`.
+  - It also reads `board.rs`, `renode.rs` and `solve.rs` in full, for this audit's recall gap (F6).
+  - The rules are `1219`'s `RULES.md` and this audit's `CLASSES.md`, unchanged. Any amendment is written down with its reason.
+- **Q3 · `RUL-08` and the H743: re-read the ruling, and add a row.**
+  - `RUL-08` now reads: **the same silicon, one part string held.** The H743 is the H753's silicon minus the crypto block, so no IR fact differs. The engine holds one part string, `STM32H753ZITx`, and refuses every other by name (`pin_table`'s `UnknownPart`, the guard's package match). That refusal is correct (`INV-06`), not a defect.
+  - Accepting an H743 part string is a §7.1 row. It means a held DS12110 package table, a pin table, and a test that each H743 verdict matches the H753's, field for field. It has no owner until a user or a board asks for it.
+- **Q4 · `R11` stands. `R12a` does not supersede it; the two are compatible.**
+  - `BOUNDARY.md` stays a **proposal**: no module is extracted, and no seam is designed, until G1 (the RP2350 datasheet) is held, or another second family's document is.
+  - What `R12a` asked for exists: the audit, the proposal, and a rule for new work. The rule for new work designs no seam. It only says where a new ST fact may be written. So it is adopted now (Q7), under `R11`.
+  - M1 and M4's identity (Q7) are allowed under `R11`, because each is a routing decision on the H7 side that every gate already refuses past. Neither designs the second family's side.
+- **Q5 · a guarded header names only the Tviburi members the verdict used.** It does not name the whole release, and the release is not per family.
+  - Per-family releases would multiply Tviburi's release work for every family, and still move every H7 header on any shared fix.
+  - Naming the members keeps `INV-08`'s promise in the only form it can hold: an H7 verdict moves when something it judged with moves, and never because another family's model was added.
+  - **When:** this changes the header's shape once, so it must land **before P5's baseline** is taken. That makes it P4 work. It goes into `4420`'s identity work, with M4's per-family binding (Q7): one header change, not two. If `4420` stage B cannot take it at no extra cost, it is `4420`'s next stage, and still ahead of any P5 work order.
+- **Q6 · the family order stands: the RP2350 next, with G1 held first.**
+  - The order is Scotty's (2026-11-24), and reordering it is reserved to him. F9 is real data, so it goes to him as data, not as a ruling: the F405 is cheaper on the twin, the ArduPilot table and Tviburi; the RP2350 is the stronger test of the IR's neutrality.
+  - The architect's recommendation to him is to keep the RP2350. Its cost is the point: a second ST family would pass through the H7's seams without testing them.
+  - Holding G1 is a precondition of any RP2350 work order, and a §7.1 row.
+- **Q7 · adoption.**
+  - **M1 (the `Family` dispatcher): yes, into `4500`**, when the architect writes it. That is its scope line, and it moves no verdict.
+  - **M4's per-family `.repl` binding: yes, into `4420`**, together with Q5's header members, on the terms in Q5.
+  - **The rule for new work: yes, now, as `architecture.md` `RUL-23`**, not as `docs/process.md`. It is a rule about the code's shape in this repository. `docs/process.md` is the same text in all three repositories, and is about how work moves. Reviews check `RUL-23` from today.
+  - **F10's ratchet: a CI work order after M1 lands**, as a §7.1 row. Until then the check is review.
+
+**After this PR merges:** `aet5100` deletes `wo/aet-5100-family-audit` at its next mint, and takes `AET-WO-5101`.
