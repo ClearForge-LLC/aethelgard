@@ -1,0 +1,36 @@
+row citation objects 355 page-less distinct 68 in sidecar 68 missing 0
+sidecar row ids 69 stale (no such row now) 1
+  STALE ROW row|parts.json|Winbond W25Q64JV|9.2 (VCC 2.7 to 3.6 V)
+IR const/static items naming a document with no page 16
+sidecar H ids 29 finder hits in sidecar 7 hits missing 9
+  MISSING H H:bench:VDD crates/aethelgard-ir/src/bench.rs 199 DS12117
+  MISSING H H:connectors:MAX_OFFBOARD_FEMTOFARADS crates/aethelgard-ir/src/connectors.rs 401 UM10204
+  MISSING H H:ds009:DOCUMENT crates/aethelgard-ir/src/ds009.rs 39 DS-009
+  MISSING H H:electrical:VOL_MILLIVOLTS crates/aethelgard-ir/src/electrical.rs 44 UM10204
+  MISSING H H:electrical:I2C_PIN_CI_FEMTOFARADS crates/aethelgard-ir/src/electrical.rs 113 UM10204
+  MISSING H H:parts:DRIVEN_SPI_MODE crates/aethelgard-ir/src/parts.rs 155 RM0433
+  MISSING H H:power_parts:POWER_PARTS_SCHEMA_VERSION crates/aethelgard-ir/src/power_parts.rs 53 DS12117
+  MISSING H H:serial:TOLERANCE_SOURCE crates/aethelgard-ir/src/serial.rs 243 RM0433
+  MISSING H H:solve:BOARD crates/aethelgard-ir/src/solve.rs 2948 IPC-4101
+  SIDECAR H not a finder hit H:bench:BOOT0_PULL_DOWN_OHMS
+  SIDECAR H not a finder hit H:bench:DRIVER_DROP_MILLIVOLTS
+  SIDECAR H not a finder hit H:lib:NRST
+  SIDECAR H not a finder hit H:lib:BOOT0
+  SIDECAR H not a finder hit H:lib:DEBUG_NETS
+  SIDECAR H not a finder hit H:lib:RESERVED_REFERENCES
+  SIDECAR H not a finder hit H:lib:OBSERVER_RULE
+  SIDECAR H not a finder hit H:off_domain:FOREIGN_CLOCK_NET
+  SIDECAR H not a finder hit H:pin_devices:MODELLED_ADCS
+  SIDECAR H not a finder hit H:power:BATTERY_NET
+  SIDECAR H not a finder hit H:serial:PERIPHERALS
+  SIDECAR H not a finder hit H:serial:LPUART
+  SIDECAR H not a finder hit H:silicon:I2C_LIMITS
+  SIDECAR H not a finder hit H:solve:RESERVED_PINS
+  SIDECAR H not a finder hit H:solve:H1_SYS_HZ
+  SIDECAR H not a finder hit H:speeds:LOADS_PICOFARADS
+  SIDECAR H not a finder hit H:speeds:BANDS_MILLIVOLTS
+  SIDECAR H not a finder hit H:vos:BUS_LIMITS_REV_V
+  SIDECAR H not a finder hit H:vos:VOS_LIMIT_AT_BOUNDARY
+  SIDECAR H not a finder hit H:ardupilot_clock:HSI_HZ
+  SIDECAR H not a finder hit H:ardupilot_clock:D1CPRE
+  SIDECAR H not a finder hit H:ardupilot_clock:D1HPRE

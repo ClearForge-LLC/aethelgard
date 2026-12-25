@@ -248,3 +248,42 @@ fn validate_refuses_a_drawn_board_exactly_where_extract_and_emit_would() {
     assert_eq!(early, ["ICM20948", "ICM42688P"]);
     assert_eq!(late, ["ICP10111"]);
 }
+
+/// `AET-WO-5102`: the emitter's MCU gate (`schematic::design`) is `Family`'s
+/// H7 arm, and is correct without the CLI or `solve`: a library caller that
+/// draws a specification whose part has no family, with a pin table of that
+/// part's name, is refused as `UnknownPart` at `mcu`, naming the one part
+/// drawn. A table whose part is not the specification's is refused alike.
+#[test]
+fn a_part_with_no_family_is_not_drawn() {
+    let bench: Value =
+        serde_json::from_slice(&std::fs::read(common::example("sentinel-02-bench.json")).unwrap())
+            .unwrap();
+    let h753 = aethelgard_svd_hal::pin_table("STM32H753ZITx").unwrap();
+    let held: Specification = serde_json::from_value(bench.clone()).unwrap();
+    let solved = aethelgard_ir::solve(&held, &h753, &"0".repeat(64)).unwrap();
+    assert!(Drawing::of(&held, &solved, &h753).is_ok());
+    for (spec_part, table_part) in [
+        ("STM32H743ZITx", "STM32H743ZITx"),
+        ("STM32H753ZITX", "STM32H753ZITX"),
+        ("STM32H753ZITx ", "STM32H753ZITx "),
+        ("STM32H753ZITx", "STM32H743ZITx"),
+    ] {
+        let mut v = bench.clone();
+        v["mcu"]["part"] = json!(spec_part);
+        let spec: Specification = serde_json::from_value(v).unwrap();
+        let mut table = h753.clone();
+        table.part = table_part.into();
+        match Drawing::of(&spec, &solved, &table) {
+            Err(EmitError::UnknownPart {
+                reference,
+                part,
+                known,
+            }) => assert_eq!(
+                (reference.as_str(), part.as_str(), known),
+                ("mcu", spec_part, "STM32H753ZITx")
+            ),
+            other => panic!("{spec_part:?}/{table_part:?}: {:?}", other.err()),
+        }
+    }
+}
