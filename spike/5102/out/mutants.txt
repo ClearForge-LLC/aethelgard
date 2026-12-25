@@ -1,0 +1,27 @@
+M1 family maps a sibling part	KILLED		every_other_part_string_has_no_family
+M2 family maps nothing	KILLED		the_held_part_is_the_h7s
+M3 cli validate admits every part	KILLED		an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
+M4 cli validate refuses in other words	KILLED		an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
+M5 pin_table builds for any part	KILLED		tests::an_unknown_part_is_refused
+M6 pin_table refuses as another kind	KILLED		tests::an_unknown_part_is_refused
+M7 hwdef reads the row of any part	SURVIVED		
+M8 hwdef refuses as another kind	KILLED		a_part_with_no_family_is_refused_as_unknown_mcu
+M9 pincheck admits any table	KILLED		a_pin_table_whose_part_has_no_family_is_unsupported
+M10 pincheck refuses as another kind	KILLED		a_pin_table_whose_part_has_no_family_is_unsupported
+M11 eda draws any part	KILLED		--> = a_part_with_no_family_is_not_drawn |
+M12 eda drops the table check	KILLED		a_part_with_no_family_is_not_drawn
+M13 reserved_pins drops the HSE pins	KILLED		the_hse_pins_are_reserved_exactly_as_the_hse_declares
+M14 ratchet ignores a new key	KILLED		a_planted_token_in_a_new_file_fails a_planted_token_in_a_new_item_fails
+M15 ratchet ignores a rise	KILLED		a_planted_token_raising_an_existing_item_fails
+M16 ratchet counts cfg(test) modules	KILLED		a_token_in_a_cfg_test_module_does_not_count no_neutral_item_gains_an_st_token
+M17 ratchet's .repl rule dropped	KILLED		the_token_matcher_is_places_sh_s_pattern
+M18 ratchet skips the family place by name only for ir	KILLED		no_neutral_item_gains_an_st_token
+M19 guard skips page-less rows	KILLED		a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails
+M20 guard skips source items	KILLED		a_planted_citation_with_no_page_is_found a_removed_sidecar_row_fails
+M21 guard skips vanished ids	KILLED		a_row_whose_id_no_longer_exists_fails
+M22 guard admits an empty page	KILLED		a_row_with_no_page_fails
+M23 guard lets the ? rows rise	KILLED		a_new_unresolved_row_is_counted
+M24 guard admits two sha256s for a document	KILLED		a_row_with_a_page_for_the_wrong_document_fails
+M25 guard admits another document's bytes	KILLED		= a_row_with_a_page_for_the_wrong_document_fails |
+M26 guard's page pattern takes any p.	KILLED		the_finder_reads_1219s_patterns
+killed 25 of 26

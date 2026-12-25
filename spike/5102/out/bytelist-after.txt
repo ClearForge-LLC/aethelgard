@@ -1,0 +1,376 @@
+crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json solve exit 2
+crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json emit exit 2
+crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json generate exit 2
+crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json speeds exit 2
+crates/aethelgard-cli/tests/fixtures/solve/infeasible-shared.json hwdef exit 2
+crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json solve exit 2
+crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json emit exit 2
+crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json generate exit 2
+crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json speeds exit 2
+crates/aethelgard-cli/tests/fixtures/solve/pigeonhole-spi.json hwdef exit 2
+crates/aethelgard-cli/tests/fixtures/solve/stress.json solve exit 0
+crates/aethelgard-cli/tests/fixtures/solve/stress.json emit exit 0
+crates/aethelgard-cli/tests/fixtures/solve/stress.json generate exit 0
+crates/aethelgard-cli/tests/fixtures/solve/stress.json speeds exit 0
+crates/aethelgard-cli/tests/fixtures/solve/stress.json hwdef exit 2
+crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json solve exit 2
+crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json emit exit 2
+crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json generate exit 2
+crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json speeds exit 2
+crates/aethelgard-cli/tests/fixtures/solve/thrash-pins.json hwdef exit 2
+examples/invalid-zero-domain.json solve exit 2
+examples/invalid-zero-domain.json emit exit 2
+examples/invalid-zero-domain.json generate exit 2
+examples/invalid-zero-domain.json speeds exit 2
+examples/invalid-zero-domain.json hwdef exit 2
+examples/sentinel-01-ext-bmp581.json solve exit 0
+examples/sentinel-01-ext-bmp581.json emit exit 0
+examples/sentinel-01-ext-bmp581.json generate exit 0
+examples/sentinel-01-ext-bmp581.json speeds exit 0
+examples/sentinel-01-ext-bmp581.json hwdef exit 0
+examples/sentinel-01.json solve exit 0
+examples/sentinel-01.json emit exit 0
+examples/sentinel-01.json generate exit 0
+examples/sentinel-01.json speeds exit 0
+examples/sentinel-01.json hwdef exit 0
+examples/sentinel-01-minimal.json solve exit 0
+examples/sentinel-01-minimal.json emit exit 0
+examples/sentinel-01-minimal.json generate exit 0
+examples/sentinel-01-minimal.json speeds exit 0
+examples/sentinel-01-minimal.json hwdef exit 0
+examples/sentinel-02-bench-hse8.json solve exit 0
+examples/sentinel-02-bench-hse8.json emit exit 2
+examples/sentinel-02-bench-hse8.json generate exit 0
+examples/sentinel-02-bench-hse8.json speeds exit 0
+examples/sentinel-02-bench-hse8.json hwdef exit 2
+examples/sentinel-02-bench.json solve exit 0
+examples/sentinel-02-bench.json emit exit 0
+examples/sentinel-02-bench.json generate exit 0
+examples/sentinel-02-bench.json speeds exit 0
+examples/sentinel-02-bench.json hwdef exit 2
+examples/sentinel-03.json solve exit 0
+examples/sentinel-03.json emit exit 0
+examples/sentinel-03.json generate exit 0
+examples/sentinel-03.json speeds exit 0
+examples/sentinel-03.json hwdef exit 0
+605da165506f554d3dc2debfa25bff1212fd591af583d97a022e5351b438a779  ./crates_aethelgard-cli_tests_fixtures_solve_infeasible-shared.json/speeds.out
+605da165506f554d3dc2debfa25bff1212fd591af583d97a022e5351b438a779  ./crates_aethelgard-cli_tests_fixtures_solve_infeasible-shared.json/topology.json
+88b1c120eaa76320e39a3ce8d04ef27c3d0136ffdb0eccf5027d8d84f32316a5  ./crates_aethelgard-cli_tests_fixtures_solve_pigeonhole-spi.json/speeds.out
+88b1c120eaa76320e39a3ce8d04ef27c3d0136ffdb0eccf5027d8d84f32316a5  ./crates_aethelgard-cli_tests_fixtures_solve_pigeonhole-spi.json/topology.json
+36c970a236c84f9984fa5c33b090ecae541849efc5a3270acd78f66127f96aea  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/emit/stress.bom.csv
+9baeaa807c67b371aec84e9d11b056123dccddb38bad8b877858611a43f07038  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/emit/stress.kicad_pcb
+b9ec7805fd77c2a90f6a521ba5e9d71e3b2e010304796a8b0f45fb86b6723b14  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/emit/stress.kicad_sch
+66a148a3f811bf6bc6fe64d5f142dc901ae7c89cab314f7f89fe158e51c5d65e  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/Cargo.lock
+485e50616d5e125135ab701f1fe622aa4c3ea2a6881ed21aa13baa4630ba26c9  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/Cargo.toml
+6d8421a91fd5d7f835986fa79f60d5c48dc7105f87fd78626b2b3630ace5a543  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/firmware/.cargo/config.toml
+e3a7c0d20056fa7d8106d0942364f761a801cc07dec470f4228c51c45872420e  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/firmware/Cargo.lock
+e4eb0efe4967d50d915c5f4e4be426696111709d3006b1adea2d7aca78abfd03  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/firmware/Cargo.toml
+af25534341cef10506b68bbd4bbade4f8c2817ce9352081580b4e501ec2d4bc9  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/firmware/link.x
+09700baad6da34370aeae4551e85ec83f860dd219e7e57f51ddb3e8e6ab23eaa  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/firmware/src/main.rs
+9d89810f7c9d6e3cb96a3ebf88433183e36114f9dc3b21355ca9a150f34ce462  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/src/board.rs
+6ccba487be8f6bd8d8c475f98a438551c77beef1c8f9689127ebb4ac6228b46b  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/src/lib.rs
+5822243b1b450b91e7eaf3ce9b45b2fa91620760176a4b9897f13b797a0bff07  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/src/proofs.rs
+27466a23958227e045200c0c99096791f857a1d994fcf003c6d48da3e5f1d84f  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/board/stress.repl
+36c970a236c84f9984fa5c33b090ecae541849efc5a3270acd78f66127f96aea  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/kicad/stress.bom.csv
+9baeaa807c67b371aec84e9d11b056123dccddb38bad8b877858611a43f07038  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/kicad/stress.kicad_pcb
+b9ec7805fd77c2a90f6a521ba5e9d71e3b2e010304796a8b0f45fb86b6723b14  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/gen/kicad/stress.kicad_sch
+998d6653841bc58010052be655640ec218e3d6d1eec60f118972c099b4e12b22  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/speeds.out
+0e4ba9631b593e6a90666fcbe57c46858fbeb00ffb3ec61eddbd6f02a65d2c06  ./crates_aethelgard-cli_tests_fixtures_solve_stress.json/topology.json
+da4411c6f3403e20eb147438def414bf8606fd4c37c2688f13e027f1f70c7299  ./crates_aethelgard-cli_tests_fixtures_solve_thrash-pins.json/speeds.out
+da4411c6f3403e20eb147438def414bf8606fd4c37c2688f13e027f1f70c7299  ./crates_aethelgard-cli_tests_fixtures_solve_thrash-pins.json/topology.json
+091a3916fc772248a5dd64bf5ae2856418dac1c0d831ab984bb17a3040811f15  ./examples_invalid-zero-domain.json/speeds.out
+091a3916fc772248a5dd64bf5ae2856418dac1c0d831ab984bb17a3040811f15  ./examples_invalid-zero-domain.json/topology.json
+d8b4ea6e8a24cdb95782f86f38bd8d6f9fed6b1c1a72d17520340f83db7c772f  ./examples_sentinel-01-ext-bmp581.json/emit/sentinel-01-ext-bmp581.bom.csv
+a03f95dca8fdba950bfae2e9a075228472ef2aca9a02dc7caaf819c2ba1342b9  ./examples_sentinel-01-ext-bmp581.json/emit/sentinel-01-ext-bmp581.kicad_pcb
+9bef375eb6fbeb639f015f4de1f108553f15f835218c8d8f8dd914139915d66f  ./examples_sentinel-01-ext-bmp581.json/emit/sentinel-01-ext-bmp581.kicad_sch
+b2395c748cd03ff0307a2aa237a94b1768e6854186c588d0ac0dc8f219e6cb3f  ./examples_sentinel-01-ext-bmp581.json/gen/board/Cargo.lock
+812b1ce4ce60bc13aef98a75acb118cfe160802de9411d687730a799c949aa1a  ./examples_sentinel-01-ext-bmp581.json/gen/board/Cargo.toml
+8abbe80a471df7cb0460766f3db5d9007d05f887b092652090ef63037c2ac640  ./examples_sentinel-01-ext-bmp581.json/gen/board/firmware/.cargo/config.toml
+6bdbcfb7be7a8015591fe753305d5cf5be7d42b1e017633278ec24dbde416a77  ./examples_sentinel-01-ext-bmp581.json/gen/board/firmware/Cargo.lock
+1f3615d5e6931f95326ed01ec7add36608cae49c19f1a305f4e11f1ee44bda39  ./examples_sentinel-01-ext-bmp581.json/gen/board/firmware/Cargo.toml
+036c5c9f75c3bbc59e3bb3fee8cda3664915e7f0d20f39f66b5c71b99d0109b5  ./examples_sentinel-01-ext-bmp581.json/gen/board/firmware/link.x
+c0a020dda4f4ffc254e9cb403f793f73dcf73faf463c3f89dbe8cbaab938c11f  ./examples_sentinel-01-ext-bmp581.json/gen/board/firmware/src/main.rs
+3b79e5aa21b853bd208fa8c1986d05e08a9cf5a6fcb5046894bb92218b6202c8  ./examples_sentinel-01-ext-bmp581.json/gen/board/sentinel-01-ext-bmp581.repl
+50f79e9d94a7a823a5ca6ff803bcba26fd5e1c140048d1df0ea1ba50b5bc5826  ./examples_sentinel-01-ext-bmp581.json/gen/board/src/board.rs
+74bc0887b11fbc47aef0ec65fbf5c1b24478756d1f7b71402c4d5e234f5fc08e  ./examples_sentinel-01-ext-bmp581.json/gen/board/src/lib.rs
+7a86d3fd8d9a43d20bba87560a12f287c659b4dc0ec9743be1c21dc070d09dd6  ./examples_sentinel-01-ext-bmp581.json/gen/board/src/proofs.rs
+d8b4ea6e8a24cdb95782f86f38bd8d6f9fed6b1c1a72d17520340f83db7c772f  ./examples_sentinel-01-ext-bmp581.json/gen/kicad/sentinel-01-ext-bmp581.bom.csv
+a03f95dca8fdba950bfae2e9a075228472ef2aca9a02dc7caaf819c2ba1342b9  ./examples_sentinel-01-ext-bmp581.json/gen/kicad/sentinel-01-ext-bmp581.kicad_pcb
+9bef375eb6fbeb639f015f4de1f108553f15f835218c8d8f8dd914139915d66f  ./examples_sentinel-01-ext-bmp581.json/gen/kicad/sentinel-01-ext-bmp581.kicad_sch
+a7d5afb498acf5b60ef7723888ea3b90d34170271e644451bcd0067b6d46a56c  ./examples_sentinel-01-ext-bmp581.json/hwdef.dat
+1511442c5e4abc1003e87c356da960b314f68dfea2cc2bc633d4f7d977408dfa  ./examples_sentinel-01-ext-bmp581.json/speeds.out
+5f5e7a5adecb5bc63d0d32a99e3fa9eeacff1d84958ce73ab73e5fdb391622c8  ./examples_sentinel-01-ext-bmp581.json/topology.json
+6dfa951e4cb9a614fff7ce2fca64097fea8dd7c96ee8fffad35758a59b7988a1  ./examples_sentinel-01-minimal.json/emit/sentinel-01.bom.csv
+ee75d595e3ac623bef6248a9485456173803ef0638955949601a28c46f1007e6  ./examples_sentinel-01-minimal.json/emit/sentinel-01.kicad_pcb
+21c3275f87bf69d0c8d4518cf3001eff11af5657acebd833267f73dd997a6b4b  ./examples_sentinel-01-minimal.json/emit/sentinel-01.kicad_sch
+9f14c1c5149e01c67c7cab3e617a53955afc5e2b3015672b332dd3651da2c63f  ./examples_sentinel-01-minimal.json/gen/board/Cargo.lock
+f4e5c4dbdb6a816e1efdc99cd8071a1598acef82224b27225b86217a1f9d6169  ./examples_sentinel-01-minimal.json/gen/board/Cargo.toml
+5a7b144fbd5f559cb89d13820fc67512d11ed3accec6b2dc8f058b5271dfc796  ./examples_sentinel-01-minimal.json/gen/board/firmware/.cargo/config.toml
+289681befb5e390564f79f07d413b938c2f119d79bfddd968dc0029ab2d753c1  ./examples_sentinel-01-minimal.json/gen/board/firmware/Cargo.lock
+4422802ceb3e963b5aa8a26055ebcdad00e5cbbed9a808a7cd443913364a93de  ./examples_sentinel-01-minimal.json/gen/board/firmware/Cargo.toml
+d58575ebab577fd12ed0188300ce5cf3997dcb1f139d475057574a5e912ab022  ./examples_sentinel-01-minimal.json/gen/board/firmware/link.x
+7f44769b7eb60ddd1146cfd8dee9fefa349e74dc6fffd402727a33065c93152e  ./examples_sentinel-01-minimal.json/gen/board/firmware/src/main.rs
+5f1795b741f06f919f35dc3e70b0cd028dd4a195ed2bffdfd6bbe3a6c767df21  ./examples_sentinel-01-minimal.json/gen/board/sentinel-01.repl
+a8c6088b33a7449aa2ef97ab29d01fcfdf34440eec9662d2bbfffbb81df46dc2  ./examples_sentinel-01-minimal.json/gen/board/src/board.rs
+4d8144b183cfa28aee65d5801c929f1b20edc9991b0ab464cae30d14afd05e1d  ./examples_sentinel-01-minimal.json/gen/board/src/lib.rs
+a4c7e888f57d72fd5550fdc94a79e0780668d17a108cea29a99c1dc43cb7abd9  ./examples_sentinel-01-minimal.json/gen/board/src/proofs.rs
+6dfa951e4cb9a614fff7ce2fca64097fea8dd7c96ee8fffad35758a59b7988a1  ./examples_sentinel-01-minimal.json/gen/kicad/sentinel-01.bom.csv
+ee75d595e3ac623bef6248a9485456173803ef0638955949601a28c46f1007e6  ./examples_sentinel-01-minimal.json/gen/kicad/sentinel-01.kicad_pcb
+21c3275f87bf69d0c8d4518cf3001eff11af5657acebd833267f73dd997a6b4b  ./examples_sentinel-01-minimal.json/gen/kicad/sentinel-01.kicad_sch
+addab67be15c0d5364a22815ae9c909a0b0c81358ec93435f7364e60d40e7c07  ./examples_sentinel-01-minimal.json/hwdef.dat
+59b38bb64a1aff31b79ce0a640ee7fec8ad92fac841d044294ac753d4f2478f3  ./examples_sentinel-01-minimal.json/speeds.out
+0331ce4c589f84243bd8f9835e27ea1aaa6ab6511be0f3139fa0c74fde2a72bb  ./examples_sentinel-01-minimal.json/topology.json
+a0ff99dd7d61429f63d2f199cf3444d70c6cbc1b3a09771f3fa07621bc11747f  ./examples_sentinel-01.json/emit/sentinel-01-bench.bom.csv
+465568c92d36865538932d23a0aa32847018b3410dff324d05103488ff679382  ./examples_sentinel-01.json/emit/sentinel-01-bench.kicad_pcb
+d18ffb8232fb8d5dc97202902b78a86cee74ea4bb19ac583929ca8c3bf6156d4  ./examples_sentinel-01.json/emit/sentinel-01-bench.kicad_sch
+ac3d7642f20cac6ab465455a7149fa041d7a3b2beac309132eef76094f73bbaa  ./examples_sentinel-01.json/gen/board/Cargo.lock
+090d74211e73ca77871839064779c49c2a54b553861e26d41508dd09bdee1323  ./examples_sentinel-01.json/gen/board/Cargo.toml
+78896c970024f18532f5e84c0c978168ec11d4672d3ea03864804c10d3ab18f5  ./examples_sentinel-01.json/gen/board/firmware/.cargo/config.toml
+47362677056b290813125095b24a1e821d8806e3d0deb00c3ad28bbddbdc0525  ./examples_sentinel-01.json/gen/board/firmware/Cargo.lock
+ee52c758a097700bee2e4b1df4987854b2ef1076cc1fadceadd4510eacb7e971  ./examples_sentinel-01.json/gen/board/firmware/Cargo.toml
+abbe759ce6fa0e543d087445ed276279762071ab8711e6ad73828e203b6dd8b1  ./examples_sentinel-01.json/gen/board/firmware/link.x
+df3da0ba3f2a2d2d75946ba65c7c3b95e9c4a5682ea38064d2028720d7b04d2a  ./examples_sentinel-01.json/gen/board/firmware/src/main.rs
+cc3376b7c6dff11d5b14d5505eb0f789356bb894a066413dc4cecc14dc4164a0  ./examples_sentinel-01.json/gen/board/sentinel-01-bench.repl
+25c58775a2cdbfb289a3548bcaf1c6760c79ec68f5b82450098fd9f4944835ae  ./examples_sentinel-01.json/gen/board/src/board.rs
+da9f461e8e6fb68abef03ecdb1bff2dc3ed73eef773dbf3968a33af78c1a10a6  ./examples_sentinel-01.json/gen/board/src/lib.rs
+2f807ac706a4b7d2490f8e5ad2d0637ff24cf50c0d2e3ca7428ff699b9772bd9  ./examples_sentinel-01.json/gen/board/src/proofs.rs
+a0ff99dd7d61429f63d2f199cf3444d70c6cbc1b3a09771f3fa07621bc11747f  ./examples_sentinel-01.json/gen/kicad/sentinel-01-bench.bom.csv
+465568c92d36865538932d23a0aa32847018b3410dff324d05103488ff679382  ./examples_sentinel-01.json/gen/kicad/sentinel-01-bench.kicad_pcb
+d18ffb8232fb8d5dc97202902b78a86cee74ea4bb19ac583929ca8c3bf6156d4  ./examples_sentinel-01.json/gen/kicad/sentinel-01-bench.kicad_sch
+33c7995f0a55cfc52bcc79ae51bd7d6da0c97fb5d5a51183d950214e989d130c  ./examples_sentinel-01.json/hwdef.dat
+03fd75d7df72fdbd4d2e5eb3d680520e1e6d23f0804be02996c4dd8bc1dc45d1  ./examples_sentinel-01.json/speeds.out
+560b93607c3a5e5599812af862e22346b8f94e9364e034c2324f9ef83dc88879  ./examples_sentinel-01.json/topology.json
+d5a9a9009a90f2020df041c8a2e59db0c2061bddcfb53bc0b3fa8da41986b783  ./examples_sentinel-02-bench-hse8.json/gen/board/Cargo.lock
+f65d67b24a2edc86dead32fbb5593548f76fa2cc42f280813e3a49af4b9b2dc8  ./examples_sentinel-02-bench-hse8.json/gen/board/Cargo.toml
+261d9e16df5d3c0c57149f21526d93edbdfe387489fd01d1a02989afe0c7c4e7  ./examples_sentinel-02-bench-hse8.json/gen/board/firmware/.cargo/config.toml
+68c1be3e6bad3f087135ae4fb349376d75b2a9b71d7001eccc2537d2171729b0  ./examples_sentinel-02-bench-hse8.json/gen/board/firmware/Cargo.lock
+3a116a93b25f4afac8128b3e81677e6aa3a0e2b36b5fb94490954cc3a2a8d2be  ./examples_sentinel-02-bench-hse8.json/gen/board/firmware/Cargo.toml
+9825fb5f9287bf484757c501b4e459aca482b9916b01ad7b448108dce8e8bc76  ./examples_sentinel-02-bench-hse8.json/gen/board/firmware/link.x
+eac316d5947c38f94cca7c50ac4cb1f268018adeacd5aaa5bf8a58374328caa8  ./examples_sentinel-02-bench-hse8.json/gen/board/firmware/src/main.rs
+1e5fa25b189dcd6b6e46de914dc5abeee3470327b17684fce0d57de0286e70d7  ./examples_sentinel-02-bench-hse8.json/gen/board/sentinel-02-bench-hse8.repl
+4d399a3504304539c8d1fc8f5da97fb403d7debfc439b3374cbba276a95331e7  ./examples_sentinel-02-bench-hse8.json/gen/board/src/board.rs
+550ae021a057eeb94c946b4bdabfc768e2927d6feb84b07fb95fde4ecc6e7f9e  ./examples_sentinel-02-bench-hse8.json/gen/board/src/lib.rs
+96c325f2c6959d99fa9d8fe923860f299af1e586ac8e5fe4cfc9247835ba4822  ./examples_sentinel-02-bench-hse8.json/gen/board/src/proofs.rs
+9ba68126f677498719e2f0283fecdda7612d1fa57a6be78b44ff4b692900c734  ./examples_sentinel-02-bench-hse8.json/speeds.out
+227c18122a230fa72c0d69d1634c88ace88d5bb67d78cfff65d33aaba7f8ac9c  ./examples_sentinel-02-bench-hse8.json/topology.json
+0f3caa7bc70cfe6aea6bcc50918c53259960b4cd0c4beaeb382eb1897968f2a7  ./examples_sentinel-02-bench.json/emit/sentinel-02-bench.bom.csv
+dad487564d67ec4beb251719462503ce11d86884e711d44d996e4cf3c232a99a  ./examples_sentinel-02-bench.json/emit/sentinel-02-bench.kicad_pcb
+fca3deda3445360a3a1c7a3ee3b12dabec4917cab83f01a3af1cdf11777e897d  ./examples_sentinel-02-bench.json/emit/sentinel-02-bench.kicad_sch
+29a0d51fa825cf6ab1cf6473b604b9f2aabd6f69f2337860ef863030e9048ab9  ./examples_sentinel-02-bench.json/gen/board/Cargo.lock
+49a9d6981b4df3ea590c273280898c7d19428fa822caa3326c67f5c323c0fdb7  ./examples_sentinel-02-bench.json/gen/board/Cargo.toml
+688c29141c439eda8aba055668f1591a4c6f58faa29c60511ba8947155cfa047  ./examples_sentinel-02-bench.json/gen/board/firmware/.cargo/config.toml
+9d84deffb1a91f34577072a95a7ca8ab7cec2ab8a57f9136062b5264499a900a  ./examples_sentinel-02-bench.json/gen/board/firmware/Cargo.lock
+590a9f5b3923fb80c44ef772c6b1c4c2429876f20678caf6a97309b09f73f35a  ./examples_sentinel-02-bench.json/gen/board/firmware/Cargo.toml
+37a23461b1c61b96f04ddc323b8b7c51bae7e4c8b20bbfbdfbb5308950f943f9  ./examples_sentinel-02-bench.json/gen/board/firmware/link.x
+ef488f673c564df0c662666ed5285deb490acb18c483b8987bb07f5982997729  ./examples_sentinel-02-bench.json/gen/board/firmware/src/main.rs
+bc32af8edf2f85bae1aaf181c2661dac9ed068d8765ef75d344e3eafe856427a  ./examples_sentinel-02-bench.json/gen/board/sentinel-02-bench.repl
+dad1ee6ccc4ea0041ee6591319f90060480921d83e73fc26ec4e01df32b8b74c  ./examples_sentinel-02-bench.json/gen/board/src/board.rs
+798286ce942e68748b87a5a42a2c390af58dfc0ffafb15bb75881395489ccf54  ./examples_sentinel-02-bench.json/gen/board/src/lib.rs
+e74c28aeba54e92c8ae462250eeec856cba1a4d7e31fc6c03eabacbb8adbe85f  ./examples_sentinel-02-bench.json/gen/board/src/proofs.rs
+0f3caa7bc70cfe6aea6bcc50918c53259960b4cd0c4beaeb382eb1897968f2a7  ./examples_sentinel-02-bench.json/gen/kicad/sentinel-02-bench.bom.csv
+dad487564d67ec4beb251719462503ce11d86884e711d44d996e4cf3c232a99a  ./examples_sentinel-02-bench.json/gen/kicad/sentinel-02-bench.kicad_pcb
+fca3deda3445360a3a1c7a3ee3b12dabec4917cab83f01a3af1cdf11777e897d  ./examples_sentinel-02-bench.json/gen/kicad/sentinel-02-bench.kicad_sch
+01cf9a05597b34229c83c6a15002c76861ede29dc388b963cc224d93cbda5dbc  ./examples_sentinel-02-bench.json/speeds.out
+e2cebf2438bfc16e299773f958cec47abb1ba8e19b63cd2d4d5bdaf642bdd931  ./examples_sentinel-02-bench.json/topology.json
+1251ee6719bddb469d31adcd9a601d0289a959bb19923e299ba84c1a2c0f50a5  ./examples_sentinel-03.json/emit/sentinel-03.bom.csv
+1a1bad124c07bcf3590181414f4e87acf6ce2db4e21603e2fbd7e86a0856f416  ./examples_sentinel-03.json/emit/sentinel-03.kicad_pcb
+bc9ec425a282cf15cd58d4cc265b384ce58972d0a304f825cedb248e6230166b  ./examples_sentinel-03.json/emit/sentinel-03.kicad_sch
+e8869e76fca191b6af04bfbdceaa817bac2f4dce0b06385a41d249e22262f093  ./examples_sentinel-03.json/gen/board/Cargo.lock
+5d77a35e0847fc3e84182a8bb9c56e8f7718fc530b3e95f0ca944b63b5069c89  ./examples_sentinel-03.json/gen/board/Cargo.toml
+7acbe29a4c38ed078b1507f31cc085a5639e9befae6de4982a39e112c1aa3e19  ./examples_sentinel-03.json/gen/board/firmware/.cargo/config.toml
+1d96c0f1920391b3aac42d475835b8a5cf29b928643f238eb1585496eff5becd  ./examples_sentinel-03.json/gen/board/firmware/Cargo.lock
+75afcbb12fc2880256c6a83deb31f19a7a76fbdc9da14a3ace82b073aebefd07  ./examples_sentinel-03.json/gen/board/firmware/Cargo.toml
+bfe57a21d416ce7a60b03adf12f1322c5cd808053d3b200a9fdd7d831b67554d  ./examples_sentinel-03.json/gen/board/firmware/link.x
+f6c88e80545e558f04f70c9c51e8d37e666ce56ce6b8b4924f05018ba992cef1  ./examples_sentinel-03.json/gen/board/firmware/src/main.rs
+46d5fde938f61fb7cb2796f3826301ad0c6c7a01ef9cb12b890d8b4bfd1f2e3b  ./examples_sentinel-03.json/gen/board/sentinel-03.foreign.repl
+b73937ab33f7ae914814aaacfce119a881272df48e73498a212831e6100d7c23  ./examples_sentinel-03.json/gen/board/sentinel-03.repl
+84782af1a1de96234023a56535e8e69cb2f12d0d2e083f9e9e048a3cdae3b64b  ./examples_sentinel-03.json/gen/board/src/board.rs
+f3ce9970a9512cae2a51024d50b1e3507e62a21d80464fddc6b3be2c06190360  ./examples_sentinel-03.json/gen/board/src/lib.rs
+947671f44990f31768df9e51ac05995951c054d501eb306582fb8092eec7d99f  ./examples_sentinel-03.json/gen/board/src/proofs.rs
+1251ee6719bddb469d31adcd9a601d0289a959bb19923e299ba84c1a2c0f50a5  ./examples_sentinel-03.json/gen/kicad/sentinel-03.bom.csv
+1a1bad124c07bcf3590181414f4e87acf6ce2db4e21603e2fbd7e86a0856f416  ./examples_sentinel-03.json/gen/kicad/sentinel-03.kicad_pcb
+bc9ec425a282cf15cd58d4cc265b384ce58972d0a304f825cedb248e6230166b  ./examples_sentinel-03.json/gen/kicad/sentinel-03.kicad_sch
+84549337cd32f1045dda15470b0ff0de1ee472c0b5df979ebfbf4ca2ec2f11e9  ./examples_sentinel-03.json/hwdef.dat
+49fded762d68178f83ed6b50f4fda46a47eba24cdf3e6360b8654f382a4ac0e6  ./examples_sentinel-03.json/hwdef.dat.defaults.parm
+7b995d67e59be13d15188206eea6ecdc16afa34f550da8f419f251b28706c209  ./examples_sentinel-03.json/speeds.out
+8065d036e66e1460e346822d5070fa63400f456105e7c2ae74bc94c691ef0390  ./examples_sentinel-03.json/topology.json
+79f0176e8d00a9ff871a57e4116ec2f25611a1c7 boards/sentinel-01-bench/Cargo.lock
+74878e7c2aaec62147c6ae7808cdb6d2a22aabd2 boards/sentinel-01-bench/Cargo.toml
+8ddbdc4280969213d34642f601e764180d77c92c boards/sentinel-01-bench/firmware/.cargo/config.toml
+7f9c4373d9b33be4da66ac2b457d4213249e8fe3 boards/sentinel-01-bench/firmware/Cargo.lock
+05017726cfb310c701fc66f1e0ab6ab13f3894ea boards/sentinel-01-bench/firmware/Cargo.toml
+c2b5aaedcc03aa23de4a808721a3b4d0ca028394 boards/sentinel-01-bench/firmware/link.x
+15f47fe85824a5737bc1551b1b59fa3b1f1d6b5f boards/sentinel-01-bench/firmware/src/main.rs
+1efc299b7ecf55cbfe1ec520e7298921dd2fd3c3 boards/sentinel-01-bench/sentinel-01-bench.repl
+bdbbf35f615958d3a3ba0963bd616ef3263ea87f boards/sentinel-01-bench/src/board.rs
+15f054fcc1544e0ebfcaab7442d16d6fac680b15 boards/sentinel-01-bench/src/lib.rs
+5d7ad4445e4ac4ff133381a4a48135acb9598025 boards/sentinel-01-bench/src/proofs.rs
+51a52a97b6e41d0c4e9dd9432b22d53a907b2074 boards/sentinel-01/Cargo.lock
+41dbcee7d95fd95f4173c99e7b1ecd7ed7eecab8 boards/sentinel-01/Cargo.toml
+38d8f4c2f04e09e18c81ed853919a60b76952161 boards/sentinel-01/firmware/.cargo/config.toml
+3f3ff887c6842ac35487add490f191a9ef4f5f0e boards/sentinel-01/firmware/Cargo.lock
+d2f3910b0eb3bc317242f8f43dcf61ddb8442b29 boards/sentinel-01/firmware/Cargo.toml
+382b6cbe481011d023a05d57bfe129d7f5f02ba4 boards/sentinel-01/firmware/link.x
+1d3854592db9b9eea9434dc61133a36567e81d89 boards/sentinel-01/firmware/src/main.rs
+e173d8fec7373814ce5a5fd8dd5bc475106e932f boards/sentinel-01/sentinel-01.repl
+d21a8dd7e44be9c41bfccb6943f51af91c523ebb boards/sentinel-01/src/board.rs
+a44d17d1903ca1087f512c45d25797948bdc5fe0 boards/sentinel-01/src/lib.rs
+293e75442a36c4df485d2b28d1169e01a636764b boards/sentinel-01/src/proofs.rs
+ccab256bb4cc5e05ec503ee2e02d6518838aa678 fab/sentinel-01-bench/BENCH-EXT-BMP581.md
+6e21bbb1f90f55f4ed8da80ce44d9559514aecd4 fab/sentinel-01-bench/BENCH.md
+36a2529791a5ce69466e7ec1fef32085a4857f53 fab/sentinel-01-bench/ORDER.md
+8d1893b7adc870813205f8d6bbb79dc76ff06f45 fab/sentinel-01-bench/ORDERED.sha256
+157b6a9cd81926bfa279bbce6b4430caa1494e94 fab/sentinel-01-bench/package/FAB-NOTES.md
+7ff817f5dacd3954d3ad284164306a6e37ed8738 fab/sentinel-01-bench/package/MANIFEST.json
+e774f66d9fc0f08e9b2a1fff4cf07a647872e1e0 fab/sentinel-01-bench/package/sentinel-01-bench-B_Cu.gbl
+1e021a5601dfc0f6f68a97ebd1bb1fda5cd31580 fab/sentinel-01-bench/package/sentinel-01-bench-B_Mask.gbs
+42a3b6630359c10ae86bc801c953f3929e483513 fab/sentinel-01-bench/package/sentinel-01-bench-B_Paste.gbp
+f157f8c43d24dfd91b59f12fc5d15d75a44522cd fab/sentinel-01-bench/package/sentinel-01-bench-B_Silkscreen.gbo
+94d7a48542ae2409827d03b23a14092d1eba48ea fab/sentinel-01-bench/package/sentinel-01-bench-Edge_Cuts.gm1
+8015004ab702cb82e57af1446753886e4ff0cc2b fab/sentinel-01-bench/package/sentinel-01-bench-F_Cu.gtl
+5eb1a56a803ed88950fbc8180f92b3188beb7c96 fab/sentinel-01-bench/package/sentinel-01-bench-F_Mask.gts
+c900dd352412495ccb1f685306ead58e3612220c fab/sentinel-01-bench/package/sentinel-01-bench-F_Paste.gtp
+bbbb11fa3e3e15e0cb28d4716eec25db1136edf7 fab/sentinel-01-bench/package/sentinel-01-bench-F_Silkscreen.gto
+c0e4b3a4053012606b79b429d00f218fcd2d4dc6 fab/sentinel-01-bench/package/sentinel-01-bench-jlcpcb-bom.csv
+f033a42654d02476b400e95cac36fd2a6144cb7e fab/sentinel-01-bench/package/sentinel-01-bench-jlcpcb-cpl.csv
+6130b97afddf5a793ecc5940dbd2369caf052873 fab/sentinel-01-bench/package/sentinel-01-bench-pos.csv
+4062fef517a20db60b76834c07c12016fc05fbe6 fab/sentinel-01-bench/package/sentinel-01-bench.bom.csv
+1a3f0fe777330048eb5bf723e60e76676a307924 fab/sentinel-01-bench/package/sentinel-01-bench.drl
+62790e3b19f75b924bb20c11dfb6bc49b0d92570 fab/sentinel-01-bench/package/sentinel-01-bench.elf
+f2dace3eb42157415482238c0c8671e18a5d3afb fab/sentinel-03/BENCH.md
+e7be7e4ed110e5b5f179e108a651656e234e65f7 crates/aethelgard-cli/src/verdict.rs
+edf95becbb7010b86bc70a763dc1c032558b4c21 spike/1317/out/baseline-head/verdicts.txt
+0ae6184e43923a5bea324c5bcbea996a7e323a44 spike/1317/out/baseline-main/verdicts.txt
+e17d36b076f5fef9931d41dc96398d4cc2db388e spike/2311/out/base-verdict.json
+c3dd1a1769aff98ac45737e00c8ddacd7652e00d spike/2311/out/today-patch-inv-verdict.json
+3d7669e22de37b52a958b80f9e0859e3042a16fc spike/2311/out/today-patch-rctx-verdict.json
+e9a0ae61ba4671f4d978ac83a04c225298493bd4 spike/2311/out/today-patch-swap-verdict.json
+3d46f4524e12509e3805312113db7fde88f82c83 spike/2314/sh/verdict.py
+15cf62051c2d3964312d18fc4f3f5e259f07daa2 spike/4400h/out/win/e1-M-w2/verdict.json
+3de49b4d2c0b473a8f7ca090b732bf43dd0caf4c spike/4400h/out/win/e1-M-w3/verdict.json
+dff835ef604f0ae1bbba4c8c8fefcb5c725ff017 spike/4400h/out/win/e1-M-w4/verdict.json
+02a02bd40b6b74ba2d4496a81d7e3747b1e13c0b spike/4400h/out/win/f1-C-w6/verdict.json
+dbbce1827a49985eceec80d7b1bf3c17da6d47cd spike/4400h/out/win/f1-C-w7/verdict.json
+8d5d36eef3a87a65db5023308f0cef997c3de725 spike/4400h/out/win/f1-C-w8/verdict.json
+86838de9a39f70ad2872a36676e17bba7cb399c7 spike/4400h/out/win/f1-C-w9/verdict.json
+90737e8e2cb427606685207a1e55787508ddfaa9 spike/4400h/out/win/f1-CN-w6/verdict.json
+6ae89c60a37fd83eeb5fddf0129ba0286a5048af spike/4400h/out/win/f1-CN-w7/verdict.json
+66b7792ade5c21495ceb12ae9ac321ffe852aab5 spike/4400h/out/win/f1-CN-w8/verdict.json
+4928684bca5e2942786412e9a255f3fcffe8c497 spike/4400h/out/win/f1-CN-w9/verdict.json
+74e881cc7403eb71e1444d21d82e622bbdfd07e7 spike/4400h/out/win/f1-M-w5a/verdict.json
+8404bf1f40eebe285147f4c6a033f93770623398 spike/4400h/out/win/f1-M-w5b/verdict.json
+7cfdf4f52c61df5900059bc5c4514c90aedc5200 spike/4400h/out/win/f1-T2-w5a/verdict.json
+509ebfe876acf1e556e2b9d910f1757b9e06cd70 spike/4400h/out/win/f1-T2-w5b/verdict.json
+9f527c30510b3192421ccb1d1cfa30baa08baa95 spike/4400h/out/win/s1-L-w10/verdict.json
+c5f5f4cacbe25729e7fcf1510e3e194936630754 spike/4400h/out/win/s1-L-w20/verdict.json
+f77a043dcdc5c0e1b7ba0dd4a0183e2beb143824 spike/4400h/out/win/s1-L-w30/verdict.json
+716ac223e229eac63dd25523c34ef32e639ad0ad spike/4400h/out/win/s1-L-w5/verdict.json
+5232f013465d21f1dd41a54e5180786bbfb3f836 spike/4400h/out/win/s1-N-w10/verdict.json
+da247ce81afaf3b81914da2d7e6c73ba93b5c861 spike/4400h/out/win/s1-N-w20/verdict.json
+42ba22c46aa53aba6e9887af5d326d6d56f68e2f spike/4400h/out/win/s1-N-w30/verdict.json
+25f9af4f178a1a95d86801193445893c99519191 spike/4400h/out/win/s1-N-w5/verdict.json
+657734636d4a9b8ffce1b0bc630886c71d23c69b spike/4400h/out/win/t1-L-w10a/verdict.json
+b190223852ccd1ce8d2fd92a775954ecd0585629 spike/4400h/out/win/t1-L-w10b/verdict.json
+38619a2b5530bfcebce6cbefb90f9c79d3593164 spike/4400h/out/win/t2-C-w10a/verdict.json
+503b88852da3d41218b33070a9107d452613dfb2 spike/4400h/out/win/t2-C-w10b/verdict.json
+1724fa5fa524c34048a20e30bc256e194c7b7e8b spike/4400h/out/win/t2-C-w10c/verdict.json
+a589d80be7a2f6e49c61734ebb2718a49d095d43 spike/4400h/out/win/w05-a/verdict.json
+2974547684b26c054da35aff4ecfff4d6d09c9f7 spike/4400i/out/build/arm12-s03-early-params/verdict.json
+cfa9a5e0a3156308c08306fb763f8df040bcded3 spike/4400i/out/build/arm12-s03-r2/verdict.json
+f549c169fb55e52dd11257f27b40bb2a81c0fbef spike/4400i/out/build/arm12-s03/verdict.json
+03fd3a0e00daa8ed3bcdba705f6121db28a37e1d spike/4400i/out/build/arm5-s02/verdict.json
+ec3edc5bc3b677bcf7e872932adbbe3fe0c89e3f spike/4400i/out/build/force-s02/verdict.json
+a02279b0496e9f7c0b5544a32efb9c65cef6728c spike/4400i/out/build/junk-s02/verdict.json
+cf7b91572a41c5ca8cec733609660b44050e6d94 spike/4400i/out/build/reject-s02/verdict.json
+32d39ca6417798c27a1a06729ff87a57a83afc6e spike/4400i/out/capture-s03-verdict.json
+dbd6f666df2cf7d6a27a0aeeb7002053296521d1 spike/4400j/out/build/F-s03-5000-1.verdict.json.gz
+755ec1f8e26d0b26fd76439452001e82e9b08a49 spike/4400j/out/build/G-11999900us-in.verdict.json.gz
+804e74a3521ce3e6c91aa71b1a434a77fbf69f76 spike/4400j/out/build/G-12000100us-in-spike.verdict.json.gz
+f024ce0ad02a9e4069815ec89d60e453a68ece32 spike/4400j/out/build/G-12000ms-in.verdict.json.gz
+bada2e98019079f58a1caaf5f2c3d7cd9be31c8c spike/4400j/out/verdicts/H-s03-12000-1.json.gz
+4d47642bcbbca9dd00b4a327fba75cce0b26b4d3 spike/4400j/out/verdicts/H1-s03-10000-1.json.gz
+62f544128316aea80838754445dd9cc0ee981fba spike/4400j/out/verdicts/H1-s03-10000-in-1.json.gz
+8ecbce9c6df2b33a2602bf5852a5ea736b460480 spike/4400j/out/verdicts/H1-s03-12000-in-1.json.gz
+f523f7f9f591ff8dfeeb70b4f802b774046df4be spike/4400j/out/verdicts/H1-s03-5000-1.json.gz
+6618088858340c9126899b01bbee0dd462860055 spike/4400j/out/verdicts/H1-s03-5000-in-1.json.gz
+bc8462277ad139e6b8083d4dcad0166703580b2a spike/4400j/out/verdicts/H1-s03-8000-1.json.gz
+b5a55bcbb09c1a1622cf009afdf175fab65e20c6 spike/4400j/out/verdicts/H1-s03-8000-in-1.json.gz
+57930f8086840efb5165cd2b13c6e6219047253d spike/4400j/out/verdicts/H2-s03-10000-1.json.gz
+14a0d5cb8af6ffd3679776a283dd4eecb8b81d25 spike/4400j/out/verdicts/H2-s03-10000-in-1.json.gz
+f881233127f2cf3ee7840bb4dbbde66848176a1d spike/4400j/out/verdicts/H2-s03-12000-1.json.gz
+13e856e57023b82000c857c752aec4733d611bfd spike/4400j/out/verdicts/H2-s03-12000-in-1.json.gz
+7c398435017f51485fac9ff33032a527bfc57f17 spike/4400j/out/verdicts/H2-s03-5000-1.json.gz
+ba0c3a0fb2cf26de29cbf3608748ae0667def333 spike/4400j/out/verdicts/H2-s03-5000-in-1.json.gz
+ab99c41d72aa0387568e3a4480e8303a12807705 spike/4400j/out/verdicts/H2-s03-8000-1.json.gz
+8ae9fc921f9fa2c9b5d5a473d2120070a2330dad spike/4400j/out/verdicts/H2-s03-8000-in-1.json.gz
+737c23b9b56455424ac1e4533b963fe5971044e8 spike/4400j/out/verdicts/H3-s03-10000-1.json.gz
+0243d74bcf2a3d7d0abfa63ddef24bc0fe6f21c4 spike/4400j/out/verdicts/H3-s03-10000-in-1.json.gz
+02d735694820b4e27794e5f792be7092f651a3ca spike/4400j/out/verdicts/H3-s03-12000-1.json.gz
+b207cc18c43ac550b30e5094b1dfed88796c068c spike/4400j/out/verdicts/H3-s03-12000-in-1.json.gz
+8c2bd4c70505ad951cd95fb0da78dad3bf4208f5 spike/4400j/out/verdicts/H3-s03-5000-1.json.gz
+978a3c69c5d0d3de0d7abd98518065e19c17a30c spike/4400j/out/verdicts/H3-s03-5000-in-1.json.gz
+a22af3bb853fe88c256c07c64429a0dc342f63d9 spike/4400j/out/verdicts/H3-s03-8000-1.json.gz
+b21aaca7ab5cab93ca43d347d70340d0d1c976e9 spike/4400j/out/verdicts/H3-s03-8000-in-1.json.gz
+28f8fc911220c719ae67b36ebadf20ebbc9a4978 spike/4400j/out/verdicts/L-s03-10000-1.json.gz
+78f2574e9378bb08ce7ad5b6b3df16f75de7575a spike/4400j/out/verdicts/L-s03-10000-in-1.json.gz
+4b0d7f7794b250a8c94395eafd0201443e0bd571 spike/4400j/out/verdicts/L-s03-12000-1.json.gz
+8a4e5891b840c7f62944872bdac003ba4ca99bd9 spike/4400j/out/verdicts/L-s03-12000-in-1.json.gz
+8322ab407cb7a6da29eec4d3ed92511b188aa927 spike/4400j/out/verdicts/L-s03-5000-1.json.gz
+b5c3667e7a22113ef206c89321ae9a4e88f3981f spike/4400j/out/verdicts/L-s03-5000-in-1.json.gz
+2775bb95d6233bc4409225e15471bf4b6fed522e spike/4400j/out/verdicts/L-s03-8000-1.json.gz
+2e376b1ae957547f8a43cf52357b522950d5692d spike/4400j/out/verdicts/L-s03-8000-in-1.json.gz
+e67b6be35b4b2087e9b2ef5a4e852daa39571666 spike/4400j/out/verdicts/L2-s03-10000-1.json.gz
+818fc58e8e4b03cbd95322b50e94e8118956aa20 spike/4400j/out/verdicts/L2-s03-10000-in-1.json.gz
+9b02111762295c9e427d942ed8676f30d86e54fd spike/4400j/out/verdicts/L2-s03-12000-1.json.gz
+44900e621958add2148e7a35b81219d3f6e6fe93 spike/4400j/out/verdicts/L2-s03-12000-in-1.json.gz
+ede99d02ec05339beb8ff2ac00a007984b34df3b spike/4400j/out/verdicts/L2-s03-5000-1.json.gz
+55ad06208cbb258cbf64abbc52b3aadf2bf66880 spike/4400j/out/verdicts/L2-s03-5000-in-1.json.gz
+e70f6b52936d8e05f3b4e58ac6caaee87811a0a4 spike/4400j/out/verdicts/L2-s03-8000-1.json.gz
+83e82a0be2819e825fcc46aa2f8c8967420a90b9 spike/4400j/out/verdicts/L2-s03-8000-in-1.json.gz
+5ed8e649c82792555543da3af1d179883ddab3dd spike/4400j/out/verdicts/L3-s03-10000-1.json.gz
+029e1c1d72dfe3bb71b56c18fd9a2a4b91eec6f7 spike/4400j/out/verdicts/L3-s03-10000-in-1.json.gz
+2c3a250239e168014e59c30895e793aff3fb18bf spike/4400j/out/verdicts/L3-s03-12000-1.json.gz
+7125e813f184089de3e7b24b0874ce57f1dca904 spike/4400j/out/verdicts/L3-s03-12000-in-1.json.gz
+32ba925ef9cb67a7337a930525bc822800bfdb0c spike/4400j/out/verdicts/L3-s03-5000-1.json.gz
+ccbae527f6e70e0d5fc40b2961cf413e2cd82b5e spike/4400j/out/verdicts/L3-s03-5000-in-1.json.gz
+1f3d2dfb79aa5baa6a19156b297bd0ac5c5e0978 spike/4400j/out/verdicts/L3-s03-8000-1.json.gz
+18e4b699318235db9269f4295c04ae46cfc5ef77 spike/4400j/out/verdicts/L3-s03-8000-in-1.json.gz
+b1707339c77b38e56e36c74c8e0dc1db3af4b4a4 spike/4400j/out/verdicts/M0-s03-12000-in.json.gz
+b4ea9ac9e41c6e1583d61d740bbf6f34b187089d spike/4400j/out/verdicts/M0-s03-12000.json.gz
+4264a7f22b2681b12abd24f531f864bd6664bbaa spike/4400j/out/verdicts/M1-s03-12000-in.json.gz
+68171c7586192e86ee76e8c96261332a23fbb92b spike/4400j/out/verdicts/M1-s03-12000.json.gz
+3b5309fdcc8c36c17ef416394b5cefd41dd648a8 spike/4400j/out/verdicts/Q-s03-11999900us-in.json.gz
+181e60af57ad2bb7169646eee9a871bfd84cd382 spike/4400j/out/verdicts/Q-s03-11999900us.json.gz
+661911960bbb628c86246b52f41864a6fbf2f748 spike/4400j/out/verdicts/Q-s03-12000100us-in.json.gz
+02d722aa276d77de3c3b26a555eb345fdd4af43a spike/4400j/out/verdicts/Q-s03-12000100us.json.gz
+2e207a1d080bc670873ae7cd21a317d9c2a54a7e spike/4400j/out/verdicts/R0-s02-5000-1.json.gz
+09db7f6650da7884e4a991c0db175c41ed9770ce spike/4400j/out/verdicts/R0-s02-5000-2.json.gz
+71d3a7f0c7e4402789f799ae5342d9d423fbe744 spike/4400j/out/verdicts/R1-s02-5000-1.json.gz
+8c28fae15ab808de629b21625e6b221b78e3db18 spike/4400j/out/verdicts/smoke-s03-5.json.gz
+ec0084b51270bdf7a690d759806bab5ea974d494 spike/4412/out/armread12/verdict.json
+f8b84a48683ca6b98f9d58f850c64e47e470d9b9 spike/4412/out/cli/arm-1/verdict.json.gz
+e3e2a1694ef1fb62f1dc2ffd87c7ff524bb3e40c spike/4412/out/cli/arm-2/verdict.json.gz
+f8066fd7da4be85f5b302df4fcec6fa665eb538a spike/4412/out/cli/dshot-1/verdict.json.gz
+51b7486d0be19af8577e5b919f7dc997aafbd88e spike/4412/out/cli/dshot-capture.verdict.json
+bc4e1930a954adeb53d6b0401941b72956963167 spike/4412/out/cli/reboot-1/verdict.json.gz
+2e7225ddd9a2fa6606f9a8b135cb9aff9f3359ca spike/4412/out/cli/today-committed/verdict.json.gz
+bec7b4555997cc6658fb08b0a22a54fa84d6c453 spike/4412/out/defaults-pinout/verdicts.jsonl
+a01f1f9d450b527c38eae2f381fdf516200ff179 spike/4417/out/cli-modf/verdict-summary.json
+465ea2b69575c7d6cb3cc9c2e188b393351b6eb7 spike/4417/out/cli-r1/verdict-summary.json
+f980e8ed445f2e982c17c4e6d121ff77b0c4d6e5 spike/4417/out/cli-r2/verdict-summary.json
+f3082d89f8085455d4c61217981f74d527ada787 spike/4417/out/cli-r3/verdict-summary.json
+69dfbee03696faa115fabbd0b6ea236c1c3b5fc4 spike/4417/out/cli-r4/verdict-summary.json
+07bc8fa2425c9a5768563c3c641635a84f7b413f spike/4417/out/cli-r5/verdict-summary.json
+3b2847ad2896e3f8926dd1bcb8960e48d8c538fd spike/4421/out/s03-arm-1.verdict.json
+57b893151dc702ed148ed89d7a87a5859438e439 spike/4421/out/s03-arm-2.verdict.json
+14a0fb60f9194813bf4092207823878c490b9925 spike/4421/out/s03-arm-built.verdict.json
+0d0fc4e72a21e76be18874d873735794c7b073f5 spike/4421/out/s03-arm-fix-normal.verdict.json
+c4f5b040516a534daa1296c7531d7610646342b5 spike/4421/out/s03-arm-fix-outlier.verdict.json
+fe1c0fe27a94bc18e5b62326d836de21c22743b0 spike/4421/out/s03-arm-main-outlier-2.verdict.json
+6b05e5661d42d1949397118d54f7a8bd7c534494 spike/4421/out/s03-arm-main-outlier-6.verdict.json
+dfbcf421ca32a7ed50313ef7afd5601d36d25af7 spike/4421/out/s03-dshot-1.verdict.json
+f613ee85581d30a1e37765643e64740391d937bb spike/4421/out/s03-dshot-2.verdict.json
+95c5a8fa4728650343742b649c36adff9307249d spike/4421/out/s03-dshot-built.verdict.json
+8118d3a0733ea6566f6487e3c98bc26563c16b5c spike/4421/out/s03-reboot-1.verdict.json
+138a61c66f76df264704754639d7ad23b7930f8f spike/4421/out/s03-reboot-2.verdict.json
+be3419f04979715b4b36fc78a7542520bcb092d6 spike/4421/out/s03-reboot-built.verdict.json
