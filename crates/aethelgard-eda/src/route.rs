@@ -933,7 +933,7 @@ fn route_run(
 /// own pad and footprint (KiCad judges a board-level area against every
 /// footprint); a rectangle admits nothing. The placer keeps every other
 /// part off both, and the judge holds every other part's pads off a hole's.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EnvelopeArea {
     pub name: String,
     pub layer: String,
@@ -946,6 +946,13 @@ impl EnvelopeArea {
     /// What the area forbids, KiCad's five kinds in its order: tracks, vias,
     /// pads, copper pour, footprints. A hole's admits pads and footprints
     /// (its own); a rectangle's admits nothing.
+    /// Its layer, when the router routes on it (F.Cu or B.Cu).
+    pub fn routed_layer(&self) -> Option<Layer> {
+        [Layer::F, Layer::B]
+            .into_iter()
+            .find(|l| l.name() == self.layer)
+    }
+
     pub fn forbids(&self) -> [(&'static str, bool); 5] {
         [
             ("tracks", true),
@@ -957,65 +964,77 @@ impl EnvelopeArea {
     }
 }
 
+/// Micrometres as nanometres.
+pub(crate) fn nm_of(um: u32) -> i64 {
+    i64::from(um) * 1000
+}
+
+/// `e`'s geometry on a board whose top-left corner is `top_left`: each
+/// hole's keep-out square, by reference, and each keep-out rectangle.
+pub(crate) fn envelope_rects(
+    top_left: (i64, i64),
+    e: &aethelgard_ir::envelope::Envelope,
+) -> (Vec<(String, Rect)>, Vec<Rect>) {
+    let at = |x: u32, y: u32| (top_left.0 + nm_of(x), top_left.1 + nm_of(y));
+    let holes = e
+        .holes()
+        .iter()
+        .map(|h| {
+            let ((x, y), r) = (at(h.x_um, h.y_um), nm_of(h.keep_out_um));
+            let rect = Rect {
+                x0: x - r,
+                y0: y - r,
+                x1: x + r,
+                y1: y + r,
+            };
+            (h.reference.clone(), rect)
+        })
+        .collect();
+    let keep_outs = e
+        .keep_outs()
+        .iter()
+        .map(|k| {
+            let (a, b) = (at(k.x0_um, k.y0_um), at(k.x1_um, k.y1_um));
+            Rect {
+                x0: a.0,
+                y0: a.1,
+                x1: b.0,
+                y1: b.1,
+            }
+        })
+        .collect();
+    (holes, keep_outs)
+}
+
 /// Every rule area of `stack`'s envelope on a board with `outline`, sorted;
 /// empty with none declared.
 pub fn envelope_areas(outline: Rect, stack: &crate::stack::Stack) -> Vec<EnvelopeArea> {
     let Some(e) = &stack.envelope else {
         return Vec::new();
     };
-    let at = |x: u32, y: u32| {
-        (
-            outline.x0 + i64::from(x) * 1000,
-            outline.y0 + i64::from(y) * 1000,
-        )
-    };
+    let (holes, keep_outs) = envelope_rects((outline.x0, outline.y0), e);
     let mut out = Vec::new();
-    for h in e.holes() {
-        let (x, y) = at(h.x_um, h.y_um);
-        let r = i64::from(h.keep_out_um) * 1000;
+    for (reference, rect) in holes {
         for layer in &stack.copper {
             out.push(EnvelopeArea {
-                name: format!("envelope {}", h.reference),
+                name: format!("envelope {reference}"),
                 layer: layer.clone(),
-                rect: Rect {
-                    x0: x - r,
-                    y0: y - r,
-                    x1: x + r,
-                    y1: y + r,
-                },
+                rect,
                 pads: false,
             });
         }
     }
-    for (i, k) in e.keep_outs().iter().enumerate() {
-        let (a, b) = (at(k.x0_um, k.y0_um), at(k.x1_um, k.y1_um));
+    for ((i, rect), k) in keep_outs.into_iter().enumerate().zip(e.keep_outs()) {
         for layer in &k.layers {
             out.push(EnvelopeArea {
                 name: format!("envelope keep_outs[{i}]"),
                 layer: layer.clone(),
-                rect: Rect {
-                    x0: a.0,
-                    y0: a.1,
-                    x1: b.0,
-                    y1: b.1,
-                },
+                rect,
                 pads: true,
             });
         }
     }
-    out.sort_by(|a, b| {
-        let key = |e: &EnvelopeArea| {
-            (
-                e.name.clone(),
-                e.layer.clone(),
-                e.rect.x0,
-                e.rect.y0,
-                e.rect.x1,
-                e.rect.y1,
-            )
-        };
-        key(a).cmp(&key(b))
-    });
+    out.sort();
     out
 }
 

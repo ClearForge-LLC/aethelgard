@@ -92,7 +92,7 @@ const LAYERS: [(&str, &str, &str, Option<&str>); 20] = [
 ];
 
 /// An axis-aligned box, `[x0, x1) × [y0, y1)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Rect {
     pub x0: i64,
     pub y0: i64,
@@ -1195,10 +1195,6 @@ impl Frame {
     }
 }
 
-fn nm_of(um: u32) -> i64 {
-    i64::from(um) * 1000
-}
-
 /// The frame of `e` for `items`, and the refusals that need only the
 /// declaration and the footprints ([`EmitError::FixedPartRefused`]), in
 /// this order: each fixed part's courtyard on the outline; each part fixed
@@ -1211,7 +1207,10 @@ fn frame(items: &[Item<'_>], e: &aethelgard_ir::envelope::Envelope) -> Result<Fr
         reference: reference.to_owned(),
         why,
     };
-    let (w, h) = (nm_of(e.outline_um.width), nm_of(e.outline_um.height));
+    let (w, h) = (
+        route::nm_of(e.outline_um.width),
+        route::nm_of(e.outline_um.height),
+    );
     let index = |r: &str| items.iter().position(|it| it.part.reference == r);
     let mcu = items.iter().position(|it| is_mcu(it.part));
     let mcu_fixed = e
@@ -1219,7 +1218,10 @@ fn frame(items: &[Item<'_>], e: &aethelgard_ir::envelope::Envelope) -> Result<Fr
         .iter()
         .find(|f| mcu.is_some_and(|m| items[m].part.reference == f.reference));
     let top_left = match mcu_fixed {
-        Some(f) => (ORIGIN.0 - nm_of(f.x_um), ORIGIN.1 - nm_of(f.y_um)),
+        Some(f) => (
+            ORIGIN.0 - route::nm_of(f.x_um),
+            ORIGIN.1 - route::nm_of(f.y_um),
+        ),
         None => (ORIGIN.0 - w / 2, ORIGIN.1 - h / 2),
     };
     let board = Rect {
@@ -1228,7 +1230,7 @@ fn frame(items: &[Item<'_>], e: &aethelgard_ir::envelope::Envelope) -> Result<Fr
         x1: top_left.0 + w,
         y1: top_left.1 + h,
     };
-    let at = |x: u32, y: u32| (top_left.0 + nm_of(x), top_left.1 + nm_of(y));
+    let at = |x: u32, y: u32| (top_left.0 + route::nm_of(x), top_left.1 + route::nm_of(y));
     let placed_at = |i: usize, origin: (i64, i64), rotation: u16| -> Result<Placed, EmitError> {
         let reference = &items[i].part.reference;
         let g = geometry_at(&items[i].fp, reference, rotation)?;
@@ -1241,45 +1243,17 @@ fn frame(items: &[Item<'_>], e: &aethelgard_ir::envelope::Envelope) -> Result<Fr
         })
     };
     let mut fixed = Vec::new();
-    let mut holes = Vec::new();
     for hole in e.holes() {
         let i = index(&hole.reference)
             .ok_or_else(|| internal(&hole.reference, "a declared mounting hole is not drawn"))?;
-        let o = at(hole.x_um, hole.y_um);
-        fixed.push((i, placed_at(i, o, 0)?));
-        let r = nm_of(hole.keep_out_um);
-        holes.push((
-            hole.reference.clone(),
-            Rect {
-                x0: o.0 - r,
-                y0: o.1 - r,
-                x1: o.0 + r,
-                y1: o.1 + r,
-            },
-        ));
+        fixed.push((i, placed_at(i, at(hole.x_um, hole.y_um), 0)?));
     }
-    let keep_outs: Vec<Rect> = e
-        .keep_outs()
-        .iter()
-        .map(|k| {
-            let (a, b) = (at(k.x0_um, k.y0_um), at(k.x1_um, k.y1_um));
-            Rect {
-                x0: a.0,
-                y0: a.1,
-                x1: b.0,
-                y1: b.1,
-            }
-        })
-        .collect();
+    let (holes, keep_outs) = route::envelope_rects(top_left, e);
     let declared = fixed.len();
     for f in e.fixed() {
-        let Some(i) = index(&f.reference) else {
-            return Err(refuse(
-                "FixedPartUnknown",
-                &f.reference,
-                "is not a part the board draws".into(),
-            ));
-        };
+        // `validate` refuses a reference no declared part has (step 28)
+        let i = index(&f.reference)
+            .ok_or_else(|| internal(&f.reference, "a declared fixed part is not drawn"))?;
         // The MCU's turn is the placer's 0, and an oriented IMU's is its seat's.
         if (Some(i) == mcu || items[i].part.seat.is_some()) && f.rotation != items[i].rotation {
             return Err(refuse(

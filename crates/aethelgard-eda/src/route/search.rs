@@ -274,11 +274,8 @@ impl<'a> Router<'a> {
         // no track where its copper would reach in, and no via, which is
         // drilled through every layer, near any of them.
         for e in envelope_areas(board.outline, &board.stack) {
-            let layer = [Layer::F, Layer::B]
-                .into_iter()
-                .find(|l| l.name() == e.layer);
             for (k, r) in kinds.iter().enumerate() {
-                if let Some(l) = layer {
+                if let Some(l) = e.routed_layer() {
                     for node in grid.nodes(e.rect.grow(r.width_nm / 2 + EPS_NM)) {
                         track[k][l.index()][node] = BLOCKED;
                     }
@@ -2115,7 +2112,7 @@ fn clear_of(
         })
         && envelope_areas(board.outline, &board.stack)
             .iter()
-            .all(|e| e.layer != Layer::F.name() || Shape { rect: e.rect, r: 0 }.clear(shape, 0))
+            .all(|e| e.routed_layer() != Some(Layer::F) || Shape { rect: e.rect, r: 0 }.clear(shape, 0))
 }
 
 /// Lays every escape before any net is routed, claiming its copper in the

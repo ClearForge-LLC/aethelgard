@@ -375,11 +375,8 @@ pub(super) fn keepouts(board: &Board, routed: &Routed, all: &[Item<'_>]) -> Resu
     // the DRC gate judges the filled board.
     for e in envelope_areas(board.outline, &board.stack) {
         let own = e.name.strip_prefix("envelope ").filter(|_| !e.pads);
-        let layer = [Layer::F, Layer::B]
-            .into_iter()
-            .find(|l| l.name() == e.layer);
         for item in all {
-            let on = layer.is_some_and(|l| item.layers[l.index()]);
+            let on = e.routed_layer().is_some_and(|l| item.layers[l.index()]);
             let forbidden = match item.kind {
                 Copper::Track => on,
                 Copper::Via | Copper::Thermal => true,

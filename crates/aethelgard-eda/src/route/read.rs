@@ -1036,10 +1036,7 @@ fn envelope_agrees(board: &strict::Node<'_>, stack: &crate::stack::Stack) -> Res
     };
     let outline = outline_of(board).map_err(|m| no("OutlineDisagrees", m))?;
     let (w, h) = (outline.x1 - outline.x0, outline.y1 - outline.y0);
-    let want = (
-        i64::from(e.outline_um.width) * 1000,
-        i64::from(e.outline_um.height) * 1000,
-    );
+    let want = (nm_of(e.outline_um.width), nm_of(e.outline_um.height));
     if (w, h) != want {
         return Err(no(
             "OutlineDisagrees",
@@ -1049,12 +1046,7 @@ fn envelope_agrees(board: &strict::Node<'_>, stack: &crate::stack::Stack) -> Res
             ),
         ));
     }
-    let at = |x: u32, y: u32| {
-        (
-            outline.x0 + i64::from(x) * 1000,
-            outline.y0 + i64::from(y) * 1000,
-        )
-    };
+    let at = |x: u32, y: u32| (outline.x0 + nm_of(x), outline.y0 + nm_of(y));
     let mut by_ref = std::collections::BTreeMap::new();
     for f in board.all("footprint") {
         let r = f
@@ -1117,7 +1109,7 @@ fn envelope_agrees(board: &strict::Node<'_>, stack: &crate::stack::Stack) -> Res
             Some("F.Cu"),
         );
         if (lib.as_deref(), origin, rotation, layer.as_deref()) != want
-            || drills != [Some(i64::from(hole.drill_um) * 1000)]
+            || drills != [Some(nm_of(hole.drill_um))]
         {
             return Err(no(
                 kind,
@@ -1170,18 +1162,7 @@ fn envelope_agrees(board: &strict::Node<'_>, stack: &crate::stack::Stack) -> Res
         }
     }
     let derived = crate::route::envelope_areas(outline, stack);
-    let key = |e: &EnvelopeArea| {
-        (
-            e.name.clone(),
-            e.layer.clone(),
-            e.rect.x0,
-            e.rect.y0,
-            e.rect.x1,
-            e.rect.y1,
-            e.pads,
-        )
-    };
-    areas.sort_by_key(key);
+    areas.sort();
     if areas != derived {
         let names = |v: &[EnvelopeArea]| {
             let n: Vec<_> = v
