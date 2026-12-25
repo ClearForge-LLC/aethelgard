@@ -21,6 +21,10 @@ pub struct Verdict {
     pub lifecycle: Vec<String>,
     pub input: InputReport,
     pub tool: ToolReport,
+    /// `true` when a tool that ran is not bound by its set's hash: a `stand-ins` test build only (Q2 (a),
+    /// [`crate::run::stood_in`]). Absent on every other verdict, so a release build's verdict is unchanged.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stand_ins: bool,
     pub sandbox: SandboxReport,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub included_severities: Option<&'static [&'static str]>,
@@ -1201,6 +1205,7 @@ impl Verdict {
                 rustc: None,
                 exit_code: code,
             },
+            stand_ins: crate::run::stood_in(),
             sandbox,
             included_severities: None,
             rules: None,

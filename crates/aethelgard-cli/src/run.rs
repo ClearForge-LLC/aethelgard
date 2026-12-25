@@ -302,7 +302,11 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
 pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<(), Stop> {
     match bound(tool, entry) {
         Ok(()) => Ok(()),
-        Err(_) if cfg!(feature = "stand-ins") => Ok(()),
+        Err(_) if cfg!(feature = "stand-ins") => {
+            // Noted on every admit, not in `bound`'s cache, so a second run in one process is noted too.
+            STOOD_IN.store(true, std::sync::atomic::Ordering::Relaxed);
+            Ok(())
+        }
         Err(message) => Err(Stop {
             code: EXIT_TOOL_UNAVAILABLE,
             kind: "ToolUnbound",
@@ -310,6 +314,15 @@ pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<(), Stop> {
             message,
         }),
     }
+}
+
+/// Set when [`admit`] ran a tool that is not bound: only a `stand-ins` build can, and its verdicts say so
+/// (`"stand_ins": true`, Q2 (a)).
+static STOOD_IN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether this process ran a stand-in: [`admit`] admitted an unbound tool.
+pub fn stood_in() -> bool {
+    STOOD_IN.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// [`bind`] against [`TOOLS_MANIFEST`] and [`TOOL_SETS`], once per tool and entry in a process: a set is up to
