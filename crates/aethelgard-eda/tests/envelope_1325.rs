@@ -25,6 +25,10 @@ fn specification(v: &Value) -> aethelgard_ir::Specification {
 
 /// The board `v` emits, or the refusal.
 fn emit(v: &Value) -> Result<String, EmitError> {
+    emission(v).map(|e| e.board)
+}
+
+fn emission(v: &Value) -> Result<aethelgard_eda::schematic::Emission, EmitError> {
     let bytes = serde_json::to_vec_pretty(v).unwrap();
     let spec = specification(v);
     let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
@@ -33,7 +37,7 @@ fn emit(v: &Value) -> Result<String, EmitError> {
         .map(|b| format!("{b:02x}"))
         .collect();
     let solved = aethelgard_ir::solve(&spec, &table, &sha).unwrap();
-    aethelgard_eda::schematic::emit(&spec, &solved, &table).map(|e| e.board)
+    aethelgard_eda::schematic::emit(&spec, &solved, &table)
 }
 
 fn hole(reference: &str, x_um: u32, y_um: u32) -> Value {
@@ -105,7 +109,38 @@ fn the_outline_and_every_hole_are_as_declared() {
             .find(|f| f.property("Reference") == Some(r))
             .unwrap();
         assert_eq!(fp.arg(1), Some("MountingHole:MountingHole_3.2mm_M3_Pad"));
+        // its reference off the silkscreen, which the edge would clip
+        let text = fp
+            .children("property")
+            .find(|p| p.arg(1) == Some("Reference"))
+            .unwrap();
+        assert_eq!(
+            text.child("layer").and_then(|l| l.arg(1)),
+            Some("F.Fab"),
+            "{r}"
+        );
     }
+    let bom = emission(&holed()).unwrap().bom;
+    assert!(
+        !bom.contains("MountingHole"),
+        "a hole is no part to buy:\n{bom}"
+    );
+}
+
+#[test]
+fn an_anchored_part_the_envelope_displaces_is_refused_by_name() {
+    // measured: a B.Cu keep-out 3 mm below the MCU moves C3 off VCAP pin 71,
+    // past `check support`'s 2 mm
+    let e = refused(|v| {
+        v["board"]["envelope"]["keep_outs"] = json!([
+            {"x0_um": 20_000, "y0_um": 44_000, "x1_um": 40_000, "y1_um": 52_000, "layers": ["B.Cu"]}
+        ]);
+    });
+    assert_eq!(e.kind(), "EnvelopeUnreachable", "{e}");
+    assert!(
+        e.to_string().contains("`C3` cannot sit by U1's pins"),
+        "{e}"
+    );
 }
 
 #[test]
@@ -280,6 +315,19 @@ fn a_board_file_that_differs_from_its_envelope_is_refused_by_name() {
             ),
         ),
         (
+            "a rectangle's rule area admitting tracks",
+            "EnvelopeAreasDisagree",
+            {
+                let at = board.find("(name \"envelope keep_outs[0]\")").unwrap();
+                let k = at + board[at..].find("(tracks not_allowed)").unwrap();
+                format!(
+                    "{}(tracks allowed){}",
+                    &board[..k],
+                    &board[k + "(tracks not_allowed)".len()..]
+                )
+            },
+        ),
+        (
             "a hole's rule area renamed",
             "EnvelopeAreasDisagree",
             plant(&board, "(name \"envelope H1\")", |l| {
@@ -289,6 +337,13 @@ fn a_board_file_that_differs_from_its_envelope_is_refused_by_name() {
     ] {
         assert_eq!(declared(&v, &planted), Some(kind), "{what}");
     }
+    // the board holds a hole the specification no longer declares
+    let mut fewer = v.clone();
+    fewer["board"]["envelope"]["mounting_holes"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(declared(&fewer, &board), Some("MountingHoleDisagrees"));
 }
 
 #[test]
@@ -355,4 +410,55 @@ fn a_via_through_a_keep_out_on_one_layer_is_refused() {
         e.contains("inside the envelope keep_outs[0] on B.Cu"),
         "{e}"
     );
+}
+
+#[test]
+fn a_part_whose_courtyard_reaches_a_holes_area_is_refused() {
+    // adversarial: C1 moved so its courtyard is 0.1 mm into H1's area (the
+    // square from 0.5 to 7.5 mm), its pads outside it
+    let v = holed();
+    let board = emit(&v).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&specification(&v)).unwrap();
+    let (read, _) =
+        aethelgard_eda::route::read(&aethelgard_eda::strict::board(&board).unwrap(), &stack)
+            .unwrap();
+    let c1 = read.parts.iter().find(|p| p.reference == "C1").unwrap();
+    let x_min = c1
+        .courtyard
+        .iter()
+        .flat_map(|&(a, b)| [a.0, b.0])
+        .min()
+        .unwrap();
+    let mut tree = sexpr::parse(&board).unwrap();
+    let ((x0, y0), _) = outline(&tree);
+    let fp = tree
+        .items_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|f| f.head() == Some("footprint") && f.property("Reference") == Some("C1"))
+        .unwrap();
+    for f in fp.items_mut().unwrap() {
+        if f.head() == Some("at") {
+            let x = nm(f.arg(1).unwrap()) + (x0 + 7_400_000 - x_min);
+            let mut at = vec![sexpr::mm(x), sexpr::mm(y0 + 4_000_000)];
+            at.extend(f.arg(3).map(str::to_owned));
+            let at: Vec<&str> = at.iter().map(String::as_str).collect();
+            *f = Sx::node("at", &at);
+        }
+    }
+    let e = judged(&v, &sexpr::write(&tree)).unwrap_err();
+    assert!(e.contains("courtyard reaches into the envelope H1"), "{e}");
+}
+
+#[test]
+fn the_router_routes_around_a_keep_out_on_both_layers() {
+    // A strip left of the MCU, across the nets to U2 and U3: measured, a
+    // router that lays tracks, or vias, through it is refused by its own
+    // judge at emit; this one routes around it.
+    let mut v = holed();
+    v["board"]["envelope"]["keep_outs"] = json!([
+        {"x0_um": 10_000, "y0_um": 30_000, "x1_um": 18_000, "y1_um": 31_000, "layers": ["F.Cu", "B.Cu"]}
+    ]);
+    let board = emit(&v).unwrap();
+    judged(&v, &board).unwrap();
 }

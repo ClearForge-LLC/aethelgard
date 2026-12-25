@@ -4307,6 +4307,54 @@ mod tests {
 
     use super::*;
 
+    /// `AET-WO-1325`: the final judge refuses whatever path broke the frame,
+    /// each by name: a fixed part moved; another part off the outline, on a
+    /// hole's keep-out, or on a keep-out rectangle.
+    #[test]
+    fn the_frame_judge_refuses_each_broken_frame() {
+        let r = |x0, y0, x1, y1| Rect { x0, y0, x1, y1 };
+        let at = |reference: &str, b: Rect| Placed {
+            reference: reference.into(),
+            origin: (b.x0, b.y0),
+            rotation: 0,
+            courtyard: b,
+            keep: b,
+        };
+        let hole = at("H1", r(0, 0, 4, 4));
+        let f = Frame {
+            board: r(0, 0, 100, 100),
+            fixed: vec![(0, hole.clone())],
+            holes: vec![("H1".into(), r(0, 0, 8, 8))],
+            keep_outs: vec![r(50, 50, 60, 60)],
+        };
+        let fine = at("C1", r(20, 20, 30, 30));
+        assert!(judge_frame(&f, &[hole.clone(), fine.clone()]).is_ok());
+        for (placed, why) in [
+            (
+                vec![at("H1", r(1, 0, 5, 4)), fine.clone()],
+                "is fixed, and was moved",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(95, 20, 105, 30))],
+                "off the outline",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(6, 6, 12, 12))],
+                "mounting hole `H1`",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(55, 55, 58, 58))],
+                "keep_outs[0]",
+            ),
+        ] {
+            let e = judge_frame(&f, &placed).unwrap_err();
+            assert!(
+                matches!(&e, EmitError::EnvelopeUnreachable { why: w, .. } if w.contains(why)),
+                "{why}: {e}"
+            );
+        }
+    }
+
     /// How a placed part moves by `d`: [`shift`], or a test's broken one.
     type Mover = fn(&mut Placed, (i64, i64));
 
