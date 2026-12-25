@@ -9,4 +9,5 @@ T08 killed a ledger row's kind and precondition (ruled 10:00Z)
 T09 killed a supply row's mask and expected (adversarial pass)
 T10 killed no judged row under a zero mask
 T11 killed rank.tsv ranks exactly the new rows
-killed 11 of 11
+T12 killed run.sh's package name is package_elf()'s
+killed 12 of 12

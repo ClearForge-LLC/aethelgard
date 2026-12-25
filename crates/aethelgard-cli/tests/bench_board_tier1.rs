@@ -1149,6 +1149,15 @@ mod kit_binding {
 
     #[test]
     fn the_kit_reads_the_package_elf_s_sha_only_from_manifest_json() {
+        // The kit's name and path for it: package_elf()'s key, in the copy of
+        // MANIFEST.json delivered beside run.sh.
+        let run = kit("run.sh");
+        for want in [
+            format!("\nPACKAGE={PACKAGE_ELF}\n"),
+            "\nMANIFEST=$here/MANIFEST.json\n".to_owned(),
+        ] {
+            assert!(run.contains(&want), "run.sh lacks {want:?}");
+        }
         let manifest = root().join(super::PACKAGE).join("MANIFEST.json");
         assert_eq!(
             package_binding(&kit("SHA256SUMS"), &manifest, &package_elf()),

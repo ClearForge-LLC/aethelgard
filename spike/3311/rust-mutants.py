@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AET-WO-3311 adversarial pass, the binding test's own guards: each mutant edits the kit_binding module of
 crates/aethelgard-cli/tests/bench_board_tier1.rs once, runs `cargo test --test bench_board_tier1 kit_binding`, and
-restores the file (with a fresh mtime, so cargo rebuilds). Killed when the run fails and its log names the plant
+restores the file (with a fresh mtime, so cargo rebuilds). A mutant may name another file (the kit's run.sh). Killed when the run fails and its log names the plant
 test that targets the guard.
 
     python3 -I spike/3311/rust-mutants.py LOG_DIR [ID...]   (from the repository root; no ID: every mutant)
@@ -36,18 +36,23 @@ M = [
      "no judged row under a zero mask"),
     ("T11", "if ranked != new {", "if false {", "a_kit_row_dropped_added_changed_or_moved_is_named",
      "rank.tsv ranks exactly the new rows"),
+    # On the kit, not the test: the name run.sh reads the package ELF by.
+    ("T12", "\nPACKAGE=sentinel-01-bench.elf\n", "\nPACKAGE=sentinel-01-bench2.elf\n",
+     "the_kit_reads_the_package_elf_s_sha_only_from_manifest_json", "run.sh's package name is package_elf()'s",
+     "bench/aet/run.sh"),
 ]
 logs, only = sys.argv[1], sys.argv[2:]
 M = [m for m in M if not only or m[0] in only]
 os.makedirs(logs, exist_ok=True)
-orig = open(F).read()
 res = []
-try:
-    for mid, old, new, test, guard in M:
-        n = orig.count(old)
-        if n != 1:
-            sys.exit(f"{mid}: {old!r} occurs {n} times")
-        open(F, "w").write(orig.replace(old, new))
+for mid, old, new, test, guard, *f in M:
+    f = f[0] if f else F
+    orig = open(f).read()
+    n = orig.count(old)
+    if n != 1:
+        sys.exit(f"{mid}: {old!r} occurs {n} times in {f}")
+    try:
+        open(f, "w").write(orig.replace(old, new))
         r = subprocess.run(["cargo", "test", "--locked", "-p", "aethelgard-cli", "--test", "bench_board_tier1",
                             "kit_binding"], capture_output=True, text=True)
         log = r.stdout + r.stderr
@@ -56,8 +61,8 @@ try:
         compiled = "error[E" not in log
         res.append(f"{mid} {'killed' if killed and compiled else 'SURVIVED' if compiled else 'NO-BUILD'} {guard}")
         print(res[-1], flush=True)
-finally:
-    open(F, "w").write(orig)
-    t = time.time()
-    os.utime(F, (t, t))
+    finally:
+        open(f, "w").write(orig)
+        t = time.time()
+        os.utime(f, (t, t))
 print("killed", sum(" killed " in x for x in res), "of", len(res))
