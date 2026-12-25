@@ -348,6 +348,11 @@ fn judge(ir: &Path, side: &[Row]) -> (Vec<String>, usize) {
             }
         }
     }
+    if unresolved > UNRESOLVED {
+        fail.push(format!(
+            "{unresolved} `?` pages, more than the {UNRESOLVED} held: resolve a page, never from memory"
+        ));
+    }
     (fail, unresolved)
 }
 
@@ -356,10 +361,6 @@ fn every_held_citation_names_a_page() {
     let side = sidecar(&std::fs::read_to_string(ir().join("data/pages.tsv")).unwrap());
     let (fail, unresolved) = judge(&ir(), &side);
     assert!(fail.is_empty(), "{}", fail.join("\n"));
-    assert!(
-        unresolved <= UNRESOLVED,
-        "{unresolved} `?` pages, more than the {UNRESOLVED} held: resolve a page, never from memory"
-    );
     if unresolved < UNRESOLVED {
         eprintln!(
             "pages.tsv: {unresolved} `?` pages, below {UNRESOLVED}; lower UNRESOLVED to lock it in"
@@ -427,8 +428,9 @@ fn a_new_unresolved_row_is_counted() {
     let mut side = committed();
     let at = side.iter().position(|r| r.page.starts_with("p")).unwrap();
     side[at].page = "?".into();
-    let (_, unresolved) = judge(&ir(), &side);
+    let (fail, unresolved) = judge(&ir(), &side);
     assert_eq!(unresolved, UNRESOLVED + 1);
+    assert!(fail.iter().any(|f| f.contains("more than the")), "{fail:?}");
 }
 
 #[test]
