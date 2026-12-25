@@ -417,6 +417,11 @@ printf 'tests/blk.rs\t50\ntests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$tmp/tu-
 printf 'block\ttests/blk.rs\t-\t60.000\nblock\ttests/sp.rs\ta\t30.000\nblock\ttests/sp.rs\tc\t15.000\ntest\ttests/lk.rs\tl1\t10.000\ntest\ttests/lk.rs\tl2\t30.000\ntest\ttests/pl.rs\tx\t5.000\n' >"$tmp/tu.want"
 cmp -s "$tmp/tu.out" "$tmp/tu.want" && ok "times_units: a block's wall, each part's, a locked test's lock order, a plain test's stamps" \
   || bad "times_units: $(tr '\t\n' ' ;' <"$tmp/tu.out")"
+# A part starts at its first test's start, not its binary's: on 2 threads c (third by name, a part alone) starts when a ends.
+printf '300.000000\t     Running tests/sp.rs (x)\n300.000000\trunning 3 tests\n340.000000\ttest a ... ok\n345.000000\ttest c ... ok\n360.000000\ttest b ... ok\n360.000000\ttest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.00s\n' >"$tmp/tq.log"
+printf 'tests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$tmp/tq-co.tsv"
+[ "$("${py[@]}" times_units "$tmp/tq.log" 2 "$tmp/tq-co.tsv" "" | sort | tr '\t\n' ' ;')" = "block tests/sp.rs a 60.000;block tests/sp.rs c 5.000;" ] \
+  && ok "times_units: a queued part is timed from its own start (c: 5 s, not 45)" || bad "times_units: queued part: $("${py[@]}" times_units "$tmp/tq.log" 2 "$tmp/tq-co.tsv" "" 2>&1 | tr '\t\n' ' ;')"
 # over: a row of 400 s is over at 800 (2x); one of 10 s at 310 (row + 300).
 printf 'tests/pl.rs\tx\t400\ntests/pl.rs\ty\t10\n' >"$tmp/ov-w.tsv"
 ov() { printf '%b' "$1" >"$tmp/ov.tsv"; "${py[@]}" over "$tmp/ov.tsv" "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"; }

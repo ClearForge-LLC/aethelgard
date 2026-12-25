@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# AET-WO-1911 §1.1: route a pull request whose diff touches only documents. Bash, awk and git only (RUL-12).
+# AET-WO-1911 §1.1: route a pull request whose diff touches only documents. Bash, awk and git only (RUL-12); a push to
+# main also reads its first parent's `ci` runs with curl and jq (AET-WO-4426 item 5 (ii)).
 #
 # Docs-only is a positive list (is_docs below); anything else is code, and so is anything unknown.
 #   README* and LICENSE* are root-only: crate-level ones are package inputs, and kicad-lib include_bytes! its
@@ -10,7 +11,11 @@
 #                                 (mode 100644, or absent on one side) on the positive list; else `class=code`
 #   route.sh decide EVENT         the route job's step: on pull_request, classifies the merge commit against its
 #                                 first parent; any other event, a HEAD that is not a two-parent merge, or one whose
-#                                 second parent is not $PR_HEAD_SHA (the pull request's head), is code
+#                                 second parent is not $PR_HEAD_SHA (the pull request's head), is code. On a push to
+#                                 main (AET-WO-4426 item 5 (ii), ruled 2026-12-25T20:55Z), docs only if both: the
+#                                 push is one commit with one parent ($PUSH_BEFORE), whose diff against it is docs-only,
+#                                 and every `ci` push run on that parent completed with conclusion success. A missing,
+#                                 pending, cancelled or red run, an unreadable answer, or any doubt is code
 #   route.sh inventory            every string literal in a Rust source in the tree that names a docs-only path,
 #                                 directory or name, as package<TAB>target<TAB>literal<TAB>uses (target: a test target,
 #                                 or a refusal kind ending in `!`); comments are skipped
@@ -54,9 +59,46 @@ classify() {
   if [ "$code" -eq 0 ]; then echo "class=docs"; else echo "class=code"; fi
 }
 
+# parent_runs SHA: GitHub's answer for ci.yml's push runs on main at SHA, or a nonzero exit. The token goes in a header
+# read from a file descriptor, never argv.
+parent_runs() {
+  [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] || { echo "route: main push: no GH_TOKEN or GITHUB_REPOSITORY" >&2; return 1; }
+  curl -fsS --max-time 30 --header @<(printf 'Authorization: Bearer %s\n' "$GH_TOKEN") -H 'Accept: application/vnd.github+json' \
+    "${GITHUB_API_URL:-https://api.github.com}/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$1&event=push&branch=main&per_page=100"
+}
+
+# main_push: sets class for a push to main. Every step that cannot show the push is a docs-only change on a green tree is code.
+main_push() {
+  local head parent res runs why
+  head=$(git rev-parse HEAD)
+  class=code
+  if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 2 ]; then echo "route: main push: HEAD $head does not have exactly one parent; unknown is code"; return; fi
+  parent=$(git rev-parse HEAD^1)
+  if [ "${PUSH_BEFORE:-}" != "$parent" ]; then echo "route: main push: the push's before (${PUSH_BEFORE:-unset}) is not HEAD's parent $parent (several commits, or a force push); unknown is code"; return; fi
+  echo "route: the main push $head against its first parent $parent"
+  res=$(classify <(git diff --raw --no-renames -z "$parent" HEAD))
+  grep -v '^class=' <<<"$res" || true
+  if [ "$(sed -n 's/^class=//p' <<<"$res")" != docs ]; then echo "route: main push: the diff is not docs-only"; return; fi
+  if ! runs=$(parent_runs "$parent"); then echo "route: main push: ci's runs on $parent could not be read; unknown is code"; return; fi
+  # A run not yet completed has conclusion null (GitHub's API), so `conclusion == success` is also `completed`.
+  why=$(jq -r --arg sha "$parent" '
+    if (.workflow_runs | type) != "array" then "no run list"
+    elif (.workflow_runs | length) == 0 then "no ci push run on main at \($sha)"
+    elif .total_count != (.workflow_runs | length) then "\(.total_count) runs, \(.workflow_runs | length) read"
+    else [ .workflow_runs[] | select(.head_sha != $sha or .event != "push" or .head_branch != "main"
+                                      or .path != ".github/workflows/ci.yml" or .conclusion != "success")
+           | "run \(.id): \(.event) \(.head_branch) \(.head_sha) \(.status) \(.conclusion)" ] | if length == 0 then "" else join("; ") end
+    end' <<<"$runs" 2>&1) || why="the answer is not a run list: ${why:0:120}"
+  if [ -n "$why" ]; then echo "route: main push: the parent is not proven green ($why); unknown is code"; return; fi
+  echo "route: main push: every ci push run on $parent concluded success"
+  class=docs
+}
+
 decide() {
   local event=$1 parents res class
-  if [ "$event" != pull_request ]; then
+  if [ "$event" = push ] && [ "${GITHUB_REF:-}" = refs/heads/main ]; then
+    main_push
+  elif [ "$event" != pull_request ]; then
     echo "route: event $event runs the full suite"
     class=code
   else

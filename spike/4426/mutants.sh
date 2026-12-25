@@ -35,6 +35,19 @@ I1c	ci/shard.sh	ci/test-shard.sh	if ((f[1] "\t" nm[i]) in cmem) colo_bad(	if (0)
 I1d	ci/shard.sh	ci/test-shard.sh	for (m in cmem) if (!(m in listed))	for (m in cmem) if (0)
 I1e	ci/shard.sh	ci/test-shard.sh	if ((f[1] in cwhole) || (n == 2 && (f[1] in cparted))) colo_bad	if (0) colo_bad
 I1f	ci/shard.sh	ci/test-shard.sh	colo_id($1, $2) == "" && !(($1 "\t" $2) in w)	!(($1 "\t" $2) in w)
+I4k	ci/shard.sh	ci/test-shard.sh	bt[id] - b0[id] }	bt[id] }
+I5a	ci/route.sh	ci/test-route.sh	if [ "$(sed -n 's/^class=//p' <<<"$res")" != docs ]; then echo "route: main push: the diff	if false; then echo "route: main push: the diff
+I5b	ci/route.sh	ci/test-route.sh	or .conclusion != "success")	)
+I5c	ci/route.sh	ci/test-route.sh	if [ "${PUSH_BEFORE:-}" != "$parent" ]; then	if false; then
+I5d	ci/route.sh	ci/test-route.sh	if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 2 ]; then echo "route: main push	if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -lt 2 ]; then echo "route: main push
+I5e	ci/route.sh	ci/test-route.sh	"no ci push run on main at \($sha)"	""
+I5f	ci/route.sh	ci/test-route.sh	select(.head_sha != $sha or 	select(
+I5g	ci/route.sh	ci/test-route.sh	could not be read; unknown is code"; return; fi	could not be read; unknown is code"; fi
+I5h	ci/route.sh	ci/test-route.sh	elif .total_count != (.workflow_runs | length) then	elif false then
+I5i	ci/route.sh	ci/test-route.sh	<<<"$runs" 2>&1) || why="the answer is not a run list: ${why:0:120}"	<<<"$runs" 2>&1)
+I5j	ci/route.sh	ci/test-route.sh	or .event != "push" or .head_branch != "main"	or false
+I5k	ci/route.sh	ci/test-route.sh	or .path != ".github/workflows/ci.yml" 	or false 
+I5l	ci/route.sh	ci/test-route.sh	if [ "$event" = push ] && [ "${GITHUB_REF:-}" = refs/heads/main ]; then	if [ "$event" = push ] || [ "$event" = workflow_dispatch ]; then
 M
 }
 

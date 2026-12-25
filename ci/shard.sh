@@ -395,18 +395,19 @@ result() {
 #                                          and the gap to the binary's previous completion (a test serialised behind a lock
 #                                          is its result less the previous lock-holder's, never its queue)
 #   block<TAB>binary<TAB>PART<TAB>seconds  a block (COLOCATE; PART its row's first name, `-` for a whole binary): its last
-#                                          member's result less the binary's `Running` line. For a whole binary that is
-#                                          libtest's `finished in`; for a part it is the same wall time, read where the
-#                                          shard runs other tests of the binary beside it
+#                                          member's result less its first member's start (`times`' thread order). For a
+#                                          whole binary that is libtest's `finished in`, from the `Running` line; a part
+#                                          starts when libtest reaches its first test, not when the shard's other parts
+#                                          of the binary began
 times_units() {
   local log=$1 threads=$2 colocate=$3 locked=$4
   readable "$colocate"
   times "$log" "$threads" raw | awk -F'\t' -v cf="$colocate" -v locked="$locked" "$COLO_AWK"'
     BEGIN { n = split(locked, lk, " "); for (i = 1; i <= n; i++) lockb[lk[i]] = 1; colo_read(cf) }
     { id = colo_id($1, $2) }
-    id != "" { if (!(id in bt) || $5 + 0 > bt[id]) bt[id] = $5 + 0; next }
+    id != "" { if (!(id in bt) || $5 + 0 > bt[id]) bt[id] = $5 + 0; if (!(id in b0) || $5 - $3 < b0[id]) b0[id] = $5 - $3; next }
     { v = $3; if (($1 in lockb) && $4 + 0 < v + 0) v = $4; printf "test\t%s\t%s\t%.3f\n", $1, $2, v }
-    END { for (id in bt) printf "block\t%s\t%.3f\n", id, bt[id] }'
+    END { for (id in bt) printf "block\t%s\t%.3f\n", id, bt[id] - b0[id] }'
 }
 
 # The check's threshold (Q1, ruled 2026-12-25T20:55Z: fail): a unit is over its row when it took more than
