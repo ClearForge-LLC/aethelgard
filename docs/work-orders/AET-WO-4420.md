@@ -65,8 +65,8 @@ As both stand, a Tviburi release that only *adds* a second family's model change
 
 **The new binding** (read against Tviburi at `ddeaad6e`, the commit `container/TVIBURI` pins):
 - **Members:** a guarded verdict's twin field names the Tviburi members the run loaded, in load order, each with its file's sha256 from the format-3 tarball's `file` lines.
-- **`Tviburi.cs`:** this is the shared overlay every guarded run loads (`scripts/prelude.resc:6`), and it is not a `file` line. It is bound by its own sha256 in the member list. Today the release hash binds it, so leaving it out would leave it unbound, against `INV-03`.
-- **Ledger:** schema 3 keys a row by (peripheral, register, field), and no field names a member. So rows are attributed **by peripheral**, through the guard's map from a peripheral to its `stm32h7-{name}-restate.repl`.
+- **`Tviburi.cs`:** this is the shared overlay every guarded run loads, and it is not a `file` line. The engine includes it itself, through `renode.rs`'s composed `include @/w/tviburi/Tviburi.cs`; Tviburi's own `scripts/prelude.resc:6` is Tviburi's (aet4419, 2026-12-25T02:06Z). It is bound by its own sha256 in the member list. Today the release hash binds it, so leaving it out would leave it unbound, against `INV-03`.
+- **Ledger:** schema 3 keys a row by (peripheral, register, field), and no field names a member. So rows are attributed **by peripheral**, through the guard's map from a peripheral to its restate member. That map comes from each restate file's **declared instances**, not its file name: a file is per unit, and the timer file carries TIM1's and TIM8's routes (aet4419, 2026-12-25T02:06Z).
   - The header carries one sha256 per loaded member, over that member's rows in file order.
   - It carries one more sha256 over the rows of the H7's peripherals that have no restate file (`inherited-unaudited`, `stock-wrong`, `reserved`). The guard uses those rows as its allow-list (Tviburi `RUL-17`), so they bind as one H7 group.
   - It never carries the whole ledger's hash.
@@ -93,3 +93,13 @@ As both stand, a Tviburi release that only *adds* a second family's model change
 - It is **not** part of PR 2, the IMAGE bump.
 - At stage B's start, report whether it fits stage B at no extra cost. If not, it is this work order's next stage.
 - Either way, it lands before P5's first build work order merges.
+
+## Amendment 2 (2026-12-25, the architect): the tools image's test step, from PR 2's stop
+
+Main's tools-image run from `d7198d2` (run 51687082155) was cancelled at the image job's 150-minute limit. Its unsharded in-image `cargo test` took 138.5 min on #514 and ran past 150 on main. **No test failed**, and nothing was published, so PR 2 has no digest to pin.
+- **The interim:** a small PR raises `tools-image.yml`'s image-job timeout to 240 min. Its comment names this amendment and the measured times. It runs on main's pushes only, so it adds no PR wall clock.
+- **The fix, slice H, is this work order's next stage after PR 2,** together with Amendment 1's measurement:
+  - shard the in-image `cargo test` the way `ci.yml`'s shards are cut;
+  - or make publish depend on `ci.yml`'s shards for the same tree, **if and only if** they ran in the same image.
+  - Chosen by measurement, with the job's new wall time stated.
+- **No re-run:** the cause is the step's growth, not the runner.
