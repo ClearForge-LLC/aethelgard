@@ -15,9 +15,9 @@ Base: main `67c22bcb`. The work order is read at `89db335b` (#528, amended 10:10
 | **PA9** | **AF7, push-pull (USART1 TX, idles high)** | **`USB_FS_VBUS`, CN13 pin 1, "5 V power".** SB23 is ON (Table 12 p. 30; Table 14 p. 33; Table 16 p. 36). 5 V only with a host on CN13, or with the power switch U18 on (its enable is PD10, SB77 ON, which the ELF leaves at reset). UM2407 shows no series resistor and no U18 default. §7.6.6 (p. 29) warns of "current injection on STM32H7 I/Os" | yes | **yes:** no cable in CN13 while the kit runs |
 | PA10 | AF7, an input (USART1 RX) | `USB_FS_ID` (SB24 ON) | yes | none (an input) |
 | PB6, PB7 | AF4, open-drain (`OTYPER` `0xcc0`, L545) | Zio D1/D0. The VCP bridges are OFF (`3302` correction; `3304` B0) | yes | none |
-| PB10, PB11 | AF4, open-drain | CN10 D36/D35 (header table, p. 38) | **no: new** | none (open-drain) |
+| PB10, PB11 | AF4, open-drain | CN10 D36/D35 (header table, p. 38). Nothing on the board by default. UM2407 §7.6.5 (p. 29) names them only for the USART bootloader: "Flying wires must be connected between PD8/PD9 (USART3 available on SB19/SB12) and PB10/PB11". With those wires fitted, the ST-LINK VCP's TX on PD9 would drive PB11 | **no: new** | **yes, one line:** no USART-bootloader flying wires from PD8/PD9 while the kit runs |
 
-- **The new pins against `sentinel-01-minimal`** (pin names in each spec): PB10 and PB11 only. Prediction (addendum): hit.
+- **The new pins against `sentinel-01-minimal`** (pin names in each spec): PB10 and PB11 only. Prediction (addendum): hit. They are clear by default. A first reading called them "header pins" before the §7.6.5 paragraph naming them was read; it is read now (above).
 - **PA7's exposure** [inferred from the driver]:
   - the read bytes are `0x00` (`board.rs` L856);
   - with no cable, the PHY holds `CRS_DV` low;
