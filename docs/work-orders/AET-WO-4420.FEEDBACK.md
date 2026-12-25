@@ -412,6 +412,17 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - On doctor_tier1: doctor's `bound` forced true.
 - **B1a's prediction, scored:** tools-image run 51831019938 (main `17bf970f`) passed its build and `check`. The CI
   image's sets equal `container/TOOLS`, so the sysroot did not move.
+- **The IMAGE bump:** `container/IMAGE` → `sha256:8fa6db49…0b44d3`. That is B1a's image, published by tools-image run
+  51831019938 from main `17bf970f` (publish job 160264383356).
+  - Only one layer was new, the `/TOOLS-MANIFEST` layer.
+  - The run's `source` job failed on a transient `curl: (16) Error in the HTTP2 framing layer`, fetching a pinned
+    Debian source. B1a touched nothing it reads; reported for a rerun.
+  - **Pulled on Furnace:** `tool-manifest.sh check` bound 6 sets and 2,974 files to `container/TOOLS`, and the image's
+    `/TOOLS-MANIFEST` is byte for byte the manifest the local smoke mounted.
+  - **In it:** doctor_tier1 with tier 2 passed 18/18 (`the_image_s_tools_bind_to_their_pinned_sets` included), and
+    engine-smoke passed on a `cargo build` binary with nothing mounted.
+  - **Predicted:** no verdict moves (the engine's recorded fields are unchanged, and the sysroot is the pinned one).
+    CI's bench-package jobs score it.
 - **Adversarial pass (B1b):**
   - **Fixed:** a manifest listing a device or FIFO would have hashed forever. Only regular files are hashed, to their
     opened length.
