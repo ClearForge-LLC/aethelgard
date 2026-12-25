@@ -19,6 +19,13 @@ Base: `main` `dac6d4d8` (the merge of #528, which adds this work order). Builder
 > - Merge origin/main into `wo/aet-3311-second-kit`, and pin `dac6d4d8` in FEEDBACK's first line.
 > - The WO on main is 89db335b's text, with the 10:10Z amendments in it. Step 0's one ruled stop is still item 2.
 
+**Item 2's classes**, ruled 10:00Z, are recorded in `spike/3311/STEP0.md` §2, as that ruling asks.
+
+**F2, F1 and the row count**, bus note 11:10Z, verbatim (F2's part is quoted under F2):
+
+> - "**F1 (the sitting's pin options):** noted. It's the owner's, at a sitting he chooses. Keep it as the first item of the sitting preconditions."
+> - "**The 517 rows (predicted 380–450):** a recorded miss, explained by the `MIN-` re-cut. Go on: self-test, mutants, delivery, the passes, prepush, PR."
+
 ## Step 0
 
 The predictions are in `spike/3311/PREDICTIONS.md`, committed before any measurement (`0a4eb463`), with an addendum before the amended items (`224edde9`). The measurements are in `spike/3311/STEP0.md`, each item posted on the bus as it landed.
@@ -110,3 +117,40 @@ A fresh reviewer (Opus, read-only, its own stand-in `probe-rs`) read the diff at
 - The OT/TI cell "& mask": the raw word really is `0x000000c0` (the results file), so it is right as written.
 - 3302's "153 agree" spans both results files, as written; both are cited.
 - 3304 B7's "checked against §1" now says it was checked against `SHA256SUMS`, which holds §1's sha.
+
+## Gates
+
+Each gate with its measurement. Commands are in the files named.
+
+- **Changed lines, counted (code and tests, `docs/process.md` §3 item 4): 1,219** (+1,186 −33, `git diff --numstat origin/main...HEAD` on `*.sh`, `*.py`, `*.rs` and `twin/probe-rs`). Under the 2,500 ceiling.
+  - Predicted 600–900: **MISS.** Counting `collect.sh` by its diff from 3310's copy (123 lines, not the whole 248-line file), it is 1,094, still a miss. Per part, against the prediction:
+    - `bench_board_tier1.rs`: 470 (predicted 250–350), **miss**: the adversarial pass's binding (F10) and its plants.
+    - `collect.sh`: 123 by diff (80–150), hit.
+    - `run.sh`: 83 (40–80), **miss** by 3: the boot-word clear and the refusals (F8, F11).
+    - `selftest.sh` and `twin/probe-rs`: 102 (80–150), hit.
+    - Mutants: 163 (60–100), **miss**: `mutants.py`, `mutants.sh` and `rust-mutants.py` are 17 and 12 mutants, not the 8 or so I sized.
+    - Not predicted at all: 154, in `manifest.sh` 14, `rank.sh` 44, `fill-3304.py` 43, `deliver.sh` 25, `build-elfs.sh` 17, `twin-run.sh` 11.
+- **Reported, not counted:**
+  - Records (PREDICTIONS, STEP0, FEEDBACK, RANK.md, TWIN-DISAGREES.md): about 950 lines.
+  - The 3302 and 3304 sheets: +54 −37.
+  - `bench/aet/README.md`: +18 −14.
+  - Data and evidence (`rows.tsv`, `rank.tsv`, the dumps, the twin record, the mutant tables): 3,565 lines.
+- **The binding test:** 14 tests in about 1.5 s for the whole `bench_board_tier1` binary, and `kit_binding` well under 1 s, so under `P3_SECONDS` (10 s) and needing no ci row. `bench_board_tier1.rs` is one appended hunk (`@@ -714,0 +715,…`) with no deletion.
+- **Mutants:**
+  - Kit, on the twin: 17 of 17 killed (`spike/3311/twin/mutants.txt`).
+  - Binding test: 12 of 12 killed (`spike/3311/rust-mutants.txt`).
+  - Each kill was read in its log.
+- **The self-test:** every case on the twin, the old ones included, 0 FAIL (`spike/3311/twin/selftest.log`).
+- **The fence:**
+  - The 53 files under `boards/`, `fab/`, `examples/` and `ci/expect/` are identical at main `ea1cbb7e`, at HEAD and in the worktree (`spike/3311/fence.sha256`, `sha256sum -c`).
+  - `fab/sentinel-01-bench/ORDERED.sha256` checks 10 of 10.
+  - No file outside the fence changed: `crates/*/src/`, `ci/`, `.github/`, `container/`, `scenarios/` and the steering docs are untouched against main.
+- **The sheets:** the diff of the 3304 and 3302 sheets is the change itself (`git diff origin/main...HEAD -- docs/work-orders/AET-WO-330[24].bench.md`).
+  - Result cells and the Results sections only. Every changed line keeps its prefix and its cell count.
+  - 3302 has additions only.
+  - No prediction cell moved.
+- **Reduction pass (diff): −13 net** · 1 duplicate removed (README restating `run.sh`'s header) · 0 dead paths removed · 0 protected kept · 3 kept with reasons:
+  - `collect.sh`'s REF block beside `ledger_set`: REF's output must stay byte for byte;
+  - the six equal `BOOT` entries: one declaration per ELF;
+  - the 124 `PKG-L` rows inside a B2 row: the binding needs them, and they cost no read.
+- **Delivery:** `spike/3311/deliver.sh` to `/home/forge/aet-bench-kit/`, at the PR's head, checked by `sha256sum -c`, MANIFEST.json and `cmp`. Its output is posted on the bus with READY.
