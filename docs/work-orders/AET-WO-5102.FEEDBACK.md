@@ -90,7 +90,7 @@ The step-0 tables are `spike/5102/STEP0.md`; the findings they carry:
 | the ratchet's three plants fail | `cargo test -p aethelgard-ir --test rul23_ratchet` | a new item, a raised item (`fn reserved_pins`), a new file: each fails, on a copy under `CARGO_TARGET_TMPDIR`; and (F21, ruled) a key that falls and one that vanishes, unrewritten |
 | the guard fails on a removed row, a vanished id, an empty page, a planted page-less citation | `cargo test -p aethelgard-ir --test pages` | each fails; also a `?` rise, a `?` with no document, a wrong document's sha256 |
 | the sweep's count | `cargo test -p aethelgard-ir --test versions` | 38 |
-| `ci/prepush.sh` on Furnace after merging main; full CI | | (below) |
+| `ci/prepush.sh` on Furnace after merging main; full CI | `bash ci/prepush.sh` at `ef50c3b7` (base `6d32730b`, main at the time), 10:45Z–14:13Z; full CI on the PR | prepush: "every step passed": route and the five `ci/test-*.sh` on the host, then in the image: fmt, the three clippy runs, the shard plan, the 16 tools-only CLI rows the change runs, and `ci/gates.sh run`. Only this file changed after it. Full CI: the PR's run, posted on the bus with READY |
 
 ### The ratchet
 
@@ -136,7 +136,7 @@ Run by me against the work order's list, and by a fresh read-only reviewer over 
 - **Nits, no row:** `reserved_pins`' public signature changed (ruled (i); only tests call it outside the IR). In hwdef, a part with no family now meets `UnknownMcu` before `power_parts::table()` is read, where a failing table would have given `PartsTable`; the table is embedded, and does not fail.
 
 - **F26.** **The merge of main `6d32730b`** (#519, #526, #528, #529; merge commit `2a3fc8ae`) moved one ratchet key: #519's TXTFC comment in `cli/src/ledger.rs` `fn table` (96 → 97 token lines). #519 merged before the ratchet existed, so the baseline was rewritten for it with `AET_RUL23_WRITE=1` (`40336d37`), one line, and no other key moved. The same comment cites "RM0433 Rev 9 §50.4.11" with no page; the guard does not see it, being a comment in a CLI `fn` body (F23's scope). Rerun after the merge: the ratchet and the guard (10 and 9 pass), the byte list, allspecs and refusals against a fresh base at `6d32730b` (identical, the exit-gate table) · `git diff 2a3fc8ae~1 40336d37 -- crates/aethelgard-ir/tests/rul23-baseline.tsv` · limit · none · none.
-- **F27.** **Two CLI tool tests fail on this host as `forge`, by the code, not the change:** `supply_four_layer_tier1` `a_placed_power_ground_is_read_from_the_copper_and_written` stops at `ToolMissing` (`kicad-cli` is not on Furnace's PATH), and `battery_sag_tier1` `sentinel_03_s_scenarios_…` clears the environment (`env_clear`, `PATH=""`), so as a non-root user `scratch_base` refuses with `ScratchUnsafe` ("neither TMPDIR nor an absolute HOME is set") before the `ToolMissing` it expects; as root (a container), `ROOT_SCRATCH` is used. Neither path reads a part. PREPUSH_F27 · `~/.cache/aet-5102/cli-fails.txt` · limit · none from this work order · none.
+- **F27.** **Two CLI tool tests fail on this host as `forge`, by the code, not the change:** `supply_four_layer_tier1` `a_placed_power_ground_is_read_from_the_copper_and_written` stops at `ToolMissing` (`kicad-cli` is not on Furnace's PATH), and `battery_sag_tier1` `sentinel_03_s_scenarios_…` clears the environment (`env_clear`, `PATH=""`), so as a non-root user `scratch_base` refuses with `ScratchUnsafe` ("neither TMPDIR nor an absolute HOME is set") before the `ToolMissing` it expects; as root (a container), `ROOT_SCRATCH` is used. Neither path reads a part. In the image, under `ci/prepush.sh` at `ef50c3b7`, both pass: `battery_sag_tier1` 3 of 3, `supply_four_layer_tier1` 9 of 9 · `~/.cache/aet-5102/cli-fails.txt` · limit · none from this work order · none.
 
 ### Reduction pass
 
@@ -156,5 +156,5 @@ Run by a fresh read-only reviewer over the diff's `crates/` (the four questions)
 ### Costs
 
 - **Lines:** F16.
-- **Test time, local** (Furnace, 6 threads): `rul23_ratchet` 1.7 s, `pages` 0.2 s, `family` < 0.1 s. CI: CI_TIME.
+- **Test time, local** (Furnace, 6 threads): `rul23_ratchet` 2.5 s, `pages` 0.4 s, `family` < 0.1 s; `ci/prepush.sh` 3 h 28 min on Furnace. CI: the PR's run, on the bus with READY.
 - **Disk:** F19.
