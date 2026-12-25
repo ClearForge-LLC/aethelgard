@@ -2,7 +2,8 @@
 //! quantum the IMU and barometer are written from the physics, the twin runs, and the DShot frames it sent are read
 //! from the DMA model's transfer lines and applied to the physics at their own instants. No wall clock is in the loop.
 //!
-//! Usage: loop RUN_DIR QUANTUM_NS END_NS INPUT.json CAPTURE_DIR [s0] [a1=NS] [a2] [model=BIN,SHA256] [check=INPUT.resc]
+//! Usage: loop RUN_DIR QUANTUM_NS END_NS INPUT.json CAPTURE_DIR [s0] [a1=NS] [a2] [model=BIN,SHA256] [check=INPUT.resc] [window=FROM_NS:TO_NS:Q_NS]
+//! `window=` runs quantum Q_NS from FROM_NS to TO_NS and QUANTUM_NS elsewhere (F3: 10 µs for the air, within the spend).
 
 use aethelgard_chaos::{Event, Header, TraceWriter, cbor, replay_dir};
 use aethelgard_twin::{dshot, mavlink};
@@ -364,6 +365,10 @@ fn main() {
     let a2 = a.iter().skip(6).any(|x| x == "a2");
     let a1_at: Option<u64> = opt("a1=").map(|v| v.parse().unwrap());
     let model_bin = opt("model=");
+    let window: Option<(u64, u64, u64)> = opt("window=").map(|w| {
+        let v: Vec<u64> = w.split(':').map(|x| x.parse().unwrap()).collect();
+        (v[0], v[1], v[2])
+    });
     fs::create_dir_all(&run).unwrap();
     let tool = run.join("tool");
     let cp = Command::new("cp").arg("-r").arg(capture.join("tool")).arg(&tool).status().unwrap();
@@ -371,6 +376,13 @@ fn main() {
     let params_path = PathBuf::from("/repo/spike/2315/model/params.tsv");
     let params = Params::parse(&fs::read_to_string(&params_path).unwrap()).unwrap();
     assert!(end % q == 0 && q % params.step_ns == 0);
+    if let Some((from, to, wq)) = window {
+        assert!(from % q == 0 && to % q == 0 && q % wq == 0 && wq % params.step_ns == 0 && to <= end);
+    }
+    let quantum = |t: u64| match window {
+        Some((from, to, wq)) if t >= from && t < to => wq,
+        _ => q,
+    };
 
     // The declared input, scheduled as the CLI schedules it (one character a quantum of the twin's 100 µs).
     let doc: serde_json::Value = serde_json::from_slice(&fs::read(&input).unwrap()).unwrap();
@@ -464,6 +476,7 @@ fn main() {
     let include = format!("include @{}", resc.display());
     let mut t = 0u64;
     while t < end {
+        let q = quantum(t);
         if let Some(at) = a1_at {
             if !a1_done && t >= at {
                 model.fault(0, 0.5);
@@ -612,7 +625,7 @@ fn main() {
     let replay = replay_dir(&run.join("trace")).map(|rp| rp.manifest == manifest);
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
     let summary = serde_json::json!({
-        "quantum_ns": q, "end_ns": end, "wall_s": wall0.elapsed().as_secs_f64(),
+        "quantum_ns": q, "window": window, "end_ns": end, "wall_s": wall0.elapsed().as_secs_f64(),
         "mode": if s0 { "s0" } else if model_bin.is_some() { "b" } else { "a" },
         "a1_at_ns": a1_at, "a2": a2,
         "renode_peak_rss_kib": rss_peak, "loop_peak_rss_kib": loop_peak,

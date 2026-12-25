@@ -219,3 +219,27 @@ F1 (`out/runs/F1/`) ran the flight as first written and the craft never lifted. 
 - R3 at 10 µs is answered from the window as a rate times the airborne seconds, and labelled extrapolated.
 - B1 ends at 16 s. (a) and (b) are compared on the loop's own model time (`model_s`), not on wall.
 - The prefixes of A1, B1 and A2 are diffed against F1b as further determinism samples beside F2b, with n stated in RESULTS. Any difference is a stop.
+
+## 9. Addendum after the stop's rulings (architect, bus 09:30Z and 10:00Z), committed before F2b or F3 runs
+
+**Ruled at 10:00Z:**
+- **F2b now:** WO §5's same-input re-run, sample 4 for C0.
+- **F3 as a 2 s window from the hover at 10 µs.**
+- **B1 dropped:** R1 is ruled (a), so (b) is not measured.
+- **A1 and A2 wait for C0.**
+
+Both runs use the loop at the commit that holds this addendum. Its only change from `ca14d981` is `window=FROM:TO:Q`, which runs quantum Q inside the window and the base quantum elsewhere. With no window the path is unchanged.
+
+**The 09:30Z settings probe, its cheap part only:** `help emulation` and `help machine`, read from the pinned Renode, say which determinism settings exist. I compare them against `setup.cmds` to see whether the run sets them. The pair run with them set goes to C0, because 10:00Z gives the resume 1.5 h in all and lists only F2b and F3.
+
+| id | quantity | predicted |
+|---|---|---|
+| P9.1 | F2b (`flight25b`, 25 s, 100 µs, cores 0–1) against F1b: the trace | **identical, p = 0.6** (n = 3 so far, with 1 divergent) |
+| P9.2 | F2b's outcome | lift-off 12.00–12.05 s; hover 0.85–0.93 m from 14.5 to 18.5 s; roll and pitch within 0.05°; touch-down 20.6–20.8 s; disarm 24.1–24.4 s; 0 late transfers; Renode peak 740–880 MB |
+| P9.3 | F2b's wall | 1,800–3,000 s (two cores against six; F1b 1,486 s on six) |
+| P9.4 | F3 (`flight25b`, 100 µs to 14.0 s, then **10 µs from 14.0 to 16.0 s**, ending at 16.0 s): its prefix to 14.0 s against F1b | identical, p = 0.6, for the same reason as P9.1 |
+| P9.5 | F3's wall per virtual second at 10 µs, in the hover | **270–700 s** (STOP §3's estimate). The run is 20–35 min |
+| P9.6 | F3's trace at 10 µs | **3–8 MB per virtual second** (STOP §3's estimate). R3 does not fire: 32–90 s of air fit in 256 MiB |
+| P9.7 | F3's log at 10 µs | 22–25 MB per virtual second (12.9 MB/s with DShot, plus `2303` F6's two INFO lines a quantum, about 10 MB/s at 10 µs) |
+| P9.8 | F3's zero-order-hold step at 10 µs, in the hover | accel ≤ 10 µg; gyro ≤ 3 × 10⁻⁴ deg/s; pressure, motion only, ≤ 0.1 mPa (the rest flip still counts 160 mPa, F-ZOH) |
+| P9.9 | F3's outcome in the window | the hover holds: 0.85–0.93 m, roll and pitch within 0.05°, 0 late transfers, Renode peak within ±5 % of F1b's |
