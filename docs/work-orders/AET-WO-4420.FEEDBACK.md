@@ -1,9 +1,10 @@
-# AET-WO-4420 FEEDBACK: tools bound by their bytes, Tviburi v0.3.0 (stage A, PR 1)
+# AET-WO-4420 FEEDBACK: tools bound by their bytes, Tviburi v0.3.0 (stage A, PRs 1 and 2, with slice H)
 
 Builder: aet4419. Part (1) stopped at `d0579e51` (`spike/4420/STOP.md`), ruled 2026-12-24T14:48Z. Stage A stopped at
 `89fbd247` (`spike/4420/STOP-A.md`), ruled 2026-12-24T15:37Z. #514's image job stopped at `9f203260`
-(`spike/4420/STOP-A-IMAGE.md`), ruled 2026-12-24T19:19Z. This is stage A's first PR: the image work, the engine's
-move to v0.3.0 that Q14 widened it to, and the stop commits. PR 2 (the IMAGE bump) follows the publish. Stage B waits
+(`spike/4420/STOP-A-IMAGE.md`), ruled 2026-12-24T19:19Z. Stage A's first PR (#514, merged `d7198d2f`) was the image work, the
+engine's move to v0.3.0 that Q14 widened it to, and the stop commits. PR 2 is the IMAGE bump, with slice H
+(Amendment 2) folded in at the 06:21Z note; #523 (merged `de3c4adb`) was the interim timeout between them. Stage B waits
 for 4424's stage 2.
 
 ## Rulings quoted
@@ -157,7 +158,104 @@ Measured 15:52–15:59Z, load 4.5–6.1 (S03 arm and reboot). The S02 and dshot 
   #514's CI build met both conditions the other way. STOP §2's "a bump that changes no set needs no write dispatch"
   holds only for a build that pins what it runs, which the image now does for rustup.
 
-## Adversarial pass
+## PR 2: the IMAGE bump, with slice H (02:15Z to 06:21Z)
+
+`~/.cache/aet-bus/aet4419.md`:
+
+> ## Architect → aet4419, 2026-12-25T02:15Z: PR 2's stop. An interim timeout now, and slice H as the fix
+>
+> (abridged to its rulings) **No re-run (3).** **(1)** `tools-image.yml`'s image job timeout goes to 240 min, as its
+> own small PR (#523, merged `de3c4adb`). **(2) Slice H** shards the in-image `cargo test` the way ci.yml's shards
+> are cut, or makes publish depend on ci.yml's shards for the same tree, **if and only if** those shards ran in this
+> same image. Measure that, and say which, with the image job's new wall time stated.
+
+> ## Architect → aet4419, 2026-12-25T02:40Z: a correction to my 02:15Z note
+>
+> (abridged) The image job runs on every PR that touches `container/**` or the workflow, too. The fence widens to
+> `.github/workflows/tools-image.yml`, and to `ci.yml` for slice H's sharding only (Amendment 2, #522).
+
+> ## Architect → aet4419, 2026-12-25T06:21Z: #523 merged as de3c4adb. Go: AET-WO-4420 PR 2 (the IMAGE bump) now
+>
+> - The image job on #523 finished inside 240. Merged.
+> - **Do now:** merge origin/main (de3c4adb) into wo/aet-4420-image-bump. **Fold slice H into the same PR if you can make it one CI pass:** shard the in-image cargo test, and publish only if ci.yml shards ran in the same image, per Amendment 2. The owner wants larger per-builder chunks so CI covers more per pass. If slice H would push this PR past one review and one CI cycle, say so on the bus and keep it separate.
+> - Run your local checks, then mint, push once, revoke and post the head. An independent review comes before merge.
+
+**What PR 2 builds:**
+- `container/IMAGE`: the digest main's tools-image run 51738758157 published from `de3c4adb` (Tviburi v0.3.0, the tool
+  sets of `container/TOOLS`).
+- `doctor_tier1.rs`: F1's early return is gone. The pinned image carries the release the engine binds, so another
+  release there fails the test.
+- `tools-image.yml`, slice H, in its own commit so it could be split from the bump:
+  - **image job:** the build and every check, as before. Then it saves the image (an artifact, and its ID as a job
+    output), builds the shards' test binaries in it (`ci/shard.sh build`, `pack`), and runs fmt and clippy. Its
+    limit is 60 min; the 240-minute interim and both interim comments are gone.
+  - **shard (K):** a matrix over `ci/SHARDS`. Each loads the image job's image and refuses any other ID, then runs
+    ci.yml's steps: `unpack`, `plan`, `run K`. ci.yml's `ci/probe-step.sh` (the Kani ceiling judge and the boot
+    probe) is left out: it judges ci.yml's runners, and ci.yml runs it on the same plan.
+  - The save/load ID round trip has run only under podman (Furnace has no `docker`), so it is the one step CI proves
+    first: a Docker that changed the ID would fail every shard's load step, closed.
+  - **shards:** `ci/shard.sh aggregate`, with the floor read from ci.yml's one `TIER2_MIN` line, not a copy of it.
+  - **publish** needs `shards`.
+
+**(A) or (B), measured: (A).** ci.yml's tools-build and tools-shard jobs `docker pull "$(cat container/IMAGE)"`, the
+published pin. They never use the image tools-image.yml builds. On any change under `container/` those are two
+images by construction, so (B)'s condition never holds when the job matters.
+
+**The test set grows.** The old step ran `cargo test --workspace --locked`: 3,629 tests passed on #523 (default
+features, no doc-tests). The shards run ci.yml's list, `with-tools` and the bridge: 3,881 (3,873 names) tests (`plan` on
+Furnace, below). No test in the workspace is cut by `not(feature = "with-tools")`, so the new list holds the old one.
+It has to be ci.yml's list: `ci/test-weights.tsv` refuses a row that names no listed test.
+
+**The stamp.** The archive's stamp still names `container/IMAGE`, which is not the image these shards run in. Here
+the image ID that each shard checks binds the image. A comment at the step says so. `ci/shard.sh` is unchanged.
+
+**The dry run on Furnace** (podman for docker, `capped-run` at 16 GiB; `spike/4420/out/stage-a/slice-h-dry.txt`):
+- the image built in 1 min 39 s; saved with zstd, 1.44 GB; loaded back with its ID held (`fa94b063…`);
+- `shard.sh build` in it, with the network, 1 min 57 s; packed, 1.64 GB; unpacked in a second clone, its stamp held;
+- `plan` there with `--network none`: nothing compiled; 3,881 occurrences over 20 shards, the guard ok;
+- shard 7: 263 of 263 passed, 14 of them tier 2, in 9 min 45 s (load 9–11). Its first try failed one test because
+  this harness mounted `HOME` from a group-writable directory, and the CLI's `ScratchUnsafe` guard refused it, as it
+  should. The rerun was at mode 700;
+- fmt, and clippy `--offline`, in the first clone after the pack: both clean;
+- planted: another image ID and an empty one are refused; a second `TIER2_MIN` line and an unquoted one are refused.
+- the Tviburi-sensitive tier-2 binaries and doctor_tier1 in the same image, offline: campaign_tier2 12, doctor_tier1
+  17 (no early return), models_tier2 15, twin_tier2 97, all passed (19.7 min, load 7 to 19);
+- Not run here: the other 19 shards and the aggregate (`ci/test-shard.sh` covers aggregate on fixtures, 151 of 151).
+- The change review's two fixes (CR-F3, CR-H2, below) came after this run, at the next commit; CR-F3's check was
+  planted in the shell on this run's stamp.
+
+**Wall time.** The old step took 212.5 min on #523 (run 51710273382, 02:38:29 to 06:11:04); the job took about 216 of
+its 240. The estimate, from ci.yml's run 51712907239 (tools-build 7 min, shards 12–38 min), is about 55–60 min. The
+measured time is PR 2's own run, given in its body and on the bus.
+
+**Job count.** A pull request that touches `container/` now runs 20 shards here plus ci.yml's 20, against an account
+ceiling of about 60 concurrent jobs.
+
+**Adversarial pass (slice H).** Change review (`clearforge-security-audit`, one read-only `security-reviewer` on the
+diff at `42e355df`): 1 finding (0 blocking, low), 2 hardening items, 3 threat-model updates. It found the publish
+gate sound: `publish`'s implicit `success()` over `[image, shards]`, and `shards` failing unless every shard
+succeeded, keep a failed, skipped or cancelled shard from publishing. The floor read and the matrix fail closed.
+- **CR-F3 (low, fixed):** the test build's archive was bound only by the stamp it carries. The image job now outputs
+  the archive's sha256, and each shard refuses a stamp that names another (planted: another sha256 and an empty one,
+  both refused). Still open, outside the fence: a shard's `result.txt` names no image ID (it is `ci/shard.sh`'s line),
+  so an attacker who could rewrite artifacts within the run could forge one. Artifacts are scoped to the run.
+- **CR-H2 (hardening, built):** the image, shard and shards checkouts set `persist-credentials: false`, as publish's
+  already did. `$RUN` mounts the checkout read-write into the image.
+- **CR-H3 (hardening, kept):** results upload with `overwrite: true` and `if-no-files-found: ignore`, as ci.yml's do,
+  so an earlier attempt's `shard-K` can remain on a re-run. Only `shards`' check that every shard of this attempt
+  succeeded keeps it from counting, and a shard that succeeds uploads its own.
+- **Threat model:** the run's artifacts (`tools-image`, `tools-build`, `shard-*`) are now inputs to the publish gate.
+  And `publish` rebuilds from the gha cache: it never compares its image with the image job's ID (this predates slice
+  H; it repeats smoke and the tool check, not `check-tviburi.sh planted`). Backlog below.
+
+**Reduction pass (diff):** the four questions over the diff at `e69a3d1a` (by the builder, not a fresh agent): the diff
+itself removes the interim comments (8 lines) and the unsharded step · 0 further duplicates removed · 0 dead paths
+(each new job output has a reader) · 0 protected · 1 finding:
+- **R4:** the `RUN` recipe, the matrix lines and the shard steps restate ci.yml's tools-build and tools-shard. One
+  reusable workflow would hold one copy, but it would rename ci.yml's required checks (`tools-shard (K)`) and
+  change ci.yml beyond slice H's sharding. Left for the operator.
+
+## Adversarial pass (PR 1)
 
 Change review (`clearforge-security-audit`, one read-only `security-reviewer` on the diff at `45a3c6ce`): 2 findings
 (0 blocking, both low), 1 hardening, 4 threat-model updates. Its notes found no defect where a forged or extra
@@ -181,7 +279,7 @@ list is held exact, slash-free, before any extraction.
   number and must name the pinned release; `/TOOLS-MANIFEST` is stage B's basis; guarded runs are unreachable from the
   CLI at head.
 
-## Reduction pass
+## Reduction pass (PR 1)
 
 Reduction pass (diff, a fresh subagent): −2 net (one hash copy, one rebinding) · 2 duplicates removed by the diff
 itself (`guard::ORDER`, now the `file` lines; the ten-file fetch list, now the tarball) · 1 dead path removed (the
@@ -206,7 +304,7 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
 - **F1 — the doctor test's condition (4417b's F8 precedent).**
   `the_image_s_tviburi_release_binds_and_a_changed_byte_is_named` returns early, with a line naming both hashes, when
   the image's MANIFEST is not the pinned release. Until PR 2 the pinned image carries v0.1.0. PR 2 drops the condition
-  with the IMAGE bump.
+  with the IMAGE bump (done in PR 2).
 - **F2 — the log budget is shared with the acknowledged lines.** `MAX_RECORDS_PAST_BUDGET` (256) and the budget itself
   are unchanged. The acknowledged lines are kept within the budget and cut past it like any line that is not a lasting
   record, so a long run loses tail transfers, not records (table above). A guarded board that needs its whole window
@@ -217,6 +315,9 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
 - **F4 — a pin is only as good as what runs after it.** The Dockerfile checked `rustup-init`'s hash, and a later step
   replaced the binary. Any tool that updates itself at build time has this shape. Nothing else in the six sets moved
   across a build with no cache, but a later check of the Dockerfile could look for other updaters by name.
+- **F5 — the unsharded step kept growing.** 57.8 min (2026-11-26) → 87.6+ → 138.5 (#514) → 144.5+ (main
+  `d7198d2f`) → 212.5 (#523), each time past a limit set for it. Slice H ends the limit-raising; the shards' own
+  refit rule (`ci/shard.sh`) now governs both workflows.
 
 ## Backlog
 
@@ -224,3 +325,6 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
   timer file, so TIM8's outputs are left unrouted (TIM1's are restated by the platform's own later lines, measured inert
   on S03). It is latent, since S03 drives no TIM8. Hygiene row: route a skipped unit's ports from the platform, or refuse
   a subset whose skipped unit carries routes a driven pin needs.
+- **The published image is a rebuild (from slice H's change review):** `publish` rebuilds from the gha cache and
+  pushes that, without comparing it with the image job's ID. It could compare the two, or push the image the shards
+  tested (the `tools-image` artifact). Predates this WO.
