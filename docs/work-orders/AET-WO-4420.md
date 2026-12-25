@@ -74,12 +74,15 @@ As both stand, a Tviburi release that only *adds* a second family's model change
 - **The trace keeps the rest:** the release sha and the whole ledger's sha go in the trace only.
 - **Renode's stock files:** bind only the `.repl` files the run loads, as a per-family list derived from `RENODE_FILES`, never the whole set.
 
-**The limit, stated.** A second family's change to `Tviburi.cs` still moves every H7 verdict. Closing that takes a per-family overlay on Tviburi's side. That is a Tviburi change, recorded in the roadmap's §7.1, and a condition of P5's exit gate. It is not this work order's.
+**Two limits, stated.** This work order closes neither; both are Tviburi changes, recorded in the roadmap's §7.1, and conditions of P5's exit gate.
+- **`Tviburi.cs`:** a second family's change to it still moves every H7 verdict. Closing it takes a per-family overlay.
+- **Ledger rows name no family.** Schema 3's `peripheral` is a platform instance name (`sysbus.spi1`, `sysbus.rcc`). A second family's rows on the same instance name would fall to an H7 member, and its stock peripherals' rows would fall to the H7 group. Today the ledger holds the H7 alone, so nothing collides. Closing it takes ledger rows that name their family, or a ledger per family. Until then, the H7 group is defined as the rows whose peripheral is in the H7 platform's own instance list (from the run's per-family `RENODE_FILES`), never as "no restate file".
 
 **Its proof (plants, each with a mutant):**
-- (a) A planted release that **adds** one non-H7 member, with its ledger and MANIFEST rows, moves no committed H7 verdict and no header.
+- (a) A planted release that **adds** one non-H7 member, on a peripheral name the H7 platform does not have, with its ledger and MANIFEST rows, moves no committed H7 verdict and no header.
 - (b) A planted release that changes one H7 member's file, or one of its ledger rows, moves both.
-- (c) A planted release that changes only `Tviburi.cs` moves every guarded H7 verdict and header. That is the stated limit, made visible.
+- (c) A planted release that changes only `Tviburi.cs` moves every guarded H7 verdict and header.
+- (d) A planted release that adds a non-H7 ledger row on an H7 peripheral name (`sysbus.spi1`) moves the H7 member it collides with. (c) and (d) make the two limits visible; they are expected to move.
 
 **Committed files.** This change moves every committed guarded verdict and campaign header **once, by design**.
 - List every moved file. Re-derive each with the repository's own tooling (the Sentinel-01-bench package by the `write` dispatch, as `:40` says), and show that each diff is the twin and header lines only.
