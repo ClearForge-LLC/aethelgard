@@ -194,10 +194,24 @@ In the kit:
 - **The ELF for silicon:** `sentinel-02-bench-txtfc.elf` `39e38946…2268`, from `spike/3310/build-txtfc.sh`. Its generated tree differs from main's pre-fix tree for the same spec (`1c1c5f26…`, never run) by the IFCR word and the harness assertion alone (`diff -r`). F22 has what it differs from the held ELF by.
 - **Its rows:** `spike/3310/TXTFC-PREDICTIONS.md`, committed before the build (`583a090f` before the ELF existed). 12 rows, 9 judged and 3 recorded; every old row of `rows.tsv` is byte-identical. F24 has how "after each" is read.
 - **The twin cannot tell the two ELFs apart:** on the twin both end every transfer OK, so the self-test proves the kit's paths for these rows, not the fix. Only silicon judges it.
+- **Proven on silicon** (architect, t9o777, 2026-12-24T22:52Z, kit `088a9220`, the 24 `3310-` rows, `bor.done` kept; `run.sh` exit 0): **18 agree, 6 record, 0 disagree.** Every prediction committed before the flash held.
+  - **The fix,** `sentinel-02-bench-txtfc.elf` `39e38946…2268`:
+    - identity, configure 1–3 and data status are all `0x22020000`;
+    - configure values 0;
+    - `SPI1.SR` at halt `0x0000a007`, so TXTF = 0.
+  - **The control,** `sentinel-02-bench-main.elf` `1c1c5f26…ed69`:
+    - identity `0x22020000`;
+    - configure 1–3 and data `0x22020005` (RXP);
+    - `SPI1.SR` at halt `0x00070012`, so TXTF = 1, the held ELF's word exactly.
+  - **The architect's reading:** "The control failing exactly as the held ELF did, while the fix passes on the same spec, shows the fix alone made the difference, not the spec drift."
+  - Results: `~/bench-kit-results/aet-088a9220/results-20261224T225240Z.md` and `txtf-run.log`, on Furnace.
+  - The fix's identity and data values read `0x00000000`, recorded and not judged (PA6 floating).
+- **The delivered ELF is the head's:** `build-txtfc.sh`, rerun on `1140d1b7` after the reduction and the clippy fix, gives `39e38946…2268` again.
 - **Proposed Tviburi row** (as ruled): Renode 1.17.0's `STM32H7_SPI` tags `TXTF` (L232) and `TXTFC` (L258). So a TXDR write while TXTF is set is accepted in the twin and ignored on silicon (RM0433 §50.4.11). The proposed fault model gates TXDR on TXTF, with TXTF cleared only by `IFCR.TXTFC`. Its witness: the held ELF (`375fd31a…`) must end U5 configure 1 RXP under it, and the fix's ELF must end it OK.
 
 **F20. Silicon** (architect, t9o777). Measurement.
 - **20:48Z, kit `2f7d3f98`,** about 30 s for 202 rows: 193 agree, 4 disagree (F19), 4 record, 1 unclear (REF-152, waiting for `bor.sh`). Results: `~/bench-kit-results/aet-results-20261224T204839Z.md` on Furnace.
+- **22:52Z, kit `088a9220`:** the 24 `3310-` rows, 18 agree, 6 record, 0 disagree (F19).
 - **21:29Z, kit `eac50b4c`:** with the boot gate, the same 193/4/4/1, so the gate changes no verdict. The reference's boot word reads `0x2100b007`. After `bor.sh` (F16), REF-152 agrees. **Final: 194 agree, 4 disagree, 4 record, 0 unclear.** Copied to `~/bench-kit-results/aet-eac50b4c/`.
 - The sheets take them in the later docs PR.
 
@@ -208,7 +222,7 @@ In the kit:
 - So against the held ELF, the fix's ELF also carries every generator and spec change since 3304. Against main's pre-fix build `1c1c5f26…` (never run), it differs by the fix alone.
 - The record layout is unchanged, read in the generated `main.rs`: boot word 0 (`0x2100b007`), U5 at words 6, 8, 10, 12 and 17. So the rows keep the held addresses.
 - **The control, ruled 22:09Z and built:** `sentinel-02-bench-main.elf` is `1c1c5f26…`, built at 19:05Z and never run. Its 12 rows are in `CONTROL-PREDICTIONS.md`, committed (`19076f9e`) before it is ever flashed: identity OK, RXP from configure 1 through data, TXTF set at halt.
-  - If the control fails as predicted and the fix's rows agree, the fix alone made the difference on the same silicon.
+  - If the control fails as predicted and the fix's rows agree, the fix alone made the difference on the same silicon. **It did, 22:52Z (F19).**
   - Its platform is the fix's, byte for byte (`cmp`).
   - On the twin its four RXP rows and its SR row disagree, because Renode cannot show them; the self-test checks exactly that.
 
