@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# AET-WO-3310 (4): the twin's probe-rs, for selftest.sh only, inside the pinned image (Renode 1.17.0). It answers the
+# subset run.sh and bor.sh call (`--version`; `download`, `verify`, `reset`, `read b32`, `write b32`; `--help` of
+# `download` and `verify`) by replaying in Renode every call so far that changes the target, then reading.
+#
+# State, in TWIN_STATE:
+#   map      ELF basename, platform (.repl), then any model (.cs) to include, tab-separated; the first line's platform
+#            is the one before any download
+#   addrs    the addresses each replay reads (a requested one not listed is added)
+#   journal  E <elf> (download), R (reset), W <address> <word> (write), Q <address> (a FLASH-block read), in call order
+#   log      every call, and each replay's monitor script
+# A replay: create the machine on the last download's platform and reset it, as a part on the bench always is (the
+# platform's own init ends with a wrong option key, which Renode, like silicon, holds locked until a reset: measured,
+# spike/3310/m-lock.out; TWIN_NO_RESET=1 skips the reset, to show bor.sh refusing there); replay the writes to the FLASH block
+# (0x52002000-0x520023ff) from before that download, since option bytes outlive a download; then that download,
+# `cpu VectorTableOffset 0x08000000`; then each later entry: a reset runs the firmware for TWIN_RUNFOR seconds of
+# virtual time (a second reset is `machine Reset` first); a write is `sysbus WriteDoubleWord`; a FLASH-block read is
+# replayed too. Its words are cached per journal.
+# Test switches: TWIN_VERIFY_FLAG=0 (download --help offers no --verify), TWIN_VERIFY_CMD=0 (no verify command),
+# TWIN_READ=garbage|wrong-address|two-lines (read prints that instead of the word; with
+# TWIN_READ_AT=<address>, only there), TWIN_FAIL=<command> (it exits 1),
+# TWIN_FAIL_WRITE=<address> (a write there exits 1), TWIN_WORD=<address>:<word>:<n>[:<m>] (reads n to m there,
+# or from n on, print that word; the twin's state is untouched), TWIN_FAIL_READ=<address>:<n>[:<m>] (reads n to m
+# there, or from n on, exit 1, as a lost probe would; counted apart from TWIN_WORD's reads).
+set -uo pipefail
+export LC_ALL=C
+S=${TWIN_STATE:?TWIN_STATE is not set}
+RUNFOR=${TWIN_RUNFOR:-0.2}
+# The twin's cold start (aethelgard-twin boot.rs:1186-1203, ENR_RESET L859): each RCC enable register at its reset
+# value before the firmware runs, since Renode's own RCC resets them with every clock on.
+COLD=""
+for a in 0x580244d4 0x580244d8 0x580244dc 0x580244e0 0x580244e4 0x580244e8 0x580244ec 0x580244f0; do COLD+="sysbus WriteDoubleWord $a 0x0; "; done
+COLD+="sysbus WriteDoubleWord 0x580244f4 0x10000; "
+cmd=${1:-}; [ $# -gt 0 ] && shift
+echo "$cmd $*" >> "$S/log"
+echo "${PROBE_RS_NON_INTERACTIVE:-unset}" >> "$S/env"   # selftest checks run.sh never prompts for a probe
+[ "$cmd" = --version ] && { echo "probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin)"; exit 0; }
+help=0; args=()
+while [ $# -gt 0 ]; do
+  case $1 in --help) help=1 ;; --chip) shift ;; --verify|--disable-progressbars) ;; *) args+=("$1") ;; esac
+  shift
+done
+if [ $help = 1 ]; then
+  case $cmd in
+    download) echo "Download memory to attached target"; echo "Usage: probe-rs download [OPTIONS] <PATH>"
+      [ "${TWIN_VERIFY_FLAG:-1}" = 1 ] && echo "      --verify  Verify the memory after downloading"; exit 0 ;;
+    verify) [ "${TWIN_VERIFY_CMD:-1}" = 1 ] && { echo "Compare memory to attached target"; exit 0; }
+      echo "error: unrecognized subcommand 'verify'" >&2; exit 2 ;;
+    *) echo "twin: no help for $cmd" >&2; exit 2 ;;
+  esac
+fi
+[ "${TWIN_FAIL:-}" = "$cmd" ] && { echo "Error: the twin was told to fail $cmd" >&2; exit 1; }
+if [ "$cmd" = write ] && [ -n "${TWIN_FAIL_WRITE:-}" ] && [ $((${args[1]:-0})) -eq $((TWIN_FAIL_WRITE)) ]; then
+  echo "Error: the twin was told to fail writes to $TWIN_FAIL_WRITE" >&2; exit 1
+fi
+
+replay() { # replay ADDRESS...: prints "address word" lines, from Renode
+  local key elf repl inc w line last=0 i=0 runs=0 sc
+  key=$( { echo "${TWIN_NO_RESET:-0} $RUNFOR"; cat "$S/journal" "$S/addrs"; } | sha256sum | cut -c1-16)
+  if [ ! -s "$S/cache.$key" ]; then
+    last=$(grep -n '^E ' "$S/journal" | tail -n 1 | cut -d: -f1); last=${last:-0}
+    elf=$( [ "$last" -gt 0 ] && sed -n "${last}p" "$S/journal" | cut -d' ' -f2)
+    line=$( [ -n "$elf" ] && awk -F'\t' -v e="$(basename "$elf")" '$1 == e' "$S/map" || head -n 1 "$S/map")
+    [ -n "$line" ] || { echo "Error: the twin has no platform for $elf" >&2; return 1; }
+    repl=$(cut -f2 <<< "$line")
+    sc="logLevel 3; "
+    for inc in $(cut -f3- <<< "$line"); do sc+="include @$inc; "; done
+    sc+="mach create; machine LoadPlatformDescription @$repl; "
+    [ "${TWIN_NO_RESET:-0}" = 1 ] || sc+="machine Reset; "
+    while IFS=' ' read -r k a v; do
+      i=$((i + 1))
+      if [ "$i" -lt "$last" ]; then
+        [ "$k" = W ] && [ $((a)) -ge $((0x52002000)) ] && [ $((a)) -le $((0x520023ff)) ] && sc+="sysbus WriteDoubleWord $a $v; "
+        [ "$k" = Q ] && sc+="sysbus ReadDoubleWord $a; "
+        continue
+      fi
+      case $k in
+        E) sc+="sysbus LoadELF @$a; cpu VectorTableOffset 0x08000000; " ;;
+        R) [ "$last" -gt 0 ] || continue
+           [ $runs -gt 0 ] && sc+="machine Reset; cpu VectorTableOffset 0x08000000; "
+           sc+="$COLD"
+           sc+="emulation RunFor \"$RUNFOR\"; "; runs=$((runs + 1)) ;;
+        W) sc+="sysbus WriteDoubleWord $a $v; " ;;
+        Q) sc+="sysbus ReadDoubleWord $a; " ;;
+      esac
+    done < "$S/journal"
+    sc+="echo \"AET-BEGIN\"; "
+    for w in $(sort -u "$S/addrs"); do sc+="echo \"AET-R $w\"; sysbus ReadDoubleWord $w; "; done
+    sc+="echo \"AET-END\"; quit"
+    echo "replay: $sc" >> "$S/log"
+    (cd "$S/home" && HOME=$S/home DOTNET_EnableDiagnostics=0 timeout 300 renode --disable-gui --console --plain -e "$sc" \
+      < /dev/null > "$S/out.$key" 2>&1)
+    tr -d '\r' < "$S/out.$key" | awk '/AET-BEGIN/ { on = 1 } on && /^AET-R / { a = $2; next } on && a != "" && match($0, /^0x[0-9A-Fa-f]+/) { print a, substr($0, 1, RLENGTH); a = "" }' > "$S/cache.$key"
+    grep -q AET-END "$S/out.$key" || { echo "Error: Renode did not finish (see $S/out.$key)" >&2; rm -f "$S/cache.$key"; return 1; }
+  fi
+  for w in "$@"; do awk -v a="$w" '$1 == a { print; f = 1 } END { exit !f }' "$S/cache.$key" || { echo "Error: the twin read nothing at $w" >&2; return 1; }; done
+}
+hexa() { printf '0x%08x' $(($1)); }
+
+case $cmd in
+  download) [ ${#args[@]} -eq 1 ] && [ -r "${args[0]}" ] || { echo "Error: no ELF" >&2; exit 1; }
+    echo "E $(cd "$(dirname "${args[0]}")" && pwd)/$(basename "${args[0]}")" >> "$S/journal" ;;
+  verify) [ ${#args[@]} -eq 1 ] && [ -r "${args[0]}" ] || { echo "Error: no ELF" >&2; exit 1; } ;;
+  reset) echo R >> "$S/journal" ;;
+  write) [ "${args[0]:-}" = b32 ] && [ ${#args[@]} -ge 3 ] || { echo "Error: twin writes b32 only" >&2; exit 2; }
+    a=$((args[1]))
+    for v in "${args[@]:2}"; do echo "W $(hexa $a) $(hexa "$v")" >> "$S/journal"; a=$((a + 4)); done ;;
+  read) [ "${args[0]:-}" = b32 ] && [ ${#args[@]} -eq 3 ] || { echo "Error: twin reads b32 ADDRESS N only" >&2; exit 2; }
+    want=(); for ((i = 0; i < args[2]; i++)); do want+=("$(hexa $((args[1] + 4 * i)))"); done
+    if [ -n "${TWIN_FAIL_READ:-}" ] && [ ${#want[@]} -eq 1 ]; then
+      IFS=: read -r fa fn fm <<< "$TWIN_FAIL_READ"
+      if [ $((fa)) -eq $((want[0])) ]; then
+        echo x >> "$S/failcount.${want[0]}"
+        c=$(wc -l < "$S/failcount.${want[0]}")
+        [ "$c" -ge "$fn" ] && [ "$c" -le "${fm:-$c}" ] && { echo "Error: the twin was told to fail read $c at $fa" >&2; exit 1; }
+      fi
+    fi
+    for w in "${want[@]}"; do grep -qxF "$w" "$S/addrs" || echo "$w" >> "$S/addrs"; done
+    words=$(replay "${want[@]}") || exit 1
+    # A FLASH-block read is journalled (Q) after it is answered and replayed in its place: Renode's OPTLOCK takes a
+    # write of 1 only if a read since reset showed it 0 (its valueProviderCallback refreshes the stored bit; measured,
+    # spike/3310/m-relock2.out), where silicon's bit is plain read/set (RM0433 4.9.7).
+    for w in "${want[@]}"; do [ $((w)) -ge $((0x52002000)) ] && [ $((w)) -le $((0x520023ff)) ] && echo "Q $w" >> "$S/journal"; done
+    if [ -n "${TWIN_WORD:-}" ] && [ ${#want[@]} -eq 1 ]; then # ADDRESS:WORD:N[:M]: reads N (to M) there print WORD
+      IFS=: read -r ta tw tn tm <<< "$TWIN_WORD"
+      if [ $((ta)) -eq $((want[0])) ]; then
+        echo x >> "$S/count.${want[0]}"
+        c=$(wc -l < "$S/count.${want[0]}")
+        [ "$c" -ge "$tn" ] && [ "$c" -le "${tm:-$c}" ] && words="${want[0]} $(hexa "$tw")"
+      fi
+    fi
+    [ -z "${TWIN_READ_AT:-}" ] || [ $((TWIN_READ_AT)) -eq $((args[1])) ] || TWIN_READ=
+    case ${TWIN_READ:-} in
+      garbage) echo "not a word"; exit 0 ;;
+      wrong-address) printf '%08x: %08x\n' $((args[1] + 4)) 0; exit 0 ;;
+      two-lines) printf '%08x: %08x\n%08x: %08x\n' $((args[1])) 0 $((args[1])) 0; exit 0 ;;
+    esac
+    printf '%08x:' $((args[1])); while read -r _ v; do printf ' %08x' $((v)); done <<< "$words"; echo ;;
+  *) echo "twin: $cmd is not served" >&2; exit 2 ;;
+esac

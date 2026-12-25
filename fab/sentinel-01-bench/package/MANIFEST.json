@@ -56,7 +56,7 @@
       ]
     }
   ],
-  "verdict_sha256": "6336455b7baa2bfc1925ac70766f00b066d6083a27731ea5d40981261347da9b",
+  "verdict_sha256": "e3c362981e6cd63cd47db9ee64c4008be109b039b83304e3d1c1b1975d28fa5b",
   "files": {
     "FAB-NOTES.md": "66f4654954752e5cc746d956a77f37fb75978a74f1e88515e7f80b850f5ffa03",
     "sentinel-01-bench-B_Cu.gbl": "f62ed503c45239b2a87272f319bd0f3c5868b3a2665862211ba0c07eb732c81d",
@@ -73,6 +73,6 @@
     "sentinel-01-bench-pos.csv": "185a6db011b3757aa74897c1c618bc197273b4cf06a8cb4b87c06f2166414c19",
     "sentinel-01-bench.bom.csv": "a0ff99dd7d61429f63d2f199cf3444d70c6cbc1b3a09771f3fa07621bc11747f",
     "sentinel-01-bench.drl": "099e9665d894813e1308cf755ab1afffdcd7b257a3e1a66ce2f4775be87ce2c8",
-    "sentinel-01-bench.elf": "fadfa1ef62f3ad7525043b800dac23f9741d4f8abe5d12b70f53905b01fd8357"
+    "sentinel-01-bench.elf": "f309534a4362d8f55d20167ea156de7f4b43721369facce1821241617a65fedb"
   }
 }

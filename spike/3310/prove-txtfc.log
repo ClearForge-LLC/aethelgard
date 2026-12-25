@@ -1,0 +1,13 @@
+# AET-WO-3310 F19: spike/3310/build-txtfc.sh then prove-txtfc.sh, pinned image, ~/bin/capped-run --mem 20G, 2026-12-24T21:45:45Z
+# 'lines changed: 2' counts diff's < and > lines: one source line per mutant.
+39e3894672a9fad2bb76f361b26ce6f3fc68a9fe23ecbb42cc8c229d43fa2268  txtfc/sentinel-02-bench-txtfc.elf
+1c1c5f26bc19372550e17ffba98a73bff9494058c8fb38dd88176384bb1eed69  sentinel-02-bench/sentinel-02-bench.elf
+b9df9644f8fd9e7dfadc53f54eddbf2d0a05368e6f14eedc5e0acba6e48f5eb4  /repo/examples/sentinel-02-bench.json
+fix exit 0 "verdict":"pass" 
+mutant 0x00000008 lines changed: 2
+mut-0x00000008 exit 1 "verdict":"fail" 
+mutant 0x00000038 lines changed: 2
+mut-0x00000038 exit 1 "verdict":"fail" 
+fix pass spi1_transfer_is_bounded_and_ordered Kani Rust Verifier 0.68.0 (cargo plugin) crate eae0e891c561b9a1 []
+mut-0x00000008 fail spi1_transfer_is_bounded_and_ordered Kani Rust Verifier 0.68.0 (cargo plugin) crate ccb446a051463657 ['IFCR cleared other than EOTC and TXTFC']
+mut-0x00000038 fail spi1_transfer_is_bounded_and_ordered Kani Rust Verifier 0.68.0 (cargo plugin) crate 9aafd91a5c3cc5dd ['IFCR cleared other than EOTC and TXTFC']

@@ -1,0 +1,6 @@
+R keys	0x00000000
+R prg	0x00000000
+R optstart	0x00000000
+R lock	0x00000001
+--- one read only, as the shim does
+R lock	0x00000000

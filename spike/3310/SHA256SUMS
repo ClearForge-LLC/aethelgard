@@ -1,0 +1,6 @@
+# sha256 of every ELF AET-WO-3310 names (held: ~/.cache/aet-3304/bench; main: spike/3310/build-elfs.sh in the pinned image, main 08317d6b)
+375fd31a28f4442b796110f0df82d31a9e133ce4a12f2a982fbb923cfe369c02  held/sentinel-02-bench.elf  (AET-WO-3304.bench.md §1: run)
+1c1c5f26bc19372550e17ffba98a73bff9494058c8fb38dd88176384bb1eed69  main/sentinel-02-bench.elf  (not run: differs from the sheet)
+6c08709b57cdd3f68381eb79a6693bafa409299b6c97eee1d84d7111e1e8aea8  main/sentinel-01-minimal.elf  (run: the REF rows)
+b9df9644f8fd9e7dfadc53f54eddbf2d0a05368e6f14eedc5e0acba6e48f5eb4  examples/sentinel-02-bench.json
+76cc321f9a8a021aa266eb64258b97364fa307d8344f0cecb6f90c8761971873  examples/sentinel-01-minimal.json
