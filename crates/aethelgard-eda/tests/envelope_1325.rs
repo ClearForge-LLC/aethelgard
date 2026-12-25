@@ -290,3 +290,31 @@ fn a_board_file_that_differs_from_its_envelope_is_refused_by_name() {
         assert_eq!(declared(&v, &planted), Some(kind), "{what}");
     }
 }
+
+#[test]
+fn every_mounting_hole_is_a_drill_tool_hit_named_as_one() {
+    let v = holed();
+    let board = emit(&v).unwrap();
+    let stack = aethelgard_eda::stack::Stack::of(&specification(&v)).unwrap();
+    let tree = aethelgard_eda::strict::board(&board).unwrap();
+    let (read, routed) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+    let drills = aethelgard_eda::fab::drills(&read, &routed).unwrap();
+    let tool = drills
+        .iter()
+        .find(|d| d.drill_nm == 3_200_000)
+        .expect("a 3.2 mm tool");
+    let named: Vec<_> = tool.what.iter().map(|(d, n)| (d.clone(), *n)).collect();
+    let want: Vec<_> = ["H1", "H2", "H3", "H4"]
+        .iter()
+        .map(|r| {
+            (
+                aethelgard_eda::fab::Drilled::MountingHole {
+                    reference: (*r).to_owned(),
+                },
+                1,
+            )
+        })
+        .collect();
+    assert_eq!(named, want);
+    assert_eq!(tool.hits(), 4);
+}
