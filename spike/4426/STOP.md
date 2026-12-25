@@ -31,6 +31,104 @@ So on these runs the queue, not the plan, set the wall. The queue is what item 5
 
 By index, the slowest shard was 18 on 7 of the 15 code runs, 1 on 3, 3 on 2, and 2, 4, 8 and 11 on one each. Shard 18 holds `each_size_sample` (its 33.4 s row).
 
+## 2. The throwaway alone pass (REFIT RULE 1)
+
+- **The pass:** run 51828998860, head 75cd7649. Each shard ran only its rows of `spike/4426/alone-pass1.tsv`: 85 invocations with `run`'s own cargo arguments. Times are each binary's libtest `finished in` (`spike/4426/alone-times.sh`, `spike/4426/out/alone-pass1.tsv`).
+- **The cost:** the 20 shards took 406 runner-minutes; the slowest job took 51 min. Predicted 400–750, every shard under 50: **missed** by one minute, on shard 17, which held `via_ring_tier1`'s extract alone.
+- **Five invocations lost:** my throwaway leaked file descriptor 63 into cargo. It read the plan through a process substitution, and the CLI refuses a tool call that inherits a descriptor (B2: `SandboxUnavailable`, `descriptors`). The five are `each_size_sample`, three `twin_tier2` tests and `supply_four_layer_tier1` `a_placed_power_ground_…`. They are not read as times.
+  - Every test that passed reached no sandboxed tool, so its time stands.
+  - The repair pass (e18b1b50, run 51836948171) re-runs the five, with the plan read before the loop. It also takes a second sample of `via_ring_tier1`'s extract, alone and as its family.
+
+| Block (row today; in-shard worst in the WO's table) | Alone, the heaviest | Family in one process | Tests under 1 s |
+|---|---|---|---|
+| `supply_tier1` (1,857; 2,817) | `sentinel_03_on_rule_sized_vias_bounds_every_return` 771; `a_binding_the_copper_does_not_tap…` 612; `a_via_pad_the_worst_hole…` 587; `a_limit_on_a_domain…` 290; `each_input_the_gate_reads…` 273 | S03_BOARD's four: **815** | 2 |
+| `via_ring_tier1` (1,560; 2,221) | `sentinel_03_s_extract_is_what_its_expectation_states` **1,932**; `…_judged_by_extract_alone` 1,674; `a_board_no_rung_fits…` 505 | S03_EMITTED and S03_EXTRACTED's four: **1,642** | 4 |
+| `outline_tier1` (1,821; 2,029) | `a_turned_imu_is_compacted_whole…` 711; `the_forward_turn…` 453; `the_fixture_fits…` 431; `each_size_sample_places…` 203 | EMITTED's four: **764** | 5 |
+| `pour_ladder_tier1` (1,125) | `a_need_no_step_clears…` 674; `sentinel_03_needs_a_later_step…` 237; `a_board_with_no_buck…` 20 | none (no cell) | 0 |
+| `supply_four_layer_tier1` (1,133) | `a_member_left_on_gnd…` 627; `a_port_on_both_grounds…` 483; `a_fanout_cap…` 457; `a_placed_power_ground…` REPAIR | S024L's four: **348** | 2 |
+| `readiness_tier1` (385; 563) | `the_bound_board_carries…` 391; `every_fill_zone…` 357; 9 more emit tests at 170–317 | the emit group's 11: **600**; the spec-only 13: 0.05 | 14 |
+| `board_tier2` `each_size_sample` (33.4; lock order 835–1,966) | REPAIR (the first pass reached 385.6 s before the refusal) | — | |
+| `emit_tier1` `every_motor_net…` (81.8; 308) | 279 | | |
+| `hot_plug_tier1` `the_declared_bulk_capacitor…` (123.9; 342) | 326 | | |
+| `board_tier2` `radio_planted_boards…` (66.4; 142) | 41 | | |
+| `twin_tier2` `battery_sag::sentinel_03_s_campaign…`, `m1_a_core_that_slept_without…`, `the_serial_dshot_9600…` | REPAIR | | |
+
+Against the predictions, `spike/4426/PREDICTIONS.md` §2 and §3:
+- **Missed**, the heaviest test of each block:
+  - `supply_tier1`: predicted `each_input_the_gate_reads…` at 700–1,600 s. It took 273, and the heaviest was the via test, at 771.
+  - `outline_tier1`: predicted `each_size_sample_places…` at 600–1,500. It took 203, and the heaviest was `a_turned_imu…`, at 711.
+  - `via_ring_tier1`: predicted `each_input_the_ring_rule_needs…` at 400–1,200. It took 0.13, because it refuses before any emit.
+- **Missed**, the class ranges:
+  - The private-emit tests of `supply_tier1` (35–612 against 150–600) and `via_ring_tier1` (0.06–505 against 150–500): several refusal tests stop before their emit.
+  - `readiness_tier1`'s emit group: 170–391 against 60–250.
+  - `outline_tier1`'s EMITTED readers: 279–431, inside 150–500. Held.
+  - `pour_ladder_tier1`: 20–674 against 250–700. `a_board_with_no_buck…` takes 20 s.
+- **Missed**, the families:
+  - `via_ring_tier1` 1,642 against 300–1,000.
+  - `readiness_tier1`'s emit group 600 against 200–600, at its edge.
+  - `outline_tier1` 764 against 200–700: **missed** high.
+  - Held: `supply_tier1` 815 (600–1,500), `supply_four_layer_tier1` 348 (300–1,100), the spec-only group (under 60).
+- **Missed, the main one: a family past 25 min.** Predicted none. `via_ring_tier1`'s S03 extract family took 1,642 s in one process, its first test alone 1,932, and the block in-shard up to 2,221. **This family's board is the floor** (Q3). Its cost is one `extract` of Sentinel-03's emitted board, which no split can divide.
+
+## 3. The split each block's numbers support (`spike/4426/splits.tsv`)
+
+The parts below come from the families (§0 of PREDICTIONS, by `file:line`). Each part pays only its own cells: no cell is read by two parts.
+
+| Block | Split | Largest part | Kept whole because |
+|---|---|---|---|
+| `supply_tier1` | S03_BOARD's 4 as one part; the other 7 tests each on their own row | 815 s | — |
+| `outline_tier1` | EMITTED's 4 as one part; the other 9 on their own rows | 764 s | — |
+| `pour_ladder_tier1` | each of its 3 tests on its own row (it has no cell) | 674 s | — |
+| `supply_four_layer_tier1` | S024L's 4 as one part; the other 5 on their own rows | 628 s | — |
+| `via_ring_tier1` | **whole** | 1,642–2,221 s | its S03 extract family is the block (Q3). Splitting off 6 tests saves at most 505 s, and the family alone passes 25 min. |
+| `readiness_tier1` | **whole** | 385–601 s | not a floor. Its emit group is the block, and its spec-only group costs 0.05 s. |
+
+**A stop condition, on these numbers.** The parts sum to more seconds than the block's row:
+
+| Block | Parts summed | The block's row (in-shard worst) | Excess over the row | The board's cost alone |
+|---|---|---|---|---|
+| `supply_tier1` | 2,399 | 1,857 (2,817) | 542 | 171, `each_load_row…` (reads S03_BOARD, no other work) |
+| `outline_tier1` | 2,151 | 1,821 (2,029) | 330 | 279, `the_fixture_places…` (reads EMITTED only) |
+| `supply_four_layer_tier1` | 1,459 + REPAIR | 1,133 | 326 + REPAIR | 172, `a_drop_over_its_limit…` |
+| `pour_ladder_tier1` | 932 | 1,125 | −193 | none |
+
+So "parts sum to more than the block by more than its board's cost" holds for three of the four blocks. It is not a cell paid twice: no part reads another part's cell. It is the thread count.
+- A single test was timed alone on one libtest thread.
+- The block's row is its tests running four at a time in one process.
+
+So the excess is the overlap the block got and the parts, timed one by one, did not. In a normal shard a part runs beside its shard's other tests, so its in-shard time is unmeasured until the build's runs refit it (item 2, rule 5).
+
+Each extra part also costs nothing in jobs: the shard count stays 20 (R4). **I stopped here as the condition says, and ask whether this excess is accepted** (Q5, below).
+
+## 4. The plan (`spike/4426/plan.sh`, `spike/4426/cap.sh`)
+
+Entries are run 51811844924's (main 1b6ac846; 1960a66f changed no test). Planned seconds, BASE0 37, `LOCKED` as `shard.sh`:
+
+| Weights | N | Slowest shard (unit) | Mean shard |
+|---|---|---|---|
+| today's rows, no split | 16 / 20 / 24 | 1,857 (`supply_tier1`) at each | 1,390 / 1,112 / 927 |
+| the split, other rows today's | 16 / 20 / 24 | 1,560 (`via_ring_tier1`) at each | 1,469 / 1,175 / 979 |
+| today's rows, stale rows at their measured worst (`spike/4426/rows-worst.tsv`) | 20 | 2,222 (`via_ring_tier1`) | 1,296 |
+| the split, and stale rows at their worst | 16 / 20 / 24 | 2,222 (`via_ring_tier1`), then 1,966 (`each_size_sample`) | 1,698 / 1,359 / 1,132 |
+
+The floors are `via_ring_tier1` (Q3) and `each_size_sample` (Q4) at every count, so the count does not move the wall. (R4) holds: `ci/SHARDS` stays 20.
+
+At 20 shards, with the split and the worst rows, every other shard plans at 1,277 s (21.3 min). That is the worst-of every row, not a run; today's 965-s plan runs a median shard of 13.9–15.4 min.
+
+**The cap model** (the work order's, over the 10 green code runs in `spike/4426/out/table/`): each tools shard's test step capped, the queue, prefix and every other job kept.
+
+| Cap | Mean wall | Median |
+|---|---|---|
+| none (measured) | 66.1 min | 64.7 |
+| 37 min (the floors at their worst, 2,222 s) | 62.2 | 62.3 |
+| 33 min (`each_size_sample`'s worst) | 60.5 | 60.4 |
+| 30 | 58.7 | 57.4 |
+| 25 | 55.5 | 52.4 |
+| 20 | 53.3 | 49.9 |
+| 15 | 50.9 | 47.4 |
+
+**Missed:** the modelled wall at 20 was predicted at 49–55 min. With the two floors left, items 1 and 2 model at 60.5–62.2: **about 4–6 min a push.** The WO's 10–14 min needs Q3 and Q4's `crates/` work, which brings the floors under 25 or 20 min.
+
 ## 5. Item 5 (Q2): `spike/4426/merges.sh`, `spike/4426/out/merges.tsv`
 
 Over the last 10 merges to main (de3c4adb … 1960a66f):
@@ -72,3 +170,51 @@ So (ii) is for the architect.
    - `tools` reports the proof and passes without aggregating.
 
 Any HTTP status but 200, a missing artifact, or an unparsable line is `code`. Permissions are `actions: read` (runs, jobs, artifacts) and `pull-requests: read` (`commits/{sha}/pulls`), on `route` alone.
+
+## 6. The questions
+
+- **Q1, item 4's check: fail or report?**
+  - **Recommendation: fail.**
+  - The default threshold is `measured > max(2 × row, row + 300 s)`, and the remedy is one command (`shard.sh refit`).
+  - On the WO's table, it would have failed these runs:
+    - `each_size_sample` (33.4 against 835–1,966);
+    - `emit_tier1` `every_motor_net…` (81.8 against 308);
+    - `hot_plug_tier1` (123.9 against 342);
+    - `twin_tier2` `m1_…` (9.8 against 108).
+  - It would have passed the rest (`readiness_tier1` 385 against 563; `battery_sag` 414.5 against 614).
+- **Q2, item 5: is it built?**
+  - **Measured:** 7 of the last 10 merges are equal-tree, but **only 2** of them were proven by a full code run. The other five were docs-only PRs, whose runs ran no shard.
+  - The recommendation's own bar ("at least 8 of the 10 equal-tree") is **not met**.
+  - **Recommendation: do not build (i) in this PR.** It saves about 2 main runs in 10.
+  - (ii), §5, is the larger lever: 5 of 10 full main runs, with the 2 runs lost while pending restored. It needs the `concurrency` block and the push routing, which are outside this fence and against (R3) as written. If you rule (ii) in, widen the fence by name; I would build it as item 5, with (i)'s fixtures and the same fail-closed rule.
+- **Q3, a family past 25 min: `via_ring_tier1`'s S03 extract.**
+  - It took 1,642 s in one process and 1,932 s for its first test alone. The block ran 1,346–2,221 s in-shard. REPAIR's second sample is below.
+  - **Recommendation: a named floor, and a FEEDBACK row for a `crates/` work order** that computes Sentinel-03's board, and its extract, once per run. `supply_tier1`, `via_ring_tier1`, `readiness_tier1`, `pour_ladder_tier1` and `board_tier2` each emit Sentinel-03 in their own processes today.
+  - With both floors under 25 min, the cap model gives a mean wall of 55.5 min.
+- **Q4, `each_size_sample`: split, or a floor?**
+  - Its alone time is REPAIR. It runs five samples serially under `ONE_AT_A_TIME`: 835–1,966 s in-shard by lock order.
+  - **Recommendation: split it into one test per sample, in a `crates/` work order** (five samples, about a fifth each). It keeps a named floor until then.
+- **Q5 (new, from the stop condition in §3): is the split accepted on these numbers?**
+  - The parts sum above the block's row by more than the board's cost in three blocks.
+  - The reason is the thread count, not a cell paid twice: no part reads another part's cell.
+  - **Recommendation: accept.** The jobs stay 20, and item 2's refit then weighs each part at its worst in-shard time from this PR's runs (rule 5). If a part's in-shard time makes the plan worse than the block's, the plant fixture and the refit show it before READY.
+
+## 7. The build, after the ruling
+
+Each item is one commit, in the work order's order.
+
+1. **Item 3** (`--no-fail-fast`), first.
+   - Both `cargo test` commands in `shard.sh run`.
+   - `gates.sh run`'s two, the doc tests running after a failed first command.
+   - Fixtures in `test-shard.sh`, and a stub-cargo test for `gates.sh`.
+   - Then its CI plant: one throwaway commit with a failing early test, reverted, its run cited.
+2. **Item 4.**
+   - `run` writes `times.tsv`: per test by `times`, lock order for `LOCKED`, and each block's `finished in`. It is kept as an artifact in both workflows.
+   - `shard.sh refit DIR…` writes each row at its worst, rounded up to 0.1 s, refusing a red run or a different `entries.tsv`.
+   - `aggregate` checks every weighed unit against its row, by Q1's ruling.
+   - With its fixtures and three mutants.
+3. **Item 2:** the refit rows, written by `refit` from this PR's runs.
+4. **Item 1:** `colocate.tsv` gains part rows. Each is `binary<TAB>seconds<TAB>names`, with one test in exactly one part, a test of a split binary in no part and with no row refused by name, and each part weighed with its board. `assign`, the guard and the fixtures change with it; the four blocks are split as §3.
+5. **Item 5,** only as Q2 rules.
+
+**Ceiling:** I estimate 1,100–1,500 counted lines without item 5, and 1,500–1,900 with (ii).
