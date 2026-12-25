@@ -1,0 +1,1771 @@
+{
+ "new": [
+  {
+   "id": "board:Sourced.cites",
+   "unit": "K"
+  },
+  {
+   "id": "lib:McuWire.reset_supervisor",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.reference",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.part",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.pull_up",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:ResetSupervisor.bypass",
+   "unit": "K"
+  },
+  {
+   "id": "power:Placed.reference",
+   "unit": "K"
+  },
+  {
+   "id": "power:Placed.part",
+   "unit": "K"
+  },
+  {
+   "id": "lib:McuWire.reserved_pins",
+   "unit": "K"
+  },
+  {
+   "id": "lib:ReservedPin.pin",
+   "unit": "K"
+  },
+  {
+   "id": "lib:ReservedPin.reason",
+   "unit": "K"
+  },
+  {
+   "id": "lib:VoltageDomain.fanout_max_um",
+   "unit": "K"
+  },
+  {
+   "id": "board:Stackup.fabricator",
+   "unit": "K"
+  },
+  {
+   "id": "board:Fabricator.name",
+   "unit": "K"
+  },
+  {
+   "id": "board:Fabricator.documents",
+   "unit": "K"
+  },
+  {
+   "id": "board:FabDocument.id",
+   "unit": "K"
+  },
+  {
+   "id": "board:FabDocument.title",
+   "unit": "K"
+  },
+  {
+   "id": "board:FabDocument.url",
+   "unit": "K"
+  },
+  {
+   "id": "board:FabDocument.read",
+   "unit": "K"
+  },
+  {
+   "id": "board:FinishedThickness.cites",
+   "unit": "K"
+  },
+  {
+   "id": "board:Dielectric.cites",
+   "unit": "K"
+  },
+  {
+   "id": "classes:NetClass.neck",
+   "unit": "K"
+  },
+  {
+   "id": "classes:Neck.width_um",
+   "unit": "K"
+  },
+  {
+   "id": "classes:Neck.max_length_um",
+   "unit": "K"
+  },
+  {
+   "id": "classes:Neck.parts",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorOutput.pull",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPull.resistor",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPull.link",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPullLink.reference",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPullLink.part",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPull.fitment",
+   "unit": "K"
+  },
+  {
+   "id": "motor:MotorPull.source",
+   "unit": "K"
+  },
+  {
+   "id": "power:PowerIn.protection",
+   "unit": "K"
+  },
+  {
+   "id": "power:Protection.fuse",
+   "unit": "K"
+  },
+  {
+   "id": "power:Protection.fet",
+   "unit": "K"
+  },
+  {
+   "id": "power:Protection.zener",
+   "unit": "K"
+  },
+  {
+   "id": "power:Protection.gate_resistor",
+   "unit": "K"
+  },
+  {
+   "id": "power:Protection.source",
+   "unit": "K"
+  },
+  {
+   "id": "power:Junction.loss_at_milliamps",
+   "unit": "K"
+  },
+  {
+   "id": "power:Control.after",
+   "unit": "K"
+  },
+  {
+   "id": "power:After.regulator",
+   "unit": "K"
+  },
+  {
+   "id": "power:After.pull_up",
+   "unit": "K"
+  },
+  {
+   "id": "power:After.source",
+   "unit": "K"
+  },
+  {
+   "id": "power:Control.monitor",
+   "unit": "K"
+  },
+  {
+   "id": "power:Control.monitor_bound",
+   "unit": "K"
+  },
+  {
+   "id": "power:Power.uart_crossings",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.reference",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.part",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.serial_port",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.a_domain",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.b_domain",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.external",
+   "unit": "K"
+  },
+  {
+   "id": "power:UartCrossing.controls",
+   "unit": "K"
+  },
+  {
+   "id": "power:Power.rail_monitors",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:RailMonitor.reference",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:RailMonitor.part",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:RailMonitor.rail",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:RailMonitor.bypass",
+   "unit": "K"
+  },
+  {
+   "id": "supervisor:RailMonitor.tie",
+   "unit": "K"
+  },
+  {
+   "id": "power:Power.ground_split",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:GroundSplit.net",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:GroundSplit.members",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:Members.input",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:Members.regulators",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:GroundSplit.tie",
+   "unit": "K"
+  },
+  {
+   "id": "ground_split:GroundSplit.source",
+   "unit": "K"
+  },
+  {
+   "id": "power:Power.port_budgets",
+   "unit": "K"
+  },
+  {
+   "id": "port_budget:PortBudget.domain",
+   "unit": "K"
+  },
+  {
+   "id": "port_budget:PortBudget.connectors",
+   "unit": "K"
+  },
+  {
+   "id": "port_budget:PortBudget.port_milliamps",
+   "unit": "K"
+  },
+  {
+   "id": "port_budget:PortBudget.milliamps",
+   "unit": "K"
+  },
+  {
+   "id": "port_budget:PortBudget.source",
+   "unit": "K"
+  },
+  {
+   "id": "lib:Specification.acknowledge_conditions",
+   "unit": "K"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.id",
+   "unit": "K"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.reason",
+   "unit": "K"
+  },
+  {
+   "id": "lib:ConditionAcknowledgement.condition_sha256",
+   "unit": "K"
+  },
+  {
+   "id": "lib:Specification.radio_modules",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.reference",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.part",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.serial_port",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.supply",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.enable",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Enable.resistor",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Enable.capacitor",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Capacitor.reference",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Capacitor.part",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Enable.monitor",
+   "unit": "K"
+  },
+  {
+   "id": "radio:Enable.monitor_bound",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.straps",
+   "unit": "K"
+  },
+  {
+   "id": "radio:RadioModule.decoupling",
+   "unit": "K"
+  },
+  {
+   "id": "R:VariantMissing",
+   "unit": "R"
+  },
+  {
+   "id": "R:StackupSourceUncited",
+   "unit": "R"
+  },
+  {
+   "id": "R:ConditionAcknowledgementMalformed",
+   "unit": "R"
+  },
+  {
+   "id": "R:StackupSourceForeign",
+   "unit": "R"
+  },
+  {
+   "id": "R:ClearanceNotBelowReliefGap",
+   "unit": "R"
+  },
+  {
+   "id": "R:NeckNotNarrower",
+   "unit": "R"
+  },
+  {
+   "id": "R:NeckLengthZero",
+   "unit": "R"
+  },
+  {
+   "id": "R:NeckNoParts",
+   "unit": "R"
+  },
+  {
+   "id": "R:NeckPartTwice",
+   "unit": "R"
+  },
+  {
+   "id": "R:ZeroFanoutCap",
+   "unit": "R"
+  },
+  {
+   "id": "R:FanoutCapUnjudged",
+   "unit": "R"
+  },
+  {
+   "id": "R:FanoutCapNoPlane",
+   "unit": "R"
+  },
+  {
+   "id": "R:UnjudgedDomainConstraint",
+   "unit": "R"
+  },
+  {
+   "id": "R:PullUpAboveRiseCeiling",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPullMismatch",
+   "unit": "R"
+  },
+  {
+   "id": "R:ForeignClockNotArduPilots",
+   "unit": "R"
+  },
+  {
+   "id": "R:ForeignClockOscillatorUnsupported",
+   "unit": "R"
+  },
+  {
+   "id": "R:DropLimitUndeclared",
+   "unit": "R"
+  },
+  {
+   "id": "R:RegulatedDomainUnloaded",
+   "unit": "R"
+  },
+  {
+   "id": "R:SupplyCurrentNotCounted",
+   "unit": "R"
+  },
+  {
+   "id": "R:ControlAfterInvalid",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioRailUnsequenced",
+   "unit": "R"
+  },
+  {
+   "id": "R:LineLevelUnmet",
+   "unit": "R"
+  },
+  {
+   "id": "R:CrossingOeUnheld",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioSupplyBelowMinimum",
+   "unit": "R"
+  },
+  {
+   "id": "R:DoubledPackOverAbsoluteMaximum",
+   "unit": "R"
+  },
+  {
+   "id": "R:BatteryInputUnprotected",
+   "unit": "R"
+  },
+  {
+   "id": "R:ProtectionPartOutOfRange",
+   "unit": "R"
+  },
+  {
+   "id": "R:FuseMeltsOnHotPlug",
+   "unit": "R"
+  },
+  {
+   "id": "R:FuseInMotorPath",
+   "unit": "R"
+  },
+  {
+   "id": "R:EscUndeclared",
+   "unit": "R"
+  },
+  {
+   "id": "R:PeakCurrentOverLimit",
+   "unit": "R"
+  },
+  {
+   "id": "R:SupervisorBelowDeviceFloor",
+   "unit": "R"
+  },
+  {
+   "id": "R:SupervisorAboveRail",
+   "unit": "R"
+  },
+  {
+   "id": "R:SupervisorOutOfRange",
+   "unit": "R"
+  },
+  {
+   "id": "R:RailMonitorInvalid",
+   "unit": "R"
+  },
+  {
+   "id": "R:RailMonitorTieInvalid",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitNetName",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitMemberUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitMemberTwice",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitGateReturn",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitNoMembers",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitTieUnheld",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitTieOverRated",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitPlaneNet",
+   "unit": "R"
+  },
+  {
+   "id": "R:GroundSplitTwoLayers",
+   "unit": "R"
+  },
+  {
+   "id": "R:PortBudgetDomain",
+   "unit": "R"
+  },
+  {
+   "id": "R:PortBudgetConnector",
+   "unit": "R"
+  },
+  {
+   "id": "R:PortBudgetUnrated",
+   "unit": "R"
+  },
+  {
+   "id": "R:PortBudgetOverContact",
+   "unit": "R"
+  },
+  {
+   "id": "R:PortBudgetOverLoad",
+   "unit": "R"
+  },
+  {
+   "id": "R:NoDshotDmaRequest",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPullNotDown",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPullOutsideBound",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPullFloorUnreachable",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPullBoundEmpty",
+   "unit": "R"
+  },
+  {
+   "id": "R:ReservedPinTwice",
+   "unit": "R"
+  },
+  {
+   "id": "R:ReservedPinEngineReserved",
+   "unit": "R"
+  },
+  {
+   "id": "R:ConnectorPinNotFt",
+   "unit": "R"
+  },
+  {
+   "id": "R:MotorPinResetPull",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioTableMalformed",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPartUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPortUndeclared",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPortRole",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPortShared",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioSupplyUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioSupplyOutOfRange",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioEnableNotPulled",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioStrapUndeclared",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioStrapUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioStrapUndriven",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioStrapWrongLevel",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioStrapPullTo",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioDecouplingUndeclared",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPassivePartUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioBoardLayers",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioModuleTwice",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioSupplyUnsourced",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioPullTooWeak",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioEnableTooFast",
+   "unit": "R"
+  },
+  {
+   "id": "R:RadioDecouplingShort",
+   "unit": "R"
+  },
+  {
+   "id": "R:KernelClockDeadSwitch",
+   "unit": "R"
+  },
+  {
+   "id": "R:KernelClockNotRunning",
+   "unit": "R"
+  },
+  {
+   "id": "R:KernelClockUnknown",
+   "unit": "R"
+  },
+  {
+   "id": "H:radio-parts.json",
+   "unit": "Ht"
+  },
+  {
+   "id": "H:ardupilot_clock:TABLE_TSV",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:ardupilot_clock:HSI_HZ",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:ardupilot_clock:D1CPRE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:ardupilot_clock:D1HPRE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:connectors:JST_GH_CONTACT",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:connectors:JST_GH_OPENING",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:ground_split:CITE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:RULE_PAGES",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:SPI123SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:SPI45SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:SPI6SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:I2C123SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:I2C4SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:USART16SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:USART234578SEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:ADCSEL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:NO_MUX_TIMERS",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:NO_MUX_PAGES",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:HSI_HZ",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:PLL1RGE_HZ",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:WIDE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:MEDIUM",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:kernel_clock:FROM_RESET",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:motor:RCC_D3CFGR",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:motor:UP_REQUESTS",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:port_budget:CITE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:power:BATTERY_IN_NET",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:power:BATTERY_FUSED_NET",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:power:RULE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:radio:RADIO_COPPER_LAYERS",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:radio:RADIO_PARTS_SCHEMA_VERSION",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:radio:TABLE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:radio:CELL",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:silicon:HSI",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:solve:ENGINE_RESERVED",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:solve:ADC_CKMODE_SCLK_DIV4",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:supervisor:RULE",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:supervisor:BOUND",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:thermal:THERMAL_GAP_UM",
+   "unit": "Hs"
+  },
+  {
+   "id": "H:parts.json|parts:RawPart.supply_by_read_clock",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.read_clock_max_hz",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.min",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:parts.json|parts:RawClockedSupply.max",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTheta.outer_copper_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTheta.inner_copper_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vcca_operating_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vccb_operating_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.supplies",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.vcca_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.vccb_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tpd_a_to_b_max_ns",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tpd_b_to_a_max_ns",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tmax_a_to_b_bps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.tmax_b_to_a_bps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupplies.uart_only",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.levels",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.supply_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_high_below_supply_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_low_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.output_load_max_microamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_high_min_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_low_max_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_current_max_nanoamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.input_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLevels.lower_band",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.supply_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.input_high_min_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.input_low_max_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawLowerBand.assumption",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.unused_inputs_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcu.released_vdd_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcu.bor_falling_min_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillators",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.oscillator_hz",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuIo.motor_pull_bound",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.pull_up_max_ohms",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.input_high_min_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.input_low_max_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.leakage_max_nanoamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_input_current_nanoamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawChosen.value",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawChosen.basis",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.margin_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_tolerance_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuIo.output",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.high_below_supply_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.low_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuOutput.load_microamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawJumper.max_milliohms",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawJumper.max_milliamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.vds_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.vgs_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.id_max_milliamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.rds_on_max",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRdsOn.vgs_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRdsOn.max_milliohms",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawPfet.advance_information",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawZener.vz_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawZener.izt_microamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.rated_milliamps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.voltage_max_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.resistance_typ_microohms",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.resistance_tolerance_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.melting_i2t_milliamp2_seconds",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.melting_condition",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawFuse.kept_at_85c_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.falling_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.hysteresis_typ_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.vdd_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.output",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.pull_up_ohms",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.delay_overdrive_millivolts",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawSupervisor.delay_min_microseconds",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.schema_version",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.documents",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.title",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.revision",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.sha256",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Document.url",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioTable.modules",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.part",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.u_fl_variant",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.lifecycle",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Status.status",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Status.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:At.document",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:At.section",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.symbol",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.footprint",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.supply",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.pin",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.number",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.min_mv",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.max_mv",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Supply.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.supply_current_min_ma",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Cited.value",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Cited.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.input_leakage_na",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.decoupling_min_pf",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.tx_peak_ma_typical",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.ground_pins",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.thermal_vias",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.pad",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.columns",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.rows",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.pitch_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.drill_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.ring_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|power_parts:ThermalRule.sources",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.count",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.pitch",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.drill",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.ring",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|thermal:ThermalSources.layers",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.enable",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.pin",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.number",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.release_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.stable_us",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:EnablePin.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.straps",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.pin",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.number",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.internal",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.spi_boot",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:StrapRow.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.uart",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.tx",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.tx_number",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.rx",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.rx_number",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vih_over_supply_mv",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vih_min_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vil_max_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.voh_min_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Uart.vol_max_permille",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.rom_output",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:RadioPart.antenna",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.area_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.x0",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.y0",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.x1",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:AreaUm.y1",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.area_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.clearance_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.clearance_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.feed_edge_max_um",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.feed_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "H:radio-parts.json|radio:Antenna.placement_at",
+   "unit": "Hc"
+  },
+  {
+   "id": "motor:SolvedClock.kernel_switch",
+   "unit": "T"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pllckselr",
+   "unit": "T"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pllcfgr",
+   "unit": "T"
+  },
+  {
+   "id": "clock:SolvedKernelSwitch.pll1divr",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedClock.adc",
+   "unit": "T"
+  },
+  {
+   "id": "clock:SolvedAdcClock.ckmode",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorOutput.pull",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.fitment",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.resistor",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.ohms",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.link",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.floor_ohms",
+   "unit": "T"
+  },
+  {
+   "id": "motor:SolvedMotorPull.ceiling_ohms",
+   "unit": "T"
+  },
+  {
+   "id": "lib:SolvedSense.top_ohms",
+   "unit": "T"
+  },
+  {
+   "id": "lib:SolvedSense.bottom_ohms",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Selector.name",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Selector.register",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Selector.bits",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Selector.codes",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Selector.pages",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.<tag fault>",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.pllsrc",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.rge",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.slowest_hz",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.fastest_hz",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.min_hz",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.max_hz",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.vco",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.pages",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.vos",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.field",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:WordFault.code",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:NotRunning.<tag why>",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:NotRunning.fault",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:NotRunning.field",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:DeadInput.input",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:DeadInput.why",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Unknown.<tag why>",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Unknown.kernel",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Unknown.selector",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Unknown.ckmode",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:Unknown.other",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.<tag kind>",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.peripheral",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.selector",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.from",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.to",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.dead",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.pages",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.input",
+   "unit": "T"
+  },
+  {
+   "id": "kernel_clock:KernelClockRefusal.why",
+   "unit": "T"
+  }
+ ],
+ "changed": [
+  {
+   "id": "motor:MotorOutput.esc",
+   "unit": "K",
+   "what": [
+    "variants"
+   ]
+  },
+  {
+   "id": "power:Power.drop_limits",
+   "unit": "K",
+   "what": [
+    "rust_type"
+   ]
+  },
+  {
+   "id": "H:solve:RANGES",
+   "unit": "Hs",
+   "what": [
+    "json"
+   ]
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawRow.kind",
+   "unit": "Hc",
+   "what": [
+    "variants"
+   ]
+  }
+ ],
+ "gone": [
+  {
+   "id": "power:Junction.copper_square_centimetres",
+   "unit": "K",
+   "at": "crates/aethelgard-ir/src/power.rs:257"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawEffective.on_shortfall",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1330"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vcca_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1057"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.vccb_millivolts",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1058"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tpd_a_to_b_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1059"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tpd_b_to_a_max_ns",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1060"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tmax_a_to_b_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1061"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawTranslator.tmax_b_to_a_bps",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1062"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillator_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1229"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.oscillator_at",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1230"
+  },
+  {
+   "id": "H:power-parts.json|power_parts:RawMcuArduPilot.spi_kernel_hz",
+   "unit": "Hc",
+   "at": "crates/aethelgard-ir/src/power_parts.rs:1232"
+  }
+ ]
+}

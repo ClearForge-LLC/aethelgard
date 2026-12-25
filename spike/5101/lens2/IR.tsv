@@ -1,0 +1,93 @@
+id	class	flag	tags	value_at	reason
+kernel_clock:Unknown.ckmode	S			kernel_clock.rs:800	ADCx_CCR.CKMODE 2-bit code, RM0433 §25.7.2 p. 1039; match 0 / 1..=3 / other
+kernel_clock:KernelClockRefusal.<tag kind>	N			kernel_clock.rs:681	Three kinds: a clock mux switched while an input is not running, input not running at start, not judged; only 'kernel clock' is RCC vocabulary (RM0433 §8.5.10)
+H:kernel_clock:USART16SEL	S			kernel_clock.rs:149	RCC_D2CCIP2R.USART16SEL register, bits and mux codes, RM0433 §8.7.21 p. 417; register, bits and codes columns are S
+H:solve:ADC_CKMODE_SCLK_DIV4	S			solve.rs:1031	ADCx_CCR.CKMODE code 11 (adc_sclk/4), an ST bit-field value, RM0433 p. 1039
+H:kernel_clock:SPI6SEL	S			kernel_clock.rs:105	RCC_D3CCIPR.SPI6SEL register, bits and mux codes, RM0433 §8.7.22 p. 418
+lib:ConditionAcknowledgement.id	V			lib.rs:4438	Condition id <kind>:<reference>, checked by a generic identifier rule
+kernel_clock:WordFault.code	S			kernel_clock.rs:428	Code of an RCC_PLL1DIVR field (DIVN1, DIVP1, DIVR1) the manual forbids, RM0433 §8.7.13 pp. 403-404
+H:power-parts.json|power_parts:RawMotorPullBound.pull_up_max_ohms	V			-	Maximum pull-up resistance in ohms, generic electronics
+kernel_clock:Selector.register	S			kernel_clock.rs:73	RCC kernel-clock select register name (RCC_D2CCIP1R, RCC_D2CCIP2R, RCC_D3CCIPR), RM0433 §8.7.20-22
+kernel_clock:Selector.codes	S			kernel_clock.rs:67	RCC kernel-clock mux codes to clock-tree inputs (pll1_q_ck, per_ck ...), RM0433 §8.7.20-22
+power:Control.monitor	V			power.rs:1128	Names a declared rail monitor by identifier
+kernel_clock:KernelClockRefusal.from	S			kernel_clock.rs:841	Mux reset input, an RCC clock-tree signal name from the select's code 0, RM0433 §8.7.20-22
+kernel_clock:Unknown.selector	S			kernel_clock.rs:202	RCC kernel-clock select field name (SPI123SEL, SPI45SEL, SPI6SEL), RM0433 §8.7.20
+H:radio-parts.json|radio:RadioPart.tx_peak_ma_typical	V		other-vendor	-	The radio module's typical peak transmit current in mA, from the radio part's datasheet
+H:kernel_clock:NO_MUX_PAGES	V			kernel_clock.rs:198	A citation string (document and pages); tie-break f
+H:kernel_clock:I2C4SEL	S			kernel_clock.rs:135	RCC_D3CCIPR.I2C4SEL register, bits and mux codes, RM0433 §8.7.22 p. 420
+H:power-parts.json|power_parts:RawZener.vz_millivolts	V			-	Zener voltage range in mV, generic electronics
+lib:ReservedPin.reason	V			lib.rs:4545	Free-text reason checked as a source
+H:power-parts.json|power_parts:RawFuse.melting_i2t_milliamp2_seconds	V			-	Fuse melting I2t in mA2s, generic electronics
+H:kernel_clock:ADCSEL	S			kernel_clock.rs:182	RCC_D3CCIPR.ADCSEL register, bits and mux codes, RM0433 §8.7.22 p. 419
+R:KernelClockUnknown	N			kernel_clock.rs:735	A peripheral's clock cannot be judged; only 'kernel clock' is RCC vocabulary; its why sub-reasons are classed apart
+clock:SolvedAdcClock.ckmode	S			kernel_clock.rs:800	ADCx_CCR.CKMODE code, RM0433 §25.4.3 p. 920, p. 1039
+power:Power.drop_limits	V			-	Supply and ground drop limits per domain, in mV
+H:power-parts.json|power_parts:RawSupplies.uart_only	V			power_parts.rs:382	Translator supply row valid only for a UART crossing, generic
+H:ardupilot_clock:TABLE_TSV	V			ardupilot_clock.rs:18	include_str of the held TSV, plumbing; the table's columns are classed apart
+H:kernel_clock:SPI123SEL	S			kernel_clock.rs:73	RCC_D2CCIP1R.SPI123SEL register, bits and mux codes, RM0433 §8.7.20 p. 414
+R:RadioStrapWrongLevel	V		other-vendor	radio.rs:878	The radio module's strap reads the wrong level at reset for its boot mode
+H:power-parts.json|power_parts:RawJumper.max_milliamps	V			-	Jumper maximum current in mA, generic
+R:ForeignClockOscillatorUnsupported	V			ardupilot_clock.rs:89	The foreign firmware's held clock table has no row for the declared oscillator frequency; held set from a table (tie-break c)
+radio:RadioModule.straps	V		other-vendor	radio.rs:109	The radio module's strap pins, each open or a pull resistor
+kernel_clock:WordFault.vco	S			kernel_clock.rs:457	PLL1VCOSEL range name (wide or medium), RCC_PLLCFGR bit 1, RM0433 p. 402
+kernel_clock:KernelClockRefusal.to	S			kernel_clock.rs:842	Mux input the select chooses, an RCC clock-tree signal name, RM0433 §8.7.20-22
+H:motor:UP_REQUESTS	S			motor.rs:754	DMAMUX1 request input numbers per timer, an ST numbering, RM0433 Table 124 p. 697
+kernel_clock:KernelClockRefusal.selector	S			kernel_clock.rs:202	RCC kernel-clock select field name, RM0433 §8.7.20-22
+R:RadioSupplyUnsourced	V		other-vendor	radio.rs:795	No declared regulator outputs the radio module's supply
+ground_split:GroundSplit.tie	V			-	The held jumper row joining the power ground to GND
+kernel_clock:Selector.bits	S			kernel_clock.rs:73	Bit positions of an RCC kernel-clock select field, RM0433 §8.7.20-22
+clock:SolvedKernelSwitch.pllcfgr	S			kernel_clock.rs:437	RCC_PLLCFGR register word (PLL1FRACEN, PLL1RGE, PLL1VCOSEL, DIVQ1EN), RM0433 §8.7.12
+R:ConnectorPinNotFt	S			offboard.rs:124	Requires the FT pin structure letter, DS12117 Table 8
+kernel_clock:NotRunning.field	S			kernel_clock.rs:589	RCC_PLLCFGR enable bit name (DIVQ1EN), RM0433 §8.7.12 p. 401
+kernel_clock:WordFault.pllsrc	S			kernel_clock.rs:414	RCC_PLLCKSELR.PLLSRC field code, RM0433 §8.7.11 p. 399
+H:kernel_clock:WIDE	S			kernel_clock.rs:260	PLL1VCOSEL wide range row; q_max_hz is indexed by VOS scale 1-3, an ST enumeration, DS12117 Table 39
+kernel_clock:NotRunning.fault	S			kernel_clock.rs:286	WordFault: faults named by RCC PLL fields (PLLSRC, DIVM1, PLL1RGE, DIVQ1EN), RM0433 §8.7.11-13
+kernel_clock:Unknown.kernel	S			lib.rs:812	SpiKernel: RCC clock-tree inputs per_ck, hsi_ker_ck, pll1_q, pclk, SPI kernel mux positions, RM0433 §8.7.20
+H:power-parts.json|power_parts:RawMcuOutput.low_max_millivolts	V			-	Output low-level maximum voltage in mV, generic electronics
+H:power-parts.json|power_parts:RawTranslator.vcca_operating_millivolts	V			-	Translator A-side operating supply range in mV, generic
+H:power-parts.json|power_parts:RawMcuArduPilot.oscillators	V			-	Container of the foreign firmware's oscillator rows; nested keys classed apart (tie-break g)
+H:parts.json|parts:RawClockedSupply.min	V			parts.rs:1336	Supply minimum in mV at a read clock, checked inside supply_millivolts
+kernel_clock:DeadInput.why	S	?		kernel_clock.rs:519	NotRunning: PLL1 states and RCC_PLLCFGR enable field, RM0433 §8.5.10 p. 371, §8.7.12; doubt: states (not started, words invalid, output disabled) are generic PLL states, only PLL1 name ST
+kernel_clock:KernelClockRefusal.peripheral	S			kernel_clock.rs:202	peripheral instance name; selector() derives the RCC kernel-clock mux (SPI123SEL, USART16SEL) from its number, amendment 3, RM0433 §8.7.20-22
+H:solve:RANGES	S			solve.rs:1141	third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration
+radio:Capacitor.part	V		other-vendor	radio.rs:579	power-parts row name of the radio part's enable or decoupling capacitor; value set from a held table (tie-break c)
+H:kernel_clock:SPI45SEL	S			kernel_clock.rs:89	RCC_D2CCIP1R.SPI45SEL bits 18:16 and its codes to clock inputs, RM0433 §8.7.20 p. 414; an ST register field and mux enumeration
+clock:SolvedKernelSwitch.pllckselr	S			kernel_clock.rs:414	the RCC_PLLCKSELR register word (PLLSRC, DIVM1), RM0433 §8.7.11 p. 399; decoded by bit field
+H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz	N			power_parts.rs:1789	SPI kernel clock in Hz per SPI1 to SPI6; instance names only matched (amendment 3), kernel clock is ST vocabulary, Hz generic
+H:power-parts.json|power_parts:RawSupplies.tpd_a_to_b_max_ns	V		other-vendor	power_parts.rs:2471	the translator part's A-to-B propagation delay maximum, ns; generic timing figure
+H:kernel_clock:I2C123SEL	S			kernel_clock.rs:121	RCC_D2CCIP2R.I2C123SEL bits 13:12 and its codes to clock inputs, RM0433 §8.7.21 p. 416; ST register field and mux enumeration
+H:power-parts.json|power_parts:RawLevels.output_load_max_microamps	V		other-vendor	power_parts.rs:2515	the translator part's output load current maximum, microamps; generic electrical figure
+kernel_clock:KernelClockRefusal.input	S	?		kernel_clock.rs:67	ST clock-tree signal name (pll1_q_ck, hsi_ker_ck) at a kernel mux position, RM0433 Figure 51; doubt: value set read from held Selector tables (tie-break c)
+R:NoDshotDmaRequest	V		std	solve.rs:2176	DShot output whose candidate timers raise no update DMA request; generic meaning, the request table is data
+R:ForeignClockNotArduPilots	V			ardupilot_clock.rs:102	declared foreign-firmware clock differs from the held ArduPilot clock table for the oscillator; no ST name or meaning in the kind
+R:KernelClockDeadSwitch	N			kernel_clock.rs:852	a clock mux switched while one of its two inputs is not running; kernel clock is ST vocabulary, RM0433 §8.5.10 p. 371
+kernel_clock:WordFault.<tag fault>	S			kernel_clock.rs:286	faults named by RCC fields PLLSRC, DIVM1, PLL1RGE, DIVQ1EN, PLL1FRACEN and allowed PLL1DIVR codes, RM0433 §8.7.11-13 pp. 399-404
+kernel_clock:NotRunning.<tag why>	S	?		kernel_clock.rs:519	PLL1 states and RCC_PLLCFGR enable, RM0433 §8.5.10 p. 371; doubt: never started, not started, output disabled are generic PLL states, only PLL1 name ST
+motor:SolvedClock.adc	V			-	container: the ADCs' clock; its fields are classed on their own (tie-break g)
+H:radio-parts.json|radio:Supply.pin	V		other-vendor	none found	the radio part's supply pin name from its own datasheet; no ST meaning
+kernel_clock:WordFault.rge	S			kernel_clock.rs:446	the PLL1RGE code, RCC_PLLCFGR bits 3:2, RM0433 §8.7.12 p. 402; ST bit field
+board:Fabricator.name	V			board.rs:434	the PCB fabricator's name, checked as a plain source string
+lib:SolvedSense.bottom_ohms	V			solve.rs:762	bottom resistor of the sense divider, ohms; generic electronics
+power:Power.port_budgets	V			-	container: ports sharing one domain's current, each capped; generic power budgeting
+H:kernel_clock:MEDIUM	S	?		kernel_clock.rs:270	PLL1VCOSEL position 1 with fPLL_IN, fVCO_OUT, Q maxima indexed by VOS1-3, DS12117 Table 40 p. 130; doubt: Hz figures alone would be D (amendment 4)
+kernel_clock:DeadInput.input	S	?		kernel_clock.rs:67	ST clock-tree signal name at a kernel mux position, RM0433 Figure 51; doubt: value set read from held Selector tables (tie-break c)
+kernel_clock:KernelClockRefusal.why	S			kernel_clock.rs:519	NotRunning and Unknown variants: PLL1 words, ADCx_CCR.CKMODE code, shared RCC select fields, RM0433 §8.5.10, §25.7.2 p. 1039, §8.7.20
+R:PeakCurrentOverLimit	V			power.rs:3122	a buck inductor peak at or above its high-side current limit's minimum; generic power electronics
+kernel_clock:Selector.name	S			kernel_clock.rs:221	name of an RCC kernel-clock select field (SPI123SEL, ADCSEL), RM0433 §8.7.20-22; meaning is an ST register field
+kernel_clock:WordFault.vos	S			vos.rs:35	VOS scale 0 to 3, the ST core voltage-scaling enumeration, RM0433 Rev 9 §6.6.2
+H:power-parts.json|power_parts:RawMcu.bor_falling_min_millivolts	S	?		power_parts.rs:2815	BOR falling minima held as exactly four levels VBOR0 to VBOR3, the ST BOR level enumeration; doubt: values are mV, BOR may be name only
+kernel_clock:KernelClockRefusal.dead	V			-	container: list of mux inputs not running across the select writes; fields classed on their own
+H:motor:RCC_D3CFGR	S			motor.rs:634	the RCC_D3CFGR register name and offset 0x020, RM0433 §8.7.10 p. 397; an ST register
+H:radio-parts.json|thermal:ThermalSources.ring	V		other-vendor	thermal.rs:91	citation of the radio part's thermal-via annular ring; a citation (tie-break f)
+motor:SolvedClock.kernel_switch	N			-	container: PLL words for the kernel-clock switch window; kernel clock and PLL1 are ST names, RM0433 §8.5.10; the register words are classed apart (tie-break g)
+kernel_clock:Unknown.other	S			kernel_clock.rs:823	peripheral instance name sharing a select; selector() derives the RCC kernel mux from its number, amendment 3, RM0433 §8.7.20 p. 414
+H:kernel_clock:PLL1RGE_HZ	S			kernel_clock.rs:238	the PLL1RGE code (RCC_PLLCFGR bits 3:2) to reference range, RM0433 §8.7.12 p. 402; an ST bit-field enumeration
+kernel_clock:WordFault.field	S			kernel_clock.rs:422	RCC_PLL1DIVR field name DIVN1, DIVP1 or DIVR1, literals in judge_words, RM0433 §8.7.13 pp. 403-404
+clock:SolvedKernelSwitch.pll1divr	S			kernel_clock.rs:423	the RCC_PLL1DIVR register word (DIVN1, DIVP1, DIVQ1, DIVR1), RM0433 §8.7.13; decoded by bit field
+R:KernelClockNotRunning	N			kernel_clock.rs:864	the clock a peripheral starts on does not run; kernel clock is ST vocabulary, RM0433 §8.5.10 p. 371
+R:MotorPinResetPull	V			offboard.rs:515	a motor output pinned where an internal pull holds from reset; generic meaning, the pin list is held data
+motor:SolvedMotorPull.link	V			solve.rs:604	reference of the motor pull's zero-ohm link, a jumper row; generic
+H:power-parts.json|power_parts:RawMotorPullBound.input_low_max_permille	V			power_parts.rs:3028	MCU input-low threshold maximum per mille of supply; generic electronics
+kernel_clock:Unknown.<tag why>	S			kernel_clock.rs:615	includes ckmode_not_a_code (ADCx_CCR.CKMODE, RM0433 §25.7.2 p. 1039) and select_shared_apart (shared RCC select field, p. 414)
+H:kernel_clock:USART234578SEL	S			kernel_clock.rs:165	RCC_D2CCIP2R.USART234578SEL bits 2:0 and its codes to clock inputs, RM0433 §8.7.21 p. 417; ST register field and mux enumeration
+H:radio-parts.json|power_parts:ThermalRule.drill_um	V		other-vendor	thermal.rs:77	the radio part's thermal-via drill diameter, micrometres; generic

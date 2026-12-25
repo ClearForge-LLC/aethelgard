@@ -1,0 +1,1 @@
+{"id": "H:radio-parts.json", "at": "crates/aethelgard-ir/src/radio.rs:278", "type_name": "RadioTable", "member": "", "json": "crates/aethelgard-ir/data/radio-parts.json", "cites": "21 row citations, 20 name a page; documents: ESP32-C3-HDG, ESP32-C3-WROOM-02, ESPRESSIF-PRODUCTS; its 1 page-less row citations each resolved to a page in citations.tsv"}

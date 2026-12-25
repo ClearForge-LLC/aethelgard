@@ -1,0 +1,125 @@
+id	class	flag	tags	value_at	reason
+R:VariantMissing	V			lib.rs:1616	an empty object names no variant of a serde enum; a parse refusal
+R:StackupSourceUncited	V			lib.rs:1639	a stackup bound cites nothing while a fabricator is declared; citation presence
+R:ConditionAcknowledgementMalformed	V			lib.rs:1641	a condition acknowledgement is not well formed; string-shape rule
+R:StackupSourceForeign	V			lib.rs:1645	a bound cites a document outside the declared fabricator; citation check
+R:ClearanceNotBelowReliefGap	V			lib.rs:1661	a clearance in um not below the zone relief gap; copper geometry
+R:NeckNotNarrower	V			lib.rs:1724	a neck width in um not under its net class width
+R:NeckLengthZero	V			lib.rs:1730	a neck of max length 0 um
+R:NeckNoParts	V			lib.rs:1732	a neck lists no parts
+R:NeckPartTwice	V			lib.rs:1734	a neck lists one part twice
+R:ZeroFanoutCap	V			lib.rs:1774	a voltage domain fanout cap of 0 um
+R:FanoutCapUnjudged	V			lib.rs:1778	a fanout cap on a domain with no drop limit
+R:FanoutCapNoPlane	V			lib.rs:1782	a fanout cap whose net is no plane layer net
+R:UnjudgedDomainConstraint	V			lib.rs:1926	a net constraint on a voltage domain that no check reads
+R:PullUpAboveRiseCeiling	V		std	lib.rs:2064	I2C pull-up ohms above the rise-time ceiling, 0.8473 R C from the I2C specification
+R:MotorPullMismatch	V			lib.rs:2118	motor pull window self-inconsistent: floor at least 1, ohms between floor and ceiling
+R:ForeignClockNotArduPilots	N	?		lib.rs:2240	compares declared timer and serial kernel clock Hz with a held ArduPilot clock-tree row; Hz are neutral, ST names (APB, USART, HSI) only. Doubt: V as another project table
+R:ForeignClockOscillatorUnsupported	N	?		lib.rs:2250	oscillator Hz not among those held in ArduPilot clock table; neutral Hz, HSI/HSE vocabulary only. Doubt: V as another project table
+R:DropLimitUndeclared	V			power.rs:620	power declared with no drop limit on the supply domain; generic electronics
+R:RegulatedDomainUnloaded	V			power.rs:622	a regulated domain nothing loads; generic electronics
+R:SupplyCurrentNotCounted	V			power.rs:626	a device current not counted in its domain load; generic electronics
+R:ControlAfterInvalid	V			power.rs:630	a regulator sequencing control naming no regulator or a loop; generic electronics
+R:RadioRailUnsequenced	V		other-vendor	power.rs:633	a radio-module rail not sequenced before the regulator that starts the MCU; generic electronics
+R:LineLevelUnmet	V		std	power.rs:637	UART driver level outside receiver thresholds, volts; generic electronics
+R:CrossingOeUnheld	V			power.rs:640	level-translator output enable not strapped to its supply; generic electronics
+R:RadioSupplyBelowMinimum	V		other-vendor	power.rs:643	radio module rail minimum less drop under the module minimum supply; generic electronics
+R:DoubledPackOverAbsoluteMaximum	V			power.rs:646	twice pack voltage above regulator VIN absolute maximum; generic electronics
+R:BatteryInputUnprotected	V			power.rs:648	a battery input with no protection declared; generic electronics
+R:ProtectionPartOutOfRange	V			power.rs:651	a protection part outside its row on this battery; generic electronics
+R:FuseMeltsOnHotPlug	V			power.rs:654	fuse I2t under the hot-plug bound; generic electronics
+R:FuseInMotorPath	V			power.rs:656	a fuse on a branch carrying motor current; generic electronics
+R:EscUndeclared	V			power.rs:660	a motor output with no speed controller declared on a protected input; generic electronics
+R:PeakCurrentOverLimit	V			power.rs:663	buck inductor peak current at or above the switch limit; generic electronics
+R:SupervisorBelowDeviceFloor	V			power.rs:666	reset supervisor threshold under a device minimum supply; generic electronics
+R:SupervisorAboveRail	V			power.rs:669	reset supervisor releasing at or above the rail minimum; generic electronics
+R:SupervisorOutOfRange	V			power.rs:672	supervisor supply or pull-up outside its row; generic electronics
+R:RailMonitorInvalid	V			power.rs:676	a rail monitor holding nothing, misnamed or too fast; generic electronics
+R:RailMonitorTieInvalid	V			power.rs:679	a rail monitor tie that is no held jumper row; generic electronics
+R:GroundSplitNetName	V			power.rs:685	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitMemberUnknown	V			power.rs:686	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitMemberTwice	V			power.rs:688	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitGateReturn	V			power.rs:689	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitNoMembers	V			power.rs:690	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitTieUnheld	V			power.rs:691	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitTieOverRated	V			power.rs:692	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitPlaneNet	V			power.rs:693	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:GroundSplitTwoLayers	V			power.rs:694	power-ground split declaration invalid (member, tie, plane or layer count); copper and jumper facts
+R:PortBudgetDomain	V			power.rs:699	connector port current budget invalid (domain, connector, rating, cap or total)
+R:PortBudgetConnector	V			power.rs:700	connector port current budget invalid (domain, connector, rating, cap or total)
+R:PortBudgetUnrated	V			power.rs:701	connector port current budget invalid (domain, connector, rating, cap or total)
+R:PortBudgetOverContact	V			power.rs:702	connector port current budget invalid (domain, connector, rating, cap or total)
+R:PortBudgetOverLoad	V			power.rs:703	connector port current budget invalid (domain, connector, rating, cap or total)
+R:NoDshotDmaRequest	S			solve.rs:195	every timer able to serve the motor output raises no update DMA request: RM0433 Table 124 DMAMUX1 input assignment, ST numbering of resources
+R:MotorPullNotDown	V			offboard.rs:48	a motor output declares no resistor to GND
+R:MotorPullOutsideBound	V			offboard.rs:49	declared pull ohms outside the computed window
+R:MotorPullFloorUnreachable	V			offboard.rs:52	internal pull-up cannot reach the input-high threshold; volts and ohms
+R:MotorPullBoundEmpty	V			offboard.rs:54	pull floor above its ceiling, empty window
+R:ReservedPinTwice	V			offboard.rs:58	a reserved pin named twice in a list; a duplicate check, names only matched
+R:ReservedPinEngineReserved	N			offboard.rs:59	pin already reserved by the engine (debug port, LSE, HSE pins); P-port names matched against a list, ST oscillator vocabulary
+R:ConnectorPinNotFt	S			offboard.rs:60	a hand pin on a connector net lacks the FT pin structure, an ST datasheet pin-structure code
+R:MotorPinResetPull	S			offboard.rs:62	motor pin holds an internal pull from reset, per the RM0433 p. 542 reset pull-up and pull-down pin lists
+R:RadioTableMalformed	V		other-vendor	radio.rs:438	radio parts table malformed; the radio part, no ST meaning
+R:RadioPartUnknown	V		other-vendor	radio.rs:439	radio part not in held table; the radio part, no ST meaning
+R:RadioPortUndeclared	V		other-vendor	radio.rs:440	radio serial port not declared; the radio part, no ST meaning
+R:RadioPortRole	V		other-vendor	radio.rs:441	radio port is not a link-role port; the radio part, no ST meaning
+R:RadioPortShared	V		other-vendor	radio.rs:442	radio port shared with another module or a connector; the radio part, no ST meaning
+R:RadioSupplyUnknown	V		other-vendor	radio.rs:443	radio supply domain unknown; the radio part, no ST meaning
+R:RadioSupplyOutOfRange	V		other-vendor	radio.rs:444	radio supply voltage outside the module range; the radio part, no ST meaning
+R:RadioEnableNotPulled	V		other-vendor	radio.rs:445	radio enable pin not pulled; the radio part, no ST meaning
+R:RadioStrapUndeclared	V		other-vendor	radio.rs:446	radio strap pin undeclared; the radio part, no ST meaning
+R:RadioStrapUnknown	V		other-vendor	radio.rs:447	radio strap not in the part row; the radio part, no ST meaning
+R:RadioStrapUndriven	V		other-vendor	radio.rs:448	radio strap not driven; the radio part, no ST meaning
+R:RadioStrapWrongLevel	V		other-vendor	radio.rs:449	radio strap at the wrong level; the radio part, no ST meaning
+R:RadioStrapPullTo	V		other-vendor	radio.rs:450	radio strap pulled to the wrong rail; the radio part, no ST meaning
+R:RadioDecouplingUndeclared	V		other-vendor	radio.rs:451	radio decoupling undeclared; the radio part, no ST meaning
+R:RadioPassivePartUnknown	V		other-vendor	radio.rs:452	radio passive part unknown; the radio part, no ST meaning
+R:RadioBoardLayers	V		other-vendor	radio.rs:453	board copper layers fewer than the radio keepout needs; the radio part, no ST meaning
+R:RadioModuleTwice	V		other-vendor	radio.rs:454	one radio module declared twice; the radio part, no ST meaning
+R:RadioSupplyUnsourced	V		other-vendor	radio.rs:455	radio supply with no source; the radio part, no ST meaning
+R:RadioPullTooWeak	V		other-vendor	radio.rs:456	radio pull resistor too weak; the radio part, no ST meaning
+R:RadioEnableTooFast	V		other-vendor	radio.rs:457	radio enable rise too fast; the radio part, no ST meaning
+R:RadioDecouplingShort	V		other-vendor	radio.rs:458	radio decoupling short of the required capacitance; the radio part, no ST meaning
+R:KernelClockDeadSwitch	S			kernel_clock.rs:688	kernel clock selector cannot move between inputs while one does not run; RM0433 §8.5.10 p. 371 RCC kernel clock mux rule
+R:KernelClockNotRunning	S			kernel_clock.rs:700	the kernel clock input a peripheral starts on does not run at start; RM0433 p. 371 RCC selector reset values
+R:KernelClockUnknown	S			kernel_clock.rs:709	peripheral kernel clock cannot be judged against the RCC selector table; RM0433 p. 371
+H:ardupilot_clock:TABLE_TSV	S	?		ardupilot_clock.rs:18	table of PLL1/PLL2 divider words per oscillator; DIVM/DIVN/DIVP columns are RCC PLL register fields. Doubt: plain integer dividers, N
+H:ardupilot_clock:HSI_HZ	D			ardupilot_clock.rs:21	one figure, HSI frequency in Hz (amendment 4)
+H:ardupilot_clock:D1CPRE	D			ardupilot_clock.rs:23	one divider figure, divide-by-1, in generic units (amendment 4)
+H:ardupilot_clock:D1HPRE	D			ardupilot_clock.rs:24	one divider figure, divide-by-2, in generic units (amendment 4)
+H:connectors:JST_GH_CONTACT	D			connectors.rs:80	one connector contact rating in mA, cited; a second part would add rows
+H:connectors:JST_GH_OPENING	D			connectors.rs:106	one connector opening direction, cited; a second part would add rows
+H:ground_split:CITE	V			ground_split.rs:19	citation string of a design note; plumbing
+H:kernel_clock:RULE_PAGES	V			kernel_clock.rs:44	citation string of RM0433 pages; what is cited is data (tie-break f)
+H:kernel_clock:SPI123SEL	S			kernel_clock.rs:73	RM0433 p. 414 RCC_D2CCIP1R SPI123SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:SPI45SEL	S			kernel_clock.rs:89	RM0433 p. 414 RCC_D2CCIP1R SPI45SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:SPI6SEL	S			kernel_clock.rs:105	RM0433 p. 418 RCC_D3CCIPR SPI6SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:I2C123SEL	S			kernel_clock.rs:121	RM0433 p. 416 RCC_D2CCIP2R I2C123SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:I2C4SEL	S			kernel_clock.rs:135	RM0433 p. 420 RCC_D3CCIPR I2C4SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:USART16SEL	S			kernel_clock.rs:149	RM0433 p. 417 RCC_D2CCIP2R USART16SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:USART234578SEL	S			kernel_clock.rs:165	RM0433 p. 417 RCC_D2CCIP2R USART234578SEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:ADCSEL	S			kernel_clock.rs:182	RM0433 p. 419 RCC_D3CCIPR ADCSEL kernel clock mux: register, bit field and ST clock codes
+H:kernel_clock:NO_MUX_TIMERS	D			kernel_clock.rs:194	list of ST timer instance names with no kernel mux; a second vendor would add rows
+H:kernel_clock:NO_MUX_PAGES	V			kernel_clock.rs:198	citation string of RM0433 pages (tie-break f)
+H:kernel_clock:HSI_HZ	D			kernel_clock.rs:234	one figure, HSI frequency in Hz (amendment 4)
+H:kernel_clock:PLL1RGE_HZ	S			kernel_clock.rs:238	four Hz ranges indexed by RCC_PLLCFGR PLL1RGE code, RM0433 §8.7.12 p. 402; the position is the ST register encoding
+H:kernel_clock:WIDE	S			kernel_clock.rs:260	VCO range for PLL1VCOSEL 0 with Q maxima by VOS1-3 scale, DS12117 Tables 39; ST register code and VOS numbering
+H:kernel_clock:MEDIUM	S			kernel_clock.rs:270	VCO range for PLL1VCOSEL 1 with Q maxima by VOS1-3 scale, DS12117 Table 40; ST register code and VOS numbering
+H:kernel_clock:FROM_RESET	D			kernel_clock.rs:566	list of ST clock-tree node names running from reset; a second vendor would add rows
+H:motor:RCC_D3CFGR	S			motor.rs:634	RCC_D3CFGR register name and offset 0x020, RM0433 p. 397
+H:motor:UP_REQUESTS	S			motor.rs:754	timer number to DMAMUX1 update request number, RM0433 Table 124 p. 697; ST request numbering
+H:port_budget:CITE	V			port_budget.rs:26	citation string of a work-order item; plumbing
+H:power:BATTERY_IN_NET	V			power.rs:86	engine net name for the battery input; plumbing
+H:power:BATTERY_FUSED_NET	V			power.rs:89	engine net name for the fused battery; plumbing
+H:power:RULE	V			power.rs:2640	citation string of a work-order item; plumbing
+H:radio:RADIO_COPPER_LAYERS	V			radio.rs:302	engine limit: copper layer count for the radio keepout
+H:radio:RADIO_PARTS_SCHEMA_VERSION	V			radio.rs:305	schema version number; plumbing
+H:radio:TABLE	D		other-vendor	radio.rs:307	radio parts table; every column is neutral and a second part adds rows
+H:radio:CELL	V			radio.rs:312	OnceLock cache cell; plumbing
+H:silicon:HSI	D			silicon.rs:54	HSI accuracy budget in ppm, one DS12117 figure in generic units (amendment 4)
+H:solve:ENGINE_RESERVED	V			solve.rs:38	label text for a refusal message; plumbing
+H:solve:ADC_CKMODE_SCLK_DIV4	S			solve.rs:1031	ADCx_CCR.CKMODE code 11, RM0433 p. 1039; an ST register bit value
+H:solve:RANGES	S			solve.rs:1141	input frequency ranges with PLL1RGE register codes 0b01-0b11, RM0433 p. 402; third column is the ST register code
+H:supervisor:RULE	V			supervisor.rs:1306	citation string of a work-order item; plumbing
+H:supervisor:BOUND	V			supervisor.rs:940	citation string of a work-order item; plumbing
+H:thermal:THERMAL_GAP_UM	V			thermal.rs:33	engine limit: thermal gap in um; generic

@@ -1,0 +1,157 @@
+id	class	flag	tags	value_at	reason
+H:parts.json|parts:RawPart.supply_by_read_clock	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:parts.json|parts:RawClockedSupply.read_clock_max_hz	V		std	parts.rs:1341	Hz of the sensor read clock, above zero and rising row to row
+H:parts.json|parts:RawClockedSupply.min	V			parts.rs:1328	Supply minimum in millivolts, within the part supply range
+H:parts.json|parts:RawClockedSupply.max	V			parts.rs:1328	Supply maximum in millivolts, within the part supply range
+H:power-parts.json|power_parts:RawRow.kind	V			power_parts.rs:1226	Part-kind labels (buck, ldo, resistor, fuse, mcu...) generic electronics vocabulary; no ST register or enumeration
+H:power-parts.json|power_parts:RawTheta.outer_copper_um	V			power_parts.rs:2087	Outer copper thickness in micrometres, nonzero; generic board data
+H:power-parts.json|power_parts:RawTheta.inner_copper_um	V			power_parts.rs:2087	Inner copper thickness in micrometres, nonzero; generic board data
+H:power-parts.json|power_parts:RawTranslator.vcca_operating_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawTranslator.vccb_operating_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawTranslator.supplies	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.vcca_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.vccb_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.tpd_a_to_b_max_ns	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.tpd_b_to_a_max_ns	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.tmax_a_to_b_bps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.tmax_b_to_a_bps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupplies.uart_only	V		std	-	Boolean: a translator row for a UART crossing only; UART is a standard
+H:power-parts.json|power_parts:RawTranslator.levels	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.supply_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.output_high_below_supply_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.output_low_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.output_load_max_microamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.input_high_min_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.input_low_max_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.input_current_max_nanoamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.input_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLevels.lower_band	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLowerBand.supply_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLowerBand.input_high_min_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLowerBand.input_low_max_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawLowerBand.assumption	V			power_parts.rs:2486	Free text, 1 to 400 printable ASCII bytes
+H:power-parts.json|power_parts:RawTranslator.unused_inputs_at	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMcu.released_vdd_at	V			-	Citation (tie-break f)
+H:power-parts.json|power_parts:RawMcu.bor_falling_min_millivolts	S	?		power_parts.rs:2815	Four millivolt levels held by position VBOR0 to VBOR3, ST brown-out reset levels (BOR_LEV); doubt: values are plain mV, so N, but the indexed set is ST option-byte levels
+H:power-parts.json|power_parts:RawMcuArduPilot.oscillators	S			power_parts.rs:1786	Per-oscillator SPI1 to SPI6 kernel clocks from the ST H7 clock tree (RM0433 SPI kernel mux, per the held ArduPilot clock table)
+H:power-parts.json|power_parts:RawArduPilotOscillator.oscillator_hz	V			power_parts.rs:1793	Crystal frequency in Hz, each cited once, 0 meaning none; units only
+H:power-parts.json|power_parts:RawArduPilotOscillator.at	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz	S			power_parts.rs:1801	Map keyed exactly SPI1 to SPI6, each value the kernel clock of that ST SPI instance (RM0433 clock tree, D2CCIP1R kernel mux); meaning derives from instance number
+H:power-parts.json|power_parts:RawMcuIo.motor_pull_bound	V			-	Struct of generic input-threshold and pull-up figures in units; neutral inside an MCU container
+H:power-parts.json|power_parts:RawMotorPullBound.pull_up_max_ohms	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.input_high_min_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.input_low_max_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.leakage_max_nanoamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.peer_input_current_nanoamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawChosen.value	V			power_parts.rs:3014	Integer chosen figure, above zero and bounded; generic
+H:power-parts.json|power_parts:RawChosen.basis	V			power_parts.rs:3016	Printable ASCII text of 1 to 256 bytes stating the basis
+H:power-parts.json|power_parts:RawMotorPullBound.margin_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMotorPullBound.peer_rail_tolerance_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMcuIo.output	V			-	Struct of generic output level figures in units; neutral inside an MCU container
+H:power-parts.json|power_parts:RawMcuOutput.high_below_supply_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMcuOutput.low_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawMcuOutput.load_microamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawJumper.max_milliohms	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawJumper.max_milliamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawPfet.vds_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawPfet.vgs_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawPfet.id_max_milliamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawPfet.rds_on_max	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawRdsOn.vgs_millivolts	V			power_parts.rs:2668	Gate-source magnitude in millivolts, above zero; generic electronics
+H:power-parts.json|power_parts:RawRdsOn.max_milliohms	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawPfet.advance_information	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawZener.vz_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawZener.izt_microamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.rated_milliamps	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.voltage_max_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.resistance_typ_microohms	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.resistance_tolerance_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.melting_i2t_milliamp2_seconds	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawFuse.melting_condition	V			power_parts.rs:2699	Free text, 1 to 200 printable ASCII bytes
+H:power-parts.json|power_parts:RawFuse.kept_at_85c_permille	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.falling_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.hysteresis_typ_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.vdd_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.output	V			power_parts.rs:2735	open_drain or push_pull, generic output stage; matched in code
+H:power-parts.json|power_parts:RawSupervisor.pull_up_ohms	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.delay_overdrive_millivolts	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:power-parts.json|power_parts:RawSupervisor.delay_min_microseconds	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:radio-parts.json|radio:RadioTable.schema_version	V		other-vendor	radio.rs:329	Table format version, equal to the held constant 1
+H:radio-parts.json|radio:RadioTable.documents	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Document.title	V		other-vendor	none found	Radio module document title, free text
+H:radio-parts.json|radio:Document.revision	V		other-vendor	none found	Radio module document revision, free text
+H:radio-parts.json|radio:Document.sha256	V		other-vendor	radio.rs:336	64 lowercase hex digits; checksum of the radio part document
+H:radio-parts.json|radio:Document.url	V		other-vendor	none found	Document URL, free text
+H:radio-parts.json|radio:RadioTable.modules	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.part	V		other-vendor	radio.rs:344	Radio module part string, unique in the table
+H:radio-parts.json|radio:RadioPart.u_fl_variant	V		other-vendor	none found	Name of the radio part antenna-connector variant, free text
+H:radio-parts.json|radio:RadioPart.lifecycle	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Status.status	V		other-vendor	parts.rs:196	Lifecycle active, nrnd or eol of the radio part; generic
+H:radio-parts.json|radio:Status.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:At.document	V		other-vendor	radio.rs:370	Citation: key of a held document, checked against the documents map
+H:radio-parts.json|radio:At.section	V		other-vendor	none found	Citation: page or section text of the radio part document
+H:radio-parts.json|radio:RadioPart.symbol	V		other-vendor	none found	Schematic symbol name for the radio part, free text
+H:radio-parts.json|radio:RadioPart.footprint	V		other-vendor	none found	Footprint name for the radio part, free text
+H:radio-parts.json|radio:RadioPart.supply	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Supply.pin	V		other-vendor	none found	Name of the radio part supply pin, free text
+H:radio-parts.json|radio:Supply.number	V		other-vendor	radio.rs:393	Package pin number of the radio part, unique across roles
+H:radio-parts.json|radio:Supply.min_mv	V		other-vendor	radio.rs:437	Supply minimum in millivolts, under the maximum
+H:radio-parts.json|radio:Supply.max_mv	V		other-vendor	radio.rs:437	Supply maximum in millivolts, above the minimum
+H:radio-parts.json|radio:Supply.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.supply_current_min_ma	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Cited.value	V		other-vendor	none found	Datasheet figure in generic units, cited
+H:radio-parts.json|radio:Cited.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.input_leakage_na	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.decoupling_min_pf	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.tx_peak_ma_typical	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.ground_pins	V		other-vendor	radio.rs:398	Package pin numbers of the radio part grounds, unique across roles, containing the thermal pad
+H:radio-parts.json|radio:RadioPart.thermal_vias	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|power_parts:ThermalRule.pad	V			power_parts.rs:2308	Pad pin of the part, 1 to 8 printable bytes, in the ground pins
+H:radio-parts.json|power_parts:ThermalRule.columns	V			none found	Via grid columns, a count; generic layout
+H:radio-parts.json|power_parts:ThermalRule.rows	V			none found	Via grid rows, a count; generic layout
+H:radio-parts.json|power_parts:ThermalRule.pitch_um	V			none found	Via pitch in micrometres; generic layout
+H:radio-parts.json|power_parts:ThermalRule.drill_um	V			none found	Via drill in micrometres; generic layout
+H:radio-parts.json|power_parts:ThermalRule.ring_um	V			none found	Via annular ring in micrometres; generic layout
+H:radio-parts.json|power_parts:ThermalRule.sources	V			-	Struct, list or limit/citation wrapper of generic figures; no ST register or enumeration
+H:radio-parts.json|thermal:ThermalSources.count	V			none found	Citation text for the via count
+H:radio-parts.json|thermal:ThermalSources.pitch	V			none found	Citation text for the via pitch
+H:radio-parts.json|thermal:ThermalSources.drill	V			none found	Citation text for the via drill
+H:radio-parts.json|thermal:ThermalSources.ring	V			none found	Citation text for the via ring
+H:radio-parts.json|thermal:ThermalSources.layers	V			none found	Citation text for the via layers
+H:radio-parts.json|radio:RadioPart.enable	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:EnablePin.pin	V		other-vendor	none found	Name of the radio part enable pin, free text
+H:radio-parts.json|radio:EnablePin.number	V		other-vendor	radio.rs:393	Package pin number, unique across roles
+H:radio-parts.json|radio:EnablePin.release_permille	V		other-vendor	none found	Reset release level in thousandths of the supply; generic units
+H:radio-parts.json|radio:EnablePin.stable_us	V		other-vendor	none found	Supply-stable time before enable rises, in microseconds
+H:radio-parts.json|radio:EnablePin.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.straps	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:StrapRow.pin	V		other-vendor	none found	Name of a radio part strap pin, free text
+H:radio-parts.json|radio:StrapRow.number	V		other-vendor	radio.rs:393	Package pin number, unique across roles
+H:radio-parts.json|radio:StrapRow.internal	V		other-vendor	radio.rs:172	Internal strap bias floating, pull_up or pull_down; generic
+H:radio-parts.json|radio:StrapRow.spi_boot	V		other-vendor	radio.rs:181	Level needed at SPI boot, high, low or any; the radio part boot mode
+H:radio-parts.json|radio:StrapRow.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.uart	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.tx	V		other-vendor,std	none found	Name of the radio part UART transmit pin, free text
+H:radio-parts.json|radio:Uart.tx_number	V		other-vendor	radio.rs:393	Package pin number, unique across roles
+H:radio-parts.json|radio:Uart.rx	V		other-vendor,std	none found	Name of the radio part UART receive pin, free text
+H:radio-parts.json|radio:Uart.rx_number	V		other-vendor	radio.rs:393	Package pin number, unique across roles
+H:radio-parts.json|radio:Uart.at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.vih_over_supply_mv	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.vih_min_permille	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.vil_max_permille	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.voh_min_permille	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Uart.vol_max_permille	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.rom_output	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:RadioPart.antenna	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Antenna.area_um	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:AreaUm.x0	V			radio.rs:424	Antenna area corner in micrometres, below x1
+H:radio-parts.json|radio:AreaUm.y0	V			radio.rs:424	Antenna area corner in micrometres, below y1
+H:radio-parts.json|radio:AreaUm.x1	V			radio.rs:424	Antenna area corner in micrometres, above x0
+H:radio-parts.json|radio:AreaUm.y1	V			radio.rs:424	Antenna area corner in micrometres, above y0
+H:radio-parts.json|radio:Antenna.area_at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Antenna.clearance_um	V			radio.rs:424	Antenna clearance in micrometres, above zero
+H:radio-parts.json|radio:Antenna.clearance_at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Antenna.feed_edge_max_um	V			none found	Feed edge distance bound in micrometres; generic
+H:radio-parts.json|radio:Antenna.feed_at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning
+H:radio-parts.json|radio:Antenna.placement_at	V		other-vendor	-	Radio part structure of cited generic figures and names; no ST meaning

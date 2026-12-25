@@ -1,0 +1,161 @@
+path:line	kind	name	verdict	evidence	class	flag	bug	seam	job	what	inv08	inv08_why
+crates/aethelgard-cli/src/renode.rs:15	mod	foreign	neutral	15: bodiless mod declaration, not an item								
+crates/aethelgard-cli/src/renode.rs:17	const	TOOL	neutral	17: tool name string								
+crates/aethelgard-cli/src/renode.rs:18	const	LOAD_ERROR	neutral	18: Renode error text								
+crates/aethelgard-cli/src/renode.rs:20	const	LOG_ERROR	neutral	20: Renode error level text								
+crates/aethelgard-cli/src/renode.rs:25	const	MODEL_LOAD_ERROR	neutral	25: Renode model load error text								
+crates/aethelgard-cli/src/renode.rs:29	fn	include	neutral	30: formats a Renode include command								
+crates/aethelgard-cli/src/renode.rs:35	fn	model_load_failed	neutral	36: finds model load error line								
+crates/aethelgard-cli/src/renode.rs:54	const	CONFIG_FILE	neutral	54: config file name								
+crates/aethelgard-cli/src/renode.rs:73	fn	config	neutral	76: Renode config keys, no chip content								
+crates/aethelgard-cli/src/renode.rs:104	const	QUANTUM	neutral	104: SetGlobalQuantum command								
+crates/aethelgard-cli/src/renode.rs:109	fn	commands	counted	113: LoadPlatformDescription command								
+crates/aethelgard-cli/src/renode.rs:123	fn	clean_lines	neutral	124: trims carriage returns								
+crates/aethelgard-cli/src/renode.rs:129	fn	listing	neutral	135: parses Renode tree listing								
+crates/aethelgard-cli/src/renode.rs:158	fn	judge	neutral	173: match on cpus and load error								
+crates/aethelgard-cli/src/renode.rs:242	const	BOOT_BOUNDS	neutral	243: wall and rss bound								
+crates/aethelgard-cli/src/renode.rs:249	const	HANG_GUARD_FACTOR	neutral	249: factor 5								
+crates/aethelgard-cli/src/renode.rs:258	const	FOREIGN_WALL_MS_PER_VIRTUAL_S	neutral	258: ms per virtual second								
+crates/aethelgard-cli/src/renode.rs:266	fn	foreign_boot_wall	neutral	267: scales wall by window								
+crates/aethelgard-cli/src/renode.rs:285	const	LOAD_BOUNDS	neutral	286: load bounds								
+crates/aethelgard-cli/src/renode.rs:293	fn	hung	neutral	297: hang guard message								
+crates/aethelgard-cli/src/renode.rs:305	const	ABORTED	neutral	305: Renode abort text								
+crates/aethelgard-cli/src/renode.rs:317	const	LOG_FILTER	counted	319: filter keep list (5100 P129)								
+crates/aethelgard-cli/src/renode.rs:333	fn	unjudged_access_line	neutral	334: delegates to twin is_unjudged_access								
+crates/aethelgard-cli/src/renode.rs:341	const	LOG_FILTER_HSE	counted	342: filter struct update (5100 P130)								
+crates/aethelgard-cli/src/renode.rs:346	fn	unjudged_access_line_hse	place	347: delegates to twin is_unjudged_access_hse	N			text	discard filter for an HSE boot's access lines	346-347: only the `_hse` name and the twin hse fn it delegates to; body neutral	no	delegate, H7 path unchanged
+crates/aethelgard-cli/src/renode.rs:350	impl	BootPlan<'_>	neutral	350: impl container								
+crates/aethelgard-cli/src/renode.rs:353	fn	log_filter	counted	354: picks filter by clock rule (5100 P131)								
+crates/aethelgard-cli/src/renode.rs:366	fn	includes	neutral	367: overlay include chain								
+crates/aethelgard-cli/src/renode.rs:378	fn	stock_lines	neutral	381: drops Tviburi records								
+crates/aethelgard-cli/src/renode.rs:389	fn	guards	neutral	394: records judge, no chip content								
+crates/aethelgard-cli/src/renode.rs:418	fn	undisturbed	neutral	426: prefixes finding message								
+crates/aethelgard-cli/src/renode.rs:437	fn	with_guards	neutral	450: merges guard findings into stop								
+crates/aethelgard-cli/src/renode.rs:474	fn	log_text	neutral	476: strips timestamp								
+crates/aethelgard-cli/src/renode.rs:484	fn	bounded	neutral	486: finds abort line								
+crates/aethelgard-cli/src/renode.rs:517	const	BEGIN	neutral	517: sentinel string								
+crates/aethelgard-cli/src/renode.rs:518	const	END	neutral	518: sentinel string								
+crates/aethelgard-cli/src/renode.rs:524	const	FLASH_LOG	place	524: sysbus.flashController log command	A	? N if a peripheral name inside a command counts as a name only		twin	turn on the flash controller access log in Renode	524: `sysbus.flashController` is the H7 platform's flash peripheral name; doc 521 cites FLASH_OPTSR_CUR	no	H7 command text unchanged
+crates/aethelgard-cli/src/renode.rs:528	const	FLASH_LOG_ON	place	528: Renode answer line naming flashController	N			text	Renode's answer line to the flash log command	528: expected log line names `flashController`, matched as a string only	no	matched string only
+crates/aethelgard-cli/src/renode.rs:530	const	LOCKED	neutral	531: Renode locked-peripheral warnings								
+crates/aethelgard-cli/src/renode.rs:538	fn	locked_sources	neutral	541: parses locked warning source								
+crates/aethelgard-cli/src/renode.rs:563	struct	BootPlan	counted	572: BootPlan fields (5100 P132)								
+crates/aethelgard-cli/src/renode.rs:624	const	PROBE_BEGIN	neutral	624: probe sentinel								
+crates/aethelgard-cli/src/renode.rs:625	const	PROBE_END	neutral	625: probe sentinel								
+crates/aethelgard-cli/src/renode.rs:628	const	RELEASE	neutral	628: release sentinel								
+crates/aethelgard-cli/src/renode.rs:639	fn	run_for	neutral	641: RunFor command format								
+crates/aethelgard-cli/src/renode.rs:647	impl	BootPlan<'_>	neutral	647: impl container								
+crates/aethelgard-cli/src/renode.rs:653	fn	instructions	neutral	662: MIPS times time								
+crates/aethelgard-cli/src/renode.rs:669	fn	last_start	neutral	672: last reset release								
+crates/aethelgard-cli/src/renode.rs:686	fn	injection_ns	neutral	690: injection instant from last start								
+crates/aethelgard-cli/src/renode.rs:698	fn	timer_hooks	place	710: finds TIM{n}.CR1 in image registers by name	A	? S by 12a: body reads image register names TIM{n}.CR1		periph	each motor timer's CR1 address and solved registers for hooks	705,710,719: image registers matched by ST names `TIM{n}.CR1` and prefix `TIM{n}.`	no	H7 path unchanged
+crates/aethelgard-cli/src/renode.rs:734	fn	port_hooks	counted	741: port hooks use moder/afr addresses (5100 P133)								
+crates/aethelgard-cli/src/renode.rs:755	fn	boot_hooks	neutral	757: hook command list, no chip content								
+crates/aethelgard-cli/src/renode.rs:805	fn	capture_commands	counted	809: LogPeripheralAccess commands (5100 P134)								
+crates/aethelgard-cli/src/renode.rs:833	fn	logged_sources	counted	843: RCC and PWR sources (5100 P135)								
+crates/aethelgard-cli/src/renode.rs:858	fn	reads	counted	861: read commands (5100 P136)								
+crates/aethelgard-cli/src/renode.rs:937	fn	assert_reset	counted	945: RCC log off around cold writes (5100 P137)								
+crates/aethelgard-cli/src/renode.rs:962	fn	cold	counted	966: cold RCC writes (5100 P138)								
+crates/aethelgard-cli/src/renode.rs:972	fn	vtor	neutral	973: cpu VectorTableOffset, Arm VTOR								
+crates/aethelgard-cli/src/renode.rs:979	fn	rearm	neutral	981: rewrites boot word and record words								
+crates/aethelgard-cli/src/renode.rs:1010	fn	probe_reads	neutral	1011: reads boot word and record								
+crates/aethelgard-cli/src/renode.rs:1030	fn	witness_levels	neutral	1037: logLevel per device								
+crates/aethelgard-cli/src/renode.rs:1061	fn	stimuli	neutral	1070: device stimulus properties								
+crates/aethelgard-cli/src/renode.rs:1083	fn	droop_schedule	neutral	1088: droop schedule from resets								
+crates/aethelgard-cli/src/renode.rs:1123	fn	probe_at	neutral	1125: probe instant from bound								
+crates/aethelgard-cli/src/renode.rs:1130	fn	probe_count	neutral	1131: counts released resets								
+crates/aethelgard-cli/src/renode.rs:1150	fn	commands	counted	1152: monitor command list (5100 P139)								
+crates/aethelgard-cli/src/renode.rs:1196	enum	Read	counted	1202: Read variants incl BrownOut (5100 P140)								
+crates/aethelgard-cli/src/renode.rs:1222	struct	Unplaced	neutral	1224: unplaced I2C lines								
+crates/aethelgard-cli/src/renode.rs:1234	type	Judged	neutral	1234: type alias								
+crates/aethelgard-cli/src/renode.rs:1237	struct	Observed	counted	1244: Observed fields (5100 P141)								
+crates/aethelgard-cli/src/renode.rs:1328	struct	Unwitnessed	neutral	1329: unmodelled record fields								
+crates/aethelgard-cli/src/renode.rs:1337	impl	Unwitnessed	neutral	1337: impl container								
+crates/aethelgard-cli/src/renode.rs:1339	fn	cost_ns	neutral	1340: cost to ns at MIPS								
+crates/aethelgard-cli/src/renode.rs:1349	fn	unmodelled_costs	neutral	1352: cost from step hooks								
+crates/aethelgard-cli/src/renode.rs:1370	fn	record_words	neutral	1371: words of a record								
+crates/aethelgard-cli/src/renode.rs:1376	fn	words_at	neutral	1377: status then value words								
+crates/aethelgard-cli/src/renode.rs:1386	fn	unwitnessable	neutral	1395: filter of unmodelled identity reads								
+crates/aethelgard-cli/src/renode.rs:1403	fn	unmodelled_hook	neutral	1404: hook index arithmetic								
+crates/aethelgard-cli/src/renode.rs:1412	fn	cost_anchor	neutral	1419: anchor word is brown_out.word_at, a record word								
+crates/aethelgard-cli/src/renode.rs:1425	fn	mux_of	neutral	1426: splits device path								
+crates/aethelgard-cli/src/renode.rs:1434	fn	windows	neutral	1435: mux GPIO set log windows, Renode SPI mux								
+crates/aethelgard-cli/src/renode.rs:1463	fn	own_lines	neutral	1477: device lines, SYSRESETREQ mark is Arm								
+crates/aethelgard-cli/src/renode.rs:1519	fn	attribute	neutral	1540: attributes log lines to steps, Renode/I2C/SPI								
+crates/aethelgard-cli/src/renode.rs:1672	struct	Motor	counted	1673: Motor fields (5100 P142)								
+crates/aethelgard-cli/src/renode.rs:1685	fn	motors	counted	1693: builds Motor list (5100 P143)								
+crates/aethelgard-cli/src/renode.rs:1713	struct	Serial	counted	1733: Serial fields (5100 P144)								
+crates/aethelgard-cli/src/renode.rs:1745	fn	serials	counted	1755: builds Serial list (5100 P145)								
+crates/aethelgard-cli/src/renode.rs:1787	struct	Captured	neutral	1788: capture files								
+crates/aethelgard-cli/src/renode.rs:1796	const	CAPTURE_MAX_BYTES	neutral	1796: byte cap								
+crates/aethelgard-cli/src/renode.rs:1802	const	CAPTURE_MAX_FILES	neutral	1802: file cap								
+crates/aethelgard-cli/src/renode.rs:1806	struct	SerialWitness	counted	1816: SerialWitness fields (5100 P146)								
+crates/aethelgard-cli/src/renode.rs:1846	impl	SerialWitness	neutral	1846: impl container								
+crates/aethelgard-cli/src/renode.rs:1849	fn	pattern_out	place	1851: calls tx.routed(m,a) on MODER/AFR words	S	? 10c thin delegate: body only forwards the MODER/AFR word pair to PinMux::routed; S by job (AF)		pinmux	is the TX pin on its alternate function at send and at end	1851-1852: tx_at_send and tx_at_end MODER/AFR words passed to tx.routed(m,a)	no	H7 path unchanged
+crates/aethelgard-cli/src/renode.rs:1856	fn	serial_who	neutral	1858: label string								
+crates/aethelgard-cli/src/renode.rs:1866	type	WirePast	neutral	1866: type alias								
+crates/aethelgard-cli/src/renode.rs:1877	fn	wire_past_window	neutral	1883: wire_ns budget								
+crates/aethelgard-cli/src/renode.rs:1896	fn	frame_echo_ns	neutral	1898: frame times spacing								
+crates/aethelgard-cli/src/renode.rs:1910	fn	past_window	neutral	1918: sums port budgets								
+crates/aethelgard-cli/src/renode.rs:1929	fn	static_serial_findings	counted	1938: silicon BRR findings (5100 P147)								
+crates/aethelgard-cli/src/renode.rs:1964	fn	serial_findings_of	counted	2052: serial findings with MODER/AF text (5100 P148)								
+crates/aethelgard-cli/src/renode.rs:2118	fn	hex_bytes	neutral	2121: hex formatting								
+crates/aethelgard-cli/src/renode.rs:2129	const	STAMP_GRAIN_NS	neutral	2129: grain from MIPS								
+crates/aethelgard-cli/src/renode.rs:2134	struct	MotorWitness	neutral	2138: MotorWitness status fields								
+crates/aethelgard-cli/src/renode.rs:2174	fn	observer_edges	neutral	2193: parses LED state change lines								
+crates/aethelgard-cli/src/renode.rs:2206	fn	witness_motor	neutral	2229: edge sequence judge, observer edges only								
+crates/aethelgard-cli/src/renode.rs:2281	struct	LevelWitness	neutral	2284: LevelWitness fields								
+crates/aethelgard-cli/src/renode.rs:2300	fn	witness_level	neutral	2321: observer level judge, no register read								
+crates/aethelgard-cli/src/renode.rs:2346	fn	level_findings_of	place	2356: message names timer CEN rise	N			text	finding text for an output held at a static level	2356: message names the timer's CEN rise	no	string only
+crates/aethelgard-cli/src/renode.rs:2369	fn	motor_who	place	2370: formats TIM{}_CH{}	N			text	names a motor output in findings	2370: label format `TIM{}_CH{}` is ST timer-channel naming	no	string only
+crates/aethelgard-cli/src/renode.rs:2375	fn	static_motor_findings	counted	2384: PSC ARR CCR message (5100 P149)								
+crates/aethelgard-cli/src/renode.rs:2405	fn	witness_findings_of	place	2411: message names ARR and CCR ticks	N			text	finding text for a motor output's edges	2411: message names ARR and CCR ticks	no	string only
+crates/aethelgard-cli/src/renode.rs:2482	fn	unrouted_line	neutral	2486: matches Renode mux warning text								
+crates/aethelgard-cli/src/renode.rs:2492	fn	bus_word	neutral	2494: i2c or spi word								
+crates/aethelgard-cli/src/renode.rs:2501	fn	who	counted	2502: names device and wire (5100 P150)								
+crates/aethelgard-cli/src/renode.rs:2508	fn	absent_address	neutral	2512: parses Renode unknown-slave warning, comment-only citation of model file								
+crates/aethelgard-cli/src/renode.rs:2538	fn	absent_by_step	neutral	2544: attributes absent addresses by status hook								
+crates/aethelgard-cli/src/renode.rs:2604	fn	value	neutral	2605: parses hex line								
+crates/aethelgard-cli/src/renode.rs:2615	fn	log_body	neutral	2616: strips stamp								
+crates/aethelgard-cli/src/renode.rs:2622	fn	log_stamped	neutral	2625: parses Renode stamp								
+crates/aethelgard-cli/src/renode.rs:2645	const	LEVELS	neutral	2645: Renode log levels								
+crates/aethelgard-cli/src/renode.rs:2648	fn	is_log_line	neutral	2649: level prefix check								
+crates/aethelgard-cli/src/renode.rs:2657	fn	witness_shaped	neutral	2659: device-shaped log line								
+crates/aethelgard-cli/src/renode.rs:2670	fn	device_line	neutral	2671: skips model lines								
+crates/aethelgard-cli/src/renode.rs:2676	fn	sentinels	neutral	2677: sentinel check								
+crates/aethelgard-cli/src/renode.rs:2698	fn	judge_boot	counted	2745: boot judge (5100 P151)								
+crates/aethelgard-cli/src/renode.rs:3421	type	Seen	neutral	3421: tuple alias								
+crates/aethelgard-cli/src/renode.rs:3435	fn	hooks_of	neutral	3442: parses hook lines by count and stamp								
+crates/aethelgard-cli/src/renode.rs:3478	struct	TimerWitness	neutral	3480: TimerWitness fields, CEN only in comment								
+crates/aethelgard-cli/src/renode.rs:3501	struct	StopSeen	neutral	3504: StopSeen fields								
+crates/aethelgard-cli/src/renode.rs:3511	fn	dshot_window_end	neutral	3512: anchor plus window								
+crates/aethelgard-cli/src/renode.rs:3519	fn	timer_witnesses	place	3533: Hook::Cr1 value & 1 and before & 1 test CEN	S	? A by amendment 7: job neutral (witness per timer); S by 12a: body reads CR1 word bit 0		periph	each hooked timer's enable anchor and judge stop from hooks	3533: `value & 1 == 1 && before & 1 == 0` is TIMx_CR1.CEN, bit 0; stop reads cr1 words	no	H7 path unchanged
+crates/aethelgard-cli/src/renode.rs:3594	fn	witness_motor_in	neutral	3602: edges in window, cen_rises count only								
+crates/aethelgard-cli/src/renode.rs:3642	fn	anchor_findings	place	3720: c & 1 != 0 tests CR1 CEN; TIM{n} names	A			periph	anchor, DShot window and stop findings per timer	3720: `c & 1 != 0` tests CR1 CEN; 3656,3730 `TIM{n}` names; 3664,3768 CEN, CR1 text	no	H7 path unchanged
+crates/aethelgard-cli/src/renode.rs:3803	fn	wire_past_run	neutral	3804: wire past run								
+crates/aethelgard-cli/src/renode.rs:3828	struct	PortInjection	counted	3835: PortInjection fields (5100 P152)								
+crates/aethelgard-cli/src/renode.rs:3851	fn	frame_echo	neutral	3854: echo count from Inject and Tdr hooks								
+crates/aethelgard-cli/src/renode.rs:3883	fn	port_injections	neutral	3906: injection from hooks, mux words only passed								
+crates/aethelgard-cli/src/renode.rs:4014	fn	brown_out_findings	counted	4023: FLASH_OPTSR_CUR BOR_LEV findings (5100 P153)								
+crates/aethelgard-cli/src/renode.rs:4059	fn	pwr_findings	counted	4062: PWR findings (5100 P154)								
+crates/aethelgard-cli/src/renode.rs:4072	const	PWR_ACCESS_FINDING	place	4072: kind pwr_access	N			text	kind string of the PWR access finding	4072: kind `pwr_access` names the PWR peripheral	no	string only
+crates/aethelgard-cli/src/renode.rs:4077	fn	drive_findings	place	4083: message names output types and MOE	N			text	finding for the I2C pins' and timers' access log	4083: message names MOE and output types	no	string only
+crates/aethelgard-cli/src/renode.rs:4089	const	DRIVE_ACCESS_FINDING	neutral	4089: kind drive_access								
+crates/aethelgard-cli/src/renode.rs:4095	fn	clock_findings	counted	4101: clock findings (5100 P155)								
+crates/aethelgard-cli/src/renode.rs:4108	const	CLOCK_ACCESS_FINDING	neutral	4108: kind clock_access								
+crates/aethelgard-cli/src/renode.rs:4115	fn	access_boots	neutral	4125: log accesses over given sources								
+crates/aethelgard-cli/src/renode.rs:4156	fn	serial_witnesses	counted	4188: tx/rx moder afr reads (5100 P156)								
+crates/aethelgard-cli/src/renode.rs:4268	fn	capture_findings	neutral	4279: capture dir check								
+crates/aethelgard-cli/src/renode.rs:4325	fn	witness_findings	neutral	4338: I2C/SPI witness findings								
+crates/aethelgard-cli/src/renode.rs:4405	fn	witness_finding	neutral	4411: witness vs seen lines								
+crates/aethelgard-cli/src/renode.rs:4443	fn	timeouts_without_the_boot_word	neutral	4451: timeout records								
+crates/aethelgard-cli/src/renode.rs:4458	const	NOT_WITNESSABLE	neutral	4458: kind string								
+crates/aethelgard-cli/src/renode.rs:4475	fn	unmodelled_finding	neutral	4494: unmodelled device finding								
+crates/aethelgard-cli/src/renode.rs:4547	fn	identity_finding	neutral	4563: identity record finding								
+crates/aethelgard-cli/src/renode.rs:4599	struct	Probe	neutral	4602: Probe fields								
+crates/aethelgard-cli/src/renode.rs:4616	fn	undisturbed_boot_word_ns	neutral	4620: boot word instant								
+crates/aethelgard-cli/src/renode.rs:4665	fn	probes	neutral	4666: delegates to probes_in								
+crates/aethelgard-cli/src/renode.rs:4669	fn	probes_in	neutral	4679: probe sentinels and reads								
+crates/aethelgard-cli/src/renode.rs:4739	fn	build	neutral	4743: parses renode build line								
+crates/aethelgard-cli/src/renode.rs:4755	fn	status_name	place	4758: match on TXIS TC RXNE STOPF RXP EOT status flag names	A	? S: arms are ST ISR flag names; or N: names only matched		periph	name a record's status as a verdict kind	4758-4763: TXIS TC RXNE STOPF RXP EOT (ST I2C/SPI status flags) to timeout_* kinds	risk	arms write emitted kind strings
+TOTAL				159 items read, 13 places found, lines 1-4768								

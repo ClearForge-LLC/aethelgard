@@ -1,0 +1,57 @@
+id	field	value	reason
+kernel_clock:KernelClockRefusal.<tag kind>	class	N	The three kind tags (dead switch, not running, unknown) mean a clock that cannot drive its peripheral; generic meaning, only 'kernel clock' is RCC vocabulary (rule 3). Lens 2's reading.
+R:KernelClockUnknown	class	N	A peripheral's clock that cannot be judged: generic meaning; 'kernel clock' is the ST name; its why sub-reasons are classed on their own (rule 3, tie-break g).
+R:KernelClockNotRunning	class	N	The clock a peripheral starts on does not run: generic meaning, ST name (rule 3).
+R:KernelClockDeadSwitch	class	N	A clock mux switched while one input is not running: a glitch-free mux's generic constraint; the RCC page cites it but does not define the meaning (rule 3).
+H:ardupilot_clock:TABLE_TSV	class	V	include_str! of the held TSV, plumbing: 1219 classed PARTS_JSON, POWER_PARTS_JSON and OUTPUT_SPEEDS_JSON V the same way; the table and its columns are classed in clock-table.tsv.
+H:radio:TABLE	class	V	include_str! of radio-parts.json, plumbing, as 1219's PARTS_JSON (V); the table is classed by its columns (H:radio-parts.json). Not in lens 2's sample: ruled for consistency with H:ardupilot_clock:TABLE_TSV.
+R:ForeignClockOscillatorUnsupported	class	V	The foreign firmware's held clock table has no row for the declared oscillator: no ST name or value set in the kind (tie-break c: the table is classed apart).
+R:ForeignClockNotArduPilots	class	V	A declared foreign clock differs from the held ArduPilot table's: no ST name; the table is classed apart (tie-break c).
+H:power-parts.json|power_parts:RawMcuArduPilot.oscillators	class	V	A container of oscillator rows; its nested columns are classed on their own (tie-break g), and its own name and meaning are generic.
+H:power-parts.json|power_parts:RawArduPilotOscillator.spi_kernel_hz	class	N	Keyed by SPI1 to SPI6, only matched (amendment 3), values in Hz: 1219 classed the same column N as RawMcuArduPilot.spi_kernel_hz, which this one replaced.
+kernel_clock:DeadInput.why	class	S ?	Lens 2's doubt kept: PLL1 states and the RCC_PLLCFGR enable (RM0433 p. 371); the states could read as generic.
+kernel_clock:NotRunning.<tag why>	class	S ?	Lens 2's doubt kept: PLL1 states and the RCC_PLLCFGR enable (RM0433 p. 371).
+kernel_clock:KernelClockRefusal.input	class	S ?	Lens 2's doubt kept: an ST clock-tree signal name at a kernel mux position (RM0433 Figure 51), its value set read from held Selector tables.
+kernel_clock:DeadInput.input	class	S ?	As KernelClockRefusal.input.
+H:kernel_clock:MEDIUM	class	S ?	Lens 2's doubt kept: PLL1VCOSEL position 1 with Q maxima indexed by VOS scale (DS12117 Table 40); Hz figures, but keyed by ST codes.
+R:NoDshotDmaRequest	class	V	A DShot output whose candidate timers raise no update DMA request: generic meaning; the request numbering is the held table H:motor:UP_REQUESTS, classed S apart (tie-break c).
+R:MotorPinResetPull	class	V	A motor output on a pin an internal pull holds from reset: generic meaning; the pin list is held data (tie-break c).
+motor:SolvedClock.adc	class	V	A container: its fields are classed on their own (tie-break g); 'adc' is not ST vocabulary.
+kernel_clock:KernelClockRefusal.dead	class	V	A container of the mux inputs not running; its fields are classed on their own (tie-break g).
+motor:SolvedClock.kernel_switch	class	N	A container (tie-break g) whose own name 'kernel switch' is RCC vocabulary: N, as 1219's SolvedClock.hse.
+H:ardupilot-h7-clock.tsv|pll1_divm	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL1_DIVM_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+H:ardupilot-h7-clock.tsv|pll1_divn	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL1_DIVN_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+H:ardupilot-h7-clock.tsv|pll1_divp	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL1_DIVP_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+H:ardupilot-h7-clock.tsv|pll2_divm	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL2_DIVM_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+H:ardupilot-h7-clock.tsv|pll2_divn	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL2_DIVN_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+H:ardupilot-h7-clock.tsv|pll2_divq	class	N	Builder ruling, reversing the builder's own S: the column holds ArduPilot's #define factor (STM32_PLL2_DIVQ_VALUE), a plain integer, not the register encoding; generic PLL arithmetic, only the name is ST's (rule 3; tie-break c, the set is a held table's). The two lens-2 workers split (N; S ?).
+place:L2R-39	class	N	A status-word sentinel (0x2202_0003) the engine defines; only its name is ST's flag RXNE (rule 3).
+place:L2R-38	class	N	As STATUS_RXNE: an engine sentinel named after TXIS.
+place:L2R-40	class	N	As STATUS_RXNE: an engine sentinel named after STOPF.
+place:L2R-41	class	N	As STATUS_RXNE: an engine sentinel named after RXP.
+place:L2R-75	class	A	A judge: its job (judge a foreign boot's serial swap and inversion options) is neutral at the signature, its body ST's (amendment 7).
+place:L2R-12	class	S ?	A struct classed by its fields (amendment 6b): its one field holds ST GPIO port register words per ST port; lens 2's N doubt kept as the flag.
+place:L2R-10	class	S ?	Decodes an ioline_t through the ST GPIO port address map: a reader of ST register addresses takes S (amendment 12a); doubt as lens 1's A.
+place:L2R-60	class	S ?	A struct whose fields are ADC register addresses (CR, DR) and the ADSTART bit: classed by its fields (amendment 6b).
+place:crates/aethelgard-cli/src/renode.rs:2134	class	V	Read again: every field is a count, a stamp or a status string; CEN appears in a doc comment only (comment-only tokens, CLASSES §2). Not a place.
+place:L2R-21	class	N	Matches a pin name against the SWD pins and refuses them: a name matched against a table (tie-break b).
+place:crates/aethelgard-cli/src/renode.rs:3519	class	S ?	Reads the timer's CR1 word and tests CEN at bit 0: a reader of ST register words takes S (amendment 12a); amendment 7's job test is for judges and emitters.
+place:L2R-56	class	V	Its variants (Gpio, I2c, Spi, Timer, Serial, Adc) are generic peripheral kinds.
+place:L2R-57	class	S ?	Derives a peripheral's kind from its ST instance-name prefix (GPIOx, I2Cn, SPIn, TIMn): an instance-keyed derivation (amendment 11).
+place:L2R-62	class	N	Looks a serial peripheral's Renode name up in the stock table: a match only.
+place:L2R-33	class	N	An engine boot-word sentinel; the meaning (the external crystal's failure detector fired) is generic, the name HSE/CSS ST's (rule 3).
+place:L2R-68	class	N	A OnceLock cache of names computed from the stock table, not a literal list (amendment 10 does not apply).
+place:L2R-65	class	N	Matches log text the Renode GPIO model writes: ST vocabulary in strings only.
+place:crates/aethelgard-cli/src/renode.rs:4755	class	N	Maps a record's status to a verdict name; the arms carry ST flag names as strings only.
+place:L2R-06	class	V	A one-line delegate: classed by its own body (amendment 10), which is a neutral call.
+place:crates/aethelgard-ir/src/solve.rs:2156	class	A	A judge (validate the motor outputs before the search) with a neutral job and an ST body: the timers' update DMA requests (dma_served) and TIMn naming (amendment 7).
+place:crates/aethelgard-svd-hal/src/board.rs:5197	class	N	Human text naming GPIOx, TIMn and the SPI kernel-clock selection: ST names in strings only. Lens 1's reader called it neutral: a reading miss.
+place:L2R-09	class	A	Translates ChibiOS PAL_LINE(GPIOx, n) to a pin name: a neutral job whose body holds the ST port layout (A to K, 16 per port).
+place:L2R-11	class	N	Its fields (where, text, mask) are generic; its job (one writer of a register in ecosystem source) names ST registers only by its use.
+place:L2R-01	class	D ?	A literal name list is D (amendment 10), though ArduPilot's own list; lens 2's N (amendment 11b) doubt kept.
+place:crates/aethelgard-ir/src/solve.rs:1700	class	S ?	A struct classed by its fields (amendment 6b): its candidates hold (pin, AF number) pairs, an ST numbering.
+place:L2R-17	class	S	Enumerates every pin of ports A to K, 16 each: the ST port numbering itself, not a judge or emitter (amendment 7 does not apply).
+place:crates/aethelgard-cli/src/renode.rs:2300	class	V	Read again: a level witness from edges and stamps; nothing ST. Not a place.
+place:crates/aethelgard-cli/src/renode.rs:1849	class	N	A thin delegate forwarding a (MODER, AFR) word pair: classed by its own body (amendment 10), which only passes the words on; their names are ST's.
+place:crates/aethelgard-svd-hal/src/board.rs:603	class	A	An emitter template (amendment 9): the emitted shared I2C wait code reads ISR bits TXIS, TC, RXNE and STOPF; its job is neutral.
+place:L2R-46	class	N	Says what a record's status word means for a read; ST names only.

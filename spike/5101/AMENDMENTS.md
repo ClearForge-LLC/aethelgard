@@ -154,3 +154,38 @@ Each amendment says what it changes and why. None changes `spike/1219/` or `spik
 ## A3 · `spike/5101/run.sh`: one line differs from `1219`'s
 
 The scratch path is `~/.cache/aet-5101`. The output, `$here/out`, is already `spike/5101/out`. The reader, `$here/reader.py`, is now the A1 copy. The architect's ruling supersedes the WO's "`$here/../1219/reader.py`".
+
+## A4 · "Changed" reads the value set, not its bookkeeping
+
+**Why:** the WO defines a changed entry by its `json`, `variants` or `rust_type`, and says a moved `at` line is neither. Each variant in the inventory also carries its own `at` and a `used` list, which names every committed specification that uses it. Both move without any change to the value set. Between `1219` and the base, the committed current specifications grew from 34 to 51, so a whole-object comparison flags 32 entries. Only four of them have a different value set, name or type.
+
+**The rule:** `delta.py` compares each variant's JSON name and Rust name, and ignores its `at` and `used`. The four changed entries are listed in `NEW.md` §2. A literal reading would have re-classed 28 more entries for a moved line or a new fixture.
+
+## A5 · Step 3 reads non-test code, and tallies test modules
+
+**Why:** `spike/5100/CLASSES.md` §1 says test code (`#[cfg(test)]` modules, `tests/`, `fixtures/`) is "tallied, not classed", and step 3 classes by `CLASSES.md`, unchanged. The ruling of 2026-12-25T00:45Z quoted the five files' full length, 24,765 lines. Of those, 6,929 are `#[cfg(test)]` modules.
+
+**What was read:** the readers read 17,836 lines of non-test code, item by item. These are the files, with the test lines that were tallied, not classed:
+
+| File | Non-test lines read | Test lines tallied |
+|---|---|---|
+| `svd-hal/src/board.rs` | 1–9,070 | 9,071–10,818 (1,748) |
+| `cli/src/renode.rs` | 1–4,768 | 4,769–9,317 (4,549) |
+| `ir/src/solve.rs` | 1–2,856 | 2,857–3,327 (471) |
+| `ir/src/board.rs` | all 836 | none |
+| `eda/src/board.rs` | 1–306 | 307–467 (161) |
+
+`items.py` lists every item with its span, 541 non-test items in all, and every reader returned one row per item with an evidence line (`lens1/read-r*.tsv`).
+
+## A6 · Lens 2's input is salted and opaque; agreement is on class
+
+- **The input:** lens 2 is given every row lens 1 classed S or flagged `?` (IR units), or found as a place (step 3), plus 5100's 55 single-lens rows, all under opaque ids (`Q001`…). These are mixed with a seeded sample (seed 5101) of rows lens 1 left neutral: 30 IR rows classed N, V or D, and 20 items read as neutral. Shown only the rows lens 1 had flagged, lens 2 could tell what lens 1 thought; the salt prevents that, and it also measures lens 1's misses. The key is `lens2/places-key.tsv`.
+- **Agreement:** two lenses agree when their **class** matches. A `?` either lens raised is kept on the final row, with lens 2's doubt text if it gave one. Disagreements on class are ruled in `overrides.tsv`.
+- **A ruled-up row's seam:** a 5100 row that lens 2 classed N (seam `text`), and that a ruling made S or A, takes 5100's seam. This applies to one row, `L2R-12`.
+
+## A7 · Two rulings by precedent, not by a lens
+
+- **`H:radio:TABLE`** (lens 1 D) and **`H:ardupilot_clock:TABLE_TSV`** (lens 1 S `?`, lens 2 V) are both `include_str!` of a held file. `1219` classed `PARTS_JSON`, `POWER_PARTS_JSON` and `OUTPUT_SPEEDS_JSON` V, as plumbing, so both are V; the tables themselves are classed by their columns.
+- **`RawArduPilotOscillator.spi_kernel_hz`:** lens 1 put it at S and lens 2 at N. It replaced `RawMcuArduPilot.spi_kernel_hz`, which `1219` classed N by its amendment 3, so it is N.
+
+No amendment here changes one of `1219`'s committed classes, or a class rule.

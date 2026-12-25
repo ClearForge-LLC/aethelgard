@@ -2,3 +2,4 @@ current version 37; 51 committed current specifications; 29 files set aside
 K 401  R 376  H 216 (data files 3 + pin table, columns 535; source items 212)  T 316
 K paths seen in files 548, in dump 547; K entries no file writes: 8; enum values no file uses: 38
 reader: every data key is a source key
+join: 1842 entries classed; LIST.md and COUNT.md written

@@ -14407,7 +14407,7 @@
    "json": "u64",
    "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:21",
    "value": "64_000_000",
-   "cites": "no citation"
+   "cites": "STMicroelectronics RM0433 Rev 9 (sha256 672a9433\u2026, ~/.cache/aet-1211/ds/rm0433-rev9.pdf); ArduPilot stm32h7_mcuconf.h at Copter-4.7.2 (sha256 67f48e5f\u2026, ~/.cache/aet-4400h/src/ap/libraries/AP_HAL_ChibiOS/hwdef/common/stm32h7_mcuconf.h), p. 341 (the HSI predivider selects 8, 16, 32 or 64 MHz by HSIDIV); the header's line 104 (STM32_HSIDIV_DIV1)"
   },
   {
    "unit": "H",
@@ -14417,7 +14417,7 @@
    "json": "u64",
    "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:23",
    "value": "1",
-   "cites": "no citation"
+   "cites": "STMicroelectronics RM0433 Rev 9 (sha256 672a9433\u2026, ~/.cache/aet-1211/ds/rm0433-rev9.pdf); ArduPilot stm32h7_mcuconf.h at Copter-4.7.2 (sha256 67f48e5f\u2026, ~/.cache/aet-4400h/src/ap/libraries/AP_HAL_ChibiOS/hwdef/common/stm32h7_mcuconf.h), p. 394 (RCC_D1CFGR D1CPRE[3:0], the D1 domain core prescaler); the header's line 289 (STM32_D1CPRE_DIV1)"
   },
   {
    "unit": "H",
@@ -14427,7 +14427,7 @@
    "json": "u64",
    "at": "crates/aethelgard-ir/src/ardupilot_clock.rs:24",
    "value": "2",
-   "cites": "no citation"
+   "cites": "STMicroelectronics RM0433 Rev 9 (sha256 672a9433\u2026, ~/.cache/aet-1211/ds/rm0433-rev9.pdf); ArduPilot stm32h7_mcuconf.h at Copter-4.7.2 (sha256 67f48e5f\u2026, ~/.cache/aet-4400h/src/ap/libraries/AP_HAL_ChibiOS/hwdef/common/stm32h7_mcuconf.h), p. 394 (RCC_D1CFGR HPRE[3:0], the D1 domain AHB prescaler); the header's line 290 (STM32_D1HPRE_DIV2)"
   },
   {
    "unit": "H",
