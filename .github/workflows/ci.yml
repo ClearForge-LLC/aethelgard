@@ -253,8 +253,7 @@ jobs:
     # balanced plan (ci/shard.sh), and 20 minutes per shard is a target. 45 -> 60 (AET-WO-1314, ruled
     # on PR #227, comment 6991936758): one plan, shard 4 at 36.0 min on run 44382374239 and cut at
     # 45.3 min on run 44392056403, runner variance; still catches a hang, 15 minutes later.
-    # AET-WO-4426 step 0 THROWAWAY (reverted before the build): room for the alone pass.
-    timeout-minutes: 120
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -308,7 +307,6 @@ jobs:
             target/ci-shard/result.txt
             target/ci-shard/entries.tsv
             target/ci-shard/shard.tsv
-            target/ci-shard/alone.log
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7

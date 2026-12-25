@@ -482,32 +482,6 @@ run() {
   # after the tests, before any refusal.
   AET_ANSWERS=$(cd "$out" && pwd)/answers.log; export AET_ANSWERS
   : >"$AET_ANSWERS"
-  # AET-WO-4426 step 0 THROWAWAY (reverted before the build; REFIT RULE 1): this shard runs only its rows of
-  # spike/4426/alone.tsv, each one invocation with run's own cargo arguments: `alone` one name on one thread, `family` a
-  # family's names at the default threads. No normal pass and no result: the shard fails at the end by design.
-  if [ -r "$here/../spike/4426/alone.tsv" ]; then
-    local sk kind est bin names rc thr nm row rows
-    : >"$out/alone.log"
-    { grep -m1 'model name' /proc/cpuinfo || true; echo "nproc $(nproc)"; } | tee -a "$out/alone.log"
-    # Read the plan first: a loop fed by a process substitution leaves its descriptor open in cargo, and the CLI refuses a
-    # tool call that inherits one (B2; the first pass, run 51828998860, lost five tests to fd 63).
-    mapfile -t rows < <(grep -v '^#' "$here/../spike/4426/alone.tsv")
-    ls -l /proc/self/fd | tee -a "$out/alone.log"
-    for row in "${rows[@]}"; do
-      IFS="$TAB" read -r sk kind est bin names <<<"$row"
-      [ "$sk" = "$k" ] || continue
-      read -ra nm <<<"$names"
-      thr=(); [ "$kind" = alone ] && thr=(--test-threads=1)
-      echo "ALONE-BEGIN $kind $bin ${names// /,} $EPOCHREALTIME" | tee -a "$out/alone.log"
-      set +e
-      cargo test --workspace "${FEATURES[@]}" -- --exact "${nm[@]}" "${thr[@]}" </dev/null 2>&1 | tee -a "$out/alone.log"
-      rc=${PIPESTATUS[0]}
-      set -e
-      echo "ALONE-END $kind $bin rc=$rc $EPOCHREALTIME" | tee -a "$out/alone.log"
-    done
-    compiled_in "$out/alone.log"
-    die "shard $k: THROWAWAY alone pass done (AET-WO-4426 step 0); no normal pass, no result"
-  fi
   # An empty name list would make --exact run every test: refuse it per suite.
   mapfile -t ws < <(names "$shard" ws)
   mapfile -t br < <(names "$shard" bridge)
