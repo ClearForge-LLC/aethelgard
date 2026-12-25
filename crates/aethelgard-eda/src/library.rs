@@ -16,7 +16,7 @@ use crate::sexpr::{self, Sx};
 /// sha256 its bytes must have. The pins live
 /// here, in the consumer: a data crate that pinned its own files would be
 /// checking itself (AET-WO-1304).
-const PINS: [(&str, &str); 70] = [
+const PINS: [(&str, &str); 74] = [
     (
         "footprints/Diode_SMD.pretty/D_SOD-123.kicad_mod",
         "fd16785935b01254e1076f490e12f0f096da73cf087adefce51225585c62557a",
@@ -294,6 +294,23 @@ const PINS: [(&str, &str); 70] = [
     (
         "symbols/Switch.kicad_symdir/SW_Push.kicad_sym",
         "650beb4ee58eda52928926b1eb0ad8b11dedaacc9ad1334bb4d3a920c38c9814",
+    ),
+    // `AET-WO-1325`: the mounting holes.
+    (
+        "footprints/MountingHole.pretty/MountingHole_2.2mm_M2_Pad.kicad_mod",
+        "8151349225b5b0f8d5e6639d032b0b418a068c1881128a4e055820f69ab4f853",
+    ),
+    (
+        "footprints/MountingHole.pretty/MountingHole_2.7mm_M2.5_Pad.kicad_mod",
+        "2c45edc9571e3c3447ce01539c68469f1e0f8cc36c94642b41ba89eeb5ad500f",
+    ),
+    (
+        "footprints/MountingHole.pretty/MountingHole_3.2mm_M3_Pad.kicad_mod",
+        "8eb6a47c889b4aae89dca05264d1860d3ad1c78a0ccf15b72e54fdb7e9bb1a74",
+    ),
+    (
+        "symbols/Mechanical.kicad_symdir/MountingHole_Pad.kicad_sym",
+        "ca49dd64295e9455cb552f7d298cf9a5540f59a7ddf48bb2b1172091b023837c",
     ),
     (
         "LICENSE.md",
@@ -667,6 +684,37 @@ mod tests {
         }
     }
 
+    /// `AET-WO-1325` Q3, ruled: each mounting hole the IR admits is a
+    /// vendored footprint of that drill, one plated round pad with no net,
+    /// whose radius is the row's, read from the footprint and not restated.
+    #[test]
+    fn each_mounting_hole_row_is_its_vendored_footprint() {
+        for row in aethelgard_ir::envelope::MOUNTING_HOLES {
+            let fp = footprint(row.footprint).unwrap();
+            let pads: Vec<&Sx> = fp.children("pad").collect();
+            assert_eq!(pads.len(), 1, "{}", row.footprint);
+            let pad = pads[0];
+            assert_eq!(
+                (pad.arg(2), pad.arg(3)),
+                (Some("thru_hole"), Some("circle")),
+                "{}",
+                row.footprint
+            );
+            assert!(pad.child("net").is_none(), "{}", row.footprint);
+            let um = |sx: &Sx, i: usize| sexpr::nm(sx.arg(i).unwrap()).unwrap() / 1000;
+            let drill = pad.child("drill").unwrap();
+            assert_eq!(um(drill, 1), i64::from(row.drill_um), "{}", row.footprint);
+            let size = pad.child("size").unwrap();
+            assert_eq!(um(size, 1), um(size, 2), "{}", row.footprint);
+            assert_eq!(
+                um(size, 1),
+                2 * i64::from(row.pad_radius_um),
+                "{}",
+                row.footprint
+            );
+        }
+    }
+
     #[test]
     fn the_tables_name_every_vendored_library() {
         let (sym, fp) = tables("/s/lib").unwrap();
@@ -682,14 +730,17 @@ mod tests {
         // `AET-WO-4411`: the radio module's symbol library and our derived footprint library.
         assert!(sym.contains("(uri \"/s/lib/symbols/RF_Module.kicad_symdir\")"));
         assert!(fp.contains("(uri \"/s/lib/footprints/Aethelgard_RF.pretty\")"));
-        assert_eq!(sym.matches("(lib ").count(), 18);
+        // `AET-WO-1325`: the mounting hole's symbol and footprint libraries.
+        assert!(sym.contains("(uri \"/s/lib/symbols/Mechanical.kicad_symdir\")"));
+        assert!(fp.contains("(uri \"/s/lib/footprints/MountingHole.pretty\")"));
+        assert_eq!(sym.matches("(lib ").count(), 19);
         // `AET-WO-4240c`: the crystal's footprint library.
         assert!(fp.contains("(uri \"/s/lib/footprints/Crystal.pretty\")"));
         // `AET-WO-4300k`: our power library, and the diode and fuse footprints.
         assert!(sym.contains("(uri \"/s/lib/symbols/Aethelgard_Power.kicad_symdir\")"));
         assert!(fp.contains("(uri \"/s/lib/footprints/Diode_SMD.pretty\")"));
         assert!(fp.contains("(uri \"/s/lib/footprints/Fuse.pretty\")"));
-        assert_eq!(fp.matches("(lib ").count(), 19);
+        assert_eq!(fp.matches("(lib ").count(), 20);
         assert!(sexpr::parse(&sym).is_ok() && sexpr::parse(&fp).is_ok());
     }
 }

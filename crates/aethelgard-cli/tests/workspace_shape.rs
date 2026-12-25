@@ -387,7 +387,7 @@ fn eda_has_only_its_known_files_keys_and_dependencies() {
 /// and ours), and `src/lib.rs` is its only Rust.
 #[test]
 fn kicad_lib_has_only_its_known_files_keys_and_no_dependencies() {
-    const DATA: [&str; 71] = [
+    const DATA: [&str; 75] = [
         "data/aethelgard/README.md",
         "data/aethelgard/footprints/Aethelgard_RF.pretty/ESP32-C3-WROOM-02.kicad_mod",
         "data/aethelgard/footprints/Aethelgard_Sensor.pretty/Bosch_LGA-10_2x2mm_P0.5mm.kicad_mod",
@@ -442,6 +442,11 @@ fn kicad_lib_has_only_its_known_files_keys_and_no_dependencies() {
         "data/kicad-10.0.7/footprints/TestPoint.pretty/TestPoint_Pad_D1.0mm.kicad_mod",
         "data/kicad-10.0.7/symbols/Connector.kicad_symdir/TestPoint.kicad_sym",
         "data/kicad-10.0.7/symbols/Switch.kicad_symdir/SW_Push.kicad_sym",
+        // `AET-WO-1325`: the mounting holes.
+        "data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_2.2mm_M2_Pad.kicad_mod",
+        "data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_2.7mm_M2.5_Pad.kicad_mod",
+        "data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_3.2mm_M3_Pad.kicad_mod",
+        "data/kicad-10.0.7/symbols/Mechanical.kicad_symdir/MountingHole_Pad.kicad_sym",
         // `AET-WO-1315`: the hot-plug bulk capacitor.
         "data/kicad-10.0.7/footprints/Capacitor_SMD.pretty/CP_Elec_8x10.kicad_mod",
         "data/kicad-10.0.7/symbols/Device.kicad_symdir/C_Polarized.kicad_sym",
