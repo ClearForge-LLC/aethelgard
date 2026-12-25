@@ -5,7 +5,7 @@
 **Author:** Claude (architect) · **Builder:** a new builder, session `aet1325`, strong tier, with a full adversarial pass and a reduction pass.
 **Phase:** P4. Roadmap §7.1 orders it "after the engine work order and before `4500`" (`roadmap.md:1559`).
 **Written and ordered 2026-12-25.** No owner decision, no hardware and no other work order gates it. It starts today.
-**Cadence:** one measure-first stop (step 0), then the build to the ruling, ending in **one PR**.
+**Cadence:** step 0 measures first and posts its tables on the bus. Then the build goes straight on, to the rulings below, ending in **one PR**. Step 0 is a stop only if one of the flag-and-stop conditions hits (architect, 2026-12-25T06:45Z, so the builder doesn't idle).
 
 ## The owner's direction
 
@@ -83,38 +83,41 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
 
 ## The architect's ruling on the schema
 
-- **This work order owns the IR schema bump to the next version.** At `de3c4adb` the version is 37 (`crates/aethelgard-ir/src/lib.rs:194`), so the next is 38. Re-read it at your base. If another merge takes 38 first, renumber at rebase and say so, as `4416` did.
-- **Slice F, a later work order, rides that version after this one merges.**
-- **If the envelope can be expressed as optional keys under the `RUL-14` precedent, with no bump,** you measure that at step 0 and **stop with the choice**. You do not pick on your own.
+**Ruled (architect, 2026-12-25T06:45Z): (b), optional keys at the current version, with no bump.**
+- A bump would change all 39 committed specifications' sha256s, and with them every `boards/*` header and `fab/sentinel-01-bench/package/MANIFEST.json`. Those sit in #519's and `aet4415`'s fences. The byte-identical gate (`INV-08`) could not hold.
+- Each new key must meet `RUL-14`'s 2026-11-17 terms: its absence is the conservative case. It adds no part, relaxes no check, and the board is judged as the board it describes. In practice, a specification that declares no envelope is judged exactly as today, and every committed file stays byte-identical.
+- **A key whose absence would relax a check is a stop** (below). So is an envelope that cannot be expressed as such keys: then report what would need a bump.
+- Slice F, a later work order, rides whatever version is current then, and owns any bump it needs.
 
-## Step 0: measure first, then stop
+## Step 0: measure first, then post
 
-Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on the base, and stop with one table per item below, a recommendation, and a build plan. A failed prediction is information: say so plainly.
+Commit `spike/1325/PREDICTIONS.md` **before** any measurement. Then measure on the base, and post one table per item below, with a build plan, on the bus. A failed prediction is information: say so plainly.
 
-1. **The schema choice.** For each option, state:
+1. **The keys** (ruled (b), above). For each new key, state:
    - the keys and their shapes;
    - for (b), whether each key's absence is the conservative case by `RUL-14`'s 2026-11-17 terms: it adds no part, relaxes no check, and is judged as the board it describes;
    - **every committed file the option moves.** A bump changes every committed specification's `schema_version`, so it changes each one's sha256. That sha256 is written into `boards/*` headers and into `fab/sentinel-01-bench/package/MANIFEST.json`. Count them at the base: at `de3c4adb`, 39 committed specifications are at version 37 (7 in `examples/`, 28 in the cli's fixtures, 3 in the IR's, 1 template).
    - **whose fence each moved file is in.** `examples/*.json` are `aet4415`'s. `boards/sentinel-01*` and `fab/sentinel-01-bench` are #519's.
 
-   The options are:
-   - **(a)** a bump to the next version;
-   - **(b)** optional keys at the current version, with no bump.
-
-   **Stop with the table. The architect picks.**
+   Post the table on the bus. **This is not a stop** unless a key fails `RUL-14`'s terms.
 2. **The fence.** Name every file outside this work order's fence that the build needs, with the reason for each. Likely candidates:
    - `eda/src/schematic.rs`, whose `EmitError` holds the outline refusals (:116, :127);
    - `pour.rs` and `fill.rs`, since a plane fill must keep out of a hole;
    - the cli's `kicad.rs`, if `check drc --spec`'s judgement lives there.
 
-   A file in another builder's fence is a stop, not a widening you take.
+   **Pre-ruled widening (architect, 2026-12-25T06:45Z):**
+   - `eda/src/schematic.rs`, for new `EmitError` variants only, appended. The part gate at `:1682` is `AET-WO-5102`'s; don't touch it.
+   - The eda plane-fill code (`pour.rs` and any eda `fill.rs`), for the hole keep-out only.
+   - The cli's `kicad.rs`, for drill and hole output only.
+   
+   Name what you touch in each. Any other file, and any file in another builder's open fence (the cli's `fill.rs` is `AET-WO-4425`'s), is a stop, not a widening you take.
 3. **The split plan.** List each item of `route.rs` and the module it moves to. Name the proof that the split is byte-identical, which must be one someone else can rerun:
    - every moved item's text is unchanged, apart from `use` lines and visibility (state how you show it);
    - every committed board, fab file and eda golden is identical after it, by sha256.
 4. **The three rows, measured at the base:**
    - **`1234`:** which committed boards change if the target becomes the pads of the most shared nets. If any moves, list the options. The fixture's `IMU_CS` on PB12 is the known case.
    - **`1236`:** the guard keeps each reference's length and permutes only references of the same prefix and length (`AET-WO-1313.FEEDBACK.md:163-166`). **`spike/1313/rename_perm.py` is not committed at `main`**, so write the guard in Rust from that description, as an eda test. Predict, then measure, its result on each committed board.
-   - **`1237`:** how much each committed board's margins move under every order of its `test_points`. Sentinel-01's order was chosen, judged and ordered (`fab/sentinel-01-bench/ORDERED.sha256`). It cannot move. If closing the row moves any committed board, that is a stop with options, for example a canonical order equal to every committed order, or a guard that the judged order is the emitted order.
+   - **`1237`:** how much each committed board's margins move under every order of its `test_points`. Sentinel-01's order was chosen, judged and ordered (`fab/sentinel-01-bench/ORDERED.sha256`). It cannot move. **Ruled:** close it without moving any committed board. Add a guard that the judged order is the emitted order, so a reorder is refused rather than silently re-judged, with a plant and a mutant. A canonical order is adopted only if it equals every committed order. Otherwise it is a stated follow-up.
 5. **The cost:** the changed lines you expect, outside the split commit.
 
 ## The build, after the ruling: stages, each item one commit, one PR

@@ -5,7 +5,7 @@
 **Author:** Claude (architect) · **Builder:** `aet5100`, which holds `5100`'s and `5101`'s classes and tools. Strong tier, with a full adversarial pass and a reduction pass.
 **Phase:** P5's first module (`spike/5100/BOUNDARY.md` §3, order 1). It is built in P4, before P5's trigger, because it moves no verdict.
 **Written and ordered 2026-12-25.**
-**Cadence:** one measure-first stop (step 0), then the build, ending in **one PR**.
+**Cadence:** step 0 measures first and posts its tables on the bus. Then the build goes straight on, ending in **one PR**. Step 0 stops only where an item below says so (architect, 2026-12-25T06:45Z).
 
 ## The owner's direction
 
@@ -92,14 +92,15 @@ Scotty, 2026-12-25: more builders at once, and larger chunks per builder, each e
 > - `offboard.rs`;
 > - any change to a refusal's kind, text or exit code that step 0 did not list and the architect did not rule.
 
-## Step 0: measure first, then stop
+## Step 0: measure first, then post
 
-Commit `spike/5102/PREDICTIONS.md` **before** any measurement. Then measure on the base, and stop with one table per item, a recommendation, and a build plan.
+Commit `spike/5102/PREDICTIONS.md` **before** any measurement. Then measure on the base, and post one table per item, with a build plan, on the bus.
 
 1. **Every part gate at the base,** not only `BOUNDARY.md`'s list. Use `rg` on Furnace for the part string and for every compare against a `PART` constant, in non-test code.
    - At `de3c4adb` there is at least one more: `crates/aethelgard-eda/src/schematic.rs:1682` (`spec.mcu.part != "STM32H753ZITx"`).
    - For each gate, give: its refusal kind, its message, its exit code, and the tests that pin each.
-   - **A gate outside the four sites is the architect's to add or leave.** List it, and stop.
+   - **Ruled (architect, 2026-12-25T06:45Z):** `schematic.rs:1682` is in this work order, as a fifth site. Touch only that gate's comparison in `schematic.rs`, because `AET-WO-1325` appends `EmitError` variants in the same file.
+   - Any other gate found outside these five sites is the architect's to add or leave. List it, and stop.
 2. **Where an unknown part is refused today,** for each entry: `validate`, `solve`, `generate`, `emit`, `check pinout` and the twin. Say whether deciding the family at `validate` changes any refusal's kind, text, exit code, or which refusal comes first. **If anything changes, stop with the options.**
 3. **`reserved_pins`' callers.** Routing it through `Family` changes its signature. List every caller, and say whether any output moves.
 4. **The ratchet's design:**
