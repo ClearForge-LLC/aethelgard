@@ -161,12 +161,12 @@ pub fn check(
         read_write: Vec::new(),
         writable,
     };
-    let version = kicad::pinned(version(invocation(
+    let version = version(invocation(
         run::args(["version"]),
         &scratch.tool,
         "status-version",
         Vec::new(),
-    ))?)?;
+    ))?;
     // One refill of a run's copy, saved over it: its exit code, sandbox,
     // findings, and the re-save's zones, which must be the emitted board's.
     let refill = |i: usize, name: &str| -> Result<_, Stop> {

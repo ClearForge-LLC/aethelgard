@@ -1532,10 +1532,7 @@ fn check_kicad(
         read_write: Vec::new(),
         writable: Vec::new(),
     };
-    let version = kicad::pinned(version(invocation(
-        run::args(["version"]),
-        "status-version",
-    ))?)?;
+    let version = version(invocation(run::args(["version"]), "status-version"))?;
     let report = scratch.tool.join("report.json");
     let [noun, verb] = check.verb();
     let mut args = run::args([noun, verb, "--exit-code-violations", "--format", "json"]);
@@ -1645,11 +1642,7 @@ fn check_support(
         read_write: Vec::new(),
         writable: Vec::new(),
     };
-    // Pinned as `check drc` and `check erc` are (`AET-WO-1607` (1), `1311` F4).
-    let version = kicad::pinned(version(invocation(
-        run::args(["version"]),
-        "status-version",
-    ))?)?;
+    let version = version(invocation(run::args(["version"]), "status-version"))?;
     let net = scratch.tool.join("input.net");
     let mut args = run::args(["sch", "export", "netlist", "--format", "kicadsexpr", "-o"]);
     args.push(net.clone().into_os_string());
@@ -2513,31 +2506,6 @@ fn renode_env() -> Vec<(&'static str, OsString)> {
     ]
 }
 
-/// The Renode a boot needs. The stock table and the boot's measured facts
-/// are Renode 1.17.0's; another Renode is a fact the twin does not have
-/// (`INV-06`). Its build is the tools image's,
-/// [`RENODE_BUILD`](aethelgard_twin::platform::RENODE_BUILD): a stock 1.17.0
-/// judges nested interrupts wrongly with no warning (`AET-WO-1605`) and
-/// hard-faults unmodified ArduPilot (`AET-WO-4400f` §2), so any other build,
-/// or none named, is refused by name (`AET-WO-4400g` §1.5).
-fn renode_pinned(version: &str, build: Option<&str>) -> Result<(), run::Stop> {
-    let pinned = format!("Renode v{}", aethelgard_twin::platform::RENODE_VERSION);
-    if version != pinned {
-        return Err(run::Stop::unusable(
-            "renode",
-            format!("`{version}` is not the {pinned} the twin's platform is pinned to"),
-        ));
-    }
-    let want = aethelgard_twin::platform::RENODE_BUILD;
-    if build != Some(want) {
-        return Err(run::Stop::renode_build_not_pinned(format!(
-            "Renode's build is {}, not the tools image's `{want}`, the only build the twin's judges are measured on (AET-WO-1605, AET-WO-4400g)",
-            build.map_or_else(|| "not named".to_owned(), |b| format!("`{b}`"))
-        )));
-    }
-    Ok(())
-}
-
 /// Writes the configuration every Renode run reads into `dir`, the tool's
 /// scratch, and returns its path.
 fn renode_config(dir: &Path) -> Result<PathBuf, run::Stop> {
@@ -2723,11 +2691,11 @@ fn simulate_with(
         return Err(renode::hung("its `--version`", bounds.wall));
     }
     let version = version_of("renode", &reported)?;
-    // Every verdict names the build Renode reported (`AET-WO-4400g` §1.5),
-    // and a boot's archive does (`AET-WO-2205` §1.1); every call, a plain
-    // load too, refuses any build but the pinned one.
+    // Every verdict names the build Renode reported (`AET-WO-4400g` §1.5), and a boot's archive does (`AET-WO-2205`
+    // §1.1). The build is the pinned one because Renode's set is (`run::TOOL_SETS`, AET-WO-4420): a stock 1.17.0
+    // judges nested interrupts wrongly with no warning (`AET-WO-1605`) and hard-faults unmodified ArduPilot
+    // (`AET-WO-4400f` §2).
     let build = renode::build(&reported.stdout);
-    renode_pinned(&version, build.as_deref())?;
     // A declared droop: the rail is solved once, before the boot, and its
     // crossings become the resets the boot renders (`AET-WO-2301`, ruled D1).
     let droop = match ready.as_ref().and_then(|r| r.rail.as_ref()) {
