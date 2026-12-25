@@ -98,6 +98,7 @@ check "every row sits in its rank's table" \
   '[ -z "$(in_tables | while read -r i t; do r=$(rank_of "$i"); [ "$r" = "$t" ] || { [ "$r" = - ] && [ "$t" = Unranked ]; } || echo "$i"; done)" ]'
 check "the package ELF's rows are judged behind its boot word (BOOT names it)" \
   '[ "$(verdict all PKG-W0)" = agree ] && [ "$(verdict all PKG-B2-01)" = agree ]'
+check "every ELF of the kit has its boot word (BOOT names each)" '! grep -q "no boot word known" "$OUT/all.md"'
 check "every bor-programmed row waits for bor.sh" \
   '[ -z "$(awk -F"\t" "\$9 == \"bor-programmed\" { print \$1 }" "$here/rows.tsv" | while read -r i; do line all "$i" | grep -q "needs BOR_LEV programmed" || echo "$i"; done)" ]'
 [ $skip = 1 ] || grep -E '^\| PKG-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.pkg-counts"
