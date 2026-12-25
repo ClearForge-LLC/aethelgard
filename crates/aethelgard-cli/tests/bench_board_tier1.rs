@@ -903,7 +903,9 @@ mod kit_binding {
                 .split('|')
                 .map(|c| c.trim().replace('`', "").to_lowercase().replace('_', ""))
                 .collect();
-            let ok = if r.id.starts_with("PKG-B2-") {
+            let ok = if r.elf != PACKAGE_ELF {
+                false
+            } else if r.id.starts_with("PKG-B2-") {
                 cells.len() > 4
                     && cells[1] == r.register.to_lowercase().replace('_', "")
                     && [&r.address, &r.mask, &r.expected]
@@ -962,7 +964,13 @@ mod kit_binding {
         let edited = sheet.replacen("| `0x10c7123c` |", "| `0x10c7123d` |", 1);
         assert_ne!(edited, sheet);
         let e = sheet_lines(&rows, &edited).unwrap_err();
-        assert!(e.contains("I2C1.TIMINGR") || e.contains("PKG-B2-"), "{e}");
+        assert!(e.contains("PKG-B2-"), "{e}");
+        // A sheet row moved onto another ELF: refused by name.
+        let mut elsewhere = rows.clone();
+        let i = elsewhere.iter().position(|r| r.id == "PKG-W1").unwrap();
+        elsewhere[i].elf = "sentinel-01-minimal.elf".to_owned();
+        let e = sheet_lines(&elsewhere, &sheet).unwrap_err();
+        assert!(e.starts_with("PKG-W1:"), "{e}");
     }
 
     #[test]

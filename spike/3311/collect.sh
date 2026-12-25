@@ -148,8 +148,9 @@ sheet 3310-C "$ECTL" "$SCTL"
 # ==== AET-WO-3311: the new sets, after every 3310 row so none of theirs moves. ====
 
 # ledger_set PREFIX ELF DUMP: one row per row of ledger::bench_rows, in its order (the kit_binding test holds the set
-# to the ledger at HEAD). FLASH.OPTSR_CUR's BOR_LEV: bor-programmed when it predicts 11 (this Nucleo since bor.sh,
-# AET-WO-3310 F16); a row predicting 00 is `record`, ruled 2026-12-25T10:00Z ("bor-programmed Nucleo").
+# to the ledger at HEAD, mask and expected included). FLASH.OPTSR_CUR's BOR_LEV: bor-programmed when it predicts 11
+# (this Nucleo since bor.sh, AET-WO-3310 F16); a row predicting 00 is `record` (never judged; its mask and expected stay
+# the ledger's), ruled 2026-12-25T10:00Z ("bor-programmed Nucleo").
 ledger_set() {
   [ -r "$3" ] || { echo "collect: no $3" >&2; exit 1; }
   awk -F'|' -v p="$1" -v e="$2" -v f="$3" '
@@ -158,7 +159,7 @@ ledger_set() {
       reg = t($2); addr = t($3); mask = t($4); ex = t($5); why = t($7); kind = "judge"; pre = "none"
       if (reg == "FLASH.OPTSR_CUR (BOR_LEV)") {
         if (ex == "0x0000000c") pre = "bor-programmed"
-        else { kind = "record"; mask = "-"; ex = "-"; why = "record: bor-programmed Nucleo (ruled 10:00Z): the row predicts the part as delivered; " why }
+        else { kind = "record"; why = "record: bor-programmed Nucleo (ruled 10:00Z): the row predicts the part as delivered; " why }
       }
       printf "%s-%03d\t%s\t%s:%d\t%s\t%s\t%s\t%s\t%s\t%s\t-\t%s\n", p, ++n, e, f, FNR, reg, addr, mask, ex, kind, pre, why
     }' "$3"
@@ -223,7 +224,8 @@ supply PWR_CR3 record - 'record: write-once since power-on, the first writer'"'"
 fi
 
 # ==== rank.tsv (AET-WO-3311 (C)): id and rank for each new row, read by run.sh --all-unattended (R1 first, then R2, R3,
-# then the rows no rank names: the sheets' rows that 3310 ran). A ledger set's ranks are spike/3311/rank.sh's, row by
+# then the rows no rank names: the sheets' rows that 3310 ran). REF's dump is sentinel-01-minimal's at HEAD, which
+# kit_binding holds equal to REF's rows. A ledger set's ranks are spike/3311/rank.sh's, row by
 # row in the dump's order (gawk runs there, on Furnace; the kit only reads the result). BENCH.md's own rows are its pass
 # lines, so R1.
 if [ "${2:-}" = rank ]; then
@@ -231,6 +233,7 @@ if [ "${2:-}" = rank ]; then
   rank_set() { # rank_set PREFIX DUMP
     bash "$here/rank.sh" "$SB" "$2" | awk -F'\t' -v p="$1" '{ printf "%s-%03d\t%s\n", p, NR, $2 }'
   }
+  rank_set REF "$D/sentinel-01-minimal.bench-rows.md"
   rank_set PKG-L "$D/sentinel-01.bench-rows.md"
   bash "$0" "$ref" | awk -F'\t' '$1 ~ /^PKG-(B2-|W|CSR1$|D3CR$|CR3$)/ { print $1 "\tR1" }'
 fi
