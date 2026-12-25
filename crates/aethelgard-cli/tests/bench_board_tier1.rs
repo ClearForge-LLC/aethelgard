@@ -767,6 +767,8 @@ mod kit_binding {
         address: String,
         mask: String,
         expected: String,
+        kind: String,
+        pre: String,
     }
 
     fn kit_rows(tsv: &str) -> Vec<Row> {
@@ -781,6 +783,8 @@ mod kit_binding {
                     address: f[4].to_owned(),
                     mask: f[5].to_owned(),
                     expected: f[6].to_owned(),
+                    kind: f[7].to_owned(),
+                    pre: f[8].to_owned(),
                 }
             })
             .collect()
@@ -839,6 +843,19 @@ mod kit_binding {
                     i + 1
                 ));
             }
+            // Every ledger row is judged, but BOR_LEV, ruled 10:00Z: 11 waits
+            // for bor.sh, and 00 is `record` on this bor-programmed Nucleo.
+            let (kind, pre) = match (w[0] == "FLASH.OPTSR_CUR (BOR_LEV)", w[3].as_str()) {
+                (true, "0x0000000c") => ("judge", "bor-programmed"),
+                (true, _) => ("record", "none"),
+                _ => ("judge", "none"),
+            };
+            if r.kind != kind || r.pre != pre {
+                return Err(format!(
+                    "{}: kind {} and precondition {}, not the ruled {kind} and {pre}",
+                    r.id, r.kind, r.pre
+                ));
+            }
         }
         if let Some(r) = set.get(want.len()) {
             return Err(format!(
@@ -889,8 +906,10 @@ mod kit_binding {
 
     /// The kit's rows cut from `BENCH.md` by line: each names its line, and
     /// that line still says what the row does, so a row whose line moved under
-    /// an edit above it is refused. A B2 row's four cells must equal its own;
-    /// a record's line must carry its address, a supply row's its register.
+    /// an edit above it is refused. A B2 row's four cells must equal its own,
+    /// judged; a word's line must carry its address, a supply row's its
+    /// register, and each the kind, mask and expected value step 0 item 2
+    /// gave it (ruled 10:00Z), read from the line where the line states it.
     fn sheet_lines(kit: &[Row], sheet: &str) -> Result<usize, String> {
         let lines: Vec<&str> = sheet.lines().collect();
         let mut n = 0;
@@ -912,17 +931,30 @@ mod kit_binding {
                 .split('|')
                 .map(|c| c.trim().replace('`', "").to_lowercase().replace('_', ""))
                 .collect();
+            let cell = |i: usize| cells.get(i).map_or("", String::as_str);
+            let judged =
+                |mask: &str, ex: &str| r.kind == "judge" && r.mask == mask && r.expected == ex;
+            let record = r.kind == "record" && r.mask == "-" && r.expected == "-";
             let ok = if r.elf != PACKAGE_ELF {
                 false
             } else if r.id.starts_with("PKG-B2-") {
                 cells.len() > 4
                     && cells[1] == r.register.to_lowercase().replace('_', "")
-                    && [&r.address, &r.mask, &r.expected]
-                        .iter()
-                        .zip(&cells[2..5])
-                        .all(|(h, c)| *h == c)
+                    && r.address == cells[2]
+                    && judged(cell(3), cell(4))
+                    && r.pre == "none"
             } else if r.id.starts_with("PKG-W") {
-                cells.len() > 2 && cells[2] == r.address
+                cell(2) == r.address
+                    && match r.id.as_str() {
+                        "PKG-W0" => judged("0xffffffff", cell(4)) && r.pre == "none",
+                        "PKG-W1" => {
+                            judged("0x0000000c", "0x0000000c")
+                                && r.pre == "bor-programmed"
+                                && cell(4).starts_with("bits 3:2 = 11")
+                        }
+                        "PKG-W2" | "PKG-W3" | "PKG-W4" | "PKG-W6" | "PKG-W7" => record,
+                        _ => false,
+                    }
             } else {
                 let name = r
                     .register
@@ -931,9 +963,16 @@ mod kit_binding {
                     .unwrap_or("")
                     .to_lowercase()
                     .replace('_', "");
-                cells.len() > 2
-                    && cells[1].starts_with(&name)
-                    && cells[2].starts_with("after the boot")
+                cell(1).starts_with(&name)
+                    && cell(2).starts_with("after the boot")
+                    && match r.id.as_str() {
+                        "PKG-CSR1" => {
+                            cell(1).contains("under 0x0000e000") && judged("0x0000e000", cell(3))
+                        }
+                        "PKG-D3CR" => judged("0xffffffff", cell(3)),
+                        "PKG-CR3" => record,
+                        _ => false,
+                    }
             };
             if !ok {
                 return Err(format!(
@@ -945,6 +984,38 @@ mod kit_binding {
             n += 1;
         }
         Ok(n)
+    }
+
+    /// Across the kit: no judged row under a mask that judges nothing, and
+    /// rank.tsv ranks exactly the new rows (`PKG-`, `MIN-`, `S02-`), so none
+    /// of them runs unranked and no rank names a row the kit lacks.
+    fn kit_wide(rows: &[Row], rank: &str) -> Result<(), String> {
+        for r in rows.iter().filter(|r| r.kind == "judge") {
+            match u32::from_str_radix(r.mask.trim_start_matches("0x"), 16) {
+                Ok(m) if m != 0 => {}
+                _ => return Err(format!("{}: judged under mask {}", r.id, r.mask)),
+            }
+        }
+        let mut ranked: Vec<&str> = rank
+            .lines()
+            .skip(1)
+            .map(|l| l.split('\t').next().unwrap())
+            .collect();
+        let mut new: Vec<&str> = rows
+            .iter()
+            .filter(|r| ["PKG-", "MIN-", "S02-"].iter().any(|p| r.id.starts_with(p)))
+            .map(|r| r.id.as_str())
+            .collect();
+        ranked.sort_unstable();
+        new.sort_unstable();
+        if ranked != new {
+            let odd = new
+                .iter()
+                .find(|i| !ranked.contains(i))
+                .or(ranked.iter().find(|i| !new.contains(i)));
+            return Err(format!("rank.tsv and the new rows differ at {odd:?}"));
+        }
+        Ok(())
     }
 
     fn kit_source(id: &str) -> String {
@@ -974,6 +1045,25 @@ mod kit_binding {
         assert_ne!(edited, sheet);
         let e = sheet_lines(&rows, &edited).unwrap_err();
         assert!(e.contains("PKG-B2-"), "{e}");
+        // A row's cut changed against what its line says: refused by name.
+        for (id, field, v) in [
+            ("PKG-D3CR", "mask", "0x00000000"),
+            ("PKG-W0", "expected", "0x2100b008"),
+            ("PKG-W4", "kind", "judge"),
+            ("PKG-W1", "pre", "none"),
+            ("PKG-B2-01", "kind", "record"),
+        ] {
+            let mut planted = rows.clone();
+            let r = planted.iter_mut().find(|r| r.id == id).unwrap();
+            match field {
+                "mask" => r.mask = v.to_owned(),
+                "expected" => r.expected = v.to_owned(),
+                "kind" => r.kind = v.to_owned(),
+                _ => r.pre = v.to_owned(),
+            }
+            let e = sheet_lines(&planted, &sheet).unwrap_err();
+            assert!(e.starts_with(&format!("{id}:")), "{e}");
+        }
         // A sheet row moved onto another ELF: refused by name.
         let mut elsewhere = rows.clone();
         let i = elsewhere.iter().position(|r| r.id == "PKG-W1").unwrap();
@@ -998,6 +1088,7 @@ mod kit_binding {
                 "{prefix} against {spec}"
             );
         }
+        assert_eq!(kit_wide(&rows, &kit("rank.tsv")), Ok(()));
     }
 
     #[test]
@@ -1032,6 +1123,24 @@ mod kit_binding {
         let mut elsewhere = set.clone();
         elsewhere[3].elf = "sentinel-01-minimal.elf".to_owned();
         named(elsewhere, &set[3].id);
+        let bor = set
+            .iter()
+            .position(|r| r.register == "FLASH.OPTSR_CUR (BOR_LEV)")
+            .unwrap();
+        let mut unbor = set.clone();
+        unbor[bor].pre = "none".to_owned();
+        named(unbor, &set[bor].id);
+        let mut recorded = set.clone();
+        recorded[5].kind = "record".to_owned();
+        named(recorded, &set[5].id);
+        let mut zero = rows.clone();
+        zero[0].mask = "0x00000000".to_owned();
+        let e = kit_wide(&zero, &kit("rank.tsv")).unwrap_err();
+        assert!(e.starts_with(&format!("{}:", rows[0].id)), "{e}");
+        let unranked =
+            kit("rank.tsv").replacen(&format!("\n{}\t", set[7].id), "\nNO-SUCH-ROW\t", 1);
+        let e = kit_wide(&rows, &unranked).unwrap_err();
+        assert!(e.contains(&set[7].id), "{e}");
         let mut short = set.clone();
         short.pop();
         let e = bound(&short, prefix, elf, &sheet).unwrap_err();

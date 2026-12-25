@@ -17,11 +17,14 @@
 #      or no single sha, refuses the ELF: its rows are `unclear`;
 #   2. `probe-rs download`, with `--verify` when this probe-rs's `download --help` offers it, else `probe-rs verify`
 #      after it when that command exists (the header says which ran);
-#   3. `probe-rs reset` (a system reset, SYSRESETREQ), then BENCH_SETTLE seconds (default 3: the sheets ask for at
+#   3. the boot word written 0 (AET-WO-3311 adversarial pass: every ELF writes the same magic at the same SRAM word,
+#      `.aethelgard_boot` is NOLOAD, and a system reset keeps SRAM, so an image that parks before its last write would
+#      otherwise be gated in on the previous image's word); a failed write leaves the ELF's rows `unclear`;
+#   4. `probe-rs reset` (a system reset, SYSRESETREQ), then BENCH_SETTLE seconds (default 3: the sheets ask for at
 #      least 2 s after reset). A reset that fails leaves every row of the ELF `unclear`: this is the gate a BI-r row
 #      (rows.tsv's note: the firmware never writes the register, the row predicts its reset value) is judged behind,
 #      ruled 2026-12-25T10:00Z;
-#   4. one `probe-rs read b32 ADDRESS 1` per distinct address. A read halts nothing the firmware needs: probe-rs 0.32's
+#   5. one `probe-rs read b32 ADDRESS 1` per distinct address. A read halts nothing the firmware needs: probe-rs 0.32's
 #      `read` attaches, reads and resumes the core (cmd/read.rs, `resume_all_cores`).
 #   Every row is then judged from its address's word: agree only when a whole 32-bit word was parsed and
 #   (word & mask) equals the expected value; disagree when it was parsed and differs; unclear when no word was parsed,
@@ -65,9 +68,13 @@ row_ids() { printf '%s\n' "${ALL[@]}" | cut -f1; }
 # Lookups are arrays, never `... | grep -q` under pipefail: grep -q exits at its first match, the writer can die of
 # SIGPIPE, and the pipeline then reads false (a row of the self-test's first full run went missing so).
 declare -A KNOWN ROW_OF ELF_OF RANK
-for r in "${ALL[@]}"; do IFS=$'\t' read -r id e _ <<< "$r"; KNOWN[$id]=1; ROW_OF[$id]=$r; ELF_OF[$id]=$e; done
+for r in "${ALL[@]}"; do
+  IFS=$'\t' read -r id e _ <<< "$r"
+  [ -z "${KNOWN[$id]+x}" ] || die "rows.tsv has $id twice"
+  KNOWN[$id]=1; ROW_OF[$id]=$r; ELF_OF[$id]=$e
+done
 [ -r "$RANKS" ] || die "no $RANKS"
-while IFS=$'\t' read -r id k; do
+while IFS=$'\t' read -r id k || [ -n "$id" ]; do  # a last line without its newline counts
   [ -n "${KNOWN[$id]+x}" ] || die "rank.tsv ranks $id, which rows.tsv has not"
   [[ $k =~ ^R[123]$ ]] || die "rank.tsv ranks $id $k, not R1, R2 or R3"
   [ -z "${RANK[$id]+x}" ] || die "rank.tsv ranks $id twice"
@@ -136,6 +143,7 @@ group() {
   else probe 180 download --disable-progressbars "$path" >/dev/null || note="probe-rs download failed: $(err)"
     [ -z "$note" ] && [ "$FLASH" = "download, then verify" ] && { probe 180 verify --disable-progressbars "$path" >/dev/null || note="probe-rs verify failed: $(err)"; }
   fi
+  [ -z "$note" ] && [ -n "$baddr" ] && { write_word "$baddr" 0x00000000 || note="probe-rs write of 0 to the boot word failed: $(err)"; }
   [ -z "$note" ] && { probe 30 reset >/dev/null || note="probe-rs reset failed: $(err)"; }
   [ -z "$note" ] && sleep "$SETTLE"
   if [ -z "$note" ]; then

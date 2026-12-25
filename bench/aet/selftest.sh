@@ -98,6 +98,8 @@ check "each result line carries rank.tsv's rank" \
 check "the package ELF's rows are judged behind its boot word (BOOT names it)" \
   '[ "$(verdict all PKG-W0)" = agree ] && [ "$(verdict all PKG-B2-01)" = agree ]'
 check "every ELF of the kit has its boot word (BOOT names each)" '! grep -q "no boot word known" "$OUT/all.md"'
+check "each download is followed by the boot word written 0, then the reset" \
+  '[ "$(awk "/^E /{ e = 1; next } e { printf \"%s;\", \$0; e = 0 }" "$S/journal")" = "$(for i in 1 2 3 4 5 6; do printf "W 0x20000000 0x00000000;"; done)" ] && [ "$(grep -A1 "^W 0x20000000 0x00000000" "$S/journal" | grep -c "^R$")" -eq 6 ]'
 check "every bor-programmed row waits for bor.sh" \
   '[ -z "$(awk -F"\t" "\$9 == \"bor-programmed\" { print \$1 }" "$here/rows.tsv" | while read -r i; do line all "$i" | grep -q "needs BOR_LEV programmed" || echo "$i"; done)" ]'
 [ $skip = 1 ] || grep -E '^\| PKG-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.pkg-counts"
@@ -125,10 +127,23 @@ run pkgsums PKG-W0
 check "SHA256SUMS never vouches for the package ELF" '[ "$(verdict pkgsums PKG-W0)" = unclear ] && line pkgsums PKG-W0 | grep -q "is not MANIFEST.json"'
 for m in nope twice r4; do
   fresh "rank-$m"
-  [ $skip = 1 ] || case $m in nope) printf 'NO-SUCH-ROW\tR1\n' ;; twice) printf 'PKG-W0\tR1\n' ;; r4) printf 'PKG-W1\tR4\n' ;; esac >> "$K/rank.tsv"
+  # r4 plants an unranked row, so that only the rank's own check can refuse it (adversarial pass).
+  [ $skip = 1 ] || case $m in nope) printf 'NO-SUCH-ROW\tR1\n' ;; twice) printf 'PKG-W0\tR1\n' ;; r4) printf '3304-B2-01\tR4\n' ;; esac >> "$K/rank.tsv"
+  why=$(case $m in nope) echo "which rows.tsv has not" ;; twice) echo "twice" ;; r4) echo "not R1, R2 or R3" ;; esac)
   run "rank-$m" PKG-W0
-  check "rank.tsv with $m is refused before any probe-rs call" '[ $rc -eq 2 ] && grep -q "^run.sh: rank.tsv ranks" "$OUT/rank-$m.md" && [ ! -s "$S/log" ]'
+  check "rank.tsv with $m is refused before any probe-rs call" '[ $rc -eq 2 ] && grep -q "^run.sh: rank.tsv ranks .*$why" "$OUT/rank-$m.md" && [ ! -s "$S/log" ]'
 done
+fresh rank-nonl; last=$(tail -n 1 "$here/rank.tsv" | cut -f1)
+[ $skip = 1 ] || { head -c -1 "$here/rank.tsv" > "$K/rank.tsv"; [ "$(tail -c 1 "$K/rank.tsv" | od -An -c | tr -d ' ')" != '\n' ]; }
+run rank-nonl "$last"
+check "rank.tsv's last line counts without its newline" '[ "$(line rank-nonl "$last" | awk -F"|" "{ gsub(/ /, \"\", \$11); print \$11 }")" = "$(tail -n 1 "$here/rank.tsv" | cut -f2)" ]'
+fresh rows-twice; [ $skip = 1 ] || tail -n 1 "$here/rows.tsv" >> "$K/rows.tsv"; run rows-twice PKG-W0
+check "a row id twice in rows.tsv is refused" '[ $rc -eq 2 ] && grep -q "^run.sh: rows.tsv has .* twice" "$OUT/rows-twice.md" && [ ! -s "$S/log" ]'
+# The boot word is cleared after each download and before its reset (adversarial pass: SRAM outlives a system reset).
+fresh bootclr-fail; TWIN_FAIL_WRITE=0x20000000 run bootclr-fail PKG-W0 PKG-B2-44
+check "a failed clear of the boot word leaves the ELF's rows unclear" \
+  '[ "$(verdict bootclr-fail PKG-B2-44)" = unclear ] && line bootclr-fail PKG-B2-44 | grep -q "write of 0 to the boot word failed"'
+
 fresh norank; [ $skip = 1 ] || rm "$K/rank.tsv"; run norank PKG-W0
 check "no rank.tsv is refused" '[ $rc -eq 2 ] && grep -q "^run.sh: no .*/rank.tsv" "$OUT/norank.md"'
 # The BI-r gate (ruled 2026-12-25T10:00Z), with the boot word forced to the magic so that only the reset decides.

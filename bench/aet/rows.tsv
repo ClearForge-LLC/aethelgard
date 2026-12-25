@@ -430,7 +430,7 @@ PKG-B2-35	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:204	I2C1.TIMINGR	
 PKG-B2-36	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:205	I2C1.CR2	0x40005404	0x0500d800	0x00000000	judge	none	-	BI: generator
 PKG-B2-37	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:206	I2C2.CR1	0x40005800	0x00ffdfff	0x00000001	judge	none	-	BI: generator; rule
 PKG-B2-38	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:207	I2C2.TIMINGR	0x40005810	0xf0ffffff	0x50d32a40	judge	none	-	BI: generator, read back (the rule holds the fields by inequalities, not the word)
-PKG-B2-39	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:208	I2C2.CR2	0x40005804	0x0500d800	0x00000000	judge	none	-	BI: generator
+PKG-B2-39	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:208	I2C2.CR2	0x40005804	0x0500d800	0x00000000	judge	none	-	BI-r: generator
 PKG-B2-40	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:209	SPI1.CR1	0x40013000	0x0001ff01	0x00001000	judge	none	-	BI: rule
 PKG-B2-41	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:210	SPI1.CFG1	0x40013008	0x705fdfff	0x10070007	judge	none	-	BI: rule
 PKG-B2-42	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:211	SPI1.CFG2	0x4001300c	0xf7fe80ff	0x84400000	judge	none	-	BI: rule

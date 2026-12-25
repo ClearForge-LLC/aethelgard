@@ -172,7 +172,9 @@ ledger_set PKG-L "$EPKG" "$D/sentinel-01.bench-rows.md"
 # refused. BI: the firmware writes the field. BI-r: it never writes the register, and the row predicts the reset value,
 # which run.sh's own system reset before each ELF restores; a reset that fails leaves every row of the ELF unclear.
 # The BI-r addresses: the registers no `write`/`modify` of the generated board.rs or main.rs reaches (STEP0.md §2).
-BIR=" 0x40011008 0x580244d4 0x580244d8 0x580244dc 0x580244e4 0x580244ec 0x580244f4 0xe000e010 0xe000e100 0xe000e104 0xe000e108 0xe000e10c 0xe000e110 0x58024410 0x58024418 0x5802441c 0x5802444c 0x58024454 "
+# I2C2.CR2 (0x40005804) among them: I2c2::init writes only CR1 and TIMINGR, and main.rs makes no I2C2 transfer
+# (adversarial pass; STEP0.md §2's correction).
+BIR=" 0x40005804 0x40011008 0x580244d4 0x580244d8 0x580244dc 0x580244e4 0x580244ec 0x580244f4 0xe000e010 0xe000e100 0xe000e104 0xe000e108 0xe000e10c 0xe000e110 0x58024410 0x58024418 0x5802441c 0x5802444c 0x58024454 "
 first=$(line_of "$SB" '## B2. The register image, read back' '|---')
 i=$((first + 1)); n=0
 while sed -n "${i}p" "$SB" | grep -q '^  | '; do

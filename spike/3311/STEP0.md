@@ -96,7 +96,9 @@ Quoted from `~/.cache/aet-bus/aet3310.md`, "10:00Z: AET-WO-3311 step 0 item 2 ru
 - "**The GPIO rank:** R1 only for a pin the package configures, on a Sentinel-01 build. Build to `rank.sh`'s table. The R1 miss (86 against 15–35) is a recorded prediction miss, not a re-order."
 - "**sentinel-02-bench's `BOR_LEV` row** (predicts 00, this Nucleo is at 11): make it `record`, with the reason "bor-programmed Nucleo", not a row that is `unclear` forever."
 
-**As built** (`spike/3311/collect.sh`): B2's rows are `PKG-B2-01`…`-48`, each note opening `BI:` or `BI-r:` (18 BI-r, on the lines in the table above); words 0, 1 and `CSR1`, `D3CR` are judged; words 2, 3, 4, 6, 7 and `CR3` are `record`; word 5 and the power-cycle reads are no row. A ledger row of `FLASH.OPTSR_CUR (BOR_LEV)` predicting `0x00000000` is cut as `record`, noted "bor-programmed Nucleo (ruled 10:00Z)".
+**Correction (adversarial pass, after the build):** `I2C2.CR2` (`BENCH.md:208`) is **BI-r**, not BI. `I2c2::init` writes only `CR1` and `TIMINGR` (`boards/sentinel-01-bench/src/board.rs`, `impl I2c2<Clocked>`), and `main.rs` makes no I2C2 transfer (L213 binds `_i2c2` and never uses it). My grep counted the transfer function's `CR2` write. So B2 is **29 BI and 19 BI-r**, all 48 still judged: both classes sit behind the same reset gate, and the row's expected `0x00000000` is the reset value. The table above keeps its first reading as the record.
+
+**As built** (`spike/3311/collect.sh`): B2's rows are `PKG-B2-01`…`-48`, each note opening `BI:` or `BI-r:` (19 BI-r after the correction above); words 0, 1 and `CSR1`, `D3CR` are judged; words 2, 3, 4, 6, 7 and `CR3` are `record`; word 5 and the power-cycle reads are no row. A ledger row of `FLASH.OPTSR_CUR (BOR_LEV)` predicting `0x00000000` is cut as `record`, noted "bor-programmed Nucleo (ruled 10:00Z)".
 
 ## 3. The ledger rows
 

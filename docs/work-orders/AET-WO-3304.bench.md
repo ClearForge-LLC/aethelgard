@@ -500,7 +500,7 @@ Filled at the bench. Send the `.sr` file, the three decoder outputs, the `probe-
 
 Run by the architect (t9o777) on the bench NUCLEO-H753ZI with `bench/aet/run.sh --all-unattended`, kit `eac50b4c`, 21:29:19Z, nothing wired. Results: `~/bench-kit-results/aet-eac50b4c/results-20261224T212919Z.md` on Furnace (`AET-WO-3310.FEEDBACK.md` F20). The cells above are copied from that file by `spike/3311/fill-3304.py`; no prediction is edited.
 
-- **The ELF:** sha256 `375fd31a…9c02` checked against §1 before the flash; `download --verify` passed; the boot word reads `0x2100b007`.
+- **The ELF:** sha256 `375fd31a…9c02` checked before the flash, against the kit's `SHA256SUMS`, which holds §1's sha; `download --verify` passed; the boot word reads `0x2100b007`.
 - **This sheet's 49 rows:** 41 agree, **4 disagree**, 4 record, 0 unclear.
 - **The four disagreements:** U5 configure 1, 2, 3 and U5 data status read `0x22020005` (`STATUS_RXP`) against `0x22020000` (OK), each differing in `0x00000005`. The cause is **F19** (`AET-WO-3310.FEEDBACK.md:180`): the generated SPI driver closed each transfer with `IFCR <- EOTC` and never `TXTFC`, so TXTF stayed set and every write to the TxFIFO after U5's identity was ignored (RM0433 Rev 9 §50.4.11). The twin's `STM32H7_SPI` has TXTF only as a tagged flag, so S1 and S2 could not show it. The predictions stand as written; these are the bench's findings against them.
   - `SPI1.SR` read `0x00070012` (TXTF and TXP set, CTSIZE 7): the row's `MODF` bit is 0, and it agrees.

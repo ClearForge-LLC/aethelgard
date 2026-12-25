@@ -28,6 +28,14 @@ M = [
     ("T06", "if !ok {", "if false {", "the_kit_s_bench_md_rows_are_the_lines_they_name", "a sheet row's line"),
     ("T07", '.any(|l| l.ends_with(&format!("  {PACKAGE_ELF}")))', ".any(|_| false)",
      "the_kit_reads_the_package_elf_s_sha_only_from_manifest_json", "no second binding in SHA256SUMS"),
+    ("T08", "if r.kind != kind || r.pre != pre {", "if false {",
+     "a_kit_row_dropped_added_changed_or_moved_is_named", "a ledger row's kind and precondition (ruled 10:00Z)"),
+    ("T09", '"PKG-D3CR" => judged("0xffffffff", cell(3)),', '"PKG-D3CR" => true,',
+     "the_kit_s_bench_md_rows_are_the_lines_they_name", "a supply row's mask and expected (adversarial pass)"),
+    ("T10", "Ok(m) if m != 0 => {}", "Ok(_) => {}", "a_kit_row_dropped_added_changed_or_moved_is_named",
+     "no judged row under a zero mask"),
+    ("T11", "if ranked != new {", "if false {", "a_kit_row_dropped_added_changed_or_moved_is_named",
+     "rank.tsv ranks exactly the new rows"),
 ]
 logs, only = sys.argv[1], sys.argv[2:]
 M = [m for m in M if not only or m[0] in only]

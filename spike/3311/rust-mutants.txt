@@ -5,4 +5,8 @@ T04 killed a set's rows on its own ELF
 T05 killed no row past the ledger's
 T06 killed a sheet row's line
 T07 killed no second binding in SHA256SUMS
-killed 7 of 7
+T08 killed a ledger row's kind and precondition (ruled 10:00Z)
+T09 killed a supply row's mask and expected (adversarial pass)
+T10 killed no judged row under a zero mask
+T11 killed rank.tsv ranks exactly the new rows
+killed 11 of 11

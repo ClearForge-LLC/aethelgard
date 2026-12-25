@@ -59,3 +59,44 @@ Each finding: finding · where · type · recommendation · decision.
 - The 10:00Z condition is met by the reset that already follows every flash: a failed reset sets the group's note, so every row of that ELF is `unclear`.
 - The `bir-reset` case forces the boot word to the magic, so only the reset decides. Its mutant `R05` (the failure ignored) is the ruled "drops the reset gate" mutant.
 - The class is marked in each B2 row's note (`BI:` or `BI-r:`). No column was added, so 3310's 226 rows stay byte for byte.
+
+### The adversarial pass
+
+A fresh reviewer (Opus, read-only, its own stand-in `probe-rs`) read the diff at `6758e7e5`. I checked each finding I acted on against the source.
+
+**F8. The boot-word gate could pass on the previous image's word.** `bench/aet/run.sh` group step 3 · defect · **fixed.**
+- Every ELF writes `0x2100b007` at `0x20000000`. `.aethelgard_boot` is `NOLOAD` (`boards/sentinel-01-bench/firmware/link.x`), and a system reset keeps SRAM. `main.rs` parks without writing the word, for example when `reset_clock` fails (L176–180).
+- So an image that parked would have been gated in on the last image's word. Word 1, every BI-r row, and any row whose expected value is its reset value would then have read `agree`.
+- The fix: `run.sh` writes 0 to the boot word after each download and before the reset. A failed write leaves the ELF's rows `unclear`.
+- Case `bootclr-fail`, plus a journal check in the full run (each download, then the write, then the reset). Mutants `R11` (no write) and `R12` (failure ignored).
+- The twin cannot show the stale word itself, since each replay builds a fresh machine. Whether `probe-rs download`'s loader overwrites `0x20000000` on silicon is not known; the write makes it moot.
+
+**F9. The `rank-r4` plant passed for the wrong reason.** `bench/aet/selftest.sh` · test defect · **fixed.**
+- It ranked `PKG-W1`, already ranked, so "twice" refused it first, and mutant `R08` would have survived.
+- It now plants an unranked row, and each refusal case greps its own message.
+
+**F10. `kit_binding` left columns unbound.** The test · gap · **fixed.**
+- `kind` and `pre` are now bound: the ledger rule for every ledger set, and for each `BENCH.md` row what step 0 item 2 gave it.
+- The words' and supply rows' masks and expected values are held to the lines that state them: word 0's expected, word 1's "bits 3:2 = 11", `CSR1` "under `0x0000E000`" and its prediction, `D3CR`'s prediction.
+- A judged row under a zero mask is refused.
+- `rank.tsv` must rank exactly the `PKG-`, `MIN-` and `S02-` rows.
+- Plants for each, and mutants `T08`–`T11`, all killed.
+
+**F11. Duplicate row ids, and `rank.tsv`'s last line.** `run.sh` · defect · **fixed.**
+- `run.sh` refuses an id twice in `rows.tsv`. Before, the last copy silently hid the first.
+- It reads a last `rank.tsv` line that has no newline.
+- Cases `rows-twice` and `rank-nonl`; mutants `R13` and `R14`.
+
+**F12. `PKG-B2-39` (`I2C2.CR2`) is BI-r, not BI.** `spike/3311/collect.sh`; `STEP0.md` §2 · my error · **fixed.**
+- `I2c2::init` writes only `CR1` and `TIMINGR`, and nothing transfers on I2C2. My grep counted the transfer function's `CR2` write.
+- So B2 is 29 BI and 19 BI-r. The row is judged under the same gate, and its expected value is the reset value.
+
+**F13. The `MIN-` and `S02-` ELFs are bound to main's build by record only.** `bench/aet/SHA256SUMS` · gap · backlog · **architect's.**
+- Tier 1 cannot build firmware, so no test ties `sentinel-01-minimal-main.elf`'s sha (`ca265252`) or the `-txtfc` file (`39e38946`) to main's build.
+- `STEP0.md` §4 records the build and its command.
+- A later rebuild-and-compare belongs with the `bench-package` job (not this fence).
+
+**Considered, not acted on:**
+- The OT/TI cell "& mask": the raw word really is `0x000000c0` (the results file), so it is right as written.
+- 3302's "153 agree" spans both results files, as written; both are cited.
+- 3304 B7's "checked against §1" now says it was checked against `SHA256SUMS`, which holds §1's sha.
