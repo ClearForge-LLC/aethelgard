@@ -34,3 +34,15 @@ M33 guard drops static mut	KILLED		the_adversarial_plants_fail
 M34 guard reads only /// blocks	KILLED		the_adversarial_plants_fail
 M35 guard ends a const only at a bare ;	KILLED		the_adversarial_plants_fail
 killed 34 of 35
+
+# at 88a33362 (F21 built), the ratchet's verdict mutants:
+M14 ratchet ignores a new key	KILLED		a_planted_token_in_a_new_file_fails a_planted_token_in_a_new_item_fails
+M15 ratchet ignores a rise	KILLED		a_planted_token_raising_an_existing_item_fails
+M36 ratchet passes a fall	KILLED		a_key_that_falls_unrewritten_fails
+M37 ratchet ignores a vanished key	KILLED		a_key_that_falls_unrewritten_fails
+
+# at 40336d37 (after the merge of main 6d32730b), the gates whose kill suites the merge touched:
+M3 cli validate admits every part	KILLED		an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
+M4 cli validate refuses in other words	KILLED		an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
+M5 pin_table builds for any part	KILLED		tests::an_unknown_part_is_refused
+M6 pin_table refuses as another kind	KILLED		tests::an_unknown_part_is_refused
