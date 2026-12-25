@@ -121,7 +121,11 @@ tests/board_tier2.rs	build_gives_one_sha256_at_two_paths	1.120
 tests/board_tier2.rs	build_names_the_rustc_cargo_ran	0.460
 tests/board_tier2.rs	connectors_pass_erc_and_drc_with_parity_at_two_and_four_layers	18.5
 tests/board_tier2.rs	d1_s_pin_device_generates_builds_and_proves	142.890
-tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name	33.4
+# AET-WO-4426 item 2 (REFIT RULE 5, a test serialised behind board_tier2's lock: its result less the previous lock-holder's):
+# each_size_sample was 33.4 s; by lock order it took 1158.594 s (run 51787090592), 1965.604 (51801757801) and 834.614
+# (51811844924), shard 18, `ci/shard.sh times_units` over the job logs; 847 s alone (this PR's throwaway, 51836948171).
+# At its worst, rounded up. A floor until a crates/ work order splits it per sample (Q4, ruled 2026-12-25T20:55Z).
+tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name	1965.7
 tests/board_tier2.rs	every_admitted_identifier_character_survives_every_output	264.3
 tests/board_tier2.rs	every_corpus_file_the_reader_accepts_gets_its_stated_kicad_verdict	45.070
 tests/board_tier2.rs	prove_with_spec_tells_a_hand_written_harness_from_the_generated_one	16.2
