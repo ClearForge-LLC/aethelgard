@@ -19,6 +19,7 @@ pub mod connectors;
 mod drawn;
 pub mod ds009;
 pub mod electrical;
+pub mod envelope;
 pub mod ground_split;
 pub mod kernel_clock;
 pub mod levels;
@@ -2630,6 +2631,10 @@ pub enum IrValidationError {
         worst_case_ppm: u64,
         tolerance_ppm: u32,
     },
+    /// Step 13 and step 28 (`AET-WO-1325`): the board's mechanical
+    /// envelope; the kind is the inner refusal's.
+    #[error("{0}")]
+    Envelope(envelope::EnvelopeRefusal),
 }
 
 impl IrValidationError {
@@ -2837,6 +2842,7 @@ impl IrValidationError {
             Self::OffDomainAboveLimit { .. } => "OffDomainAboveLimit",
             Self::SerialBaudOutOfRange { .. } => "SerialBaudOutOfRange",
             Self::SerialBaudTolerance { .. } => "SerialBaudTolerance",
+            Self::Envelope(r) => r.kind.name(),
         }
     }
 
@@ -3060,6 +3066,7 @@ impl IrValidationError {
             | Self::ImuAxesNotPerpendicular { reference, .. }
             | Self::OrientationOnNonImu { reference, .. }
             | Self::ImuAxesNotCited { reference, .. } => Some(reference),
+            Self::Envelope(r) => r.id.as_deref(),
         }
     }
 
@@ -3091,6 +3098,7 @@ impl IrValidationError {
             | Self::UnboundedPinCapacitance { path, .. }
             | Self::PartNotDrawable { path, .. }
             | Self::OffDomainAboveLimit { path, .. } => Some(path),
+            Self::Envelope(r) => Some(&r.path),
             _ => None,
         }
     }
@@ -3514,6 +3522,18 @@ impl Specification {
         offboard::validate(self)?;
         // 27 (`AET-WO-4411`): each radio module
         radio::validate(self)?;
+        // 28 (`AET-WO-1325`): the envelope's references, against every part
+        // the specification declares and the two the emitter numbers from it
+        if let Some(e) = &self.board.envelope {
+            let mut declared: Vec<String> = names::references(self)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            declared.push(names::mcu_reference(self));
+            declared.extend(bench::switch_reference(self));
+            e.validate_references(&declared)
+                .map_err(IrValidationError::Envelope)?;
+        }
         Ok(admitted)
     }
 
