@@ -918,3 +918,26 @@ fn a_motor_output_that_idles_high_is_emitted_like_any_other() {
     t.validate().unwrap();
     assert_eq!(generate(&t).unwrap().text, before);
 }
+
+/// `AET-WO-5102`: `generate`'s part gate is `Family`'s H7 arm. A topology
+/// whose `mcu` is any other part string is refused as `UnknownMcu`, by name,
+/// in the words it was refused in before the dispatcher; the H753's is not.
+#[test]
+fn a_part_with_no_family_is_refused_as_unknown_mcu() {
+    for part in ["STM32H743ZITx", "STM32H753ZITX", "STM32H753ZITxx"] {
+        let mut v = sentinel_01();
+        v["mcu"] = json!(part);
+        let err = generate(&topology(&v.to_string())).unwrap_err();
+        assert!(
+            matches!(&err, Refusal::UnknownMcu { part: p } if p == part),
+            "{part}: {err:?}"
+        );
+        assert_eq!(
+            err.to_string(),
+            format!(
+                "the power parts table holds no `mcu` row for `{part}`, so FLASH_SIZE_KB and the MCU line have no source"
+            )
+        );
+    }
+    assert!(generate(&topology(&sentinel_01().to_string())).is_ok());
+}
