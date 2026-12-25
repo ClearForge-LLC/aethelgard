@@ -60,6 +60,11 @@ pub const LAYERS: [(&str, &str, usize, &str); 9] = [
 /// The package's manifest: written last, named in the verdict like every
 /// other file.
 pub const MANIFEST: &str = "MANIFEST.json";
+
+/// The package's ELF: `<project>.elf` (`rebind::Firmware` names it so too).
+pub fn elf_name(project: &str) -> String {
+    format!("{project}.elf")
+}
 pub const NOTES: &str = "FAB-NOTES.md";
 
 /// The copy's stem, as `check drc` names it: KiCad names every output after it.
@@ -308,7 +313,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     files.insert(format!("{}.bom.csv", b.project), b.bom.to_vec());
     files.insert(format!("{}-jlcpcb-bom.csv", b.project), jlcpcb_bom);
     files.insert(format!("{}-jlcpcb-cpl.csv", b.project), jlcpcb_cpl);
-    files.insert(format!("{}.elf", b.project), elf);
+    files.insert(elf_name(b.project), elf);
 
     let notes = notes(
         b.project,
@@ -556,7 +561,7 @@ fn describe<'a>(
             "placement in JLCPCB's upload format, rotation in KiCad's frame (below)",
         ),
         (
-            format!("{project}.elf"),
+            elf_name(project),
             "firmware: the ELF `build` produced, whose sha256 is the verdict's `elf_sha256`",
         ),
     ]);
