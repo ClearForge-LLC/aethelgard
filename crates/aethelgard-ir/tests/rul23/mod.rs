@@ -361,7 +361,8 @@ fn head(c: &[char], at: usize, hi: usize) -> Option<(usize, String, String, usiz
             while j < hi && c[j] != '{' && c[j] != ';' {
                 if c[j] == '<' {
                     d += 1;
-                } else if c[j] == '>' {
+                } else if c[j] == '>' && c[j - 1] != '-' {
+                    // `->` in a bound (`impl<F: Fn() -> u8>`) closes nothing
                     d -= 1;
                     if d == 0 {
                         j += 1;

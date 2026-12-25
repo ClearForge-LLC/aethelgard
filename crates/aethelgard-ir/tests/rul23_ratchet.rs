@@ -23,7 +23,7 @@ fn baseline_path() -> PathBuf {
 #[test]
 fn no_neutral_item_gains_an_st_token() {
     let now = count_tree(&repo());
-    if std::env::var_os("AET_RUL23_WRITE").is_some() {
+    if std::env::var("AET_RUL23_WRITE").as_deref() == Ok("1") {
         std::fs::write(baseline_path(), render(&now)).unwrap();
         return;
     }

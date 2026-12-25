@@ -29,10 +29,23 @@ M = [
  ("M24 guard admits two sha256s for a document", f"{IR}/tests/pages.rs", "Some(s) if s != r.sha256 => fail.push(", "Some(s) if false && s != r.sha256 => fail.push(", "-p aethelgard-ir --test pages"),
  ("M25 guard admits another document's bytes", f"{IR}/tests/pages.rs", "if r.document == doc && r.sha256 != *own {", "if false {", "-p aethelgard-ir --test pages"),
  ("M26 guard's page pattern takes any p.", f"{IR}/tests/pages.rs", "let start = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');", "let start = true;", "-p aethelgard-ir --test pages"),
+ # after the adversarial pass and the 08:40Z ruling
+ ("M27 the H7 default refused into no pins", f"{IR}/src/solve.rs", "    let mut pins = reserved_pins(family, spec.mcu.hse.as_ref());", "    let mut pins = if crate::family::of(&spec.mcu.part).is_some() { reserved_pins(family, spec.mcu.hse.as_ref()) } else { vec![] };", "-p aethelgard-ir --test solve"),
+ ("M28 guard skips a non-string document", f"{IR}/tests/pages.rs", '.filter(|d| !d.is_string())', '.filter(|d| false && !d.is_string())', "-p aethelgard-ir --test pages"),
+ ("M29 guard reads nested citations as its own text", f"{IR}/tests/pages.rs", ".filter(|x| !x.is_object() && !x.is_array())", ".filter(|_| true)", "-p aethelgard-ir --test pages"),
+ ("M30 guard lets one id hold two texts", f"{IR}/tests/pages.rs", ".is_some_and(|t| t != text)", ".is_some_and(|t| false && t != text)", "-p aethelgard-ir --test pages"),
+ ("M31 guard skips a kept row's page", f"{IR}/tests/pages.rs", ".is_some_and(|t| !t.contains(&r.page))", ".is_some_and(|t| false && !t.contains(&r.page))", "-p aethelgard-ir --test pages"),
+ ("M32 guard admits any page text", f"{IR}/tests/pages.rs", '} else if !(r.page == "?" || r.page == NOT_HELD || has_page(&r.page)) {', "} else if false {", "-p aethelgard-ir --test pages"),
+ ("M33 guard drops static mut", f"{IR}/tests/pages.rs", '        .or_else(|| t.strip_prefix("static mut "))\n', "", "-p aethelgard-ir --test pages"),
+ ("M34 guard reads only /// blocks", f"{IR}/tests/pages.rs", '(t.starts_with("//") && !t.starts_with("//!"))', 't.starts_with("///")', "-p aethelgard-ir --test pages"),
+ ("M35 guard ends a const only at a bare ;", f"{IR}/tests/pages.rs", '.split(" //")', '.split(" //NEVER")', "-p aethelgard-ir --test pages"),
 ]
+only = sys.argv[1:]
 env = dict(os.environ, CARGO_BUILD_JOBS="6", RUST_TEST_THREADS="6")
 killed = 0
 for name, path, old, new, test in M:
+    if only and name.split()[0] not in only:
+        continue
     src = open(path).read()
     assert src.count(old) == 1, (name, old)
     open(path, "w").write(src.replace(old, new)); os.utime(path)

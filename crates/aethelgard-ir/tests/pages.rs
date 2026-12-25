@@ -14,8 +14,6 @@
 //! (ruled 2026-12-25T08:05Z). Reads the repository at run time; excluded
 //! from the package.
 
-#![allow(dead_code)]
-
 mod rul23;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +24,10 @@ use serde_json::Value;
 /// The `?` rows the sidecar may hold; a new unresolved citation fails, a
 /// resolved one passes and prints (ruled 08:05Z).
 const UNRESOLVED: usize = 7;
+
+/// `5101`'s class V (`spike/5101/overrides.tsv`): an engine name, not held
+/// data, so no page.
+const NOT_HELD: &str = "not held data (V)";
 
 const TABLES: [&str; 4] = [
     "parts.json",
@@ -112,13 +114,16 @@ fn documents(s: &str) -> Vec<String> {
     out
 }
 
-/// Every citation object in a held table: its `row|…` key, whether its own
-/// text names a page, and its `sha256` (the object's, or the table's
+/// Every citation object in a held table: its `row|…` key, its own text (no
+/// nested citation's), and its `sha256` (the object's, or the table's
 /// `documents` entry's).
-fn rows(ir: &Path) -> Vec<(String, bool, Option<String>)> {
-    fn walk(v: &Value, f: &str, docs: &Value, out: &mut Vec<(String, bool, Option<String>)>) {
+fn rows(ir: &Path) -> Vec<(String, String, Option<String>)> {
+    fn walk(v: &Value, f: &str, docs: &Value, out: &mut Vec<(String, String, Option<String>)>) {
         match v {
             Value::Object(m) => {
+                if let Some(d) = m.get("document").filter(|d| !d.is_string()) {
+                    out.push((format!("row|{f}|{d}|<not a string>"), String::new(), None));
+                }
                 if let Some(Value::String(d)) = m.get("document") {
                     let section: String = m
                         .get("section")
@@ -135,7 +140,12 @@ fn rows(ir: &Path) -> Vec<(String, bool, Option<String>)> {
                         .map(str::to_owned);
                     out.push((
                         format!("row|{f}|{d}|{section}"),
-                        has_page(&v.to_string()),
+                        // its own text, never a nested citation's
+                        m.values()
+                            .filter(|x| !x.is_object() && !x.is_array())
+                            .map(Value::to_string)
+                            .collect::<Vec<_>>()
+                            .join(" "),
                         sha,
                     ));
                 }
@@ -161,6 +171,7 @@ fn rows(ir: &Path) -> Vec<(String, bool, Option<String>)> {
 /// lines name a page, and the documents they name.
 struct SourceItem {
     id: String,
+    text: String,
     paged: bool,
     documents: Vec<String>,
 }
@@ -201,13 +212,20 @@ fn source_items(ir: &Path) -> Vec<SourceItem> {
             let mut j = n;
             while j > 0 && {
                 let t = lines[j - 1].trim_start();
-                t.starts_with("///") || t.starts_with("#[")
+                (t.starts_with("//") && !t.starts_with("//!")) || t.starts_with("#[")
             } {
                 block.push(lines[j - 1]);
                 j -= 1;
             }
             let mut k = n;
-            while k < lines.len() && !lines[k].trim_end().ends_with(';') {
+            while k < lines.len()
+                && !lines[k]
+                    .split(" //")
+                    .next()
+                    .unwrap_or("")
+                    .trim_end()
+                    .ends_with(';')
+            {
                 k += 1;
             }
             block.extend(&lines[n..=k.min(lines.len() - 1)]);
@@ -216,6 +234,7 @@ fn source_items(ir: &Path) -> Vec<SourceItem> {
                 id: format!("H:{stem}:{name}"),
                 paged: has_page(&blob),
                 documents: documents(&blob),
+                text: blob,
             });
         }
     }
@@ -232,6 +251,7 @@ fn const_name(line: &str) -> Option<&str> {
     }
     let t = t
         .strip_prefix("const ")
+        .or_else(|| t.strip_prefix("static mut "))
         .or_else(|| t.strip_prefix("static "))?
         .trim_start();
     let end = t.find(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'))?;
@@ -244,7 +264,6 @@ struct Row {
     document: String,
     sha256: String,
     page: String,
-    method: String,
 }
 
 fn sidecar(text: &str) -> Vec<Row> {
@@ -263,7 +282,6 @@ fn sidecar(text: &str) -> Vec<Row> {
                 document: f[1].into(),
                 sha256: f[2].into(),
                 page: f[3].into(),
-                method: f[4].into(),
             }
         })
         .collect()
@@ -279,8 +297,35 @@ fn judge(ir: &Path, side: &[Row]) -> (Vec<String>, usize) {
     }
     let table = rows(ir);
     let items = source_items(ir);
-    // the finder: each page-less citation has a sidecar row
-    for (id, paged, _) in &table {
+    // the finder: each page-less citation has a sidecar row, and its own id
+    // (one citation repeated on several rows is one id; two texts are not)
+    let mut text_of: BTreeMap<&str, &str> = BTreeMap::new();
+    for (id, text, _) in table.iter().filter(|(_, t, _)| !has_page(t)) {
+        if text_of
+            .insert(id.as_str(), text.as_str())
+            .is_some_and(|t| t != text)
+        {
+            fail.push(format!("two page-less citations share one id: {id}"));
+        }
+    }
+    // a citation that names its own page and keeps a sidecar row: the row
+    // names that page (the W25Q64JV 9.2 row, ruled 08:05Z)
+    let own: BTreeMap<&str, &str> = table
+        .iter()
+        .map(|(i, t, _)| (i.as_str(), t.as_str()))
+        .chain(items.iter().map(|i| (i.id.as_str(), i.text.as_str())))
+        .filter(|(_, t)| has_page(t))
+        .collect();
+    for r in side {
+        if own.get(r.id.as_str()).is_some_and(|t| !t.contains(&r.page)) {
+            fail.push(format!(
+                "a sidecar row whose page is not the one its citation now names: {}",
+                r.id
+            ));
+        }
+    }
+    for (id, text, _) in &table {
+        let paged = has_page(text);
         if !paged && !by_id.contains_key(id.as_str()) {
             fail.push(format!(
                 "a page-less row citation with no sidecar row: {id}"
@@ -313,6 +358,11 @@ fn judge(ir: &Path, side: &[Row]) -> (Vec<String>, usize) {
         }
         if r.page.trim().is_empty() {
             fail.push(format!("a sidecar row with no page: {}", r.id));
+        } else if !(r.page == "?" || r.page == NOT_HELD || has_page(&r.page)) {
+            fail.push(format!(
+                "a sidecar page that is neither a page, `?` nor `{NOT_HELD}`: {}",
+                r.id
+            ));
         }
         if r.page == "?" {
             unresolved += 1;
@@ -547,4 +597,95 @@ fn the_finder_reads_1219s_patterns() {
     );
     assert_eq!(const_name("    static X1: u8 = 1;"), Some("X1"));
     assert_eq!(const_name("const fn f() {}"), None);
+}
+
+/// The adversarial pass's plants (`AET-WO-5102`), each a gap the first guard
+/// left open.
+#[test]
+fn the_adversarial_plants_fail() {
+    let plant = |tag: &str, file: &str, from: &str, to: &str| {
+        let root = copy_ir(tag);
+        let p = root.join(file);
+        let s = std::fs::read_to_string(&p).unwrap();
+        assert!(s.contains(from), "{tag}: {from}");
+        std::fs::write(&p, s.replacen(from, to, 1)).unwrap();
+        judge(&root, &committed()).0
+    };
+    let has = |fail: &[String], want: &str, what: &str| {
+        assert!(
+            fail.iter().any(|f| f.starts_with(want) && f.contains(what)),
+            "{want} {what}: {fail:?}"
+        );
+    };
+    let bme = "\"document\": \"Bosch Sensortec BST-BME280-DS001-24\"";
+    // a `document` that is not a string
+    has(
+        &plant(
+            "doc-array",
+            "data/parts.json",
+            bme,
+            "\"document\": [\"Bosch\"]",
+        ),
+        "a page-less row citation with no sidecar row",
+        "<not a string>",
+    );
+    // a page-less citation whose nested child names a page
+    has(
+        &plant(
+            "nested",
+            "data/parts.json",
+            "\"section\": \"6.2 (SDO to GND 0x76, to VDDIO 0x77)\"",
+            "\"section\": \"6.3 planted\", \"note\": {\"document\": \"X\", \"section\": \"p. 4\"}",
+        ),
+        "a page-less row citation with no sidecar row",
+        "6.3 planted",
+    );
+    // a new citation sharing a repeated one's first 60 characters
+    has(
+        &plant(
+            "collide",
+            "data/power-parts.json",
+            "64 MHz / 4 x 50 / 10 = 80 MHz",
+            "64 MHz / 4 x 50 / 10 = 81 MHz",
+        ),
+        "two page-less citations share one id",
+        "CHIBIOS_HAL_LLD_TYPE1",
+    );
+    // `static mut`, a plain `//` citation, and a const whose line ends in a comment
+    let fail = plant(
+        "items",
+        "src/solve.rs",
+        "\nuse std::collections",
+        "\n/// planted (RM0433 §1)\npub static mut PLANTED_M: u8 = 0;\n\
+         // planted (RM0433 §2)\nconst PLANTED_C: u8 = 0;\n\
+         /// planted (RM0433 §3)\nconst PLANTED_T: u8 = 0; // x\n\
+         /// planted (RM0433 p. 5)\nconst PLANTED_N: u8 = 0;\nuse std::collections",
+    );
+    for id in [
+        "H:solve:PLANTED_M",
+        "H:solve:PLANTED_C",
+        "H:solve:PLANTED_T",
+    ] {
+        has(&fail, "a source item citing RM0433 with no page", id);
+    }
+    assert!(!fail.iter().any(|f| f.contains("PLANTED_N")), "{fail:?}");
+    // a kept row whose page is not its citation's own; a page that is no page
+    let mut side = committed();
+    let w = side
+        .iter()
+        .position(|r| r.id.starts_with("row|parts.json|Winbond W25Q64JV|9.2"))
+        .unwrap();
+    side[w].page = "p. 60".into();
+    has(
+        &judge(&ir(), &side).0,
+        "a sidecar row whose page is not the one",
+        "W25Q64JV",
+    );
+    let mut side = committed();
+    side[0].page = "tbd".into();
+    has(
+        &judge(&ir(), &side).0,
+        "a sidecar page that is neither",
+        &side[0].id.clone(),
+    );
 }
