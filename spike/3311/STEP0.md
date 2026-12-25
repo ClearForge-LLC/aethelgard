@@ -1,0 +1,87 @@
+# AET-WO-3311 step 0: measurements
+
+Base: main `67c22bcb`. The work order is read at `89db335b` (#528, amended 10:10Z). Predictions: `PREDICTIONS.md` (`0a4eb463`, with its addendum `224edde9`), each committed before the item it predicts was measured. A miss is marked **MISS**.
+
+## 1. The pins (a sitting precondition, amended 10:10Z)
+
+**Source:** the generated `boards/sentinel-01-bench/firmware/src/main.rs` L202–211 (which pins, and in what mode) and `src/board.rs` L345–546 (the `MODER`, `AFR`, `OTYPER` and `PUPDR` writes). The nets are from UM2407 Rev 6 (sha256 `b493e14fad9b…a4cd`, held at `~/.cache/aet-3304/ds/um2407-rev6.pdf`). Defaults are the bold rows (`um2407-p28-34-bold.txt`).
+
+| Pin | Mode (board.rs) | Nucleo net by default (UM2407) | In `sentinel-01-minimal`? | Precondition |
+|---|---|---|---|---|
+| PA0 | output, push-pull (L350–356) | Zio CN10 pin 29 (SB75 ON, Table 14, p. 33). B1 USER is on PC13 (SB51 ON, SB58 OFF; §7.6.2 p. 28, Table 14 p. 32) | yes | none |
+| PA5 | AF5, push-pull | D13. LD1 is on PB0 by default (SB39 ON, SB47 OFF; `AET-WO-3304.bench.md` B0) | yes | none |
+| PA6 | AF5, an input (MISO) | D12 | yes | none |
+| **PA7** | **AF5, push-pull (MOSI)**. `SPI1.CFG2` = `0x84400000` (L803), so `AFCNTR` = 1 and the SPI holds the pin while idle | **`RMII_CRS_DV`, an output of the Ethernet PHY U15.** SB31 is ON by default (Table 13 p. 30; Table 14 "RMII signals … ON", bold, p. 33). D11 is PB5 (SB33 OFF, SB35 ON, p. 32) | yes | **yes:** clean only with SB31 opened (owner's hands) |
+| **PA9** | **AF7, push-pull (USART1 TX, idles high)** | **`USB_FS_VBUS`, CN13 pin 1, "5 V power".** SB23 is ON (Table 12 p. 30; Table 14 p. 33; Table 16 p. 36). 5 V only with a host on CN13, or with the power switch U18 on (its enable is PD10, SB77 ON, which the ELF leaves at reset). UM2407 shows no series resistor and no U18 default. §7.6.6 (p. 29) warns of "current injection on STM32H7 I/Os" | yes | **yes:** no cable in CN13 while the kit runs |
+| PA10 | AF7, an input (USART1 RX) | `USB_FS_ID` (SB24 ON) | yes | none (an input) |
+| PB6, PB7 | AF4, open-drain (`OTYPER` `0xcc0`, L545) | Zio D1/D0. The VCP bridges are OFF (`3302` correction; `3304` B0) | yes | none |
+| PB10, PB11 | AF4, open-drain | CN10 D36/D35 (header table, p. 38) | **no: new** | none (open-drain) |
+
+- **The new pins against `sentinel-01-minimal`** (pin names in each spec): PB10 and PB11 only. Prediction (addendum): hit.
+- **PA7's exposure** [inferred from the driver]:
+  - the read bytes are `0x00` (`board.rs` L856);
+  - with no cable, the PHY holds `CRS_DV` low;
+  - MOSI drives a 1 only for the five 1-bits of `0x9F`, about 312 ns per boot at 16 MHz;
+  - after the transfer, MOSI rests at its last level, a 0 (inferred: RM0433's text on `AFCNTR` was not reread here).
+- **Precedent:** `3302`'s ELF (2026-11-16) and `3310`'s reference ELF (2026-12-24) drove the same PA5–PA7 and PA9/PA10 on this Nucleo, and no fault was reported. That is not a measurement of current.
+- **Predictions:**
+  - PA7 on the PHY: **hit**.
+  - PA9 "through a resistor or divider, no stop": **MISS in part.** SB23 is ON, but UM2407 says nothing of a resistor. The flag stands as a precondition.
+  - "One stop": the rule changed (10:10Z). It is now one precondition, PA7, plus PA9's.
+
+## 2. Which `BENCH.md` predictions count on a Nucleo (the ruled stop)
+
+**Classes:**
+- **BI, board-independent:** the firmware writes the field and reads nothing back from the board.
+- **BI-r:** the firmware never writes the register, and the row predicts its reset value. A system reset restores it whatever ran before. On this Nucleo, after other images, every such row agreed: `3304-B2-08`…`-23` and `REF-147`…`-150`, in `~/bench-kit-results/aet-eac50b4c/results-20261224T212919Z.md`.
+- **BD, board-dependent:** `record`.
+- **U, unclear:** `record`, with the reason.
+
+**Writes checked:** the firmware writes `Usart1` 0x00, 0x04, 0x0c, 0x28; `GpioA`/`GpioB` 0x00–0x24; `Rcc` 0x000, 0x028–0x030, 0x050, 0x0e0, 0x0e8, 0x0f0; `I2c1`/`I2c2` 0x00, 0x04, 0x10, 0x1c, 0x28; `Spi1` 0x00–0x18; `Pwr` 0x0c, 0x18. This is a `grep` of `write`/`modify` in `board.rs`. `SCB.CPACR` is written in `main.rs`.
+
+### B2's register table (`BENCH.md:170-217`, 48 rows)
+
+| Lines | Rows | Class |
+|---|---|---|
+| 170, 171, 173 | USART1.CR1, CR2, BRR | BI |
+| 174–179, 197–202 | GPIOA/B MODER, AFRL, AFRH, OTYPER, PUPDR, OSPEEDR | BI (whole words written, L514–515 and L545–546). The pins are only configured; nothing is read from a pad |
+| 183, 185, 187 | RCC.AHB4ENR, APB1LENR, APB2ENR | BI |
+| 195 | SCB.CPACR | BI |
+| 196 | RCC.D2CCIP1R | BI, by the amended rule: a selector's read-back is judged |
+| 203–208 | I2C1/I2C2 CR1, TIMINGR, CR2 (masked) | BI. `CR2`'s mask leaves out what a transfer sets (`BENCH.md:166`) |
+| 209–211 | SPI1.CR1, CFG1, CFG2 | BI |
+| 212 | RCC.CR under `0x8018` | BI: `D2CKRDY` is the chip's, not the board's (REF-151 agreed here) |
+| 172, 180–182, 184, 186, 188–194, 213–217 | USART1.CR3, the six unwritten RCC ENRs, SysTick, NVIC ×5, RCC.CFGR, D1CFGR, D2CFGR, D1CCIPR, D2CCIP2R | BI-r |
+
+**All 48 are judged** (30 BI, 18 BI-r). None is BD or U.
+
+### The records (`BENCH.md:83-90`)
+
+| Word | Address | Class | Nucleo value |
+|---|---|---|---|
+| 0, boot word | `0x20000000` | BI, and the kit's gate. Its value also depends on the supply's history, because the firmware writes `0x2100b0f1` if `PWR_CR3` reads back other than LDO (`board.rs` L1141–1145). That is the gate's job, not a reason to record it | `0x2100B007`, judged |
+| 1, `FLASH_OPTSR_CUR` at boot | `0x20000004` | judged, `bor-programmed`, mask `0x0000000c` | `0x0000000c` |
+| 2, 3: record 0 status and value | `0x20000008`, `0x2000000C` | BD: what answers `0x76` on PB6/PB7 (nothing is wired) | record (`0x22020001`, `0`) |
+| 4: record 1 status | `0x20000010` | **U:** the sheet's "OK whatever MISO reads" is `[inferred]` (`BENCH.md:254`), and PA7 meets the PHY (item 1) | record (`0x22020000` expected) |
+| 5: record 1 value | `0x20000014` | BD: no flash on the Nucleo, "not a row" (`BENCH.md:400`) | not a row |
+| 6, 7: record 2 status and value | `0x20000018`, `0x2000001C` | BD: U3 is absent | record (`0x22020001`, `0`) |
+
+### The supply state (`BENCH.md:229-236`, `4240`'s B-2)
+
+| Read | Class |
+|---|---|
+| `PWR_CR3`, `PWR_D3CR`, `PWR_CSR1` "power cycle, attach under reset" | **out:** each needs a power-on reset by hand |
+| `PWR_CR3` after the boot | **U, record.** `LDOEN`/`BYPASS`/`SCUEN` are write-once from power-on (RM0433, as `BENCH.md:219`), so the word is the first writer's since the Nucleo's last power-on, which the kit cannot know. Rev V prediction: `0x00000042` |
+| `PWR_CSR1` under `0x0000E000` after the boot | BI: `0x0000A000` |
+| `PWR_D3CR` after the boot | BI: `0x0000A000` |
+
+**Totals:**
+- judged: 48 + 2 (words 0, 1) + 2 (`CSR1`, `D3CR`) = **52**;
+- recorded: 5 (words 2, 3, 4, 6, 7) + 1 (`CR3`) = **6**;
+- not a row: 1 (word 5);
+- out: 3.
+
+**Predictions:**
+- 45 + 3 under the old selector rule became 48 judged under the amended rule (addendum): **hit**.
+- Records and the supply rows: **hit**, row for row.
+- Totals, 52 judged (addendum): **hit**. **MISS, in my own arithmetic:** the first prediction's "3 + 5 + 1 = 9 record or not a row" miscounts its own rows: 3 selectors, 5 record words, 1 not-a-row word and `CR3` make 10. Under the amended rule, the 7 left are 6 record and 1 not a row, row for row as predicted.
