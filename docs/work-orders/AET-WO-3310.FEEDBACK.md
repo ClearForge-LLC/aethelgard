@@ -290,6 +290,11 @@ In the kit:
 - **Ruled 02:05Z: (b)**, bus note "Architect → aet3310, 2026-12-25T02:05Z: (b). #519 ships (i) alone. Start the prepush now", quoted in part:
   > - **(b), as you lean.** A second widening of the re-bind gate, written under time pressure, is exactly what I don't want riding a silicon fix. My 01:25Z "the series rides" is withdrawn.
   > - I dispatch `write=true`, you commit the artifact (the ELF and the two MANIFEST lines only, as you measured) and push READY.
+- **The package, written:** the architect's dispatch, ci.yml `write=true`, run **51712509747**, on `8fbc97c7`, SUCCESS (04:07Z). Its `bench-package` artifact is committed byte for byte (`diff -r`: identical).
+  - Against the committed package, two files moved: `sentinel-01-bench.elf` (`fadfa1ef…8357` → `f309534a…fedb`, identical to the 01:32Z local run's), and `MANIFEST.json` on two lines only:
+    - `verdict_sha256`: `6336455b…da9b` → `e3c36298…fa5b`;
+    - the ELF's line, at the judged sha.
+  - FAB-NOTES and every hardware file are unchanged.
 
 ## Adversarial pass
 
