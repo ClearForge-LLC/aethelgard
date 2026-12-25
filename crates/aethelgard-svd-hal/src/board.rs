@@ -917,8 +917,8 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
                  }}\n        \
                  // A master is disabled only once `EOT` is set (RM0433 Rev 9 §50.4.12,\n        \
                  // p. 2177, step 1), and `EOTC` clears it. `TXTF` is set once the transfer's\n        \
-                 // last frame is in the TxFIFO, and while it is set \"any write to the TxFIFO\n        \
-                 // is ignored\" (§50.4.11, p. 2174), so `TXTFC` clears it too (§50.11.6,\n        \
+                 // last frame is in the TxFIFO, and while it is set the TxFIFO takes no\n        \
+                 // write (RM0433 Rev 9 §50.4.11), so `TXTFC` clears it too (§50.11.6,\n        \
                  // `SPI_SR` bit 4, p. 2226) or the next transfer moves no frame\n        \
                  // (AET-WO-3310 F19, measured on silicon).\n        \
                  let mut ended = fail;\n        \

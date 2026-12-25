@@ -674,6 +674,8 @@ fn what_the_generator_cannot_write_is_refused() {
 /// Re-taken at `AET-WO-3310` (F19, ruled 2026-12-24T21:30Z): a transfer closes with
 /// `IFCR` = `EOTC | TXTFC`, so `board.rs` moves by that word and `proofs.rs` by the
 /// harness that requires it; they were `d33f45d3…7f9e` and `12f046b0…fdda`.
+/// Re-taken at `AET-WO-3310b` (F6, RUL-23): the SPI comment cites §50.4.11 and
+/// quotes nothing, so only `board.rs` moves; it was `3ab2a05a…bc15`.
 const BEFORE: [(&str, &str); 10] = [
     (
         "Cargo.lock",
@@ -705,7 +707,7 @@ const BEFORE: [(&str, &str); 10] = [
     ),
     (
         "src/board.rs",
-        "3ab2a05aac8f8b3476c93158267e64581bab0ad19c36d1390d4733ea9ebebc15",
+        "bf0a0cb27e57350d6de00c0ab2c660e8f4f1630f229ee79fd91996244b952b99",
     ),
     (
         "src/lib.rs",
