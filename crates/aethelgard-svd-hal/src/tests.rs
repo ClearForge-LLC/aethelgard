@@ -154,6 +154,19 @@ fn an_unknown_part_is_refused() {
         pin_table("stm32h753zitx").unwrap_err().kind(),
         "UnknownPart"
     );
+    // `AET-WO-5102`: the gate is `Family`'s H7 arm; a sibling part, a
+    // trailing space and a suffix are refused in the gate's own words.
+    for part in ["STM32H743ZITx", "STM32H753ZITx ", "STM32H753ZITxx"] {
+        assert_eq!(
+            pin_table(part).unwrap_err(),
+            PinTableError::UnknownPart { part: part.into() },
+            "{part:?}"
+        );
+    }
+    assert_eq!(
+        pin_table("STM32H743ZITx").unwrap_err().to_string(),
+        "no pin table for part `STM32H743ZITx`; only `STM32H753ZITx` is known"
+    );
 }
 
 #[test]

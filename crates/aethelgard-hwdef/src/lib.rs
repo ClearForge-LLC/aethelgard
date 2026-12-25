@@ -477,7 +477,17 @@ fn mcu_row(part: &str) -> Result<(i64, &'static McuArduPilot), Refusal> {
 pub fn generate(t: &SolvedTopology) -> Result<Hwdef, Refusal> {
     t.validate().map_err(Refusal::InvalidTopology)?;
     let parts_table = parts::table().map_err(Refusal::PartsTable)?;
-    let (flash_kb, ap) = mcu_row(&t.mcu)?;
+    // `AET-WO-5102`: the part's family, where `mcu_row` refused before it;
+    // no committed part but the H7's has an `mcu` row, so a part with no
+    // family is refused in `mcu_row`'s words.
+    let (flash_kb, ap) = match aethelgard_ir::family::of(&t.mcu) {
+        Some(aethelgard_ir::family::Family::H7) => mcu_row(&t.mcu)?,
+        None => {
+            return Err(Refusal::UnknownMcu {
+                part: t.mcu.clone(),
+            });
+        }
+    };
     if ap.series != "STM32H7xx" {
         return Err(Refusal::UnsupportedSeries {
             part: t.mcu.clone(),

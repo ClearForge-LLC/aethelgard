@@ -3858,7 +3858,7 @@ fn bytes(write: &[u8]) -> String {
 
 fn validate(file: Option<&Path>) -> ExitCode {
     match read_spec(file).and_then(|(spec, sha256)| {
-        mcu_pin_table(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
+        mcu_family(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
         conditions_current(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
@@ -3885,15 +3885,17 @@ fn validate(file: Option<&Path>) -> ExitCode {
 /// power path: `validate` said ok to `mcu.part: "BMP581"` and only `solve`
 /// refused it. The library's `validate` takes no pin table, so its solver
 /// tests may name a synthetic part with a table of their own.
-fn mcu_pin_table(spec: &Specification) -> Result<(), Refusal> {
-    match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
-        Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => Err(Refusal::new(
-            err.kind(),
-            Some(&spec.mcu.part),
-            err.to_string(),
-        )),
-        _ => Ok(()),
-    }
+///
+/// `AET-WO-5102` (item 2, ruled (c)): the part's family is decided here,
+/// once, by [`aethelgard_ir::family::of`], in `pin_table`'s own words, so
+/// no refusal's kind, text, exit code or order moves.
+fn mcu_family(spec: &Specification) -> Result<aethelgard_ir::family::Family, Refusal> {
+    aethelgard_ir::family::of(&spec.mcu.part).ok_or_else(|| {
+        let err = aethelgard_svd_hal::PinTableError::UnknownPart {
+            part: spec.mcu.part.clone(),
+        };
+        Refusal::new(err.kind(), Some(&spec.mcu.part), err.to_string())
+    })
 }
 
 /// `AET-WO-1210` (`AET-WO-1209` §1.3, rule 3): on a drawn board, every

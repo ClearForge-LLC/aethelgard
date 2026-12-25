@@ -22,20 +22,26 @@ permissions:
 
 env:
   IMAGE: aethelgard-tools:ci
+  # As ci.yml's: the checkout at /repo, its target/ and cargo home (the shared test build and the shards).
+  RUN: >-
+    docker run --rm -v ${{ github.workspace }}:/repo -w /repo
+    -e CARGO_HOME=/repo/target/cargo-home -e CARGO_TARGET_DIR=/repo/target
 
 jobs:
   image:
     runs-on: ubuntu-latest
-    # AET-WO-4412 (ruled 2026-11-26T17:35Z, then 23:00Z), an interim: its unsharded `cargo test` step reached 57.8 min
-    # on 76113fed (29-48 min on 2026-11-23), cancelled at 60; 63.8 min on a8474dda; 87.6+ min on 43bed846 after
-    # 4411's merge, cancelled at 90. Sharding it leads slice H, its own work order after #410.
-    # AET-WO-4420 (ruled 2026-12-25T02:15Z, corrected 02:40Z), a second interim: the step took 138.5 min on f09c5529
-    # (#514), and on main's d7198d2f it was cut off at 144.5 min when the job reached 150 (run 51687082155, no test
-    # failed, so nothing was published). It runs on pull requests that touch container/** or this file, too. 240 holds
-    # until slice H, 4420's next stage after its IMAGE bump, shards the step and replaces this limit.
-    timeout-minutes: 240
+    # AET-WO-4420 slice H (Amendment 2): the workspace's tests left this job for the shards below, so it holds the build,
+    # its checks, the shared test build, fmt and clippy. Its unsharded `cargo test` had reached 212.5 min (#523, run
+    # 51710273382), past every limit set for it (60, 90, 150, 240).
+    timeout-minutes: 60
+    outputs:
+      id: ${{ steps.save.outputs.id }}
+      matrix: ${{ steps.save.outputs.matrix }}
+      build: ${{ steps.pack.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: runner disk
         run: echo "ANSWER runner disk_free_before=$(df -BG --output=avail / | tail -1 | tr -d ' ')"
@@ -86,17 +92,151 @@ jobs:
           bash container/check-sources.sh labels tools "$IMAGE"
           docker run --rm --network none -v "$PWD/container:/container:ro" "$IMAGE" bash /container/check-sources.sh inside tools --drift warn
 
+      # AET-WO-4420 slice H (Amendment 2): the shards run in this image, the one just built and checked, not
+      # container/IMAGE's (ci.yml's shards pull that pin, a different image whenever container/ changes). Each shard
+      # loads it from this artifact and refuses any image whose ID is not this one.
+      - name: save the image for the shards
+        id: save
+        run: |
+          mkdir -p "$RUNNER_TEMP/image"
+          docker save "$IMAGE" | zstd -q -T0 -3 -o "$RUNNER_TEMP/image/image.tar.zst"
+          ls -l "$RUNNER_TEMP/image/image.tar.zst"
+          echo "id=$(docker image inspect --format '{{.Id}}' "$IMAGE")" >> "$GITHUB_OUTPUT"
+          n=$(tr -d '[:space:]' < ci/SHARDS)
+          case $n in ''|*[!0-9]*|0) echo "ci/SHARDS must hold a positive integer" >&2; exit 1;; esac
+          echo "matrix=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools-image
+          path: ${{ runner.temp }}/image/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+
+      # ci.yml's tools-build, in this image: every test binary the shards run, and the analog bridge, built once
+      # with the network (ci/shard.sh build, pack). The stamp names container/IMAGE, which is not this image: here
+      # the image ID each shard checks binds the image, and the archive's sha256, this job's output, binds the build.
+      - name: fetch crates and build every test binary and the analog bridge, with the network
+        run: $RUN "$IMAGE" bash ci/shard.sh build
+
+      - name: pack target/ with its stamp
+        id: pack
+        run: |
+          bash ci/shard.sh pack "$RUNNER_TEMP/tools-build"
+          echo "sha256=$(sed -n 's/^sha256=//p' "$RUNNER_TEMP/tools-build/stamp")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools-build
+          path: ${{ runner.temp }}/tools-build/
+          if-no-files-found: error
+          # The archive is zstd already.
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+
       - name: cargo fmt inside the image
-        run: docker run --rm -v "$PWD:/work" -w /work "$IMAGE" cargo fmt --all -- --check
+        run: $RUN --network none "$IMAGE" cargo fmt --all -- --check
 
       - name: cargo clippy inside the image
-        run: docker run --rm -v "$PWD:/work" -w /work "$IMAGE" cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: $RUN --network none "$IMAGE" cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 
-      - name: cargo test inside the image
-        run: docker run --rm -v "$PWD:/work" -w /work "$IMAGE" cargo test --workspace --locked
+  # AET-WO-4420 slice H (Amendment 2): the workspace's tests in the image just built, cut as ci.yml's tools-shard
+  # cuts them: one plan (ci/shard.sh plan, ci/SHARDS), each shard its own part (ci/shard.sh run).
+  shard:
+    name: shard (${{ matrix.shard }})
+    needs: image
+    runs-on: ubuntu-latest
+    # As ci.yml's tools-shard: a hang guard, not a budget.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.image.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools-image
+          path: ${{ runner.temp }}/image
+
+      - name: load the image the image job built, and refuse any other
+        env:
+          WANT: ${{ needs.image.outputs.id }}
+        run: |
+          zstd -q -dc "$RUNNER_TEMP/image/image.tar.zst" | docker load
+          got=$(docker image inspect --format '{{.Id}}' "$IMAGE")
+          [ -n "$WANT" ] && [ "$got" = "$WANT" ] || { echo "loaded image $got, not the image job's $WANT" >&2; exit 1; }
+          echo "image $got"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools-build
+          path: ${{ runner.temp }}/tools-build
+
+      # unpack holds the archive to its stamp; the stamp's sha256 is held here to the image job's output.
+      - name: unpack the shared build
+        env:
+          WANT: ${{ needs.image.outputs.build }}
+        run: |
+          got=$(sed -n 's/^sha256=//p' "$RUNNER_TEMP/tools-build/stamp")
+          [ -n "$WANT" ] && [ "$got" = "$WANT" ] || { echo "the build's stamp says sha256 $got, not the image job's $WANT" >&2; exit 1; }
+          bash ci/shard.sh unpack "$RUNNER_TEMP/tools-build"
+
+      - name: list every test, assign the shards, run the guard
+        run: $RUN --network none "$IMAGE" bash ci/shard.sh plan target/ci-shard
+
+      - name: cargo test inside the image, this shard's tests
+        run: $RUN --network none "$IMAGE" bash ci/shard.sh run target/ci-shard ${{ matrix.shard }}
+
+      - name: keep what the aggregate checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            target/ci-shard/result.txt
+            target/ci-shard/entries.tsv
+            target/ci-shard/shard.tsv
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # Green only when every shard ran exactly what it was assigned and passed, with ci.yml's tier-2 floor held. It runs
+  # whatever the shards did (always()), so a failed or cancelled shard fails it instead of skipping it.
+  shards:
+    needs: [image, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: every shard ran
+        run: |
+          test "${{ needs.shard.result }}" = success || { echo "shard: ${{ needs.shard.result }}"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shard-*
+          path: shards
+
+      # The floor is ci.yml's TIER2_MIN, read from its one line there, not a copy of it.
+      - name: the tier-2 canary, and the guard across the shards
+        run: |
+          floor=$(sed -n 's/^ *TIER2_MIN: "\([0-9][0-9]*\)"$/\1/p' .github/workflows/ci.yml)
+          case $floor in ''|*[!0-9]*) echo "ci.yml must hold exactly one TIER2_MIN line, got [$floor]" >&2; exit 1;; esac
+          bash ci/shard.sh aggregate shards "$(tr -d '[:space:]' < ci/SHARDS)" "$floor"
 
   publish:
-    needs: image
+    needs: [image, shards]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
