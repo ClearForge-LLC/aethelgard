@@ -1,0 +1,64 @@
+validate	STM32H753ZITx	0	ok	- @-	-
+solve	STM32H753ZITx	0	-	- @-	-
+emit	STM32H753ZITx	0	ok	- @-	-
+generate	STM32H753ZITx	0	ok	- @-	-
+check speeds	STM32H753ZITx	0	ok	- @-	-
+generate hwdef	STM32H753ZITx	0	ok	- @-	-
+check pinout	STM32H753ZITx	3	Truncated	- @-	1 bytes is shorter than an ELF32 header
+simulate --firmware	STM32H753ZITx	3	PlatformNotEmitted	- @-	/home/forge/.cache/aet-5102/refuse/p1/x.repl is not the platform aethelgard-twin emits for specification dc9d6b38975c74e324b6e40e7c4202aacd3
+validate	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+solve	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+emit	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+check speeds	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate hwdef	STM32H743ZITx	2	UnknownMcu	STM32H743ZITx @-	the power parts table holds no `mcu` row for `STM32H743ZITx`, so FLASH_SIZE_KB and the MCU line have no source
+check pinout	STM32H743ZITx	2	PartMismatch	STM32H743ZITx @-	the topology is for `STM32H743ZITx`; the pin table is for `STM32H753ZITx`
+simulate --firmware	STM32H743ZITx	2	PowerPartUnknown	STM32H743ZITx @mcu.part	`mcu.part`: `STM32H743ZITx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+validate	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+solve	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+emit	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+check speeds	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate hwdef	STM32H753ZITX	2	UnknownMcu	STM32H753ZITX @-	the power parts table holds no `mcu` row for `STM32H753ZITX`, so FLASH_SIZE_KB and the MCU line have no source
+check pinout	STM32H753ZITX	2	PartMismatch	STM32H753ZITX @-	the topology is for `STM32H753ZITX`; the pin table is for `STM32H753ZITx`
+simulate --firmware	STM32H753ZITX	2	PowerPartUnknown	STM32H753ZITX @mcu.part	`mcu.part`: `STM32H753ZITX` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+validate	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+solve	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+emit	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+check speeds	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+generate hwdef	stm32h753zitx	2	UnknownMcu	stm32h753zitx @-	the power parts table holds no `mcu` row for `stm32h753zitx`, so FLASH_SIZE_KB and the MCU line have no source
+check pinout	stm32h753zitx	2	PartMismatch	stm32h753zitx @-	the topology is for `stm32h753zitx`; the pin table is for `STM32H753ZITx`
+simulate --firmware	stm32h753zitx	2	PowerPartUnknown	stm32h753zitx @mcu.part	`mcu.part`: `stm32h753zitx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by han
+validate	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+solve	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+emit	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+generate	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+check speeds	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+generate hwdef	STM32H753ZITx\ 	2	InvalidTopology	- @-	the topology is not a valid SolvedTopology: `mcu` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `
+check pinout	STM32H753ZITx\ 	2	InvalidIdentifier	- @-	the topology: `mcu` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `
+simulate --firmware	STM32H753ZITx\ 	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+validate	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+solve	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+emit	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+generate	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+check speeds	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+generate hwdef	STM32H753ZITxx	2	UnknownMcu	STM32H753ZITxx @-	the power parts table holds no `mcu` row for `STM32H753ZITxx`, so FLASH_SIZE_KB and the MCU line have no source
+check pinout	STM32H753ZITxx	2	PartMismatch	STM32H753ZITxx @-	the topology is for `STM32H753ZITxx`; the pin table is for `STM32H753ZITx`
+simulate --firmware	STM32H753ZITxx	2	PowerPartUnknown	STM32H753ZITxx @mcu.part	`mcu.part`: `STM32H753ZITxx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by ha
+validate	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+solve	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+emit	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+generate	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+check speeds	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+generate hwdef	BMP581	2	UnknownMcu	BMP581 @-	the power parts table holds no `mcu` row for `BMP581`, so FLASH_SIZE_KB and the MCU line have no source
+check pinout	BMP581	2	PartMismatch	BMP581 @-	the topology is for `BMP581`; the pin table is for `STM32H753ZITx`
+simulate --firmware	BMP581	2	PowerPartUnknown	BMP581 @mcu.part	`mcu.part`: `BMP581` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or so
+validate	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+solve	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+emit	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+generate	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+check speeds	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o
+generate hwdef	''	2	InvalidTopology	- @-	the topology is not a valid SolvedTopology: `mcu` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `
+check pinout	''	2	InvalidIdentifier	- @-	the topology: `mcu` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `
+simulate --firmware	''	2	InvalidIdentifier	- @mcu.part	`mcu.part` is not an identifier: 1 to 64 bytes of printable ASCII 0x21-0x7E, none of them `/`, `{`, `}`, `$`, `[`, `]`, `"`, `%`, `*`, `,` o

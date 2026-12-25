@@ -1,0 +1,47 @@
+crates/aethelgard-kicad-lib/src/lib.rs:199:        "symbols/MCU_ST_STM32H7.kicad_symdir/STM32H753ZITx.kicad_sym",
+crates/aethelgard-kicad-lib/src/lib.rs:201:            "../data/kicad-10.0.7/symbols/MCU_ST_STM32H7.kicad_symdir/STM32H753ZITx.kicad_sym"
+crates/aethelgard-twin/src/guard.rs:240:        "STM32H753ZITx" => "LQFP144",
+crates/aethelgard-twin/src/platform.rs:74:    ("SPI4", "spi4", "SPI.STM32H7_SPI", 0x4001_3400),
+crates/aethelgard-twin/src/platform.rs:89:    ("ADC1", "adcM1S2", "Analog.STM32H7_ADC", 0x4002_2000),
+crates/aethelgard-twin/src/platform.rs:90:    ("ADC3", "adc3", "Analog.STM32H7_ADC", 0x5802_6000),
+crates/aethelgard-twin/src/platform.rs:249:const SPI_MODEL: &str = "SPI.STM32H7_SPI";
+crates/aethelgard-chaos/src/power.rs:23:    document: "DS12117 (STM32H753xI datasheet)",
+crates/aethelgard-cli/src/ledger.rs:336:const RCC_CS: &str = "STM32H7_RCC.cs";
+crates/aethelgard-cli/src/ledger.rs:337:const SPI_CS: &str = "STM32H7_SPI.cs";
+crates/aethelgard-cli/src/ledger.rs:780:            "the clock security system (RM0433 HSECSSON), set after HSERDY: the model stores the flag (STM32H7_RCC.cs L187) with no detection and no NMI, so onl
+crates/aethelgard-cli/src/ledger.rs:1051:        "STM32H7_FlashController.cs L76–80 (LATENCY and WRHIGHFREQ stored, read back, no wait state); {hse_measured}: written 0x11, read back 0x11"
+crates/aethelgard-cli/src/ledger.rs:2883:            "| {} (`{}`) | `{address:#010x}` | `{mask:#010x}` | `{:#010x}` | `probe-rs read --chip STM32H753ZITx b32 {address:#010x} 1` | {why} | | | |",
+crates/aethelgard-cli/src/ledger.rs:2953:                "STM32H7_SPI.cs L92",
+crates/aethelgard-cli/src/ledger.rs:2975:                "STM32H7_SPI.cs L",
+crates/aethelgard-cli/src/ledger.rs:3206:                    e.source.starts_with("STM32H7_RCC.cs L"),
+crates/aethelgard-cli/src/analog.rs:1516:            r#"{"schema_version":20,"specification_sha256":"acd60081f2d111b1b1ed0d974078fff45ccf2a967ec5f42317417f8ce68149d1","assignments":{"I2C_SCL":{"pin":"
+crates/aethelgard-cli/src/records.rs:581:        let f = typed(&log, &[("spi1", "Tviburi.GuardedSTM32H7_SPI")]);
+crates/aethelgard-cli/src/records.rs:585:                .contains("from G, not the class map's GuardedSTM32H7_SPI"),
+crates/aethelgard-cli/src/renode.rs:4849:            r#"{"schema_version":20,"specification_sha256":"acd60081f2d111b1b1ed0d974078fff45ccf2a967ec5f42317417f8ce68149d1","assignments":{"I2C_SCL":{"pin":"
+crates/aethelgard-cli/src/renode.rs:5381:    const CONSOLE_TOPOLOGY: &str = r#"{"schema_version":20,"specification_sha256":"30673b074ee63ac8373134a838fe733b0759eb98584b455fc586bc9814f60bda","assignmen
+crates/aethelgard-cli/src/renode/foreign.rs:6718:            guarded: [("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())].into(),
+crates/aethelgard-cli/src/campaign.rs:3471:        let guarded = vec![("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())];
+crates/aethelgard-cli/src/main.rs:5016:            text: "rcc: @none\ntviburiRcc: Tviburi.GuardedSTM32H7_RCC @ sysbus 0x58024400\n"
+crates/aethelgard-cli/src/main.rs:5061:                instance("spi1", "STM32H7_SPI"),
+crates/aethelgard-cli/src/main.rs:5065:        let typed = [("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())].into();
+crates/aethelgard-cli/src/main.rs:5069:            ["STM32H7_SPI", "STM32_GPIOPort"]
+crates/aethelgard-cli/src/main.rs:5073:            ["GuardedSTM32H7_SPI", "STM32_GPIOPort"]
+crates/aethelgard-hwdef/src/lib.rs:85:        "`{part}` is a `{series}` part; this generator knows the flash sectors of `STM32H7xx` alone"
+crates/aethelgard-hwdef/src/lib.rs:481:    if ap.series != "STM32H7xx" {
+crates/aethelgard-svd-hal/src/lib.rs:21:const PART: &str = "STM32H753ZITx";
+crates/aethelgard-svd-hal/src/lib.rs:25:const MCU_FILE: &str = "STM32H753ZITx.xml";
+crates/aethelgard-svd-hal/src/lib.rs:27:const GPIO_FILE: &str = "GPIO-STM32H747_gpio_v1_0_Modes.xml";
+crates/aethelgard-svd-hal/src/lib.rs:30:const MCU_BYTES: &[u8] = include_bytes!("../data/st-open-pin-data/STM32H753ZITx.xml");
+crates/aethelgard-svd-hal/src/lib.rs:32:    include_bytes!("../data/st-open-pin-data/GPIO-STM32H747_gpio_v1_0_Modes.xml");
+crates/aethelgard-svd-hal/src/lib.rs:37:    #[error("no pin table for part `{part}`; only `STM32H753ZITx` is known")]
+crates/aethelgard-pincheck/src/lib.rs:26:pub const PART: &str = "STM32H753ZITx";
+crates/aethelgard-svd-hal/src/board.rs:9076:        crate::pin_table("STM32H753ZITx").unwrap()
+crates/aethelgard-svd-hal/src/board.rs:9130:            mcu: "STM32H753ZITx".into(),
+crates/aethelgard-eda/src/library.rs:185:        "symbols/MCU_ST_STM32H7.kicad_symdir/STM32H753ZITx.kicad_sym",
+crates/aethelgard-eda/src/library.rs:638:            "MCU_ST_STM32H7:STM32H753ZITx",
+crates/aethelgard-eda/src/schematic.rs:780:pub(crate) const MCU: &str = "MCU_ST_STM32H7:STM32H753ZITx";
+crates/aethelgard-eda/src/schematic.rs:1682:    if spec.mcu.part != "STM32H753ZITx" || table.part != spec.mcu.part {
+crates/aethelgard-eda/src/schematic.rs:1686:            known: "STM32H753ZITx",
+crates/aethelgard-eda/src/schematic.rs:2749:        let sym = library::symbol("MCU_ST_STM32H7:STM32H753ZITx").unwrap();
+crates/aethelgard-eda/src/schematic.rs:2752:        let row = support::row("STM32H753ZITx").unwrap();
+crates/aethelgard-eda/src/pcb.rs:3920:    const MCU: &str = "MCU_ST_STM32H7:STM32H753ZITx";
