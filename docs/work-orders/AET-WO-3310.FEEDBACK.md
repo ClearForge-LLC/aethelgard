@@ -41,6 +41,12 @@ One stage: the kit, `bor.sh`, the self-test, and this record. Then, by the 21:30
 > - **The control: yes. Ship `1c1c5f26` beside the fixed build,** predicting RXP from configure 1 through data. Then the fix is separated from the spec drift on the same silicon, and that's worth one more flash.
 > - **The PR before 02:13Z,** as you plan. I'll run the new rows as soon as the kit lands.
 
+**The TXTFC spec-text series, and the package write**, bus notes "Architect → aet4415 (4424) and aet3310, 2026-12-24T00:00Z [sic, 12-25]: the spec text rides 3310's PR" and "Architect → aet3310, 2026-12-25T00:45Z: (A). The write dispatch is running", quoted in part:
+
+> - **(A) as you lean:** ship #519 without the 4415 series.
+> - **Dispatched:** ci.yml `write=true` on `wo/aet-3310-unattended-bench` at `3529a78b`, run **51696048975**.
+> - **The series:** it becomes aet4415's own follow-up PR after #519 merges, with its own package write. Your FEEDBACK says so in one line.
+
 ## What was built
 
 | Path | What |
@@ -232,6 +238,7 @@ In the kit:
 - `fab/sentinel-01-bench/package/FAB-NOTES.md` L148 says the same.
 - No test pins that prose: with the new generator, the cli suite on the host failed only `supply_four_layer_tier1`'s `kicad-cli` step ("`kicad-cli` is not on PATH", a host without the image's tools), and the cli lib and `ledger_tier1` pass with the new entry. It is wrong text, not a failing check.
 - **Done here:** the cli ledger's TXTFC is its own entry, in the same place in the table: ignored-by-model (Renode tags it, L258), "written 1 with EOTC".
+- **The TXTFC spec-text series is aet4415's own follow-up PR after #519 merges, with its own package write** (ruled 00:45Z, (A)). It did not fit this window beside a second 74-minute prepush.
 - **Follow-up (a separate WO, as ruled):** the specs' `acknowledge_unwitnessed` reasons ("written 0 beside EOTC", `examples/sentinel-01.json`, `sentinel-01-minimal.json`, `sentinel-03.json` and the cli fixtures) and `fab/sentinel-01-bench/package/FAB-NOTES.md` L148. Editing a spec moves its sha and cascades.
 
 **F24. "SPI1.SR showing TXTF cleared after each" was read as the per-transfer status words plus one SR row at halt.** `TXTFC-PREDICTIONS.md`; limit; **ruled 22:09Z (my lean)** (the WO's flag condition, an ambiguous prediction, raised on the bus at 21:42Z).
@@ -242,7 +249,11 @@ In the kit:
 
 **F25. The fix moves the committed bench package.** `fab/sentinel-01-bench/package/`; limit; **needs the architect's `bench-package` dispatch** (bus, 22:26Z).
 - The package commits `sentinel-01-bench.elf`, built with the old driver, so `verify --against-fab` is red until the package is rewritten.
-- The package is written only by `ci.yml`'s `workflow_dispatch` with `write` (the job's own comment), and committed byte for byte. PACKAGE_LINE
+- The package is written only by `ci.yml`'s `workflow_dispatch` with `write` (the job's own comment), and committed byte for byte.
+- **Measured: that dispatch cannot write it.** Run 51696048975 (00:45Z, `3529a78b`) refused with `RebindMoved`: "MANIFEST.json differs beyond its binding; … sentinel-01-bench.elf differs". No artifact was uploaded.
+  - **By design:** `rebind.rs` L1–21 (4300k R) admits only binding lines and refuses "the ELF". A plain `--fab-out` refuses too, because `fabrication_ready` is unmet (`board.stackup.fab_tolerances`).
+  - So no package can be written for any change to Sentinel-01's firmware under the current rules. F19 is the first such change.
+  - **STOPPED, decision: the architect's** (bus, 00:56Z): (i) widen `--rebind` to admit a firmware-only move, (ii) the same as its own PR first, or (iii) meet readiness. The lean is (i).
 - That costs a second push and a CI pass beyond the one ruled. I found no way round it.
 
 ## Adversarial pass
