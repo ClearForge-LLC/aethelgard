@@ -6,6 +6,11 @@
 //! so the board's layout, the multiset of each footprint's library id, value,
 //! position and rotation, is the same under every renaming.
 //!
+//! Row `1237` (ruled Q6): `test_points`' document order moves no board. Every
+//! committed board with test points is byte-identical under the reversed
+//! order and 8 seeded shuffles. Sentinel-01's three run here; Sentinel-03's
+//! three, at 70 s an emit, run with `--ignored`.
+//!
 //! Reads committed specifications at run time; excluded from the package.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -217,5 +222,66 @@ fn measure_every_committed_board() {
             refused.len(),
             refused.first().map(String::as_str).unwrap_or("")
         );
+    }
+}
+
+/// `v` with its `test_points` in the order `perm` gives.
+fn reordered(v: &Value, perm: &[usize]) -> Vec<u8> {
+    let mut v = v.clone();
+    let tps = v["test_points"].as_array().unwrap().clone();
+    v["test_points"] = Value::Array(perm.iter().map(|&i| tps[i].clone()).collect());
+    serde_json::to_vec_pretty(&v).unwrap()
+}
+
+/// Each order the guard tries: reversed, then 8 seeded shuffles
+/// (Fisher-Yates on [`SplitMix`]).
+fn orders(n: usize) -> Vec<(String, Vec<usize>)> {
+    let mut out = vec![("reversed".to_owned(), (0..n).rev().collect())];
+    for seed in 1..=8u64 {
+        let mut perm: Vec<usize> = (0..n).collect();
+        let mut rng = SplitMix(seed);
+        for i in (1..n).rev() {
+            let j = usize::try_from(rng.next() % (i as u64 + 1)).unwrap();
+            perm.swap(i, j);
+        }
+        out.push((format!("shuffle {seed}"), perm));
+    }
+    out
+}
+
+fn order_moves_nothing(spec: &str) {
+    let v: Value = serde_json::from_slice(&std::fs::read(root().join(spec)).unwrap()).unwrap();
+    let n = v["test_points"].as_array().map_or(0, Vec::len);
+    assert!(n >= 2, "{spec} has {n} test points");
+    let declared = emit(&reordered(&v, &(0..n).collect::<Vec<_>>())).unwrap();
+    for (what, perm) in orders(n) {
+        let board = emit(&reordered(&v, &perm)).unwrap_or_else(|e| panic!("{spec} {what}: {e}"));
+        assert!(
+            board == declared,
+            "{spec}: the board moves with test_points {what} ({perm:?})"
+        );
+    }
+}
+
+#[test]
+fn test_point_order_moves_no_sentinel_01_board() {
+    for spec in [
+        "examples/sentinel-01.json",
+        "examples/sentinel-01-ext-bmp581.json",
+        "crates/aethelgard-cli/tests/fixtures/sentinel-01-bench.json",
+    ] {
+        order_moves_nothing(spec);
+    }
+}
+
+#[test]
+#[ignore = "27 emits at 70 s: cargo test -p aethelgard-eda --release --test rename_1325 -- --ignored test_point_order"]
+fn test_point_order_moves_no_sentinel_03_board() {
+    for spec in [
+        "examples/sentinel-03.json",
+        "crates/aethelgard-cli/tests/fixtures/sentinel-03-radio.json",
+        "crates/aethelgard-cli/tests/fixtures/sentinel-03-unsplit.json",
+    ] {
+        order_moves_nothing(spec);
     }
 }
