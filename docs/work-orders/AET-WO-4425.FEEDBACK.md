@@ -226,8 +226,9 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
 
 ### F16. The hash list (acceptance)
 
-- **`spike/4425/HASHES.sha256`:** 86 files, every committed `fab/` file and every committed `verdict*.json`/`.txt`, hashed from main `1b6ac846`'s objects, after #531 merged.
+- **`spike/4425/HASHES.sha256`:** 86 files, every committed `fab/` file and every committed `verdict*.json`/`.txt`, hashed from main `01c898f4`'s objects, after #535 merged.
   - It was first taken at main `51cd4078` (after #519). Rebased at the `1b6ac846` merge, one hash moved: `fab/sentinel-01-bench/package/MANIFEST.json`, whose `verdict_sha256` main's #530 (`ea1cbb7e`, AET-WO-4420) changed. This branch changes no `fab/` file (`git diff 1b6ac846 HEAD -- fab/` is empty), and main added no fab or verdict file between the two.
+  - Rebased again at the `01c898f4` merge, two more hashes moved: `fab/sentinel-01-bench/package/FAB-NOTES.md` and `MANIFEST.json`, both changed by main's #527 (`b861026c`, AET-WO-3310b). This branch still changes no `fab/` file, and main added no fab or verdict file.
 - **At this branch's head:** `sha256sum -c` gives 86 of 86 OK. `fab/sentinel-01-bench/ORDERED.sha256` holds 10 of 10.
 - **No verdict or fab byte moved.**
 
