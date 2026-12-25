@@ -9,3 +9,5 @@ w	tests/twin_tier2.rs	m1_a_core_that_slept_without_its_boot_word_is_cpu_halted	1
 w	tests/twin_tier2.rs	the_serial_dshot_9600_board_is_witnessed_in_its_100_ms_boot	48
 w	tests/board_tier2.rs	radio_planted_boards_are_refused_by_name	142
 w	tests/twin_tier2.rs	battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats	626
+c	tests/supply_tier1.rs	2817
+c	tests/outline_tier1.rs	2029

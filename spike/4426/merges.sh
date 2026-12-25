@@ -2,7 +2,8 @@
 # AET-WO-4426 step 0 (5), item 5's question: over the last N commits on main's first-parent line, does each squash's tree
 # equal the tree its pull request's last green `ci` run tested? Bash, jq and git over `gh api` REST (RUL-12). Read-only.
 #
-# usage: spike/4426/merges.sh OUT.tsv [N]     (run from a clone whose origin is the repository; it fetches PR heads)
+# usage: spike/4426/merges.sh OUT.tsv [N [FROM]]   (run from a clone whose origin is the repository; it fetches PR heads)
+#   FROM: the commit the first-parent walk starts at (default origin/main), so a sample can be re-taken as it was
 # For each commit C, one row:
 #   parents       C's parent count (a squash has one)
 #   prs           the merged pull requests whose merge_commit_sha is C (commits/{C}/pulls)
@@ -22,10 +23,11 @@ R=ClearForge-LLC/aethelgard
 GH=${GH:-$HOME/bin/gh}
 out=${1:?usage: merges.sh OUT.tsv [N]}
 n=${2:-10}
+from=${3:-origin/main}
 api() { "$GH" api "repos/$R/$1"; }
 git fetch -q origin main
 printf 'commit\tparents\tprs\tpr\thead\tlast_run\tlast_run_head\tlast_run_conclusion\ttested_merge\ttested_base\ttested_tree\tgithub_merge_tree\tsquash_tree\tequal\tmain_runs\trun_class\tparent_main\tmain_created\n' >"$out"
-for c in $(git rev-list --first-parent -n "$n" origin/main); do
+for c in $(git rev-list --first-parent -n "$n" "$from"); do
   parents=$(($(git rev-list --parents -n 1 "$c" | wc -w) - 1))
   pulls=$(api "commits/$c/pulls" | jq -c --arg c "$c" '[.[] | select(.merged_at != null and .merge_commit_sha == $c)]')
   nprs=$(jq 'length' <<<"$pulls")

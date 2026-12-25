@@ -29,14 +29,14 @@ Why the range missed:
 
 So on these runs the queue, not the plan, set the wall. The queue is what item 5 and the docs-merge finding below act on.
 
-By index, the slowest shard was 18 on 7 of the 15 code runs, 1 on 3, 3 on 2, and 2, 4, 8 and 11 on one each. Shard 18 holds `each_size_sample` (its 33.4 s row).
+By index, the slowest shard of the 15 code `ci` runs was 18 on 7, 1 on 4, 3 on 2, and 2 and 11 on one each. The 15 include the 2 red and the 3 cancelled code runs. On the 10 green ones it was 18 on 6, 1 on 3 and 3 on 1. Shard 18 holds `each_size_sample` (its 33.4-s row).
 
 ## 2. The throwaway alone pass (REFIT RULE 1)
 
 - **The pass:** run 51828998860, head 75cd7649. Each shard ran only its rows of `spike/4426/alone-pass1.tsv`: 85 invocations with `run`'s own cargo arguments. Times are each binary's libtest `finished in` (`spike/4426/alone-times.sh`, `spike/4426/out/alone-pass1.tsv`).
 - **The cost:** the 20 shards took 406 runner-minutes; the slowest job took 51 min. Predicted 400–750, every shard under 50: **missed** by one minute, on shard 17, which held `via_ring_tier1`'s extract alone.
 - **Five invocations lost:** my throwaway leaked file descriptor 63 into cargo. It read the plan through a process substitution, and the CLI refuses a tool call that inherits a descriptor (B2: `SandboxUnavailable`, `descriptors`). The five are `each_size_sample`, three `twin_tier2` tests and `supply_four_layer_tier1` `a_placed_power_ground_…`. They are not read as times.
-  - Every test that passed reached no sandboxed tool, so its time stands.
+  - `SandboxUnavailable` appears only in the five failed tests' logs. Every passing test asserts its outcome by name, so a refusal would have failed it. I checked the two fastest against their predictions: `radio_planted…` asserts kind and `id` `U30` per case, and `a_declared_pair…` asserts exit 0 and each verdict. Their times stand.
   - The repair pass (e18b1b50, run 51836948171) re-runs the five, with the plan read before the loop. It also takes a second sample of `via_ring_tier1`'s extract, alone and as its family.
   - **The repair pass:** all seven passed. Its log lists the shell's descriptors 0–2 alone. Its shards took 126 runner-minutes, the slowest 34 min (`spike/4426/out/alone-pass2.tsv`).
 
@@ -103,7 +103,7 @@ So "parts sum to more than the block by more than its board's cost" holds for th
 
 So the excess is the overlap the block got and the parts, timed one by one, did not. In a normal shard a part runs beside its shard's other tests, so its in-shard time is unmeasured until the build's runs refit it (item 2, rule 5).
 
-Each extra part also costs nothing in jobs: the shard count stays 20 (R4). **I stopped here as the condition says, and ask whether this excess is accepted** (Q5, below).
+Against the block's in-shard worst, the parts sum is lower for `supply_tier1` (2,399 against 2,817) and close for `outline_tier1` (2,151 against 2,029). Each extra part also costs nothing in jobs: the shard count stays 20 (R4). **I stopped here as the condition says, and ask whether this excess is accepted** (Q5, below).
 
 ## 4. The plan (`spike/4426/plan.sh`, `spike/4426/cap.sh`)
 
@@ -113,10 +113,10 @@ Entries are run 51811844924's (main 1b6ac846; 1960a66f changed no test). Planned
 |---|---|---|---|
 | today's rows, no split | 16 / 20 / 24 | 1,857 (`supply_tier1`) at each | 1,390 / 1,112 / 927 |
 | the split, other rows today's | 16 / 20 / 24 | 1,560 (`via_ring_tier1`) at each | 1,484 / 1,188 / 989 |
-| today's rows, stale rows at their measured worst (`spike/4426/rows-worst.tsv`) | 20 | 2,222 (`via_ring_tier1`) | 1,296 |
+| today's rows, stale rows at their measured worst (`spike/4426/rows-worst.tsv`: `supply_tier1` 2,817, `outline_tier1` 2,029, `via_ring_tier1` 2,222, …) | 16 / 20 / 24 | 2,817 (`supply_tier1`), then 2,222, 2,029, 1,966 | 1,693 / 1,355 / 1,129 |
 | the split, and stale rows at their worst | 16 / 20 / 24 | 2,222 (`via_ring_tier1`), then 1,966 (`each_size_sample`) | 1,714 / 1,371 / 1,143 |
 
-The floors are `via_ring_tier1` (Q3) and `each_size_sample` (Q4) at every count, so the count does not move the wall. (R4) holds: `ci/SHARDS` stays 20.
+At their worst, the split takes the slowest shard from 2,817 s to 2,222 s (47 to 37 min) for 16 s more on the mean shard (1,355 to 1,371). The floors are then `via_ring_tier1` (Q3) and `each_size_sample` (Q4) at every count, so the count does not move the wall. (R4) holds, `ci/SHARDS` staying 20, **while those two floors stand**.
 
 At 20 shards, with the split and the worst rows, every other shard plans at 1,291 s (21.5 min). That is the worst-of every row, not a run; today's 965-s plan runs a median shard of 13.9–15.4 min.
 
@@ -150,13 +150,16 @@ The three unequal merges (#526, #519, #523) were each merged after main moved pa
 
 A docs-only PR run proves only `ci/docs-tests.tsv`'s tests. It cannot stand in for main's full run: if it did, the code it carries would rest on its base's main run, and that run may itself have been cancelled while pending (#519's was). So under (R1), **item 5 as written would have proven 2 of the 10 merges**, about 1,000 runner-minutes and 54 jobs in 10 merges, against the work order's expected 500 runner-minutes and 27 jobs per merge.
 
-The larger pool is the docs merges. Five of the 10 were docs-only, and each ran a full main run: 55.2, 98.0, 82.8, 68.7, and one still queued. The first parent's main run had finished green before the docs merge's run was created in 1 of the 5 (1960a66f). For the other four, the parent was still running, or had been cancelled while pending. A docs-class main run is safe only if the parent's code is certain to get its own run. Under today's concurrency group (`ci-${{ github.ref }}`), a pending main run is replaced by the next push, so that certainty does not hold.
+The larger pool is the docs merges. **Six of the 10 merges were docs-only PRs**: #533, #529, #528, #526, #525 and #524. Five of them are equal-tree; #526 is not.
+- Five ran a full main run: 57.7, 55.2, 68.7, 98.0 and 82.8 min.
+- #528's was cancelled while pending.
+- In 1 of the 6 (1960a66f, #533), the first parent's main run had finished green before the docs merge's run was created. For the other five, the parent was still running, or had been cancelled while pending. A docs-class main run is safe only if the parent's code is certain to get its own run. Under today's concurrency group (`ci-${{ github.ref }}`), a pending main run is replaced by the next push, so that certainty does not hold.
 
 **(ii), offered, not built:**
 - Give each main push its own concurrency group (`ci-${{ github.sha }}` on main). No main run is then lost while pending; today the sample lost 2 of 10.
 - Let `route` classify a push to main against its first parent with the existing docs-only classifier.
 
-A docs-only squash would then run `gates`' docs path. Its code would be proven by its parent's main run, which (ii)'s first half guarantees exists. In this sample, that is 5 of 10 full main runs saved, and the 2 lost runs restored.
+A docs-only squash would then run `gates`' docs path. Its code would be proven by its parent's main run, which (ii)'s first half guarantees exists. In this sample, today's 10 merges ran 8 full main runs. Under (ii) they would run 4, one for each code merge (#531, #530, #519, #523), plus 6 docs runs: the 2 lost runs come back, and 5 full runs become docs runs. Under (i) they would run 6.
 
 Two of (ii)'s changes are outside this work order's fence:
 - The `concurrency` block is not one of the four jobs.
@@ -190,15 +193,15 @@ Any HTTP status but 200, a missing artifact, or an unparsable line is `code`. Pe
     - `battery_sag`: 414.5 against 614, threshold 829.
   - **The `+ 300 s` term is what keeps a fast test's noise from failing a run.** It also lets an 11× miss on a 10-s row through. Those rows still plan within 300 s of their time, so the plan's floor does not move.
 - **Q2, item 5: is it built?**
-  - **Measured:** 7 of the last 10 merges are equal-tree, but **only 2** of them were proven by a full code run. The other five were docs-only PRs, whose runs ran no shard.
+  - **Measured:** 7 of the last 10 merges (de3c4adb … 1960a66f) are equal-tree, but **only 2** of them were proven by a full code run. The other five were docs-only PRs, whose runs ran no shard.
   - The recommendation's own bar ("at least 8 of the 10 equal-tree") is **not met**.
   - **Recommendation: do not build (i) in this PR.** It saves about 2 main runs in 10.
-  - (ii), §5, is the larger lever: 5 of 10 full main runs, with the 2 runs lost while pending restored. It needs the `concurrency` block and the push routing, which are outside this fence and against (R3) as written. If you rule (ii) in, widen the fence by name; I would build it as item 5, with (i)'s fixtures and the same fail-closed rule.
+  - (ii), §5, is the larger lever: 8 full main runs in 10 merges become 4, with the 2 runs lost while pending restored. It needs the `concurrency` block and the push routing, which are outside this fence and against (R3) as written. If you rule (ii) in, widen the fence by name; I would build it as item 5, with (i)'s fixtures and the same fail-closed rule.
 - **Q3, a family past 25 min: `via_ring_tier1`'s S03 extract.**
   - Two samples each. In one process it took 1,642 s (Xeon 8573C) and 1,002 s (EPYC 9V74). Its first test alone took 1,932 and 1,910 (both 8573C). The block ran 1,346–2,221 s in-shard.
-  - So the family passes 25 min on the slower runners and not on the faster. The runner pool, not the split, decides which.
+  - So the family passes 25 min on the 8573C, in one sample, and not on the 9V74, in one sample. The runner it lands on, not the split, decides which.
   - **Recommendation: a named floor, and a FEEDBACK row for a `crates/` work order** that computes Sentinel-03's board, and its extract, once per run. `supply_tier1`, `via_ring_tier1`, `readiness_tier1`, `pour_ladder_tier1` and `board_tier2` each emit Sentinel-03 in their own processes today.
-  - With both floors under 25 min, the cap model gives a mean wall of 55.5 min.
+  - With both floors under 25 min, the cap model gives a mean wall of 55.5 min. That is an upper bound on the gain: the model holds every other shard at today's times, and the split and refit plan them at up to 1,291 s (21.5 min). So the 20- and 15-min rows are out of reach at 20 shards.
 - **Q4, `each_size_sample`: split, or a floor?**
   - Alone it took **847 s** (the repair pass, EPYC 9V45). In-shard, by lock order, it took 835–1,966 s, its own time while it held `ONE_AT_A_TIME`, beside the shard's other tests on four cores.
   - It runs its five samples one after another. Alone it is under 25 min; in-shard on a slow runner it is not.
@@ -227,3 +230,12 @@ Each item is one commit, in the work order's order.
 5. **Item 5,** only as Q2 rules.
 
 **Ceiling:** I estimate 1,100–1,500 counted lines without item 5, and 1,500–1,900 with (ii).
+
+## 8. Since the base
+
+Main moved while step 0 ran: #527 (b861026c), #532 (17bf970f) and #535 (01c898f4). `merges.sh` over those three is in `spike/4426/out/merges-01c898f4.tsv`.
+- Two are code merges made after main moved past their tested base, so they are unequal.
+- One is a docs merge (#535), equal-tree.
+- #527's main run was cancelled while pending.
+
+The stop's sample stays de3c4adb … 1960a66f. Main is merged into this branch at the build, before the PR's measurements.
