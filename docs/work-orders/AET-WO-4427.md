@@ -41,11 +41,16 @@
 > - a change to any board but Sentinel-03;
 > - the per-port GH current limit (`OQ-09`, answered (b)), or anything under `.github/workflows/` or `ci/` beyond the expectation files `RUL-22` names. `AET-WO-4426` owns those while it runs; ask before touching either.
 
+**Amended 2026-12-25T20:10Z (architect, at the review of `AET-WO-4425`'s #536).**
+- **What 4425 changes:** `check fill --rows` reads the board as `extract` does, so it writes the `sense` rows. That does §1 item 3's first half once #536 merges.
+- **What it breaks:** `--rows` refuses on the keep-out-stripped `base` board, so `ci/expect/s03-bound-fill.tsv`'s `base` block has no writer. #536 states the block as held, as written at `4424`.
+- **So this work order owns restoring a `base` writer.** Step 0's stop table proposes it: what it reads, what it never credits, and how a stripped board cannot reach the `a3` or `sense` blocks.
+
 ## 1. Build
 
 1. **(1).** Stop once with the table, the recommendation and the staging proposal.
 2. **(2),** in the ruled stages. Each closes with the adversarial pass and the reduction pass, and the last stage also closes with FEEDBACK.
-3. **Carried:** `4424` FEEDBACK's `--rows` finding (`check fill --rows` alone writes no `sense` rows, though its doc says `--rows` is the one way the file is written). In the first stage that touches `fill.rs`, either make `--rows` write them or correct the doc, with a test.
+3. **Carried:** `4424` FEEDBACK's `--rows` finding (its writing half done by `AET-WO-4425`, #536; see the amendment above) (`check fill --rows` alone writes no `sense` rows, though its doc says `--rows` is the one way the file is written). In the first stage that touches `fill.rs`, either make `--rows` write them or correct the doc, with a test.
 
 ## 2. Acceptance (whole work order)
 

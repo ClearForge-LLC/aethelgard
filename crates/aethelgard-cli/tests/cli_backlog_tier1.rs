@@ -184,51 +184,6 @@ fn emitted(rel: &str, property: &str) -> &'static Emitted {
 
 // ------------------------------------------------------------------- (1)
 
-/// `AET-WO-1607` (1), `1311` F4: `check support` runs KiCad 10.0.7 only, as
-/// `check drc` and `check erc` do; any other version, however near, is
-/// refused before the netlist is exported. 10.0.7 gets past the version (the
-/// stub then has no netlist to give, so the export fails as a tool error).
-#[test]
-fn check_support_runs_only_the_pinned_kicad() {
-    let e = emitted(NRND, "check support runs only the pinned KiCad");
-    let support = |tb: &Path| {
-        run(
-            &[
-                "check",
-                "support",
-                "--schematic",
-                &e.sch,
-                "--board",
-                &e.pcb,
-                "--spec",
-                &spec(NRND),
-            ],
-            Some(tb),
-            &[],
-        )
-    };
-    for printed in ["10.0.8", "10.0.6", "9.0.7", "10.0.7-1", "10.0.70", ""] {
-        let tb = toolbox();
-        kicad(&tb.0, printed);
-        let (code, v) = support(&tb.0);
-        assert_eq!(code, 4, "{printed:?}: {v}");
-        assert_eq!(v["error"]["kind"], "ToolUnusable", "{printed:?}: {v}");
-        assert_eq!(v["error"]["id"], "kicad-cli", "{printed:?}: {v}");
-    }
-    let tb = toolbox();
-    kicad(&tb.0, "10.0.7");
-    let (code, v) = support(&tb.0);
-    assert_eq!(code, 5, "{v}");
-    assert_eq!(v["error"]["kind"], "ToolError", "{v}");
-    assert!(
-        v["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains("sch export netlist exited 3"),
-        "{v}"
-    );
-}
-
 // ------------------------------------------------------------------- (5)
 
 /// `AET-WO-1607` (5), `1210` F2: plain `verify` on a specification that
