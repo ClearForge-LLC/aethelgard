@@ -1,0 +1,7 @@
+# spike/3310/rebind-mutants.sh, 2026-12-25T06:06:40Z, on ebabbaea (host cargo 1.99.1)
+F1 killed (no finding)
+F2 killed (the derived ELF is the judged one)
+F3 killed (the ELF line moves only to the judged sha)
+F4 killed (the walk compares the committed ELF only when admitted)
+F5 killed (the manifest is given the judged sha)
+killed 5, survived or not applied 0

@@ -1469,8 +1469,20 @@ fn table() -> Vec<Entry> {
         &format!("{SPI_CS} L267"),
         "written 0",
     ));
+    // AET-WO-3310 F19: the generated driver closes a transfer with EOTC | TXTFC, since
+    // TXDR writes are ignored while TXTF is set (RM0433 Rev 9 §50.4.11). Still a tag
+    // in the model, so the twin cannot show TXTF held.
+    t.push(e(
+        "SPI",
+        "IFCR",
+        "TXTFC",
+        W,
+        Ign,
+        &format!("{SPI_CS} L258: a tag"),
+        &format!("{SPI_CS} L258: a tag"),
+        "written 1 with EOTC",
+    ));
     for (field, line) in [
-        ("TXTFC", 258),
         ("UDRC", 259),
         ("OVRC", 260),
         ("CRCEC", 261),

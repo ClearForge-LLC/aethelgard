@@ -671,6 +671,9 @@ fn what_the_generator_cannot_write_is_refused() {
 /// moves by the switch and its fault, `main.rs` by the fault arm and its two
 /// constants, and `proofs.rs` by the switch's harness and token; they were
 /// `975b78d8…bc7f`, `8680571d…5ae8` and `65140d4a…32d0`.
+/// Re-taken at `AET-WO-3310` (F19, ruled 2026-12-24T21:30Z): a transfer closes with
+/// `IFCR` = `EOTC | TXTFC`, so `board.rs` moves by that word and `proofs.rs` by the
+/// harness that requires it; they were `d33f45d3…7f9e` and `12f046b0…fdda`.
 const BEFORE: [(&str, &str); 10] = [
     (
         "Cargo.lock",
@@ -702,7 +705,7 @@ const BEFORE: [(&str, &str); 10] = [
     ),
     (
         "src/board.rs",
-        "d33f45d39cad25bc3eeed642ee17dae4a425ba7d6a37c2a79f2238338a807f9e",
+        "3ab2a05aac8f8b3476c93158267e64581bab0ad19c36d1390d4733ea9ebebc15",
     ),
     (
         "src/lib.rs",
@@ -710,7 +713,7 @@ const BEFORE: [(&str, &str); 10] = [
     ),
     (
         "src/proofs.rs",
-        "12f046b0dc878e34a17f068442e6b8fdde4c5828609e07d86d6e29429753fdda",
+        "a30cec9966759783de8a663aa2268b77944404c9914b5497640e5c4b28fd922e",
     ),
 ];
 
