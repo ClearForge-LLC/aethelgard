@@ -774,17 +774,6 @@ fn a_listing_without_a_solved_peripheral_is_untrusted() {
 }
 
 #[test]
-fn another_renode_is_unusable_for_a_boot() {
-    let tb = toolbox_version(&good(), "Renode v1.16.1");
-    let input = Dir::new("in");
-    let fw = input.write("fw.elf", &elf());
-    let out = boot_with(&tb.0, &platform(), &fw, "10ms");
-    let v = report(&out);
-    assert_eq!(out.status.code(), Some(4), "{v}");
-    assert_eq!(v["error"]["kind"], "ToolUnusable", "{v}");
-}
-
-#[test]
 fn a_touch_of_a_gated_peripheral_fails() {
     let log = "[00:00:00.000000000] [WARNING] sysbus: [cpu: 0x8000100] Tried to write a locked peripheral: machine-0.gpioPortA. Address 0x58020000, value 0x5\n";
     let (code, v) = boot(&with(
@@ -970,28 +959,6 @@ fn a_foreign_clock_the_rcc_registers_contradict_fails_by_name() {
             .all(|c| c["holds"] == true),
         "{v}"
     );
-}
-
-/// `AET-WO-4400g` §1.5: a boot on Renode 1.17.0 of any build but the pinned
-/// one, the stock release's among them, is refused by name before it runs.
-#[test]
-fn a_boot_on_another_renode_build_is_refused_by_name() {
-    let tb = Dir::new("tb-stock");
-    let out = tb.write("renode.out", good().as_bytes());
-    common::stub::write_executable(
-        &tb.0.join("renode"),
-        format!(
-            "#!/bin/sh\n[ \"$1\" = --config ] || exit 97\nif [ \"$3\" = --version ]; then printf 'Renode v1.17.0\\n  build: 1.17.0+20260907gitf1dd1b4af\\n'; exit 0; fi\n/bin/cat '{}'\n",
-            out.display()
-        )
-        .as_bytes(),
-    );
-    let input = Dir::new("in");
-    let fw = input.write("fw.elf", &elf());
-    let refused = boot_with(&tb.0, &platform(), &fw, "10ms");
-    let v = report(&refused);
-    assert_eq!(refused.status.code(), Some(4), "{v}");
-    assert_eq!(v["error"]["kind"], "RenodeBuildNotPinned", "{v}");
 }
 
 #[test]

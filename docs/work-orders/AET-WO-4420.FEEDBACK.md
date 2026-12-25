@@ -371,8 +371,15 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
     `cargo build --release` build it without.
   - So `gates` and the shards carry it without a `ci/` edit. Every CI step that runs real tools builds with `cargo
     build` inside the image, so it runs the binding for real: bench-package, S03, s03-bound and the foreign judge.
-  - Cargo.lock gains one line (aethelgard-cli among its own dependencies) and no package. Q7 was asked on the bus
-    (18:46Z, corrected 18:52Z).
+  - Cargo.lock gains one line (aethelgard-cli among its own dependencies) and no package.
+  - **Q7, ruled 19:25Z:** "the self dev-dependency is not a new dependency… Keep it", on one condition: the release
+    build must provably lack `stand-ins`.
+    - **That guard is `container/engine-smoke.sh`'s refusals,** which engine-image.yml runs on the release binary in
+      the engine image. Each stub is refused `ToolUnbound` by name, and the spinit byte refuses `ngspice-library`.
+      They sit in the smoke, not in a Dockerfile `RUN` step, because the smoke already runs that binary under
+      `--network none`. Its mutant, the `stand-ins` guard made `true`, is killed there.
+  - **A correction:** my 18:46Z bus note said Cargo.lock was unchanged. That was a misread; I took an empty output for
+    a pass. It gains the one line above, which my 18:52Z note corrected.
 - **Measured hash cost** in the image, warm: kicad-cli 0.21 s (574 MiB), renode 0.11 s, cargo 0.64 s (1.8 GiB),
   cargo-kani 0.87 s (2.6 GiB).
 - **Plants** (run.rs, all pass):
@@ -384,7 +391,7 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - a manifest rewritten for a stub;
   - a file dropped;
   - another format, an absent manifest, one over its cap, and a tool with no pin;
-  - a listed `/dev/zero`, refused without reading it;
+  - a listed `/dev/zero`, refused without reading it (the device plant the 19:25Z ruling asks for);
   - a test build admits a stand-in.
 - **doctor tests** (doctor_tier1, 17/17 on the host):
   - a stand-in's line says `bound: false`;
@@ -416,9 +423,21 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
     campaign's header finds rustc.
 - **Reduction pass (diff):** −4 lines net; 1 duplicate removed (a hex encoder; `input::hex` is the crate's); 0 dead
   paths; 0 protected kept.
-  - **Finding:** KiCad's and Renode's version pins (`kicad.rs`, `RENODE_BUILD`) are now a second layer beneath the
-    set hash. Removing them would change every stand-in test that plants a wrong version, so they stay. Whether they
-    get a `belt-and-suspenders:` label or go is for the architect.
+  - **The version pins, removed (ruled 19:25Z):** "remove them, unless one of them gives a distinct, named refusal
+    before the hash would… A second check that can never fire alone is weight."
+    - Neither can fire alone. `Tool::find` binds a tool before any version probe runs, and the bound bytes print the
+      pinned version and build.
+    - **Gone:** `kicad::pinned` and its 4 callers (`check drc`/`erc`, `check support`, `check fill`, doctor),
+      `renode_pinned` and `Stop::renode_build_not_pinned` (`RenodeBuildNotPinned`), and doctor's `pin` and
+      `pinned_for` plumbing and `Probed.build`.
+    - **Kept:** `KICAD_VERSION`, which `fab` writes into the Gerbers, and `RENODE_VERSION` and `RENODE_BUILD`, which the
+      platform and the records name. The build is still read and recorded.
+    - **Tests removed with them:** six pin tests (tools_tier1 2, boot_tier1 2, cli_backlog_tier1 1, doctor_tier1 1),
+      the campaign test's build loop, and the `Version::Prints` stub variant.
+    - **README:** the exit-4 row names `ToolUnbound`, and a paragraph states the binding.
+    - Tier 1 on the host (the bin's unit tests, tools, cli_backlog, doctor, boot, campaign): 648 passed. engine-smoke
+      on the pinless build: all checks passed. Clippy is clean for the workspace, and for the CLI with tier 2 on.
+    - **Net, in this pass:** −209 test lines and −98 source lines (29 added, 127 removed).
 
 ## Adversarial pass (PR 1)
 
