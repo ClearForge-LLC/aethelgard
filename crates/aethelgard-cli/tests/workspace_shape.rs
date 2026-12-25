@@ -357,7 +357,7 @@ fn eda_has_only_its_known_files_keys_and_dependencies() {
     let eda = manifest(EDA);
     for key in eda.keys() {
         assert!(
-            ["package", "dependencies", "lints"].contains(&key.as_str()),
+            ["package", "dependencies", "dev-dependencies", "lints"].contains(&key.as_str()),
             "eda sets [{key}]"
         );
     }
@@ -369,7 +369,14 @@ fn eda_has_only_its_known_files_keys_and_dependencies() {
     names.sort();
     assert_eq!(
         names,
-        ["aethelgard-ir", "aethelgard-kicad-lib", "sha2", "thiserror"]
+        [
+            "aethelgard-ir",
+            "aethelgard-kicad-lib",
+            "aethelgard-svd-hal",
+            "serde_json",
+            "sha2",
+            "thiserror"
+        ]
     );
     for (name, dep) in eda["dependencies"].as_table().unwrap() {
         assert_eq!(
@@ -378,6 +385,23 @@ fn eda_has_only_its_known_files_keys_and_dependencies() {
             "eda dependency {name} is not from the workspace table"
         );
     }
+    // `AET-WO-1325` Q4: the rename guard's two, `svd-hal` path-only so the
+    // first publish has no cycle (AET-WO-1800).
+    let dev = eda["dev-dependencies"].as_table().unwrap();
+    assert_eq!(
+        dev.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["aethelgard-svd-hal", "serde_json"]
+    );
+    let svd = &dev["aethelgard-svd-hal"];
+    assert_eq!(
+        svd.get("path").and_then(Value::as_str),
+        Some("../aethelgard-svd-hal")
+    );
+    assert!(svd.get("version").is_none() && svd.get("workspace").is_none());
+    assert_eq!(
+        dev["serde_json"].get("workspace").and_then(Value::as_bool),
+        Some(true)
+    );
 }
 
 /// `aethelgard-kicad-lib` holds KiCad 10.0.7's vendored files and our own
