@@ -249,3 +249,11 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
   - `battery_sag_tier1` gives `ScratchUnsafe`: `env_clear` leaves no HOME, and it passes as root in the image;
   - `supply_four_layer_tier1` gives `ToolMissing kicad-cli` (`ci/tools-only.tsv:11`).
 - **Acceptance line 3:** the time saved on `bench-package-s03-bound` is ≈0. That job runs no `verify` (Q5, ruled: record it plainly; the job is unchanged).
+- **The stage's size** (the ceiling as `docs/process.md` counts it, #525), counted from main `51cd4078`:
+  - **Counted:** 1,931 lines in all.
+    - tests, plants included, 1,288: the enumeration list and its 306 plants, which no test regenerates, so they count;
+    - code 357;
+    - the spike's scripts 279, step 0's included;
+    - `ci.yml` 7.
+  - **Not counted:** evidence 952; required records 314; held data (the TSV header) 4.
+  - So it is under about 2,500, and not a stop.
