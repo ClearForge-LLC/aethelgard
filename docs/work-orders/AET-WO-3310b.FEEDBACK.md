@@ -102,6 +102,19 @@ The architect's bus notes to this builder (`~/.cache/aet-bus/4424.md`), quoted.
 - **Why it was missed:** the "short suites" were chosen by which files the regeneration moved, not by grepping for every pin of the three old shas. The grep, `dc9d6b38`, `76cc321f` and `a98c692b` outside FEEDBACK and spike outputs, now finds only the package (the dispatch moves it), the README line, and `spike/3310/SHA256SUMS:6`. That last is 3310's dated record of the input at main `08317d6b`; nothing reads it, and it stays.
 - **Lesson:** when a spec's bytes move, grep its old sha before choosing what to run.
 
+**F8. A third pin of the reference was missed: `order_2203`** (defect, mine; found by CI on `a9142067`, shard 11; ruled 15:35Z: decide which side is right, and give the move line by line).
+- **What failed:** `crates/aethelgard-svd-hal/tests/order_2203.rs:349`, `out_of_order_devices_keep_the_specification_order`: "firmware/src/main.rs changed", `23cb9786…9aec` against the pinned `a7efd5c0…5120`. Reproduced in the image.
+- **Root cause:** the test solves `examples/sentinel-01-minimal.json` with its devices reordered. The reason text moves that document's sha256 from `c841006e…d5d8` to `a7701f66…076e`, and three of the four texts state it. Measured in the image with a harness kept in the kit, not committed. It generated each text from this branch's document and from main `67c22bcb`'s, both with the test's device edit. Line by line, each diff is that one sha line and nothing else:
+  - `firmware/src/main.rs` L8: `//! - Solved topology of specification sha256 \`…\`.`
+  - `platform` L4 and `platform faulted` L4: `// - Solved topology of specification sha256 \`…\`.`
+  - The boot image doesn't move (`7f4e1dea…800d`); it doesn't state the sha.
+  - With `c841006e…` put back, each new text is byte-identical to main's, and main's texts hash to the three pinned digests.
+- **Which side is right:** the new one. The move is F7's: the WO's intended reason text, carried only as the spec sha.
+- **Fixed:** the three pins now read `23cb9786…9aec`, `762f3112…c8fc` and `6af1e4d8…d893`. The move is logged in `BEFORE`'s doc comment, the way 4415e and 4418 logged theirs.
+- **Why it was missed, again:** F7's grep looked for the three documents' own shas. `order_2203` hashes a document derived from one of them, so neither its sha nor its pinned digests contain those shas. My local runs also covered only 8 of svd-hal's 14 test targets.
+- **And CI showed only one red:** a shard runs its tests as one `cargo test --workspace -- --exact …`, which stops at the first failing binary. So shard 11's binaries after `order_2203`, and shard 10's after `bench_board_tier1`, never ran. Before this push, both shards' assigned tests (run 51800044708's `shard.tsv` artifacts) were run in the image with `--no-fail-fast`. The result is under "Gates as run".
+- **Lesson:** after a spec's bytes move, run every test target that reads that spec (`grep -l` on its path), not only the ones that hold its sha.
+
 
 ## Backlog
 
@@ -180,5 +193,19 @@ Reduction pass (diff): −10 net · 2 duplicates removed:
 | hwdef | 28 |
 
 Also: clippy `-D warnings` on cli, eda, ir and svd-hal (all targets), and `cargo fmt --check`. Before the rebase, on `e6a68e8a`: eda lib in full (296), and `validate` on all eight edited specs, old and new.
+
+**After merging main `ea1cbb7e` (#530's new tools image), in that image** (14:25–14:30Z, load 9.5 at start and 12.9 at end):
+- svd-hal: `board` 9, `serial_ports` 11, `motor_outputs` 14, `hse_bringup` 10, `board_ui` 1, `kernel_scar` 2, `kernel_switch` 7, `register_fields` 4.
+- hwdef 28; cli bin 315, lib 22; eda lib 296; ir 59.
+- `solve_cli` 18, `ledger_tier1` 19, `fab_tier1` 20, `doctor_tier1` 16.
+- `bench_board_tier1`: 9 passed, plus the expected red at :93, since the committed package names the old specification.
+- clippy and fmt clean.
+
+**After F8, in the same image** (15:34–15:55Z, load 25.6 at start and 15.3 at end): CI shards 10 and 11's assigned workspace tests, from run 51800044708's `shard.tsv` artifacts, run with `--no-fail-fast`:
+- shard 10: 264 passed out of its 265 assigned occurrences. The one red is the expected `bench_board_tier1.rs:93`.
+- shard 11: 281 passed out of 281, `order_2203` included.
+- Every other shard of that run passed in CI, as did their bridge parts.
+
+**The local prepush, on `4779d54b`, before main was merged** (09:48–12:25Z): every step passed except `gates`, which stopped at the expected `bench_board_tier1.rs:93`.
 
 **Not run here:** the local prepush. Under the 17:21Z lock-queue rule, CI's shards are the full gate. The package write is the architect's `write=true` dispatch.
