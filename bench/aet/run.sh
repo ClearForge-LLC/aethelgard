@@ -3,15 +3,24 @@
 # result line per row in the sheets' result format, with the verdict agree, disagree or unclear (never a guess toward
 # agree), or `record` for a row the sheet does not predict.
 #
-#   run.sh --all-unattended   every row of rows.tsv, in its order (3304's, then the reference's)
+#   run.sh --all-unattended   every row of rows.tsv
 #   run.sh ROW...             the rows named (ids as rows.tsv writes them; `run.sh --list` prints them)
 #   run.sh --list
 #
-# Each ELF the rows need, once per run, in the order of its first row:
-#   1. its sha256 against SHA256SUMS beside this script (a mismatch refuses the ELF: its rows are `unclear`);
+# The rows run by rank (AET-WO-3311 (C), rank.tsv beside this script: the bench decision a disagreement would change),
+# R1 first, then R2, R3, and last the rows rank.tsv does not name, each in rows.tsv's order; the results file groups
+# them so, one table per rank, and its header counts them. A rank naming no row, or a rank other than R1-R3, is refused.
+# In each rank, each ELF its rows need, in the order of its first row (so an ELF with rows in two ranks is flashed
+# twice: an interrupted sitting has its R1 rows first):
+#   1. its sha256 against SHA256SUMS beside this script, or for the package ELF (PACKAGE below) against the copy of
+#      its MANIFEST.json the kit is delivered with, through manifest.sh: never a second copy of that sha. A mismatch,
+#      or no single sha, refuses the ELF: its rows are `unclear`;
 #   2. `probe-rs download`, with `--verify` when this probe-rs's `download --help` offers it, else `probe-rs verify`
 #      after it when that command exists (the header says which ran);
-#   3. `probe-rs reset`, then BENCH_SETTLE seconds (default 3: the sheets ask for at least 2 s after reset);
+#   3. `probe-rs reset` (a system reset, SYSRESETREQ), then BENCH_SETTLE seconds (default 3: the sheets ask for at
+#      least 2 s after reset). A reset that fails leaves every row of the ELF `unclear`: this is the gate a BI-r row
+#      (rows.tsv's note: the firmware never writes the register, the row predicts its reset value) is judged behind,
+#      ruled 2026-12-25T10:00Z;
 #   4. one `probe-rs read b32 ADDRESS 1` per distinct address. A read halts nothing the firmware needs: probe-rs 0.32's
 #      `read` attaches, reads and resumes the core (cmd/read.rs, `resume_all_cores`).
 #   Every row is then judged from its address's word: agree only when a whole 32-bit word was parsed and
@@ -23,7 +32,7 @@
 #   - BOR_LEV: a row marked bor-programmed is judged only after bor.sh has programmed this part (bor.done beside this
 #     script); one marked bor-unprogrammed, only before.
 #
-# Output: a markdown header and table on stdout, copied to results-<UTC>.md in BENCH_RESULTS (default beside this
+# Output: a markdown header and one table per rank on stdout, copied to results-<UTC>.md in BENCH_RESULTS (default beside this
 # script). Exit 0 when every judged row agrees, 1 when any is disagree or unclear, 2 on a usage error.
 # Environment: PROBE_RS (default probe-rs, else ~/.local/bin/probe-rs), PROBE_RS_CHIP (default STM32H753ZITx),
 # BENCH_ELF (default ./elf), BENCH_SETTLE, BENCH_RESULTS. Needs bash, coreutils and probe-rs 0.32 (RUL-12: no other).
@@ -31,7 +40,10 @@ set -uo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 ROWS=$here/rows.tsv
+RANKS=$here/rank.tsv
 SUMS=$here/SHA256SUMS
+PACKAGE=sentinel-01-bench.elf
+MANIFEST=$here/MANIFEST.json
 ELFDIR=${BENCH_ELF:-$here/elf}
 OUT=${BENCH_RESULTS:-$here}
 SETTLE=${BENCH_SETTLE:-3}
@@ -40,8 +52,11 @@ SETTLE=${BENCH_SETTLE:-3}
 # B2-01 predicts the same word, and the TXTF fix's ELF and its control write it too (spike/3310/TXTFC-PREDICTIONS.md,
 # CONTROL-PREDICTIONS.md).
 declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007"
-  [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007")
+  [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007"
+  [sentinel-01-bench.elf]="0x20000000 0x2100b007")
+# The package ELF's word is BENCH.md's word 0 (row PKG-W0), written last by the same firmware.rs.
 . "$here/probe.sh"
+. "$here/manifest.sh"
 die() { echo "run.sh: $*" >&2; exit 2; }
 
 [ -r "$ROWS" ] || die "no $ROWS"
@@ -49,15 +64,23 @@ mapfile -t ALL < <(tail -n +2 "$ROWS")
 row_ids() { printf '%s\n' "${ALL[@]}" | cut -f1; }
 # Lookups are arrays, never `... | grep -q` under pipefail: grep -q exits at its first match, the writer can die of
 # SIGPIPE, and the pipeline then reads false (a row of the self-test's first full run went missing so).
-declare -A KNOWN PICKED
-for r in "${ALL[@]}"; do KNOWN[${r%%$'\t'*}]=1; done
+declare -A KNOWN PICKED ELF_OF RANK
+for r in "${ALL[@]}"; do IFS=$'\t' read -r id e _ <<< "$r"; KNOWN[$id]=1; ELF_OF[$id]=$e; done
+[ -r "$RANKS" ] || die "no $RANKS"
+while IFS=$'\t' read -r id k; do
+  [ -n "${KNOWN[$id]+x}" ] || die "rank.tsv ranks $id, which rows.tsv has not"
+  [[ $k =~ ^R[123]$ ]] || die "rank.tsv ranks $id $k, not R1, R2 or R3"
+  [ -z "${RANK[$id]+x}" ] || die "rank.tsv ranks $id twice"
+  RANK[$id]=$k
+done < <(tail -n +2 "$RANKS")
 case ${1:-} in
   --list) row_ids; exit 0 ;;
   --all-unattended) [ $# -eq 1 ] || die "--all-unattended takes nothing else"; mapfile -t PICK < <(row_ids) ;;
   ''|-*) die "usage: run.sh --all-unattended | run.sh ROW... | run.sh --list" ;;
   *) PICK=("$@"); for id in "${PICK[@]}"; do [ -n "${KNOWN[$id]+x}" ] || die "no row $id in rows.tsv"; done ;;
 esac
-for id in "${PICK[@]}"; do PICKED[$id]=1; done
+R1=() R2=() R3=() R0=()
+for id in "${PICK[@]}"; do case ${RANK[$id]:-} in R1) R1+=("$id") ;; R2) R2+=("$id") ;; R3) R3+=("$id") ;; *) R0+=("$id") ;; esac; done
 command -v "$PROBE" >/dev/null 2>&1 || die "no probe-rs ($PROBE)"
 [ -r "$SUMS" ] || die "no $SUMS"
 
@@ -77,14 +100,12 @@ results=$OUT/results-$stamp.md
 main() {
 idc=$(read_word 0x5C001000) || idc="unread ($(err))"
 optsr=$(read_word 0x5200201C) || optsr="unread ($(err))"
-echo "# AET-WO-3310 bench run, $stamp"
+echo "# AET-WO-3311 bench run, $stamp"
 echo
 echo "- probe-rs: $("$PROBE" --version </dev/null 2>/dev/null | head -n 1) ($PROBE); chip $CHIP; flash: $FLASH"
 echo "- DBGMCU_IDC: $idc; FLASH_OPTSR_CUR: $optsr; bor.sh: $BOR$([ "$BOR" = programmed ] && echo " ($(head -n 1 "$here/bor.done"))")"
 echo "- kit: $(cat "$here/KIT-COMMIT" 2>/dev/null || echo 'no KIT-COMMIT'); rows: $(sha256sum "$ROWS" | cut -c1-16)…; settle ${SETTLE} s"
-echo
-echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note |"
-echo "|---|---|---|---|---|---|---|---|---|"
+echo "- rows by rank: R1 ${#R1[@]}, R2 ${#R2[@]}, R3 ${#R3[@]}, unranked ${#R0[@]}"
 bad=0
 
 # group ELF: flash, reset, settle, read, judge every picked row of that ELF (and its boot-word row, as the gate).
@@ -99,10 +120,13 @@ group() {
     [ "${f[1]}" = "$elf" ] || continue
     [ -n "${PICKED[${f[0]}]+x}" ] && rows+=("$r")
   done
-  want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
-  if [ -z "$want" ]; then note="no sha256 for $elf in SHA256SUMS"
+  local src=SHA256SUMS
+  if [ "$elf" = "$PACKAGE" ]; then src=MANIFEST.json; want=$(manifest_sha "$MANIFEST" "$elf" 2>/dev/null)
+  else want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
+  fi
+  if [ -z "$want" ]; then note="no sha256 for $elf in $src"
   elif [ ! -r "$path" ]; then note="no ELF at $path"
-  elif have=$(sha256sum "$path" | cut -d' ' -f1); [ "$have" != "$want" ]; then note="refused: $elf sha256 ${have:0:12}… is not SHA256SUMS' ${want:0:12}…"
+  elif have=$(sha256sum "$path" | cut -d' ' -f1); [ "$have" != "$want" ]; then note="refused: $elf sha256 ${have:0:12}… is not $src's ${want:0:12}…"
   elif [ "$FLASH" = "download --verify" ]; then probe 180 download --verify --disable-progressbars "$path" >/dev/null || note="probe-rs download --verify failed: $(err)"
   else probe 180 download --disable-progressbars "$path" >/dev/null || note="probe-rs download failed: $(err)"
     [ -z "$note" ] && [ "$FLASH" = "download, then verify" ] && { probe 180 verify --disable-progressbars "$path" >/dev/null || note="probe-rs verify failed: $(err)"; }
@@ -144,8 +168,18 @@ judge() {
   printf '| %s | %s | `%s` | `%s` | `%s` | `%s` | `%s` | %s | %s |\n' "$id" "$reg" "$addr" "$mask" "$ex" "${raw:--}" "$masked" "$v" "$note"
 }
 
-mapfile -t ELFS < <(for id in "${PICK[@]}"; do printf '%s\n' "${ALL[@]}" | awk -F'\t' -v i="$id" '$1 == i { print $2 }'; done | awk '!s[$0]++')
-for e in "${ELFS[@]}"; do group "$e"; done
+# One pass per rank: its table, then each ELF its rows need, in the order of its first row.
+pass() { # pass TITLE ID...
+  local t=$1 id; shift
+  [ $# -gt 0 ] || return 0
+  PICKED=(); local -A seen; local -a elfs=()
+  for id; do PICKED[$id]=1; [ -n "${seen[${ELF_OF[$id]}]+x}" ] || { seen[${ELF_OF[$id]}]=1; elfs+=("${ELF_OF[$id]}"); }; done
+  echo; echo "## $t: $# rows"; echo
+  echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note |"
+  echo "|---|---|---|---|---|---|---|---|---|"
+  for e in "${elfs[@]}"; do group "$e"; done
+}
+pass R1 "${R1[@]}"; pass R2 "${R2[@]}"; pass R3 "${R3[@]}"; pass "Unranked (the sheets' rows)" "${R0[@]}"
 echo
 echo "Results: $results"
 return $bad
