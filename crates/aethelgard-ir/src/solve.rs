@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::clock::Budget as PpmBudget;
+use crate::family::Family;
 use crate::motor::{self, MotorProtocol, PwmTiming, SolvedClock, SolvedMotorOutput, TimingError};
 use crate::serial::{self, SolvedSerialPort};
 use crate::{
@@ -24,14 +25,29 @@ pub const RESERVED_PINS: [&str; 4] = ["PA13", "PA14", "PC14", "PC15"];
 /// (`AET-WO-4240a` §1.6): [`RESERVED_PINS`], and `PH0` (`OSC_IN`) and
 /// `PH1` (`OSC_OUT`) beside a crystal, or `PH0` alone beside an external
 /// clock, whose `OSC_OUT` is free (RM0433 Rev 9 §8.5.2, Figure 46, p. 339).
-pub fn reserved_pins(hse: Option<&crate::clock::Hse>) -> Vec<&'static str> {
-    let mut pins = RESERVED_PINS.to_vec();
-    match hse {
-        None => {}
-        Some(crate::clock::Hse::Crystal(_)) => pins.extend(["PH0", "PH1"]),
-        Some(crate::clock::Hse::External(_)) => pins.push("PH0"),
+///
+/// `AET-WO-5102`: the family's arm; the H7's is the list above.
+pub fn reserved_pins(family: Family, hse: Option<&crate::clock::Hse>) -> Vec<&'static str> {
+    match family {
+        Family::H7 => {
+            let mut pins = RESERVED_PINS.to_vec();
+            match hse {
+                None => {}
+                Some(crate::clock::Hse::Crystal(_)) => pins.extend(["PH0", "PH1"]),
+                Some(crate::clock::Hse::External(_)) => pins.push("PH0"),
+            }
+            pins
+        }
     }
-    pins
+}
+
+/// The family the engine solves `spec` as (`AET-WO-5102`): its part's, or,
+/// for a part no family holds, the H7's, as before the dispatcher. The
+/// library admits a synthetic part (`Specification::validate` does not check
+/// that a part exists; the solver's own tests name one), and only the CLI
+/// refuses it by name, before any solve.
+pub(crate) fn engine_family(spec: &Specification) -> Family {
+    crate::family::of(&spec.mcu.part).unwrap_or(Family::H7)
 }
 
 /// What the engine's reservation is, as [`SolveError::ReservedPin`] names it.
@@ -41,7 +57,7 @@ const ENGINE_RESERVED: &str = "debug port or oscillator";
 /// the specification's `mcu.reserved_pins` (`AET-WO-4300i` F7), which every
 /// candidate filter reads, so no branch offers one.
 pub(crate) fn all_reserved(spec: &Specification) -> Vec<&str> {
-    let mut pins = reserved_pins(spec.mcu.hse.as_ref());
+    let mut pins = reserved_pins(engine_family(spec), spec.mcu.hse.as_ref());
     pins.extend(spec.mcu.reserved_pins.iter().map(|r| r.pin.as_str()));
     pins
 }
@@ -52,7 +68,7 @@ pub(crate) fn reserved_refusal(spec: &Specification, pin: &str, claimant: &str) 
     let reason = match spec.mcu.reserved_pins.iter().find(|r| r.pin == pin) {
         // belt-and-suspenders: validate refuses a declared pin the engine also
         // reserves (`ReservedPinEngineReserved`); the engine's reason wins here.
-        Some(r) if !reserved_pins(spec.mcu.hse.as_ref()).contains(&pin) => {
+        Some(r) if !reserved_pins(engine_family(spec), spec.mcu.hse.as_ref()).contains(&pin) => {
             format!("`mcu.reserved_pins`: {}", r.reason)
         }
         _ => ENGINE_RESERVED.to_owned(),

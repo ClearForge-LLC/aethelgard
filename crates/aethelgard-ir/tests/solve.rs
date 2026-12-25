@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 mod common;
 
+use aethelgard_ir::family::Family;
 use common::devs;
 
 use aethelgard_ir::{
@@ -308,7 +309,10 @@ fn the_hse_pins_are_reserved_exactly_as_the_hse_declares() {
         (crystal, vec!["PA13", "PA14", "PC14", "PC15", "PH0", "PH1"]),
         (external, vec!["PA13", "PA14", "PC14", "PC15", "PH0"]),
     ] {
-        assert_eq!(aethelgard_ir::reserved_pins(Some(&hse)), reserved);
+        assert_eq!(
+            aethelgard_ir::reserved_pins(Family::H7, Some(&hse)),
+            reserved
+        );
         s.mcu.hse = Some(hse);
         assert_eq!(solve(&s, &table, HASH).unwrap_err().kind(), "NoInstance");
         s.i2c_buses[0].sda.pin = Some("PH0".into());
@@ -317,7 +321,10 @@ fn the_hse_pins_are_reserved_exactly_as_the_hse_declares() {
         assert_eq!(e.id(), Some("PH0"));
         s.i2c_buses[0].sda.pin = None;
     }
-    assert_eq!(aethelgard_ir::reserved_pins(None), RESERVED_PINS);
+    assert_eq!(
+        aethelgard_ir::reserved_pins(Family::H7, None),
+        RESERVED_PINS
+    );
 }
 
 #[test]

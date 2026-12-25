@@ -395,7 +395,7 @@ fn claimants(spec: &Specification) -> Vec<Claimant<'_>> {
 /// connector-facing net.
 pub(crate) fn validate(spec: &Specification) -> Result<(), IrValidationError> {
     use OffboardKind as K;
-    let engine = crate::reserved_pins(spec.mcu.hse.as_ref());
+    let engine = crate::reserved_pins(crate::solve::engine_family(spec), spec.mcu.hse.as_ref());
     let mut seen = BTreeSet::new();
     for (i, r) in spec.mcu.reserved_pins.iter().enumerate() {
         let at = format!("mcu.reserved_pins[{i}].pin");

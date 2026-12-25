@@ -511,6 +511,7 @@ crates/aethelgard-ir/src/solve.rs	const RESERVED_PINS	5
 crates/aethelgard-ir/src/solve.rs	enum SolveError	10
 crates/aethelgard-ir/src/solve.rs	fn all_reserved	1
 crates/aethelgard-ir/src/solve.rs	fn analog_pads	1
+crates/aethelgard-ir/src/solve.rs	fn engine_family	2
 crates/aethelgard-ir/src/solve.rs	fn flash_acr_vos2	2
 crates/aethelgard-ir/src/solve.rs	fn h1_words	4
 crates/aethelgard-ir/src/solve.rs	fn hse_clock	8
@@ -522,7 +523,7 @@ crates/aethelgard-ir/src/solve.rs	fn kernel_switch	6
 crates/aethelgard-ir/src/solve.rs	fn motor_timing	2
 crates/aethelgard-ir/src/solve.rs	fn pin_speed	1
 crates/aethelgard-ir/src/solve.rs	fn port_on	6
-crates/aethelgard-ir/src/solve.rs	fn reserved_pins	7
+crates/aethelgard-ir/src/solve.rs	fn reserved_pins	9
 crates/aethelgard-ir/src/solve.rs	fn reserved_refusal	1
 crates/aethelgard-ir/src/solve.rs	fn serial_timing	1
 crates/aethelgard-ir/src/solve.rs	fn solve_inner	7
