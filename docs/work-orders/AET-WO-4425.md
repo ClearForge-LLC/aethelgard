@@ -7,7 +7,7 @@
 
 **The owner's direction (Scotty, 2026-12-25):** more builders at once, and larger chunks per builder, each ending in one PR. Quality is not traded for it: the adversarial pass, the reduction pass, mutants and CI all stay. So four rows that share `validate`'s and `verify`'s refusal path are built together here.
 
-**The dependency.** `crates/aethelgard-cli/src/verify.rs` is in open PR #519's fence. **The build (step 1) starts only after #519 merges.** Until then you may do step 0 (the measurement and the `:1566` proposal) and the IR-validate half of step 1, and nothing in `verify.rs`. Never base on #519's branch.
+**The dependency.** `crates/aethelgard-cli/src/verify.rs` is in open PR #519's fence. **Only the `verify.rs` part of step 1 waits for #519 to merge.** Until then, do step 0 and every part of step 1 outside `verify.rs`: the shared check function in IR validate and `main.rs`, `:1570`, `:183` in `fill.rs`, and their tests. Touch nothing in `verify.rs`, and never base on #519's branch. (Architect, 2026-12-25T06:40Z, so the builder never idles waiting on #519.)
 
 **Why now:**
 - **A live false pass** (`AET-WO-4424.FEEDBACK.md:241`, F11). `verify` skips `validate`'s drawing checks (`drawing_holds`, `crates/aethelgard-cli/src/main.rs:3935`).
@@ -31,15 +31,14 @@
 >     - whether `verify` refuses it, and with the same kind, id, path and exit code;
 >     - where it refuses: before any gate, after a gate, or never.
 >   - **`:1446`:** what is left of the two late refusals at the base. For each, whether it can be judged from the specification alone, and which findings it would still report. Read `bench-package-s03-bound`'s time from main's last three green runs, step by step.
->   - **`:1570`:** every committed specification and fixture with a device on a rail below 3.3 V, and every test that reads one. At least `crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json` (U5 on `VDD_1V8`) and `crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json`, read by about ten cli test targets. The power fixture keeps its 1.8 V domain as test coverage (ruled 2026-11-15, roadmap §5), so a refusal at `validate` changes what those tests cover. **Stop** with the options and a lean, at least:
->     - **(a)** refuse at `validate` and so at `verify`, and move each affected test to expect the refusal, or to a 3.3 V rail where the rail is not its subject;
->     - **(b)** refuse only where `power_up_us` is used (the generated board crate's waits), on every command that reaches it.
+>   - **`:1570`:** every committed specification and fixture with a device on a rail below 3.3 V, and every test that reads one. At least `crates/aethelgard-ir/tests/fixtures/sentinel-02-power.json` (U5 on `VDD_1V8`) and `crates/aethelgard-cli/tests/fixtures/imu-baro-1v8.json`, read by about ten cli test targets. The power fixture keeps its 1.8 V domain as test coverage (ruled 2026-11-15, roadmap §5), so a refusal at `validate` would change what those tests cover.
+>     - **Ruled (architect, 2026-12-25T06:40Z): (b).** Refuse only where `power_up_us` is used (the generated board crate's waits), on every command that reaches it. The 2026-11-15 ruling stands: the 1.8 V fixtures stay valid at `validate`, and their tests keep their coverage. (a) would re-decide that ruling. Measure which commands reach `power_up_us`, and list them in KINDS.md.
 >   - **`:1566`:** the one-page proposal. Its options, its lean, and the two cases it must cover (`foreign_dshot_period_unread`, and `validate`'s `hse_load`). Not built.
->   - **Stop** with the table, the `:1570` options and the `:1566` proposal.
+>   - **Post** the table and the `:1566` proposal on the bus, then go straight on to (1). **This is not a stop.** I answer the `:1566` proposal on the bus while you build.
 > - **(1) Build to the ruling, after #519 merges,** in one stage and one PR. One commit per item.
 >   - **`verify` runs `validate`'s checks before any gate.** Both commands call one function, so they cannot drift. In `verify` it runs after the parse and the solve, before the ledger and any gate. A refusal has the same kind, id, path and exit code as `validate`'s.
 >   - **The enumeration test.** Every `validate` refusal kind is refused by `verify`. The list of kinds is derived, never kept by hand (for example, an exhaustive `match` on `IrValidationError` plus the shared function's own checks). So a kind added to one command and not the other fails the test. The table goes in FEEDBACK.
->   - **`:1570`,** as ruled at the stop. The refusal is by name, with a type in `aethelgard-ir`, and its message cites the row it holds until the rail is plumbed.
+>   - **`:1570`,** as ruled in (0), option (b). The refusal is by name, with a type in `aethelgard-ir`, and its message cites the row it holds until the rail is plumbed.
 >   - **`:1446`:** each late refusal that can be judged from the specification moves ahead, with the same findings. One that cannot stays late and is named (`1920`'s rule).
 >   - **`:183`:** `check fill --rows` derives the `sense` rows as `--expect` does, so `ci/expect/s03-bound-fill.tsv` regenerates byte-identical. If `--rows` cannot read the board as `extract` does without a new input, stop.
 >
@@ -101,9 +100,8 @@ Each attack is a test that now passes, or a finding in FEEDBACK.
 
 ## 7. Flag-and-stop conditions
 
-- **After (0),** with the table, the `:1570` options and the `:1566` proposal.
 - **A measured value the predictions did not state.**
 - **A `validate` refusal that `verify` cannot reach before a gate** without changing the verdict header.
 - **A committed verdict or fab byte moves** and you cannot say why.
-- **#519 is not merged** when step 1 is due. Wait; don't rebase onto its branch.
+- **#519 is not merged** when everything outside `verify.rs` is done. Wait for it; don't rebase onto its branch. Post the state on the bus.
 - **The stage passing about 2,500 changed lines.**
