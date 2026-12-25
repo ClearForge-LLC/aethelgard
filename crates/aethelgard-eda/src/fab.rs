@@ -397,17 +397,25 @@ pub fn acknowledged_section(rows: &[aethelgard_ir::UnwitnessedAcknowledgement]) 
         out.push_str("- None: the specification acknowledges no unwitnessed ledger row.\n");
     }
     for r in rows {
-        let fields: Vec<String> = r.fields.iter().map(|f| format!("`{f}`")).collect();
-        out.push_str(&format!(
-            "- `{}` ({}): {}. {}\n",
-            r.register,
-            r.class,
-            fields.join(", "),
-            r.reason
-        ));
+        out.push_str(&acknowledged_line(r));
+        out.push('\n');
     }
     out.push('\n');
     out
+}
+
+/// One row's line in [`acknowledged_section`], less its newline: its
+/// [`acknowledged_prefix`], then its reason as written.
+pub fn acknowledged_line(r: &aethelgard_ir::UnwitnessedAcknowledgement) -> String {
+    format!("{}{}", acknowledged_prefix(r), r.reason)
+}
+
+/// A row's line before its reason: `` - `<register>` (<class>): `<field>`, …. ``
+/// (`AET-WO-3310` F23: a re-bind tells a row's reason from the rest of its
+/// line by this prefix).
+pub fn acknowledged_prefix(r: &aethelgard_ir::UnwitnessedAcknowledgement) -> String {
+    let fields: Vec<String> = r.fields.iter().map(|f| format!("`{f}`")).collect();
+    format!("- `{}` ({}): {}. ", r.register, r.class, fields.join(", "))
 }
 
 /// `nm` in millimetres, with no trailing zeros: 1_600_000 is `1.6`.

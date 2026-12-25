@@ -29,6 +29,21 @@
 //! findings are empty ([`Firmware`]). Every other byte is compared as above:
 //! each Gerber, the drill file, the BOM, the CPL, every precondition row, key
 //! order and spacing. `FAB-NOTES.md` names the ELF but holds no sha of it.
+//!
+//! **Reasons** (`AET-WO-3310` F23, ruled 2026-12-25T02:05Z): an acknowledged
+//! ledger row's reason is prose the specification states, not a hardware
+//! byte. A re-bind admits a moved `FAB-NOTES.md` line, at its own place, only
+//! when the specification moved (`MANIFEST.json`'s `specification_sha256`
+//! differs from the committed one), the derived line is one row of the
+//! specification's `acknowledge_unwitnessed` exactly as the notes render it
+//! ([`aethelgard_eda::fab::acknowledged_line`]), and the committed line is that
+//! row's register, class and fields ([`aethelgard_eda::fab::acknowledged_prefix`])
+//! followed by a reason of 1 to 200 bytes of printable ASCII, no space at
+//! either end. A changed row count, order, register, class or field list moves
+//! a line no rule admits, and refuses. Unmoved, the specification admits no
+//! reason line. Moved, a committed reason edited by hand cannot be told from
+//! the one the committed specification stated: the re-bind never reads that
+//! specification.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -120,13 +135,17 @@ pub struct Firmware<'a> {
 }
 
 /// After every gate: `derived` (every file, `MANIFEST.json` included) equals
-/// the package in `dir` but for its binding, and for `firmware`'s ELF when it
-/// is the one judged, or the re-bind is refused, naming each moved file.
+/// the package in `dir` but for its binding, for `firmware`'s ELF when it
+/// is the one judged, and for a reason line of `acknowledged` (the
+/// specification's rows) as **Reasons** admits it, or the re-bind is refused,
+/// naming each moved file.
 pub fn matches(
     dir: &Path,
     derived: &BTreeMap<String, Vec<u8>>,
     firmware: Option<Firmware<'_>>,
+    acknowledged: &[aethelgard_ir::UnwitnessedAcknowledgement],
 ) -> Result<(), Stop> {
+    let reasons = reasons(dir, derived, acknowledged)?;
     let mut moved = Vec::new();
     let mut expected = derived.clone();
     // The judged ELF, when it is what was derived: its name and sha256. The
@@ -149,7 +168,7 @@ pub fn matches(
         let ours = derived.get(name).map_or(&[][..], Vec::as_slice);
         let alike = |h: &str, d: &str| match name {
             MANIFEST => manifest_bound_alike(h, d, elf_line),
-            _ => notes_bound_alike(h, d, VERSION),
+            _ => notes_bound_alike(h, d, VERSION, &reasons),
         };
         match (std::str::from_utf8(&held), std::str::from_utf8(ours)) {
             // `AET-WO-4310` (4), (5), ruled 2026-11-27T08:22Z (2): the lines
@@ -175,12 +194,58 @@ pub fn matches(
     Err(Stop::refused(
         MOVED,
         format!(
-            "no package: re-binding {} would move more than its binding: {}; a re-bind moves only MANIFEST.json's {}, scenario and FAB-NOTES.md hash lines, FAB-NOTES.md's specification line, its engine line to this engine's version ({VERSION}), and the ELF with its files line when it is the one the verdict judged with no finding",
+            "no package: re-binding {} would move more than its binding: {}; a re-bind moves only MANIFEST.json's {}, scenario and FAB-NOTES.md hash lines, FAB-NOTES.md's specification line, its engine line to this engine's version ({VERSION}), the ELF with its files line when it is the one the verdict judged with no finding, and an acknowledged row's reason line when the specification moved and the derived line is that row as the specification states it",
             dir.display(),
             moved.join("; "),
             BINDING.join(", ")
         ),
     ))
+}
+
+/// **Reasons**: each row of `acknowledged` as its prefix and its whole line,
+/// when the specification moved (`derived`'s `MANIFEST.json` names another
+/// `specification_sha256` than the committed one in `dir`); none otherwise.
+fn reasons(
+    dir: &Path,
+    derived: &BTreeMap<String, Vec<u8>>,
+    acknowledged: &[aethelgard_ir::UnwitnessedAcknowledgement],
+) -> Result<Vec<(String, String)>, Stop> {
+    let spec_of = |b: &[u8]| {
+        serde_json::from_slice::<serde_json::Value>(b)
+            .ok()
+            .and_then(|v| v["specification_sha256"].as_str().map(str::to_owned))
+    };
+    let held = spec_of(&text_of(dir, MANIFEST)?);
+    let ours = derived.get(MANIFEST).and_then(|b| spec_of(b));
+    Ok(match (held, ours) {
+        (Some(h), Some(d)) if h != d => acknowledged
+            .iter()
+            .map(|r| {
+                (
+                    aethelgard_eda::fab::acknowledged_prefix(r),
+                    aethelgard_eda::fab::acknowledged_line(r),
+                )
+            })
+            .collect(),
+        _ => Vec::new(),
+    })
+}
+
+/// **Reasons**: `derived` is one row's line exactly, and `held` is that row's
+/// prefix followed by a reason (`source`).
+fn reason_line(held: &str, derived: &str, reasons: &[(String, String)]) -> bool {
+    reasons.iter().any(|(prefix, line)| {
+        derived == line && held.strip_prefix(prefix.as_str()).is_some_and(source)
+    })
+}
+
+/// A specification's reason: 1 to 200 bytes of printable ASCII, no space at
+/// either end (`aethelgard_ir`'s `InvalidSource` rule).
+fn source(s: &str) -> bool {
+    (1..=200).contains(&s.len())
+        && s.bytes().all(|b| (b' '..=b'~').contains(&b))
+        && !s.starts_with(' ')
+        && !s.ends_with(' ')
 }
 
 /// The FAB-NOTES lines a re-bind admits, by key (`AET-WO-4310` (4)).
@@ -377,14 +442,21 @@ fn manifest_bound_alike(held: &str, derived: &str, elf: Option<(&str, &str)>) ->
 }
 
 /// `FAB-NOTES.md` alike, line for line, but for the 64-hex line after
-/// [`NOTES_LEAD`], and that lead's engine line moved to `engine`.
-fn notes_bound_alike(held: &str, derived: &str, engine: &str) -> bool {
+/// [`NOTES_LEAD`], that lead's engine line moved to `engine`, and a reason
+/// line of `reasons` (**Reasons**, [`reason_line`]).
+fn notes_bound_alike(
+    held: &str,
+    derived: &str,
+    engine: &str,
+    reasons: &[(String, String)],
+) -> bool {
     let (h, d): (Vec<&str>, Vec<&str>) =
         (held.split('\n').collect(), derived.split('\n').collect());
     let line_alike = |a: &str, b: &str| a == b || engine_line(a, b, engine);
     h.len() == d.len()
         && h.iter().zip(&d).enumerate().all(|(i, (a, b))| {
             line_alike(a, b)
+                || reason_line(a, b, reasons)
                 || (i > 0
                     && line_alike(h[i - 1], d[i - 1])
                     && h[i - 1].trim_end().ends_with(NOTES_LEAD)
@@ -473,7 +545,8 @@ mod tests {
         assert!(notes_bound_alike(
             &admitted(NOTES, &held, &held),
             &admitted(NOTES, &held, &with),
-            VERSION
+            VERSION,
+            &[]
         ));
         // Once the committed notes state a key, its line is compared: a
         // changed outline is moved.
@@ -481,14 +554,16 @@ mod tests {
         assert!(!notes_bound_alike(
             &admitted(NOTES, &with, &with),
             &admitted(NOTES, &with, &changed),
-            VERSION
+            VERSION,
+            &[]
         ));
         // Any other added line is still moved.
         with.push_str("- Built by hand: no\n");
         assert!(!notes_bound_alike(
             &admitted(NOTES, &held, &held),
             &admitted(NOTES, &held, &with),
-            VERSION
+            VERSION,
+            &[]
         ));
     }
 
@@ -639,14 +714,14 @@ mod tests {
         let d = committed_dir("elf", &elf_files(g, e0, None));
         let (s1, s2) = (tree::sha256(e1), tree::sha256(e2));
         let refused = |derived: &BTreeMap<String, Vec<u8>>, fw: Option<Firmware<'_>>, why: &str| {
-            let e = matches(&d, derived, fw).unwrap_err();
+            let e = matches(&d, derived, fw, &[]).unwrap_err();
             assert_eq!(e.kind, MOVED);
             assert!(e.message.contains(why), "{}", e.message);
         };
         // The ELF moved, all else equal, the moved one judged with no finding: admitted.
-        assert!(matches(&d, &elf_files(g, e1, None), judged(&s1, 0)).is_ok());
+        assert!(matches(&d, &elf_files(g, e1, None), judged(&s1, 0), &[]).is_ok());
         // Nothing moved needs no firmware.
-        assert!(matches(&d, &elf_files(g, e0, None), None).is_ok());
+        assert!(matches(&d, &elf_files(g, e0, None), None, &[]).is_ok());
         // The ELF moved and one Gerber byte: refused, naming the Gerber.
         refused(
             &elf_files(b"G2", e1, None),
@@ -796,13 +871,13 @@ mod tests {
     #[test]
     fn only_the_specification_line_of_the_notes_may_move() {
         let held = notes('a');
-        assert!(notes_bound_alike(&held, &notes('b'), "0.2.0"));
+        assert!(notes_bound_alike(&held, &notes('b'), "0.2.0", &[]));
         for edit in [
             notes('b').replace("end", "End"),
             notes('b').replace('\n', "\r\n"),
             format!("{}extra\n", notes('b')),
         ] {
-            assert!(!notes_bound_alike(&held, &edit, "0.2.0"), "{edit}");
+            assert!(!notes_bound_alike(&held, &edit, "0.2.0", &[]), "{edit}");
         }
         // A sha line moves only after the specification's lead: one after
         // any other equal line is refused.
@@ -813,8 +888,8 @@ mod tests {
                 "a".repeat(64)
             )
         };
-        assert!(notes_bound_alike(&two('a'), &two('a'), "0.2.0"));
-        assert!(!notes_bound_alike(&two('a'), &two('c'), "0.2.0"));
+        assert!(notes_bound_alike(&two('a'), &two('a'), "0.2.0", &[]));
+        assert!(!notes_bound_alike(&two('a'), &two('c'), "0.2.0", &[]));
     }
 
     /// `AET-WO-1802` Q1 (ruled 2026-11-26T20:19Z): the engine line moves,
@@ -825,14 +900,15 @@ mod tests {
         let held = notes('a');
         let at = |v: &str| notes('b').replace("aethelgard 0.2.0 ", &format!("aethelgard {v} "));
         assert!(
-            notes_bound_alike(&held, &at("0.3.0"), "0.3.0"),
+            notes_bound_alike(&held, &at("0.3.0"), "0.3.0", &[]),
             "0.2.0 to this engine's"
         );
-        assert!(notes_bound_alike(&held, &at("0.4.0-dev"), "0.4.0-dev"));
+        assert!(notes_bound_alike(&held, &at("0.4.0-dev"), "0.4.0-dev", &[]));
         assert!(notes_bound_alike(
             &held,
             &notes('a').replace("0.2.0", "0.3.0"),
-            "0.3.0"
+            "0.3.0",
+            &[]
         ));
         for (derived, engine) in [
             (at("0.2.1"), "0.3.0"),
@@ -849,13 +925,13 @@ mod tests {
             (notes('b').replace(" 0.2.0 ", " 0.3.0  "), "0.3.0"),
         ] {
             assert!(
-                !notes_bound_alike(&held, &derived, engine),
+                !notes_bound_alike(&held, &derived, engine, &[]),
                 "{derived:?} for {engine}"
             );
         }
         // The held line must be the engine line too, not any text.
         let odd = notes('a').replace("Generated by aethelgard 0.2.0 ", "Generated by someone ");
-        assert!(!notes_bound_alike(&odd, &at("0.3.0"), "0.3.0"));
+        assert!(!notes_bound_alike(&odd, &at("0.3.0"), "0.3.0", &[]));
     }
 
     #[test]
@@ -892,9 +968,12 @@ mod tests {
         put("b-F_Cu.gtl", b"G");
         assert_eq!(committed(&dir, "b").map_err(|s| s.kind), Ok(()));
         assert_eq!(committed(&dir, "c").map_err(|s| s.kind), Err(OTHER_BOARD));
-        assert_eq!(matches(&dir, &derived, None).map_err(|s| s.kind), Ok(()));
+        assert_eq!(
+            matches(&dir, &derived, None, &[]).map_err(|s| s.kind),
+            Ok(())
+        );
         let moved = |what: &str| {
-            let e = matches(&dir, &derived, None).unwrap_err();
+            let e = matches(&dir, &derived, None, &[]).unwrap_err();
             assert_eq!(e.kind, MOVED, "{what}");
             e.message
         };
@@ -926,5 +1005,141 @@ mod tests {
         assert_eq!(committed(&dir, "b").map_err(|s| s.kind), Err(NO_PACKAGE));
         std::fs::remove_dir_all(&dir).unwrap();
         std::fs::remove_file(&outside).unwrap();
+    }
+
+    // ---- `AET-WO-3310` F23, ruled 2026-12-25T02:05Z: a reason line may move with its specification ----
+
+    fn row(fields: &[&str], reason: &str) -> aethelgard_ir::UnwitnessedAcknowledgement {
+        aethelgard_ir::UnwitnessedAcknowledgement {
+            register: "SPI1.IFCR".into(),
+            class: "ignored-by-model".into(),
+            fields: fields.iter().map(|f| (*f).to_owned()).collect(),
+            reason: reason.into(),
+        }
+    }
+
+    /// A package at specification `spec`: a Gerber, and the notes with a
+    /// `kept` line and `rows` as the notes render them.
+    fn reason_files(
+        spec: char,
+        rows: &[aethelgard_ir::UnwitnessedAcknowledgement],
+        gerber: &[u8],
+        kept: &str,
+    ) -> BTreeMap<String, Vec<u8>> {
+        let s = spec.to_string().repeat(64);
+        let notes = format!(
+            "x\nGenerated by aethelgard 0.2.0 {NOTES_LEAD}\n`{s}`.\n{kept}\n{}end\n",
+            aethelgard_eda::fab::acknowledged_section(rows)
+        );
+        let manifest = format!(
+            "{{\n  \"project\": \"b\",\n  \"specification_sha256\": \"{s}\",\n  \"files\": {{\n    \"FAB-NOTES.md\": \"{}\",\n    \"b-F_Cu.gtl\": \"{}\"\n  }}\n}}\n",
+            tree::sha256(notes.as_bytes()),
+            tree::sha256(gerber),
+        );
+        BTreeMap::from([
+            (MANIFEST.to_owned(), manifest.into_bytes()),
+            (NOTES.to_owned(), notes.into_bytes()),
+            ("b-F_Cu.gtl".to_owned(), gerber.to_vec()),
+        ])
+    }
+
+    #[test]
+    fn a_rebind_admits_a_reason_line_moved_with_its_specification_and_nothing_else() {
+        let both = ["TXTFC", "UDRC"];
+        let old = row(&both, "Tags in Renode, written 0 beside EOTC.");
+        let new = row(&both, "Tags in Renode, TXTFC written 1 with EOTC.");
+        let d = committed_dir(
+            "reason",
+            &reason_files('a', std::slice::from_ref(&old), b"G1", "kept"),
+        );
+        let rows = [new.clone()];
+        let refused = |derived: BTreeMap<String, Vec<u8>>, rows: &[_], why: &str| {
+            let e = matches(&d, &derived, None, rows).unwrap_err();
+            assert_eq!(e.kind, MOVED);
+            assert!(e.message.contains(why), "{}", e.message);
+        };
+        // Only the reason moved, with its specification: admitted.
+        assert!(matches(&d, &reason_files('b', &rows, b"G1", "kept"), None, &rows).is_ok());
+        // Nothing moved: admitted, rows or none.
+        assert!(
+            matches(
+                &d,
+                &reason_files('a', std::slice::from_ref(&old), b"G1", "kept"),
+                None,
+                &[]
+            )
+            .is_ok()
+        );
+        // The reason and one Gerber byte: refused, naming the Gerber.
+        refused(
+            reason_files('b', &rows, b"G2", "kept"),
+            &rows,
+            "b-F_Cu.gtl differs",
+        );
+        // The reason and a line no reason renders: refused.
+        refused(
+            reason_files('b', &rows, b"G1", "moved"),
+            &rows,
+            "FAB-NOTES.md differs beyond its binding",
+        );
+        // The reason moved in the notes but not the specification: refused.
+        refused(
+            reason_files('a', &rows, b"G1", "kept"),
+            &rows,
+            "FAB-NOTES.md differs beyond its binding",
+        );
+        // A derived line that no row of the specification renders: refused.
+        refused(
+            reason_files('b', &rows, b"G1", "kept"),
+            &[row(&both, "Another reason.")],
+            "FAB-NOTES.md differs beyond its binding",
+        );
+        // The row's fields moved with its reason: refused.
+        let one = [row(
+            &["TXTFC"],
+            "Tags in Renode, TXTFC written 1 with EOTC.",
+        )];
+        refused(
+            reason_files('b', &one, b"G1", "kept"),
+            &one,
+            "FAB-NOTES.md differs beyond its binding",
+        );
+        // A row added beside the moved one: refused.
+        let two = [new.clone(), row(&["MODFC"], "Tags in Renode.")];
+        refused(
+            reason_files('b', &two, b"G1", "kept"),
+            &two,
+            "FAB-NOTES.md differs beyond its binding",
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_committed_reason_is_read_as_the_specification_s_source_rule_reads_one() {
+        let new = [row(&["TXTFC"], "TXTFC written 1.")];
+        let reasons = [(
+            aethelgard_eda::fab::acknowledged_prefix(&new[0]),
+            aethelgard_eda::fab::acknowledged_line(&new[0]),
+        )];
+        let line = |reason: &str| format!("- `SPI1.IFCR` (ignored-by-model): `TXTFC`. {reason}");
+        assert!(reason_line(&line("written 0."), &reasons[0].1, &reasons));
+        for bad in [
+            String::new(),
+            " written 0.".to_owned(),
+            "written 0. ".to_owned(),
+            "written 0 \u{a7}.".to_owned(),
+            "w".repeat(201),
+            "written\t0.".to_owned(),
+        ] {
+            assert!(
+                !reason_line(&line(&bad), &reasons[0].1, &reasons),
+                "{bad:?}"
+            );
+        }
+        assert!(reason_line(
+            &line(&"w".repeat(200)),
+            &reasons[0].1,
+            &reasons
+        ));
     }
 }
