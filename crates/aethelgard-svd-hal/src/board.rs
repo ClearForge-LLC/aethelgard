@@ -925,8 +925,8 @@ fn emit_spi_transfer(w: &mut String, name: &str, selects: &[Select], plan: &Plan
                  }}\n        \
                  // A master is disabled only once `EOT` is set (RM0433 Rev 9 §50.4.12,\n        \
                  // p. 2177, step 1), and `EOTC` clears it. `TXTF` is set once the transfer's\n        \
-                 // last frame is in the TxFIFO, and while it is set \"any write to the TxFIFO\n        \
-                 // is ignored\" (§50.4.11, p. 2174), so `TXTFC` clears it too (§50.11.6,\n        \
+                 // last frame is in the TxFIFO, and while it is set the TxFIFO takes no\n        \
+                 // write (RM0433 Rev 9 §50.4.11), so `TXTFC` clears it too (§50.11.6,\n        \
                  // `SPI_SR` bit 4, p. 2226) or the next transfer moves no frame\n        \
                  // (AET-WO-3310 F19, measured on silicon).\n        \
                  let mut ended = fail;\n        \
@@ -2878,9 +2878,9 @@ fn spi_facts(f: &RegisterFacts, layout: &cmsis::Layout) -> Result<SpiFacts, Boar
 }
 
 /// `SPI_CFG1.DSIZE` and `SPI_CFG1.CRCSIZE` reset to `00111` (RM0433 Rev 9
-/// §50.11.3, p. 2218: reset `0x0007 0007`); "if CRC calculation is disabled
-/// by CRCEN=0, the CRCSIZE field must be kept at its default setting"
-/// (p. 2219; ES0392 Rev 16 §2.22.5, the same workaround). The generator's own
+/// §50.11.3, p. 2218: reset `0x0007 0007`), and with CRC off `CRCSIZE` stays
+/// at that reset value (p. 2219; ES0392 Rev 16 §2.22.5, the same
+/// workaround). The generator's own
 /// copy of the reset value.
 const SPI_CRCSIZE_RESET: u32 = 0b0_0111;
 

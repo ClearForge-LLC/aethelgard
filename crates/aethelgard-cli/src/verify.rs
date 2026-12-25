@@ -2931,7 +2931,13 @@ fn package(
                 judged_sha256,
                 findings: report.findings.len(),
             });
-        rebind::matches(committed, &derived, firmware).map_err(crate::stopped)?;
+        rebind::matches(
+            committed,
+            &derived,
+            firmware,
+            &bound.spec.acknowledge_unwitnessed,
+        )
+        .map_err(crate::stopped)?;
     }
     fab_report.fabrication_ready = not_refused_on(mode, gap);
     match mode {

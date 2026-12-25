@@ -1,0 +1,37 @@
+release sha256:2a604cfd0edb35db944746b50614b2770fc8aabbbd65f82d579b1dd52e8358f7, ledger schema 3, 1956 rows
+members (10 restate files, load order): stm32h7-rcc-restate.repl stm32h7-gpio-restate.repl stm32h7-dmamux-restate.repl stm32h7-timer-restate.repl stm32h7-dma-restate.repl stm32h7-flash-restate.repl stm32h7-usart-restate.repl stm32h7-i2c-restate.repl stm32h7-adc-restate.repl stm32h7-pwr-restate.repl
+  stm32h7-rcc-restate.repl: 692
+  stm32h7-gpio-restate.repl: 35
+  stm32h7-dmamux-restate.repl: 27
+  stm32h7-timer-restate.repl: 228
+  stm32h7-dma-restate.repl: 140
+  stm32h7-flash-restate.repl: 144
+  stm32h7-usart-restate.repl: 142
+  stm32h7-i2c-restate.repl: 100
+  stm32h7-adc-restate.repl: 210
+  stm32h7-pwr-restate.repl: 75
+  H7: 66
+  -: 97
+state by destination:
+  - -> -: 7
+  - -> member: 39
+  acknowledged -> -: 24
+  acknowledged -> member: 268
+  canned -> H7: 2
+  guard -> -: 9
+  guard -> member: 303
+  inherited-unaudited -> H7: 27
+  inherited-unaudited -> member: 93
+  read-only -> -: 4
+  read-only -> member: 244
+  reserved -> -: 13
+  reserved -> member: 358
+  stock-undefined -> -: 1
+  stock-undefined -> member: 67
+  stock-wrong -> -: 4
+  stock-wrong -> member: 143
+  tag -> -: 35
+  tag -> H7: 37
+  tag -> member: 278
+  no member, retyped by the consumer: Tviburi.GuardedSTM32H7_SPI: 97 rows (no member; the consumer retypes spi1,spi2; not in the stock files: spi1,spi2)
+stops (no member and no group, or more than one member): 97, lines [1596, 1597, 1598, 1599, 1600, 1601, 1602, 1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610, 1611, 1612, 1613, 1614, 1615]

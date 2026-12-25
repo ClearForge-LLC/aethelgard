@@ -308,7 +308,7 @@
         "MODFC",
         "TSERFC"
       ],
-      "reason": "Tags in Renode (STM32H7_SPI.cs L258-266), written 0 beside EOTC; write-only, so no bench row. The boot record's flash identity, read on silicon, shows each transfer ended."
+      "reason": "Tags in Renode (STM32H7_SPI.cs L258-266). TXTFC written 1 with EOTC (AET-WO-3310 F19), the rest 0; write-only, no bench row. The boot record's flash identity, on silicon, shows each transfer ended."
     },
     {
       "register": "SPI1.SR",

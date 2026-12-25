@@ -27,15 +27,45 @@ TOOLS="kicad-cli renode cargo rustc cargo-kani ngspice-library"
 STABLE=/opt/rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu
 NIGHTLY=/opt/rustup/toolchains/nightly-2026-08-21-x86_64-unknown-linux-gnu
 
+# What a tool loads or runs beyond its entry paths, its trees and their `ldd` closure, found by tracing every open and
+# exec of two real verifies (AET-WO-4420 CR-H1, ruled 2026-12-25T15:05Z CQ1 (a); spike/4420/out/stage-b/cr-h1.md):
+# the Sentinel-01-bench and the Sentinel-03 package, each traced in this image plus strace with
+# spike/4420/probe-opens.py. After a tool update, trace both again; a file a tool newly opens is in no set until it is
+# named here. Fonts, the image-wide files (ld.so.cache, gconv-modules.cache, passwd, nsswitch.conf, localtime, the CA
+# bundles, openssl.cnf), libc.so's ld script, kicad.mo and the API schema are excluded; cr-h1.md says why.
+SETTINGS=/opt/rustup/settings.toml # the toolchain each rustup proxy runs
+# goto-cc preprocesses through gcc: exactly the headers the two traces opened, not /usr/include's tree (15:35Z).
+HEADERS="/usr/include/features.h /usr/include/features-time64.h /usr/include/stdc-predef.h /usr/include/stdint.h
+/usr/include/string.h /usr/include/strings.h /usr/include/x86_64-linux-gnu/bits/libc-header-start.h
+/usr/include/x86_64-linux-gnu/bits/long-double.h /usr/include/x86_64-linux-gnu/bits/stdint-intn.h
+/usr/include/x86_64-linux-gnu/bits/stdint-least.h /usr/include/x86_64-linux-gnu/bits/stdint-uintn.h
+/usr/include/x86_64-linux-gnu/bits/time64.h /usr/include/x86_64-linux-gnu/bits/timesize.h
+/usr/include/x86_64-linux-gnu/bits/types.h /usr/include/x86_64-linux-gnu/bits/typesizes.h
+/usr/include/x86_64-linux-gnu/bits/types/__locale_t.h /usr/include/x86_64-linux-gnu/bits/types/locale_t.h
+/usr/include/x86_64-linux-gnu/bits/wchar.h /usr/include/x86_64-linux-gnu/bits/wordsize.h
+/usr/include/x86_64-linux-gnu/gnu/stubs-64.h /usr/include/x86_64-linux-gnu/gnu/stubs.h
+/usr/include/x86_64-linux-gnu/sys/cdefs.h /usr/lib/gcc/x86_64-linux-gnu/14/include/stddef.h
+/usr/lib/gcc/x86_64-linux-gnu/14/include/stdint.h"
+
 # roots TOOL: the entry paths and trees of TOOL, one per line.
 roots() {
   case $1 in
-    kicad-cli) echo /usr/bin/kicad-cli; find /usr/bin -maxdepth 1 -name '_*.kiface' ;;
-    renode) echo /usr/local/bin/renode; find /opt/renode -path /opt/renode/tviburi -prune -o -type f -print ;;
-    cargo) echo /opt/cargo/bin/cargo; find "$STABLE" -type f ;;
-    rustc) echo /opt/cargo/bin/rustc; find "$STABLE" -type f ;;
-    cargo-kani) echo /opt/cargo/bin/cargo-kani; echo /opt/cargo/bin/cargo; find /opt/kani "$NIGHTLY" -type f ;;
-    ngspice-library) echo /usr/lib/x86_64-linux-gnu/libngspice.so.0 ;;
+    # libtbbmalloc and the UTF-32 gconv module are dlopened.
+    kicad-cli) echo /usr/bin/kicad-cli; find /usr/bin -maxdepth 1 -name '_*.kiface'
+      echo /lib/x86_64-linux-gnu/libtbbmalloc.so.2; echo /usr/lib/x86_64-linux-gnu/gconv/UTF-32.so ;;
+    # .NET dlopens libssl, libcrypto and libzstd.
+    renode) echo /usr/local/bin/renode; find /opt/renode -path /opt/renode/tviburi -prune -o -type f -print
+      echo /lib/x86_64-linux-gnu/libssl.so.3; echo /lib/x86_64-linux-gnu/libcrypto.so.3
+      echo /lib/x86_64-linux-gnu/libzstd.so.1 ;;
+    cargo) echo /opt/cargo/bin/cargo; echo $SETTINGS; find "$STABLE" -type f ;;
+    rustc) echo /opt/cargo/bin/rustc; echo $SETTINGS; find "$STABLE" -type f ;;
+    # Kani's toolchain/ is a symlink to $NIGHTLY, so its bin/cargo is in the set by that path.
+    cargo-kani) echo /opt/cargo/bin/cargo-kani; echo /opt/cargo/bin/cargo; echo $SETTINGS; find /opt/kani "$NIGHTLY" -type f
+      echo /usr/bin/gcc; echo /usr/libexec/gcc/x86_64-linux-gnu/14/cc1; printf '%s\n' $HEADERS ;;
+    # By the loader's path, as the bridge loads it and as every other set names its libraries: /lib, not /usr/lib
+    # (the same file, under merged /usr). Its code models are dlopened, and it runs spinit at load.
+    ngspice-library) echo /lib/x86_64-linux-gnu/libngspice.so.0; find /usr/lib/x86_64-linux-gnu/ngspice -name '*.cm'
+      echo /usr/share/ngspice/scripts/spinit ;;
     *) echo "tool-manifest: no such tool $1" >&2; exit 2 ;;
   esac
 }
@@ -137,6 +167,31 @@ planted() {
   fi
   cp -p "$w/components" "$c"
   cmp -s "$c" "$w/components" || { echo "PLANTED components-order NOT PUT BACK: $c"; exit 1; }
+  # loaded-<file> (CQ1, ruled 2026-12-25T15:05Z): one file of each kind the traces found beyond the ldd closure, a
+  # byte appended (through any link), the manifest written from the image as the build writes it. PINS must refuse
+  # it, naming each set the file is in; then the file is put back. Throwaway container only, as above.
+  for pair in /usr/share/ngspice/scripts/spinit:ngspice-library \
+    /usr/lib/x86_64-linux-gnu/ngspice/analog.cm:ngspice-library \
+    $SETTINGS:cargo,rustc,cargo-kani /usr/libexec/gcc/x86_64-linux-gnu/14/cc1:cargo-kani \
+    /usr/include/stdint.h:cargo-kani /lib/x86_64-linux-gnu/libssl.so.3:renode \
+    /lib/x86_64-linux-gnu/libtbbmalloc.so.2:kicad-cli /usr/lib/x86_64-linux-gnu/gconv/UTF-32.so:kicad-cli; do
+    f=${pair%%:*} sets=${pair#*:} name=loaded-${f##*/}
+    cat "$f" >"$w/kept"
+    printf x >>"$f"
+    if cmp -s "$f" "$w/kept"; then echo "PLANTED $name WROTE NO CHANGE"; bad=1
+    elif out=$(write "$w/m" && check "$w/m" "$pins" 2>"$w/err"); then echo "PLANTED $name PASSED, which it must not: $out"; bad=1
+    else
+      missed=""
+      for s in $(echo "$sets" | tr , ' '); do grep -q "^+ set $s " "$w/err" || missed="$missed $s"; done
+      case $out in
+        *"set lines are not"*) if [ -n "$missed" ]; then echo "PLANTED $name REFUSED BUT NOT NAMING$missed: $out"; bad=1
+          else echo "planted $name refused by its own check, naming $sets: $out"; fi ;;
+        *) echo "PLANTED $name REFUSED BY ANOTHER CHECK: $out"; bad=1 ;;
+      esac
+    fi
+    cat "$w/kept" >"$f"
+    cmp -s "$f" "$w/kept" || { echo "PLANTED $name NOT PUT BACK: $f"; exit 1; }
+  done
   [ $bad -eq 0 ] && echo "TOOLS PLANTED: the image bound, and each planted change refused by its own check"
   return $bad
 }
