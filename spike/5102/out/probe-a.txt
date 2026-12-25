@@ -1,0 +1,46 @@
+# AET-WO-5102 step 0, the probe for option (a): a part refusal appended after validate's step 27
+# (if mcu.part != STM32H753ZITx, reusing PartWithoutRow; reverted). cargo test -p aethelgard-{ir,svd-hal,hwdef,pincheck,eda} --lib --tests, and -p aethelgard-cli --test solve_cli --test validate_cli
+# passed 1578, failed 42
+-p aethelgard-ir --lib	solve::differential::a_shared_only_pin_is_refused_at_once_not_after_the_budget
+-p aethelgard-ir --lib	solve::differential::the_forced_instance_check_only_prunes
+-p aethelgard-ir --test offboard	an_mcu_with_no_row_is_refused_where_the_row_is_needed
+-p aethelgard-ir --test pin_devices	an_unknown_mcu_is_refused_at_mcu_part
+-p aethelgard-ir --test solve	a_bus_above_its_ceiling_is_refused
+-p aethelgard-ir --test solve	a_bus_no_instance_can_serve_says_why_for_each_instance
+-p aethelgard-ir --test solve	a_cs_with_no_free_pin_left_is_refused
+-p aethelgard-ir --test solve	a_hand_cs_pin_is_not_given_to_a_bus
+-p aethelgard-ir --test solve	a_hand_pin_on_each_reserved_pin_refuses
+-p aethelgard-ir --test solve	a_malformed_hash_is_refused_before_the_search_finds_infeasibility
+-p aethelgard-ir --test solve	a_peripheral_claimed_twice_names_both_buses
+-p aethelgard-ir --test solve	a_pigeonhole_is_refused_at_once
+-p aethelgard-ir --test solve	a_pin_claimed_twice_names_both_claimants_in_document_order
+-p aethelgard-ir --test solve	a_specification_with_no_device_solves_to_none
+-p aethelgard-ir --test solve	an_invalid_specification_hash_or_part_is_refused_before_the_search
+-p aethelgard-ir --test solve	an_unknown_or_wrong_kind_peripheral_is_refused
+-p aethelgard-ir --test solve	an_unknown_pin_is_refused_by_key_never_by_case
+-p aethelgard-ir --test solve	basic_solves_in_the_fixed_order_and_validates
+-p aethelgard-ir --test solve	ceiling_refusals_come_before_the_pin_search_and_after_validation
+-p aethelgard-ir --test solve	devices_are_copied_with_their_peripheral_and_their_place_in_the_order
+-p aethelgard-ir --test solve	each_i2c_bus_carries_its_declared_speed_not_its_ceiling
+-p aethelgard-ir --test solve	each_i2c_bus_gets_its_ceiling_and_an_spi_only_spec_gets_none
+-p aethelgard-ir --test solve	each_i2c_line_gets_its_analog_facts_from_the_specification
+-p aethelgard-ir --test solve	hand_values_are_kept
+-p aethelgard-ir --test solve	infeasible_names_a_minimal_set_of_buses
+-p aethelgard-ir --test solve	no_reserved_pin_is_ever_assigned
+-p aethelgard-ir --test solve	one_slow_line_refuses_a_fast_bus
+-p aethelgard-ir --test solve	pull_up_and_capacitance_within_the_rules_do_not_move_the_ceiling
+-p aethelgard-ir --test solve	refusals_come_in_the_readme_order
+-p aethelgard-ir --test solve	solve_copies_each_declared_sck_and_mosi_constraint_and_nothing_else
+-p aethelgard-ir --test solve	the_budget_covers_the_whole_solve_minimal_set_included
+-p aethelgard-ir --test solve	the_budget_refuses_naming_the_bus_being_placed
+-p aethelgard-ir --test solve	the_ceiling_follows_the_mapping_at_each_boundary
+-p aethelgard-ir --test solve	the_controllers_are_solved_and_a_speed_below_the_kernel_range_is_refused
+-p aethelgard-ir --test solve	the_hse_pins_are_reserved_exactly_as_the_hse_declares
+-p aethelgard-ir --test solve	the_pull_up_floor_at_3v3_and_400khz
+-p aethelgard-ir --test solve	the_pull_up_floor_follows_the_bus_rail_and_mode
+-p aethelgard-ir --test solve	the_set_is_minimal_not_minimum
+-p aethelgard-ir --test solve	the_worse_line_sets_the_ceiling_whichever_it_is
+-p aethelgard-ir --test solve	two_solves_are_byte_identical
+-p aethelgard-ir --test validate	identifier_boundaries
+-p aethelgard-cli --test validate_cli	an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path
+# validate_cli's one failure is the probe's own id (PartWithoutRow's id is its reference, PROBE5102), not option (a), whose id is the part
