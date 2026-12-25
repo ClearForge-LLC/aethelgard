@@ -1,0 +1,3 @@
+id	class	flag	tags	value_at	reason
+H:solve:RANGES	S			crates/aethelgard-ir/src/solve.rs:1141	third column is the PLL1RGE code (RCC_PLLCFGR bits 3:2) per reference range, RM0433 p. 402; ST bit-field enumeration
+H:supervisor:RULE	V			supervisor.rs:1306	citation string of a work-order item; plumbing

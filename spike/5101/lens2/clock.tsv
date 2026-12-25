@@ -1,0 +1,9 @@
+id	class	flag	tags	value_at	reason
+H:ardupilot-h7-clock.tsv|pll2_divn	S	?		ardupilot_clock.rs:65	PLL2 DIVN2 multiplier of the RCC tree feeding USART kernel clocks (PLL2_Q); doubt: value is a plain ratio, generic PLL concept (N)
+H:ardupilot-h7-clock.tsv|pll2_divm	S	?		ardupilot_clock.rs:65	PLL2 DIVM2 prescaler of the RCC tree feeding USART kernel clocks; doubt: value is a plain divide ratio, generic PLL concept (N)
+H:ardupilot-h7-clock.tsv|pll1_divm	N			ardupilot_clock.rs:47	PLL1 reference pre-divider factor (DIVM1 name), a plain integer divide factor; generic PLL arithmetic, only the name ST
+H:ardupilot-h7-clock.tsv|pll1_divn	N			ardupilot_clock.rs:47	PLL1 feedback multiplier factor (DIVN1 name), a plain integer; generic PLL arithmetic, only the name ST
+H:ardupilot-h7-clock.tsv|oscillator_hz	V			ardupilot_clock.rs:55	oscillator frequency in Hz, 0 for no crystal; generic
+H:ardupilot-h7-clock.tsv|pll1_divp	N			ardupilot_clock.rs:47	PLL1 P output divider factor (DIVP1 name), a plain integer; generic PLL arithmetic, only the name ST
+H:ardupilot-h7-clock.tsv|lines	V			ardupilot_clock.rs:47	line citation into ArduPilot's header; a citation (tie-break f)
+H:ardupilot-h7-clock.tsv|pll2_divq	N			ardupilot_clock.rs:47	PLL2 Q output divider factor (DIVQ2 name), a plain integer; generic PLL arithmetic, only the name ST

@@ -1,0 +1,160 @@
+path:line	kind	name	verdict	evidence	class	flag	bug	seam	job	what	inv08	inv08_why
+crates/aethelgard-svd-hal/src/board.rs:39	mod	adc	neutral	L39 bodiless mod declaration								
+crates/aethelgard-svd-hal/src/board.rs:40	mod	firmware	neutral	L40 bodiless mod declaration								
+crates/aethelgard-svd-hal/src/board.rs:41	mod	ledger	neutral	L41 bodiless mod declaration								
+crates/aethelgard-svd-hal/src/board.rs:52	enum	BoardError	counted	L53 #[error("`{name}` is not a crate name: lowercase ASCII letters, digits								
+crates/aethelgard-svd-hal/src/board.rs:235	impl	BoardError	neutral	L235 impl holds one fn only								
+crates/aethelgard-svd-hal/src/board.rs:237	fn	kind	neutral	L238-279 variant to kind-name strings, IR rule kinds delegated								
+crates/aethelgard-svd-hal/src/board.rs:286	const	I2C_MODES	counted	L287 ("Standard100k", 100_000),								
+crates/aethelgard-svd-hal/src/board.rs:297	const	HSI_FAST_PPM	counted	L297 const HSI_FAST_PPM: u64 = 14_984;								
+crates/aethelgard-svd-hal/src/board.rs:298	const	HSI_SLOW_PPM	place	L298 25,894 ppm	D			clock	HSI worst-case slow deviation in ppm	L298 25,894 ppm; L292-296 doc sums DS12117 Table 36/133 figures; twin of P463	no	const stays; new family adds its own const
+crates/aethelgard-svd-hal/src/board.rs:303	const	RESET_HZ	counted	L303 const RESET_HZ: u64 = 64_000_000;								
+crates/aethelgard-svd-hal/src/board.rs:306	fn	hsi_fastest	counted	L307 (u128::from(hz) * u128::from(1_000_000 + HSI_FAST_PPM))								
+crates/aethelgard-svd-hal/src/board.rs:314	fn	hsi_slowest	counted	L315 (u128::from(hz) * u128::from(1_000_000 - HSI_SLOW_PPM) / 1_000_000)								
+crates/aethelgard-svd-hal/src/board.rs:335	fn	check_silicon	counted	L336 // Every enabled kernel-clocked peripheral's clock at its start, first								
+crates/aethelgard-svd-hal/src/board.rs:487	fn	bus_speed	neutral	L492-520 joins I2C line net to bus speed from solved topology								
+crates/aethelgard-svd-hal/src/board.rs:530	fn	generate	neutral	L535 delegates to generate_with with a false answers closure								
+crates/aethelgard-svd-hal/src/board.rs:546	fn	generate_with	counted	L547 crate_name: &str,								
+crates/aethelgard-svd-hal/src/board.rs:603	const	I2C_SHARED	place	L604-631 text names ISR, TXIS, TC, RXNE, STOPF flags	N	? could be A		text	emitted shared I2C wait bound, error enum and bounded poll	L604-631 text names ISR, TXIS, TC, RXNE, STOPF flags; poll logic neutral	no	emitted text unchanged for H7
+crates/aethelgard-svd-hal/src/board.rs:637	fn	emit_transfer	place	L679-705 writes CR2 SADD/NBYTES/START/AUTOEND, polls ISR TXIS/TC/RXNE/STOPF, ICR STOPCF/NACKCF	A			fwgen	emit one I2C peripheral's bounded transfer code	L679-705 writes CR2 SADD/NBYTES/START/AUTOEND, polls ISR TXIS/TC/RXNE/STOPF, ICR STOPCF/NACKCF	no	H7 emission path kept; sibling beside it
+crates/aethelgard-svd-hal/src/board.rs:734	fn	emit_spi_shared	counted	L735 let _ = writeln!(								
+crates/aethelgard-svd-hal/src/board.rs:788	fn	shifted	neutral	L789-793 string shift helper								
+crates/aethelgard-svd-hal/src/board.rs:801	const	SR_ROUND	neutral	L801 16 reads per proof round: unwind-size engineering								
+crates/aethelgard-svd-hal/src/board.rs:814	fn	eot_delay_reads	counted	L815 let period = u128::from(2u64 << c.mbr) * u128::from(plan.core_fastest(								
+crates/aethelgard-svd-hal/src/board.rs:835	fn	emit_spi_transfer	counted	L836 let t = type_name(name);								
+crates/aethelgard-svd-hal/src/board.rs:964	enum	Role	counted	L965 I2cScl,								
+crates/aethelgard-svd-hal/src/board.rs:985	const	MODE_INPUT	counted	L985 const MODE_INPUT: u32 = 0b00;								
+crates/aethelgard-svd-hal/src/board.rs:986	const	MODE_OUTPUT	place	L986 0b01	S			pinmux	MODER code for general-purpose output	L986 0b01; sibling of P473 MODE_INPUT	no	const unchanged
+crates/aethelgard-svd-hal/src/board.rs:987	const	MODE_AF	place	L987 0b10	S			pinmux	MODER code for alternate function	L987 0b10; sibling of P473	no	const unchanged
+crates/aethelgard-svd-hal/src/board.rs:988	const	MODE_ANALOG	place	L988 0b11	S			pinmux	MODER code for analog mode	L988 0b11; sibling of P473	no	const unchanged
+crates/aethelgard-svd-hal/src/board.rs:995	fn	input_pull	counted	L996 match pull {								
+crates/aethelgard-svd-hal/src/board.rs:1011	fn	motor_pull	counted	L1012 match fitment {								
+crates/aethelgard-svd-hal/src/board.rs:1022	fn	pupdr_reset	counted	L1023 match port {								
+crates/aethelgard-svd-hal/src/board.rs:1033	const	SPI_DSIZE	counted	L1033 const SPI_DSIZE: u32 = 7;								
+crates/aethelgard-svd-hal/src/board.rs:1035	impl	Role	neutral	L1035 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:1036	fn	signal	neutral	L1038-1051 role to generic signal names SCL SDA OUT								
+crates/aethelgard-svd-hal/src/board.rs:1056	fn	is_serial	neutral	L1057 matches TX or RX roles								
+crates/aethelgard-svd-hal/src/board.rs:1061	fn	timer_channel	neutral	L1062-1064 channel index 1..4 to role								
+crates/aethelgard-svd-hal/src/board.rs:1074	fn	policy	place	L1076-1082 returns (MODE_AF/OUTPUT/INPUT/ANALOG, OTYPER bit, PUPDR code) per Role	A			pinmux	a role's pin mode, output type and pull codes	L1076-1082 returns (MODE_AF/OUTPUT/INPUT/ANALOG, OTYPER bit, PUPDR code) per Role; neutral Role input	no	H7 policy kept; sibling policy per family
+crates/aethelgard-svd-hal/src/board.rs:1090	fn	scope	neutral	L1092-1099 role to out-of-scope reason string								
+crates/aethelgard-svd-hal/src/board.rs:1105	fn	mode_only	counted	L1106 matches!(self, Self::Input | Self::Analog)								
+crates/aethelgard-svd-hal/src/board.rs:1112	const	OPEN_DRAIN	counted	L1112 pub const OPEN_DRAIN: &str = "open-drain I2C: its rise is the pull-up'								
+crates/aethelgard-svd-hal/src/board.rs:1113	const	MASTER_INPUT	neutral	L1113 reason string, no ST content								
+crates/aethelgard-svd-hal/src/board.rs:1114	const	SOFTWARE_DRIVEN	neutral	L1114-1115 reason string, no ST content								
+crates/aethelgard-svd-hal/src/board.rs:1116	const	MOTOR_OUTPUT	neutral	L1116 reason string, no ST content								
+crates/aethelgard-svd-hal/src/board.rs:1120	const	SERIAL_LINE	neutral	L1120 reason string, peripheral-driven baud								
+crates/aethelgard-svd-hal/src/board.rs:1124	const	GPIO_INPUT	counted	L1125 "GPIO input (a pin device's signal): the MCU drives nothing on it, so 								
+crates/aethelgard-svd-hal/src/board.rs:1126	const	ANALOG_INPUT	counted	L1126 pub const ANALOG_INPUT: &str = "analog input (an ADC channel, MODER 11								
+crates/aethelgard-svd-hal/src/board.rs:1130	struct	PinSpeed	counted	L1131 pub pin: String,								
+crates/aethelgard-svd-hal/src/board.rs:1142	enum	SpeedCheck	neutral	L1143-1154 Judged or OutOfScope figures in units								
+crates/aethelgard-svd-hal/src/board.rs:1161	fn	pin_speeds	counted	L1162 let plan = Plan::new("pin-speeds", solved, table)?;								
+crates/aethelgard-svd-hal/src/board.rs:1181	fn	choose_speed	counted	L1182 speeds_table: &OutputSpeeds,								
+crates/aethelgard-svd-hal/src/board.rs:1222	enum	Kind	neutral	L1223-1224 I2c or Spi variants								
+crates/aethelgard-svd-hal/src/board.rs:1227	impl	Kind	neutral	L1227 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:1228	fn	roles	neutral	L1230-1231 kind to its roles								
+crates/aethelgard-svd-hal/src/board.rs:1234	fn	header	counted	L1235 match self {								
+crates/aethelgard-svd-hal/src/board.rs:1243	struct	PinPlan	counted	L1244 port: char,								
+crates/aethelgard-svd-hal/src/board.rs:1262	impl	PinPlan	neutral	L1262 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:1264	fn	policy	place	L1265-1266 takes Role::policy mode/otype, adds OSPEEDR speed and PUPDR pull	A	? thin wrapper over Role::policy; 10c would class by own body (N)		pinmux	a pin plan's mode, output type, speed and pull codes	L1265-1266 takes Role::policy mode/otype, adds OSPEEDR speed and PUPDR pull	no	H7 path kept
+crates/aethelgard-svd-hal/src/board.rs:1271	fn	level_bit	counted	L1272 match self.initial {								
+crates/aethelgard-svd-hal/src/board.rs:1280	struct	Periph	neutral	L1281-1283 kind and role-to-pin map								
+crates/aethelgard-svd-hal/src/board.rs:1288	struct	Select	counted	L1289 reference: String,								
+crates/aethelgard-svd-hal/src/board.rs:1304	struct	TimerPlan	counted	L1305 psc: u32,								
+crates/aethelgard-svd-hal/src/board.rs:1315	struct	SerialPlan	counted	L1316 index: u32,								
+crates/aethelgard-svd-hal/src/board.rs:1331	impl	SerialPlan	neutral	L1331 impl holds one fn only								
+crates/aethelgard-svd-hal/src/board.rs:1333	fn	label_text	neutral	L1334 escape_debug of a label								
+crates/aethelgard-svd-hal/src/board.rs:1340	struct	Plan	counted	L1341 crate_name: String,								
+crates/aethelgard-svd-hal/src/board.rs:1415	struct	OracleBridge	neutral	L1416-1423 bridge name, enable, input and safe-level rows								
+crates/aethelgard-svd-hal/src/board.rs:1434	fn	oracle_bridges	neutral	L1447-1450 reads bridge part rows (another vendor) via pin_part								
+crates/aethelgard-svd-hal/src/board.rs:1494	struct	BridgePlan	neutral	L1495-1505 bridge enable, timer, wake in us								
+crates/aethelgard-svd-hal/src/board.rs:1511	struct	EnableAfter	neutral	L1512-1514 timer, gpio inputs, wake								
+crates/aethelgard-svd-hal/src/board.rs:1517	impl	Plan	neutral	L1517 impl holds one fn only								
+crates/aethelgard-svd-hal/src/board.rs:1519	fn	enable_after	neutral	L1521-1526 merges bridges by enable pin								
+crates/aethelgard-svd-hal/src/board.rs:1538	fn	bridge_plans	counted	L1539 let mut out = Vec::new();								
+crates/aethelgard-svd-hal/src/board.rs:1661	struct	HsePlan	counted	L1662 /// `RCC_CR.HSEBYP`: an external clock into `OSC_IN`.								
+crates/aethelgard-svd-hal/src/board.rs:1678	struct	SwitchPlan	counted	L1679 pllckselr: u32,								
+crates/aethelgard-svd-hal/src/board.rs:1687	impl	SwitchPlan	neutral	L1687 impl holds new only								
+crates/aethelgard-svd-hal/src/board.rs:1688	fn	new	counted	L1689 let hz = hsi_fastest(RESET_HZ);								
+crates/aethelgard-svd-hal/src/board.rs:1731	const	SWITCH_READS	counted	L1731 pub const SWITCH_READS: u32 = 8;								
+crates/aethelgard-svd-hal/src/board.rs:1735	const	PLL_LOCK_US	counted	L1735 pub const PLL_LOCK_US: u32 = 150;								
+crates/aethelgard-svd-hal/src/board.rs:1739	const	SWS_US	counted	L1739 pub const SWS_US: u32 = 150;								
+crates/aethelgard-svd-hal/src/board.rs:1741	impl	HsePlan	neutral	L1741 impl holds new and slowest								
+crates/aethelgard-svd-hal/src/board.rs:1746	fn	new	counted	L1747 use aethelgard_ir::clock::Hse;								
+crates/aethelgard-svd-hal/src/board.rs:1779	fn	slowest	counted	L1780 (u128::from(hz) * (1_000_000 - u128::from(self.slow_ppm.min(999_999)))								
+crates/aethelgard-svd-hal/src/board.rs:1786	impl	Plan	neutral	L1786 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:1788	fn	is_select	neutral	L1789 any select with this pin								
+crates/aethelgard-svd-hal/src/board.rs:1794	fn	serials_in_order	neutral	L1796 sort by spec index								
+crates/aethelgard-svd-hal/src/board.rs:1804	fn	needs_clock	counted	L1805 !self.timers.is_empty()								
+crates/aethelgard-svd-hal/src/board.rs:1814	fn	selects_kernels	counted	L1815 !self.spi.is_empty() && self.hse.is_none()								
+crates/aethelgard-svd-hal/src/board.rs:1820	fn	core_fastest	counted	L1821 self.hse								
+crates/aethelgard-svd-hal/src/board.rs:1833	type	SerialNets	counted	L1833 type SerialNets<'a> = BTreeMap<&'a str, (&'a str, Role)>;								
+crates/aethelgard-svd-hal/src/board.rs:1835	fn	serial_plans	counted	L1836 solved: &SolvedTopology,								
+crates/aethelgard-svd-hal/src/board.rs:1872	fn	crate_name_ok	neutral	L1873-1880 crate-name charset check								
+crates/aethelgard-svd-hal/src/board.rs:1883	fn	split_pin	neutral	L1884 thin wrapper over pin_name, error mapped								
+crates/aethelgard-svd-hal/src/board.rs:1890	fn	pin_name	counted	L1891 let rest = pin.strip_prefix('P')?;								
+crates/aethelgard-svd-hal/src/board.rs:1906	impl	Plan	neutral	L1906 impl holds new only								
+crates/aethelgard-svd-hal/src/board.rs:1907	fn	new	counted	L1908 crate_name: &str,								
+crates/aethelgard-svd-hal/src/board.rs:2263	fn	device_adc_inputs	neutral	L2265-2270 drops power.sense nets from ADC inputs								
+crates/aethelgard-svd-hal/src/board.rs:2273	fn	peripheral_kind	place	L2275-2277 strips Kind::header prefix then digits	N	? neutral: only prefix and digit match		text	classify a peripheral name as I2Cn or SPIn	L2275-2277 strips Kind::header prefix then digits; no meaning derived	no	H7 path kept
+crates/aethelgard-svd-hal/src/board.rs:2287	struct	Gate	counted	L2288 register: String,								
+crates/aethelgard-svd-hal/src/board.rs:2294	struct	PortFacts	neutral	L2295-2296 base address and Gate field (Gate is its own place, P507)								
+crates/aethelgard-svd-hal/src/board.rs:2301	struct	GpioFacts	counted	L2302 words: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2316	struct	PinFacts	counted	L2317 moder: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2328	struct	PeriphFacts	counted	L2329 base: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2349	struct	SpiFacts	counted	L2350 cr2: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2373	struct	I2cFacts	counted	L2374 cr2: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2393	struct	TimerFacts	neutral	L2394-2396 base, Gate, words (Gate counted separately)								
+crates/aethelgard-svd-hal/src/board.rs:2403	struct	TimFacts	counted	L2404 cr1: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2426	const	PWM_MODE_1	counted	L2426 const PWM_MODE_1: u32 = 0b110;								
+crates/aethelgard-svd-hal/src/board.rs:2431	type	ClockFacts	counted	L2431 type ClockFacts = Vec<(&'static str, u32, Vec<(&'static str, u32, u32)								
+crates/aethelgard-svd-hal/src/board.rs:2454	const	RESET_CLOCK_FIELDS	counted	L2455 ("CR", &["HSIDIV"]),								
+crates/aethelgard-svd-hal/src/board.rs:2469	fn	clock_fields	place	L2476-2482 pushes D3CFGR/D3PPRE for I2C4, D3CCIPR I2C4SEL/SPI6SEL for SPI6	S			clock	list RCC registers and fields the reset clock must hold at zero	L2476-2482 pushes D3CFGR/D3PPRE for I2C4, D3CCIPR I2C4SEL/SPI6SEL for SPI6	no	H7 lists kept; sibling list per family
+crates/aethelgard-svd-hal/src/board.rs:2491	struct	SerialFacts	neutral	L2492-2493 base and Gate (Gate counted separately)								
+crates/aethelgard-svd-hal/src/board.rs:2500	struct	UsartFacts	counted	L2501 cr1: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2529	fn	usart_facts	counted	L2530 let u = f.layout("USART")?;								
+crates/aethelgard-svd-hal/src/board.rs:2559	fn	usart_values	counted	L2560 let mut cr2 = u32::from(s.stop) << u.stop.0;								
+crates/aethelgard-svd-hal/src/board.rs:2576	struct	Facts	counted	L2577 rcc_base: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2612	struct	HseFacts	counted	L2613 cr: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2635	const	SW_PLL1	counted	L2635 const SW_PLL1: u32 = 0b011;								
+crates/aethelgard-svd-hal/src/board.rs:2637	impl	HseFacts	neutral	L2637 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:2638	fn	new	counted	L2639 let field_mask = |name: &str| -> Result<u32, BoardError> {								
+crates/aethelgard-svd-hal/src/board.rs:2668	fn	cr_words	counted	L2669 let reset = 1u32 << self.hsion;								
+crates/aethelgard-svd-hal/src/board.rs:2685	fn	cfgr_word	counted	L2686 SW_PLL1 << self.sw.0								
+crates/aethelgard-svd-hal/src/board.rs:2696	struct	FlashFacts	counted	L2697 base: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2713	struct	PwrFacts	counted	L2714 base: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2732	const	VOS_SCALE2_CODE	counted	L2732 const VOS_SCALE2_CODE: u32 = 0b10;								
+crates/aethelgard-svd-hal/src/board.rs:2734	impl	PwrFacts	neutral	L2734 impl holds fns only								
+crates/aethelgard-svd-hal/src/board.rs:2735	fn	new	counted	L2736 let l = f.layout("PWR")?;								
+crates/aethelgard-svd-hal/src/board.rs:2753	fn	supply_mask	place	L2754 ORs scuen, ldoen, bypass positions of PwrFacts	S			supply	mask of PWR_CR3 SCUEN, LDOEN and BYPASS bits	L2754 ORs scuen, ldoen, bypass positions of PwrFacts	no	H7 words kept
+crates/aethelgard-svd-hal/src/board.rs:2760	fn	config_mask	counted	L2761 (1 << self.ldoen) | (1 << self.bypass)								
+crates/aethelgard-svd-hal/src/board.rs:2770	fn	supply_bits	counted	L2771 match mode {								
+crates/aethelgard-svd-hal/src/board.rs:2780	fn	d3cr_scale2	counted	L2781 VOS_SCALE2_CODE << self.vos.0								
+crates/aethelgard-svd-hal/src/board.rs:2785	fn	tim_facts	counted	L2786 let t = f.layout("TIM")?;								
+crates/aethelgard-svd-hal/src/board.rs:2819	fn	clock_facts	counted	L2820 plan: &Plan,								
+crates/aethelgard-svd-hal/src/board.rs:2836	fn	spi_facts	counted	L2837 let dsize = f.position("SPI_CFG1_DSIZE_Pos")?;								
+crates/aethelgard-svd-hal/src/board.rs:2863	const	SPI_CRCSIZE_RESET	counted	L2863 const SPI_CRCSIZE_RESET: u32 = 0b0_0111;								
+crates/aethelgard-svd-hal/src/board.rs:2877	struct	SpiCode	counted	L2878 cr1_idle: u32,								
+crates/aethelgard-svd-hal/src/board.rs:2885	fn	spi_code	place	L2887-2897 CR1 SSI/SPE/CSTART, CFG1 MBR/CRCSIZE/DSIZE, CFG2 MASTER/SSM/AFCNTR from solved MBR	A	? reads SpiFacts (S type); 12a could say S		periph	compose the SPI controller's bring-up register words	L2887-2897 CR1 SSI/SPE/CSTART, CFG1 MBR/CRCSIZE/DSIZE, CFG2 MASTER/SSM/AFCNTR from solved MBR	no	H7 words kept; sibling per family
+crates/aethelgard-svd-hal/src/board.rs:2904	fn	select_code	counted	L2905 match (name, kernel) {								
+crates/aethelgard-svd-hal/src/board.rs:2919	struct	SelectWrite	counted	L2920 register: &'static str,								
+crates/aethelgard-svd-hal/src/board.rs:2926	fn	kernel_selects	counted	L2927 plan: &Plan,								
+crates/aethelgard-svd-hal/src/board.rs:2957	fn	gate	counted	L2958 let (register, bit) = facts.enable_bit(name)?;								
+crates/aethelgard-svd-hal/src/board.rs:2967	impl	Facts	neutral	L2967 impl holds new only								
+crates/aethelgard-svd-hal/src/board.rs:2968	fn	new	counted	L2969 let rcc = f.layout("RCC")?;								
+crates/aethelgard-svd-hal/src/board.rs:3168	fn	type_name	neutral	L3170-3172 capitalise first char, lower the rest								
+crates/aethelgard-svd-hal/src/board.rs:3175	fn	port_type	neutral	L3176 formats GpioX name								
+crates/aethelgard-svd-hal/src/board.rs:3178	fn	port_field	neutral	L3179 formats gpiox field name								
+crates/aethelgard-svd-hal/src/board.rs:3181	fn	pin_field	neutral	L3182 lower-cases a pin name								
+crates/aethelgard-svd-hal/src/board.rs:3184	fn	method	neutral	L3185-3196 builds into_* method names from role and peripheral								
+crates/aethelgard-svd-hal/src/board.rs:3198	fn	pin_state	place	L3203 AlternateFunction<{p.af}> writes ST's AF number into code text	A	? emitter of a type name; AF number is the only ST part		pinmux	name a pin's typestate for emitted code	L3203 AlternateFunction<{p.af}> writes ST's AF number into code text	no	emitted names unchanged for H7
+crates/aethelgard-svd-hal/src/board.rs:3207	fn	header	counted	L3208 format!(								
+crates/aethelgard-svd-hal/src/board.rs:3230	fn	emit_manifest	counted	L3231 format!(								
+crates/aethelgard-svd-hal/src/board.rs:3255	fn	emit_lock	neutral	L3257-3263 empty-dependency Cargo.lock text								
+crates/aethelgard-svd-hal/src/board.rs:3273	fn	emit_root	counted	L3274 let mut s = header(plan, "The board crate for one solved topology.");								
+crates/aethelgard-svd-hal/src/board.rs:3290	type	Speeds	neutral	L3290 map of I2C peripheral to speed and modes								
+crates/aethelgard-svd-hal/src/board.rs:3292	fn	emit_lib	counted	L3293 let mut s = header(								
+crates/aethelgard-svd-hal/src/board.rs:4280	fn	hse_api	counted	L4281 let (Some(h), Some(f)) = (&plan.hse, &facts.hse) else {								
+crates/aethelgard-svd-hal/src/board.rs:4398	fn	emit_css_hold	counted	L4399 if plan.hse.is_none() {								
+crates/aethelgard-svd-hal/src/board.rs:4458	fn	timer_writes	counted	L4459 let mut writes: Vec<(&'static str, u32, u32)> =								
+crates/aethelgard-svd-hal/src/board.rs:4484	fn	emit_timer_start	counted	L4485 let writes = timer_writes(n, t, tf);								
+TOTAL				158 items read, 13 places found, board.rs lines 1-4500 (through end of emit_timer_start at 4517)								
