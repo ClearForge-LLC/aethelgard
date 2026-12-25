@@ -1,0 +1,102 @@
+crates/aethelgard-hwdef/src/lib.rs:480:    let (flash_kb, ap) = mcu_row(&t.mcu)?;
+crates/aethelgard-hwdef/src/lib.rs:481:    if ap.series != "STM32H7xx" {
+crates/aethelgard-hwdef/src/lib.rs:561:        format!("MCU {} {}", ap.series, ap.mcu),
+crates/aethelgard-hwdef/src/lib.rs:1459:        let (_, ap) = mcu_row(&t.mcu).unwrap();
+crates/aethelgard-svd-hal/src/lib.rs:68:    if part != PART {
+crates/aethelgard-twin/src/guard.rs:239:    let package = match topology.mcu.as_str() {
+crates/aethelgard-cli/src/verify.rs:4412:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/speeds.rs:228:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/extract.rs:103:    let crystal = matches!(spec.mcu.hse, Some(aethelgard_ir::clock::Hse::Crystal(_)));
+crates/aethelgard-cli/src/extract.rs:1300:        assert!(external.mcu.hse.is_some());
+crates/aethelgard-cli/src/extract.rs:1306:        assert!(none.mcu.hse.is_none());
+crates/aethelgard-cli/src/generate.rs:306:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/generate.rs:320:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/analog.rs:1312:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/main.rs:1743:    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part)
+crates/aethelgard-cli/src/main.rs:1828:    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).map_err(|err| match err {
+crates/aethelgard-cli/src/main.rs:1830:            invalid(err.kind(), Some(&spec.mcu.part), err.to_string())
+crates/aethelgard-cli/src/main.rs:3889:    match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
+crates/aethelgard-cli/src/main.rs:3892:            Some(&spec.mcu.part),
+crates/aethelgard-cli/src/main.rs:3970:    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).ok()?;
+crates/aethelgard-cli/src/main.rs:4080:    let built = aethelgard_svd_hal::pin_table(&spec.mcu.part)
+crates/aethelgard-cli/src/main.rs:4357:    let table = match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
+crates/aethelgard-cli/src/main.rs:4360:            let refusal = Refusal::new(err.kind(), Some(&spec.mcu.part), err.to_string());
+crates/aethelgard-cli/src/main.rs:4901:            let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/main.rs:4905:            assert_eq!(spec.mcu.hse.is_some(), hse, "{name}");
+crates/aethelgard-cli/src/readiness.rs:58:    out.extend(aethelgard_ir::clock::conditions(spec.mcu.hse.as_ref()));
+crates/aethelgard-cli/src/fab.rs:408:    text.push_str(&brown_out_step(spec.mcu.bor_level));
+crates/aethelgard-cli/src/fab.rs:1194:                brown_out_step(spec.mcu.bor_level),
+crates/aethelgard-cli/src/campaign.rs:521:    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part)
+crates/aethelgard-cli/src/renode.rs:4993:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode.rs:6678:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode.rs:6965:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:4850:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:4915:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:4955:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:5035:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:5110:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:5174:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:5233:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-cli/src/renode/foreign.rs:5319:        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+crates/aethelgard-eda/src/schematic_support.rs:49:    let s = row(&b.spec.mcu.part)?;
+crates/aethelgard-pincheck/src/lib.rs:483:    if package.part != PART {
+crates/aethelgard-pincheck/src/lib.rs:488:    if topology.mcu != package.part {
+crates/aethelgard-pincheck/src/lib.rs:490:            topology: topology.mcu.clone(),
+crates/aethelgard-eda/src/support.rs:379:    let s = row(&spec.mcu.part)?;
+crates/aethelgard-eda/src/support.rs:387:        .filter(|(_, c)| c.value == spec.mcu.part)
+crates/aethelgard-eda/src/support.rs:394:            spec.mcu.part
+crates/aethelgard-eda/src/support.rs:496:    let vdd = match table.get(&spec.mcu.part).map(|r| &r.kind) {
+crates/aethelgard-eda/src/support.rs:501:                spec.mcu.part
+crates/aethelgard-eda/src/support.rs:740:    match (spec.mcu.reset_switch, switches.as_slice()) {
+crates/aethelgard-ir/src/pin_devices.rs:787:    let part = &spec.mcu.part;
+crates/aethelgard-ir/src/pin_devices.rs:796:        "mcu.part",
+crates/aethelgard-ir/src/pin_devices.rs:1170:                    match (&pull.mcu, &pull.resistor) {
+crates/aethelgard-ir/src/lib.rs:3680:        let clock = solve::solved_clock(&self.mcu)?;
+crates/aethelgard-ir/src/lib.rs:4081:        clock::judge_tree(&solve::solved_clock(&self.mcu)?)?;
+crates/aethelgard-ir/src/lib.rs:4089:        board::source(&self.mcu.core_supply.source, "mcu.core_supply.source")?;
+crates/aethelgard-ir/src/lib.rs:4149:        known(&self.mcu.supply)?;
+crates/aethelgard-ir/src/lib.rs:4537:        plain(&self.mcu.part, || "mcu.part".into())?;
+crates/aethelgard-ir/src/lib.rs:4538:        plain(&self.mcu.supply, || "mcu.supply".into())?;
+crates/aethelgard-ir/src/lib.rs:4959:        plain(&self.mcu, || "mcu".into())?;
+crates/aethelgard-ir/src/lib.rs:4992:        let pads = solve::analog_pads(&self.mcu)?;
+crates/aethelgard-ir/src/connectors.rs:605:    match (&spec.mcu.supply_source, regulator) {
+crates/aethelgard-ir/src/speeds.rs:340:    crate::check_identifier(crate::IdentifierKind::Plain, &raw.mcu)
+crates/aethelgard-ir/src/solve.rs:44:    let mut pins = reserved_pins(spec.mcu.hse.as_ref());
+crates/aethelgard-ir/src/solve.rs:45:    pins.extend(spec.mcu.reserved_pins.iter().map(|r| r.pin.as_str()));
+crates/aethelgard-ir/src/solve.rs:55:        Some(r) if !reserved_pins(spec.mcu.hse.as_ref()).contains(&pin) => {
+crates/aethelgard-ir/src/solve.rs:483:    let pads = analog_pads(&spec.mcu.part).map_err(SolveError::InvalidSpecification)?;
+crates/aethelgard-ir/src/solve.rs:496:        clock: solved_clock(&spec.mcu).map_err(SolveError::InvalidSpecification)?,
+crates/aethelgard-ir/src/solve.rs:504:        mcu: spec.mcu.part.clone(),
+crates/aethelgard-ir/src/solve.rs:530:    if spec.mcu.part != table.part {
+crates/aethelgard-ir/src/solve.rs:532:            spec: spec.mcu.part.clone(),
+crates/aethelgard-ir/src/solve.rs:1766:        let pads = analog_pads(&spec.mcu.part).map_err(SolveError::InvalidSpecification)?;
+crates/aethelgard-ir/src/supervisor.rs:390:    let row = table.get(&spec.mcu.part).ok_or_else(|| {
+crates/aethelgard-ir/src/supervisor.rs:393:            &spec.mcu.part,
+crates/aethelgard-ir/src/supervisor.rs:401:            &spec.mcu.part,
+crates/aethelgard-ir/src/supervisor.rs:406:    let level = usize::from(spec.mcu.bor_level);
+crates/aethelgard-ir/src/supervisor.rs:410:            &spec.mcu.part,
+crates/aethelgard-ir/src/supervisor.rs:527:    let mcu = pp.get(&spec.mcu.part).and_then(|r| match &r.kind {
+crates/aethelgard-ir/src/supervisor.rs:538:        part: spec.mcu.part.clone(),
+crates/aethelgard-ir/src/supervisor.rs:1373:    let solved = checked.and_then(|c| c.domains.get(&spec.mcu.supply));
+crates/aethelgard-ir/src/power_parts.rs:1779:    for (v, f) in [(&m.series, "series"), (&m.mcu, "mcu")] {
+crates/aethelgard-ir/src/ds009.rs:207:    if port.series != part.series || port.roles.len() != usize::from(part.pins) {
+crates/aethelgard-ir/src/ds009.rs:235:            (TargetVoltage, Some(NetKind::Domain(_))) => pin.net.as_ref() == Some(&spec.mcu.supply),
+crates/aethelgard-ir/src/offboard.rs:132:    match power_parts::table()?.get(&spec.mcu.part).map(|r| &r.kind) {
+crates/aethelgard-ir/src/offboard.rs:136:            &spec.mcu.part,
+crates/aethelgard-ir/src/offboard.rs:137:            "mcu.part",
+crates/aethelgard-ir/src/offboard.rs:140:                spec.mcu.part
+crates/aethelgard-ir/src/offboard.rs:398:    let engine = crate::reserved_pins(spec.mcu.hse.as_ref());
+crates/aethelgard-ir/src/off_domain.rs:208:        .get(&spec.mcu.part)
+crates/aethelgard-ir/src/off_domain.rs:214:            part: spec.mcu.part.clone(),
+crates/aethelgard-ir/src/names.rs:142:        .chain(spec.mcu.reset_supervisor.iter().flat_map(|s| {
+crates/aethelgard-ir/src/names.rs:200:    if let Some(Kind::Mcu(m)) = table.get(&spec.mcu.part).map(|row| &row.kind) {
+crates/aethelgard-eda/src/schematic.rs:1682:    if spec.mcu.part != "STM32H753ZITx" || table.part != spec.mcu.part {
+crates/aethelgard-eda/src/schematic.rs:1685:            part: spec.mcu.part.clone(),
+crates/aethelgard-eda/src/schematic.rs:1811:        value: spec.mcu.part.clone(),
+crates/aethelgard-eda/src/schematic.rs:2046:        let pin = support::row(&spec.mcu.part)?
+crates/aethelgard-ir/src/power.rs:1237:    if !limited.contains(spec.mcu.supply.as_str()) {
+crates/aethelgard-ir/src/power.rs:1636:    let level = usize::from(spec.mcu.bor_level);
+crates/aethelgard-ir/src/power.rs:1671:        table.get(&spec.mcu.part),
+crates/aethelgard-ir/src/power.rs:2389:    let part = &ctx.spec.mcu.part;
+crates/aethelgard-ir/src/power.rs:2533:                    &ctx.spec.mcu.part,
+crates/aethelgard-ir/src/power.rs:3350:    let mcu = ("mcu", ctx.spec.mcu.part.as_str());

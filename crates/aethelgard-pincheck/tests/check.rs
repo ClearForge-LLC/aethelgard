@@ -1018,3 +1018,27 @@ fn a_judgement_without_identity_is_not_ok() {
         [aethelgard_pincheck::IDENTITY_NOT_JUDGED]
     );
 }
+
+/// `AET-WO-5102`: `named`'s part gate is `Family`'s H7 arm. A pin table for
+/// any other part is refused as `UnsupportedPart` (exit 70 at the CLI), in
+/// its own words, even when the topology names the same part; the H753's
+/// is admitted.
+#[test]
+fn a_pin_table_whose_part_has_no_family_is_unsupported() {
+    for part in ["STM32H743ZITx", "STM32H753ZITX", "STM32H753ZITx "] {
+        let mut table = lqfp_like();
+        table.part = part.into();
+        let mut t = topology();
+        t.mcu = part.into();
+        let err = aethelgard_pincheck::admit(&t, &table).unwrap_err();
+        assert!(
+            matches!(&err, Refusal::UnsupportedPart { part: p } if p == part),
+            "{part:?}: {err:?}"
+        );
+        assert_eq!(
+            err.to_string(),
+            format!("the pin table is for {part}; the check knows only STM32H753ZITx")
+        );
+    }
+    aethelgard_pincheck::admit(&topology(), &lqfp_like()).unwrap();
+}

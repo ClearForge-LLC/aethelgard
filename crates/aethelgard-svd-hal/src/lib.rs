@@ -65,10 +65,10 @@ fn malformed<T>(detail: impl Into<String>) -> Result<T, PinTableError> {
 
 /// The pin table of `part`. Only `STM32H753ZITx` is known.
 pub fn pin_table(part: &str) -> Result<PinTable, PinTableError> {
-    if part != PART {
-        return Err(PinTableError::UnknownPart { part: part.into() });
+    match aethelgard_ir::family::of(part) {
+        Some(aethelgard_ir::family::Family::H7) => build(MCU_BYTES, GPIO_BYTES),
+        None => Err(PinTableError::UnknownPart { part: part.into() }),
     }
-    build(MCU_BYTES, GPIO_BYTES)
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
