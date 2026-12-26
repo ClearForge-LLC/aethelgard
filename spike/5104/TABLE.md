@@ -74,3 +74,26 @@ The 2.4 GHz part of a Pico 2 W design is the radio, not the RP2350. The Pico 2 W
 `pins.tsv` shows the bus cannot be the hardware SPI: GPIO29's FUNCSEL has no SPI clock (its F1 is `spi1_ss_n`), and the data runs on a single shared line. The pico-sdk settles it as PIO. `pico_cyw43_driver/cyw43_bus_pio_spi.c` (sha256 `e7b73256…ab66`, pico-sdk 2.3.1) claims a PIO state machine for the bus pins, and `boards/pico2_w.h` names them `CYW43_DEFAULT_PIN_WL_REG_ON` 23 and `WL_DATA_OUT`/`IN` 24.
 
 So the bus lands in **Aethelgard's** pin solve, as a PIO function on a few pins: one more FUNCSEL column, data (WALK row 2). The antenna, with its keep-out and feed, lands in Farfield's existing seam whatever the MCU. One note for Farfield's `OQ-03`: a chip-down radio (not a certified module) makes the matching network Farfield's, as `RUL-01` already allows. **No Farfield work.**
+
+## Proposed order of first work orders (item 6)
+
+Each one is small and lands on its own. The first comes before any RP2350 data, because it closes the headline for every family.
+
+**Aethelgard:**
+1. **Refuse ST meanings for a family that is not the H7** (places 4, 5, 13–17). Every solved field whose meaning is an ST register (`clock`, `brr`, `cr1`/`timingr`, `bor_level`, `core_supply`, `pin_speeds`) is produced only on an `H7` arm, and refused by name otherwise. `of(part).unwrap_or(Family::H7)` becomes a refusal.
+   - This needs no RP2350 data: the probe's step 10 becomes a named refusal.
+   - aet1325's F405 gets the same fix.
+   - Proven by the probe's spec-C run turning red.
+2. **The family-shaped schema** (places 2, 4, 5, 13–15). The MCU row and the solved fields become per-family (the H7's unchanged; byte-identical topologies on every example as the proof).
+   - This is the one rewrite step, and the R count (7) lives here.
+   - A spike first if the architect wants the shape argued, since it touches `RUL-16`'s copy contract.
+3. **The RP2350 pin table and names** (places 6, 8, 9, 10, 18, 19, 20), from `pins.tsv` (held).
+   - The table: `GPIO<n>` arms in the power-table loader and the board emitter, taking the package's range (0–29 on QFN-60).
+   - The lists: the UART list and the I²C list from the family, not `serial::PERIPHERALS`.
+   - The pins: an empty `reserved_pins` arm (SWD and XOSC are dedicated pins), and the FT row with its supply condition (place 10's one field).
+4. **The RP2350 clock tree and the PL011/DW synthesis** (places 7, 11, 12, 14, 15): `UARTIBRD`/`UARTFBRD`, `IC_*_HCNT`/`LCNT`, from the reset clocks (XOSC, PLL_SYS) in the SVD.
+5. **The schematic part and footprint** (place 21), after the owner rules on a symbol source.
+
+**Tviburi**, independent of the order above:
+1. **An RP2350 `.repl` with named refusals** (place 22): CPU, NVIC, memories and PL011 at the SVD bases. Each unmodelled block that boot touches (RESETS, XOSC, PLL_SYS/USB, CLOCKS, TICKS, TIMER0/1, BOOTRAM, and the bootrom itself) is a named refusal, not a silent tag. Sized and listed in TWIN.md.
+2. **The atomic register aliases** (`+0x1000` XOR, `+0x2000` SET, `+0x3000` CLR). Every SDK peripheral write goes through them (`static.out`), so a model that ignores them reads as working and is wrong.
