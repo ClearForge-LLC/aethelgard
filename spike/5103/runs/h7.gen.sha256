@@ -1,0 +1,14 @@
+9f14c1c5149e01c67c7cab3e617a53955afc5e2b3015672b332dd3651da2c63f  ./board/Cargo.lock
+f4e5c4dbdb6a816e1efdc99cd8071a1598acef82224b27225b86217a1f9d6169  ./board/Cargo.toml
+8831237302524ee8b2febde0ae9180e876254b8b6ac27178d64109a9ee59b0d6  ./board/firmware/.cargo/config.toml
+289681befb5e390564f79f07d413b938c2f119d79bfddd968dc0029ab2d753c1  ./board/firmware/Cargo.lock
+efe84f0fc132cbf64ab30a7a1036623721074d8dee17b9967f6ba96f07432627  ./board/firmware/Cargo.toml
+08cf921a7bdaa20e646206e67165211ac27009265ec90d05d1ebd20e0d4dfea6  ./board/firmware/link.x
+5eab5a7a690926244ff61bd6d6f0dc34b03353b75ce624c50f2c1dce45eac7f2  ./board/firmware/src/main.rs
+7113c574e9cbb017acf48c4b6f40c17b0926b9555be8cc578988db70342184fd  ./board/sentinel-01.repl
+827ac14ea455879ad69c2a8f69e0fd1efefe923e3faea4d992fd83d93082a56c  ./board/src/board.rs
+598de62846e08e3e042848df452b28dd1d9e9e64fcfc5255475f59497cc5c017  ./board/src/lib.rs
+94b94d550683d8ed734712855dc4380440409e8e30d7b583dc8cfbb4a6c4a546  ./board/src/proofs.rs
+6dfa951e4cb9a614fff7ce2fca64097fea8dd7c96ee8fffad35758a59b7988a1  ./kicad/sentinel-01.bom.csv
+ee75d595e3ac623bef6248a9485456173803ef0638955949601a28c46f1007e6  ./kicad/sentinel-01.kicad_pcb
+21c3275f87bf69d0c8d4518cf3001eff11af5657acebd833267f73dd997a6b4b  ./kicad/sentinel-01.kicad_sch

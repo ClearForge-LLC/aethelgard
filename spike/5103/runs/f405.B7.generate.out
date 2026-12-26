@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"SpeedTableMismatch","id":null,"message":"the output speed table is for `STM32H753ZITx`, but the pin table is for `STM32F405RGTx`"}}

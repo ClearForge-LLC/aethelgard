@@ -1,0 +1,22 @@
+data_cpy_table                                PPB+0xed08
+main                                          UART0+0x0
+gpio_set_function                             PADS_BANK0+0x4
+irq_set_enabled                               PPB+0xe100
+irq_set_exclusive_handler                     PPB+0xed00
+alarm_pool_irq_handler                        TIMER0+0x0 TIMER1+0x0
+runtime_init_default_alarm_pool               TIMER0+0x0 TIMER0+0x2000
+best_effort_wfe_or_timeout                    TIMER0+0x0
+timer_hardware_alarm_claim                    TIMER1+0x0
+time_us_64                                    TIMER0+0x0
+busy_wait_us                                  TIMER0+0x0
+uart_init                                     RESETS+0x0 RESETS+0x2000 RESETS+0x3000 UART1+0x0
+pll_init                                      PLL_USB+0x0 RESETS+0x0 RESETS+0x2000
+runtime_init_bootrom_locking_enable           BOOTRAM+0x0
+runtime_init_boot_locks_reset                 BOOTRAM+0x80c BOOTRAM+0x82c
+xosc_init                                     XOSC+0x0 XOSC+0x2000
+runtime_init_early_resets                     RESETS+0x0 RESETS+0x2000 RESETS+0x3000
+runtime_init_usb_power_down                   USB+0x0 USB+0x2000
+runtime_init_post_clock_resets                RESETS+0x0 RESETS+0x3000
+runtime_init_install_ram_vector_table         PPB+0xed00
+runtime_init_clocks                           0x431bde83 0x47868c00 0x59682f00 CLOCKS+0x0 CLOCKS+0x3000 PLL_SYS+0x0 PLL_USB+0x0
+mutex_enter_block_until                       TIMER0+0x0

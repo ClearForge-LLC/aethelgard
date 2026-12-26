@@ -104,12 +104,7 @@ pub fn check(
         id: err.id().map(str::to_owned),
         message: format!("the topology: {err}"),
     })?;
-    let table = aethelgard_svd_hal::pin_table(aethelgard_pincheck::PART).map_err(|err| Stop {
-        code: EXIT_INTERNAL,
-        kind: err.kind(),
-        id: None,
-        message: format!("the pin table is unusable: {err}"),
-    })?;
+    let table = crate::mcu_pin_table(aethelgard_pincheck::PART).map_err(crate::stop_of)?;
     aethelgard_pincheck::admit(&topology, &table).map_err(refused)?;
 
     let elf_bytes = read(elf)?;

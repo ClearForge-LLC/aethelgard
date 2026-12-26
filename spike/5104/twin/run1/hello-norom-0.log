@@ -1,0 +1,14 @@
+[20:26:28.5885] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350-min.repl;   sysbus.uart0 CreateFileBackend @/work/out/hello-norom-0.uart true;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  emulation RunFor "0.5";  cpu PC;  cpu GetRegister 13;  quit
+[20:26:28.6121] [INFO] System bus created.
+[20:26:29.0403] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[20:26:29.3123] [INFO] rp: Machine started.
+[20:26:29.3248] [WARNING] sysbus: [cpu: 0x1000015E] ReadDoubleWord from non existing peripheral at 0xD0000000.
+[20:26:29.8150] [INFO] rp: Machine paused.
+0xeffffffe
+0x20081fb8
+Renode is quitting
+[20:26:29.8337] [INFO] rp: Disposed.
+exit=0

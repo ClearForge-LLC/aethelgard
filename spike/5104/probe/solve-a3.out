@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"NoSerialPeripheral","id":"CONSOLE","claimants":["CONSOLE"],"message":"no USART or UART can serve serial port `CONSOLE`: the table offers no USART or UART with both TX and RX"}}
+exit=2
