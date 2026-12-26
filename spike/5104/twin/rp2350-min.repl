@@ -1,0 +1,22 @@
+// AET-WO-5104 item 4: a minimal hand-written RP2350 platform (Arm core 0 only) for Renode 1.17.0.
+// Addresses: RP2350.svd from pico-sdk 2.3.1 (sha256 e75578fb...491fd). Sizes: ROM = bootrom-combined.bin (32 KiB);
+// flash = pico2.h PICO_FLASH_SIZE_BYTES (4 MiB) at the SDK linker's FLASH origin; SRAM to 0x20082000 = hello_uart's
+// initial SP (SRAM 0-9 plus SCRATCH_X/Y). No other peripheral is modelled: every other access is unmapped,
+// and the driver tags only the words that block boot (run-twin.sh), each one recorded.
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m33"
+    nvic: nvic
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    -> cpu@0
+
+rom: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x8000
+
+flash: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x400000
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x82000
+
+uart0: UART.PL011 @ sysbus 0x40070000
