@@ -36,6 +36,7 @@ I1d	ci/shard.sh	ci/test-shard.sh	for (m in cmem) if (!(m in listed))	for (m in c
 I1e	ci/shard.sh	ci/test-shard.sh	if ((f[1] in cwhole) || (n == 2 && (f[1] in cparted))) colo_bad	if (0) colo_bad
 I1f	ci/shard.sh	ci/test-shard.sh	colo_id($1, $2) == "" && !(($1 "\t" $2) in w)	!(($1 "\t" $2) in w)
 I4k	ci/shard.sh	ci/test-shard.sh	bt[id] - b0[id] }	bt[id] }
+I4l	ci/shard.sh	ci/test-shard.sh	[ -d "$f" ] || die "refit: $d holds no shard-$k	[ -d "$f" ] || break; : "refit: $d holds no shard-$k
 I5a	ci/route.sh	ci/test-route.sh	if [ "$(sed -n 's/^class=//p' <<<"$res")" != docs ]; then echo "route: main push: the diff	if false; then echo "route: main push: the diff
 I5b	ci/route.sh	ci/test-route.sh	or .conclusion != "success")	)
 I5c	ci/route.sh	ci/test-route.sh	if [ "${PUSH_BEFORE:-}" != "$parent" ]; then	if false; then

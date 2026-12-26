@@ -445,7 +445,7 @@ mk_art "$tmp/art" 2; printf 'test\ttests/pl.rs\tx\t1200.000\n' >>"$tmp/art/shard
 refuses "aggregate: a unit at 3x its row fails the run by name, with the refit command" "tests/pl.rs x: 1200.0 s against its row of 400 s (over 800.0)" "${py[@]}" aggregate "$tmp/art" $N $((2 * N)) "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"
 grep -q 'bash ci/shard.sh refit DIR' "$tmp/out" && ok "aggregate: the refusal names the command that refits" || bad "aggregate: no refit command in: $(head -1 "$tmp/out")"
 # refit, in a scratch ci/ (it rewrites the rows beside shard.sh): two green runs, each row raised to its worst, none lowered.
-rf=$tmp/rf; mkdir -p "$rf/ci"; cp "$here/shard.sh" "$rf/ci/"
+rf=$tmp/rf; mkdir -p "$rf/ci"; cp "$here/shard.sh" "$rf/ci/"; echo 2 >"$rf/ci/SHARDS"
 printf '# weights\ntests/pl.rs\tx\t100\ntests/pl.rs\ty\t50\n' >"$rf/ci/test-weights.tsv"
 printf '# blocks\ntests/blk.rs\t50\ntests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$rf/ci/colocate.tsv"
 cp "$rf/ci/test-weights.tsv" "$rf/w0"; cp "$rf/ci/colocate.tsv" "$rf/c0"
@@ -474,4 +474,7 @@ refuses "refit: a shard with no times.tsv" "shard-1 left no times.tsv" rfx "$rf/
 mk_run "$rf/nores" '' ''; rm "$rf/nores/shard-0/result.txt"
 refuses "refit: a shard with no result" "shard-0 left no result" rfx "$rf/nores"
 refuses "refit: no run named" "name at least one run" rfx
+mk_run "$rf/gap" 'test\ttests/pl.rs\tx\t500.000\n' ''; mv "$rf/gap/shard-1" "$rf/gap/shard-2"
+refuses "refit: a run with a shard missing (shard 1 of 2 uploaded nothing, a shard 2 beyond it)" "holds no shard-1 (ci/SHARDS is 2" rfx "$rf/gap"
+unchanged && ok "refit: a run with a shard missing changes no row" || bad "refit: a run with a shard missing wrote rows"
 exit "$fail"

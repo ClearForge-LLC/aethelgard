@@ -444,11 +444,11 @@ refit() {
   local d k f first="" runs="" tmp
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
   : >"$tmp/times"
+  shard_count
   for d in "$@"; do
-    [ -d "$d/shard-0" ] || die "refit: $d holds no shard-0"
-    for ((k = 0; ; k++)); do
+    for ((k = 0; k < SHARD_N; k++)); do
       f=$d/shard-$k
-      [ -e "$f" ] || break
+      [ -d "$f" ] || die "refit: $d holds no shard-$k (ci/SHARDS is $SHARD_N: a run with a shard missing is never refit from)"
       [ -f "$f/result.txt" ] || die "refit: $f left no result (a red or cancelled run is never refit from)"
       [ "$(field passed "$f/result.txt")" = "$(field expected "$f/result.txt")" ] || die "refit: $f: passed is not expected (a red run)"
       [ -f "$f/times.tsv" ] || die "refit: $f left no times.tsv"
@@ -581,10 +581,15 @@ unpack() {
   echo "unpacked: $(tr '\n' ' ' <"$dir/stamp")"
 }
 
+# shard_count: SHARD_N from ci/SHARDS, the one place it is read (plan, refit).
+shard_count() {
+  SHARD_N=$(tr -d '[:space:]' <"$here/SHARDS")
+  case $SHARD_N in '' | *[!0-9]* | 0) die "ci/SHARDS must hold a positive integer" ;; esac
+}
+
 plan() {
   local out=$1 n
-  n=$(tr -d '[:space:]' <"$here/SHARDS")
-  case $n in '' | *[!0-9]* | 0) die "ci/SHARDS must hold a positive integer" ;; esac
+  shard_count; n=$SHARD_N
   # The shared build, found fresh (AET-WO-1911 §1.2): the commands it ran, offline, compile nothing.
   build_all --offline >"$out/fresh.log" 2>&1 || { cat "$out/fresh.log"; die "the shared build is not usable offline"; }
   compiled_in "$out/fresh.log"
