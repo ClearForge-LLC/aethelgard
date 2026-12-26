@@ -1,0 +1,13 @@
+piece 247.214 mm2 centre (98.7, 58.9) via (91.125, 50.875)
+piece 58.357 mm2 centre (113.2, 45.6) via (109.625, 42.125)
+piece 32.218 mm2 centre (87.6, 78.6) via (85.500, 76.625)
+piece 16.371 mm2 centre (90.9, 89.6) via (88.500, 86.250)
+piece 12.733 mm2 centre (87.6, 71.8) via (85.500, 70.875)
+piece 5.940 mm2 centre (85.7, 90.7) via (84.625, 89.625)
+piece 3.367 mm2 centre (80.4, 97.2) via (80.000, 97.625)
+piece 3.252 mm2 centre (76.4, 97.9) via (75.625, 97.625)
+piece 2.494 mm2 centre (79.2, 101.0) via none fits
+piece 0.529 mm2 centre (83.6, 92.7) via none fits
+piece 0.263 mm2 centre (91.0, 69.4) via none fits
+piece 0.263 mm2 centre (89.8, 69.4) via none fits
+stranded 12 STITCH=91.125,50.875;109.625,42.125;85.500,76.625;88.500,86.250;85.500,70.875;84.625,89.625;80.000,97.625;75.625,97.625

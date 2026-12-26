@@ -1,12 +1,12 @@
 # AET-WO-4423 A3b, ruled 2026-12-17T15:30Z and 17:31Z (a): Sentinel-03's board as KiCad 10.0.7 fills it under the board's
 # own rules (the copy `check drc` prepares, exactly as `fab` plots it), measured and judged by `aethelgard check fill` in
-# bench-package-s03-bound. Each row is a measured row prefixed by its board. The `a3` rows are written by `check fill
-# --rows`. The `base` rows are held as AET-WO-4424 stage 2 wrote them (b74ca090, #518): `--rows` reads the board as
-# `extract` does, so it refuses the stripped base board, and a base writer is AET-WO-4427's (ruled 2026-12-25T20:10Z). Since
+# bench-package-s03-bound. Each row is a measured row prefixed by its board. Both blocks are written by one `check fill`
+# run on the board as emitted: `a3` by `--rows`, `base` by `--base-rows` (AET-WO-4427; from AET-WO-4424 stage 2 until
+# then, b74ca090, #518, it was held as written). Since
 # AET-WO-4424 stage 2 the board is Sentinel-03 itself (examples/sentinel-03.json, U32 tied by R92, U30 and U31.B bound),
 # not the retired plant:
-#   base    the same emitted board with its one sense keep-out (`sense U32.1`) removed and nothing else
-#           (spike/4424/s2/strip-sense.py; sha256 3e695bb1b18818dc): the fill the keep-out is judged against
+#   base    the same emitted board with the sense keep-outs it derives (`sense U32.1`) removed and nothing else,
+#           stripped by `--base-rows` from its own prepared copy: the fill the keep-out is judged against
 #   a3      the board as emitted (sha256 1a1bad124c07bcf3); the gate's run must reproduce its rows. Its one `sense`
 #           row is the ground sense branch the board derives, which `--rows` writes as `--expect` derives it
 #           (AET-WO-4425; until then `--rows` alone wrote none). Each sha256 is provenance, not gated

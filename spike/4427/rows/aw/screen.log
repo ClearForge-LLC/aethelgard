@@ -1,0 +1,11 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2663494-i115886640.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+start 2026-12-25T19:35:41Z load 13.46 15.86 14.78 bin b92c36a5ee8b6d05 probes: AET_PROBE_STITCH=91.125,50.875;109.625,42.125;85.500,76.625;88.500,86.250;85.500,70.875;84.625,89.625;80.000,97.625;75.625,97.625 
+emit 0 45 s
+board fe88a6a0fa35a430
+drc 0
+fill-a3 0
+expect 1
+removed ['(name "sense U32.1")'] lines 59
+fill-base 0
+pieces 24 rows
+end 2026-12-25T19:36:50Z load 12.52 15.16 14.62

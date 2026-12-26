@@ -250,6 +250,10 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "base-rows": {
+          "description": "Also write the base rows to this new file: the same board filled without the sense keep-outs it derives, stripped from this check's own copy (the board is handed in as emitted)",
+          "type": "string"
+        },
         "board": {
           "description": "The .kicad_pcb file the engine emitted",
           "type": "string"
