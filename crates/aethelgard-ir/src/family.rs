@@ -27,8 +27,12 @@ pub fn of(part: &str) -> Option<Family> {
     }
 }
 
-/// Every gate that computes from a part (`AET-WO-5105` step 0's list,
-/// `spike/5105/STEP0.md`), named as its refusal names it.
+/// Every gate that calls [`modelled`], named as its refusal names it. The
+/// CLI's other part gates (`check speeds`, `extract`, `verify`, `simulate`,
+/// `campaign`, `prove` and the board checks; `spike/5105/STEP0.md`) read the
+/// specification through `Specification::validate`, so they refuse as
+/// [`Gate::Validate`] (`AET-WO-5105` Q5 (a)). `Generate` is the board crate's
+/// generator (`svd-hal`'s `board::generate`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gate {
     Validate,
@@ -37,16 +41,6 @@ pub enum Gate {
     Generate,
     GenerateHwdef,
     CheckPinout,
-    CheckSpeeds,
-    CheckSupport,
-    CheckDrc,
-    CheckFill,
-    Extract,
-    Simulate,
-    Campaign,
-    Prove,
-    /// The board crate's generator (`svd-hal`'s `board::generate`).
-    BoardCrate,
     /// The twin's platform (`twin::platform::emit`).
     Platform,
 }
@@ -61,15 +55,6 @@ impl Gate {
             Self::Generate => "generate",
             Self::GenerateHwdef => "generate hwdef",
             Self::CheckPinout => "check pinout",
-            Self::CheckSpeeds => "check speeds",
-            Self::CheckSupport => "check support",
-            Self::CheckDrc => "check drc",
-            Self::CheckFill => "check fill",
-            Self::Extract => "extract",
-            Self::Simulate => "simulate",
-            Self::Campaign => "campaign",
-            Self::Prove => "prove",
-            Self::BoardCrate => "board crate",
             Self::Platform => "twin platform",
         }
     }
@@ -89,15 +74,6 @@ fn models(gate: Gate, family: Family) -> bool {
             | G::Generate
             | G::GenerateHwdef
             | G::CheckPinout
-            | G::CheckSpeeds
-            | G::CheckSupport
-            | G::CheckDrc
-            | G::CheckFill
-            | G::Extract
-            | G::Simulate
-            | G::Campaign
-            | G::Prove
-            | G::BoardCrate
             | G::Platform,
             Family::H7,
         ) => true,

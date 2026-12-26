@@ -20,10 +20,9 @@ pub mod records;
 /// check refuses with that is missing from this list: the list is kept by
 /// reading the checks, not by a test. The three constants below are the
 /// binary's own, and its checks use them. `ledger::Stale::KIND` and
-/// `readiness::DRIFTED` are shared constants. `UnknownPart`, `PartNotDrawable`
-/// and `OutlineTooSmall` are literals: they spell the kinds the checks pass
-/// through `kind()`, from the pin-table crate's `PinTableError`, the IR's drawable
-/// refusal and eda's `EmitError`.
+/// `readiness::DRIFTED` are shared constants. `PartNotDrawable` and
+/// `OutlineTooSmall` are literals: they spell the kinds the checks pass
+/// through `kind()`, from the IR's drawable refusal and eda's `EmitError`.
 pub mod check_kinds {
     /// A `power.loads` entry names a part the emitter does not draw.
     pub const LOAD_NAMES_UNDRAWN_PART: &str = "LoadNamesUndrawnPart";
