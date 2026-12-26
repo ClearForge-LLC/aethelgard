@@ -12,7 +12,7 @@ for R in "$@"; do
     /cache/in/flight25b.json "$CAP" > "$D/$R.out" 2>&1 &
   pid=$! b=
   while kill -0 "$pid" 2>/dev/null; do
-    b=$(grep -m1 -o '^\[00:00:08\.1338\(38510\|42920\)\].*spi2' "$D/$R/renode.log" 2>/dev/null | cut -c2-20)
+    b=$(grep -m1 -o '^\[00:00:08\.1338\(38510\|42920\)\].*spi2' "$D/$R/renode.log" 2>/dev/null | cut -c2-19)
     [ -n "$b" ] && break; sleep 5
   done
   echo "$R branch at SPI2: ${b:-none seen}"
