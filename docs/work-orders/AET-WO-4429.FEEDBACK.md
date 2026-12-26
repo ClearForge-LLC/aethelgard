@@ -1,0 +1,90 @@
+# AET-WO-4429 FEEDBACK
+
+Builder `aetver`. Base `main` `19a05bfc` (#550, `AET-WO-4428`). Line numbers are at this branch's head unless a finding says main's.
+
+## Rulings relied on
+
+- **Step 0, stopped at 2026-12-26T21:0xZ** (WO flag-and-stop 1: the MCP server depends on a 70's stdout). **Ruled (ii), architect 21:12Z**, recorded as `AET-WO-4429` Amendment 1 (#552):
+  - "A refused 70 prints its JSON refusal on stdout everywhere, through `refused`, and `silent` goes."
+  - "`diagnose`-only sites stay silent on stdout."
+  - "#550's pin-table silence reverts to JSON; that supersedes 4428 D3-ii (a), for stdout only."
+  - "The stderr line `aethelgard: <message>` becomes universal at 70."
+  - "README:20 states the rule and names every command, and C's two cases." "`speeds.rs:107` is in scope."
+
+## Findings
+
+### F1. Step 0: every exit-70 path, on main `19a05bfc`
+
+The CLI has 35 sites; the run.rs reaper, guardian and trampoline 70s are left out. Those are internal processes: the CLI reads their status file, never their exit code. The full table, with each site's command, trigger and printer, was posted on the bus at 21:0xZ (`~/.cache/aet-4429-step0.md`). It was mapped by a subagent and spot-checked against `speeds.rs`, `mcp.rs`, `campaign.rs` and `pinout.rs`. In four groups:
+- **A. Nothing on stdout, the reason on stderr (22 sites):**
+  - main.rs:558, :563 (the parent), :3882 (the pin table, #550's silence), :4502, :4630, :4643;
+  - verify.rs:937 (a gate child's 70), :2483, :2688, :2889;
+  - campaign.rs:753; propose.rs:233, :336, :355, :380; mcp.rs:431, :441, :458, :479.
+- **B. A JSON refusal on stdout and nothing on stderr (8 sites):**
+  - main.rs:1821 (`prove --spec`'s `board_tree`), :2065 (`twin_stop`'s `Register`), :3912 (`ledger_unbuilt`, D4);
+  - verify.rs:2322 (its ledger step), :2882 (`PackageBuiltUnstated`);
+  - pinout.rs:58 (`UnsupportedPart`), :145 (the parts table);
+  - **speeds.rs:107**, a bare `70` that the WO's list missed.
+- **C. Lines already on stdout before the 70:** campaign.rs:1165, :1391, :1395, :1399, :1474 (the earlier scenarios' lines) and :841, :1382 (a B refusal after them); mcp.rs:489 (the session's frames).
+- **D.** main.rs:4754, `emit`'s own write failure (a partial line may be on stdout); main.rs:523, `--help` that cannot be printed.
+- **What depends on it:** `mcp.rs:339-358` gives a structured `{exit_code, verdict}` only for a child whose stdout is exactly one JSON line. No committed fixture asserts a 70's stdout. `campaign_tier2.rs:1655` asserts empty stdout at a 70 of group C before any line is printed, which is still true.
+
+### F2. The one rule, built
+
+- **`refused_to(out, err, report, message, code)`** (`main.rs`) is the rule. A refusal's JSON line goes to stdout at every exit, and at 70 its message also goes to stderr, as `aethelgard: <message>`.
+  - `refused`, `refused_as` (for `verify`'s refusal type) and `stopped` are its only callers.
+  - `emit` and `diagnose` keep one format each, through `emit_to` and `diagnose_to`.
+- **Removed:** `silent` and its message prefix.
+- **Now through the rule.** Every refusal printed at a code that varies, which could be 70, goes through it:
+  - `verify::refuse`, and `verify`'s `parse_spec` arm;
+  - `campaign::refuse`, `effective`'s base refusal, and its three hand-written `Stop` → `emit` conversions, now `crate::stopped`;
+  - `extract`'s `read_spec` arm, its `refuse` closure, and its `undeclared` `Stop`;
+  - `main.rs`'s `emit_design` and `read_spec` arms;
+  - `speeds.rs:107`, which now uses `EXIT_INTERNAL`.
+  - The `emit(` of a refusal left in the source all pass a fixed exit that is not 70.
+- **The ledger's mapping is written once:** `verify`'s ledger step refuses by `ledger_unbuilt`. Its stdout bytes are unchanged, because `verify`'s and `main`'s refusal types serialise alike when `claimants` and `path` are absent.
+- **README:**
+  - row 20 states the rule, names every command that can refuse at 70 and every case with nothing on stdout, and C's two cases, and says what an MCP client sees;
+  - `check pinout`'s 70 row names the parts table and `UnsupportedPart`.
+
+### F3. The bytes that move
+
+None is reachable without a corrupted build, a closed reader or a vanished parent.
+- **stdout:** the pin table failing its own check now prints its JSON refusal, kind `SourceHashMismatch` or `MalformedSource` and message "the pin table is unusable: …", on every path in F1's A row for main.rs:3882. That is #550's silence reverted, as ruled. Exit 70, as before.
+- **stderr:** every B path now also writes `aethelgard: <message>`.
+- **MCP:** a pin-table 70 now reaches a client as a structured result, as the other refused 70s already did.
+- No other exit code, kind or message moves.
+
+### F4. Tests and the adversarial pass
+
+**New unit tests** in `main.rs`:
+- `a_refused_70_prints_its_refusal_and_its_reason`: the rule on buffers, at 70 and at three other exits;
+- `every_exit_70_refusal_keeps_the_contract`: the pin table's two internal kinds, `ledger_unbuilt`, `twin_stop`'s `Register` and `check pinout`'s `UnsupportedPart`, each through the rule;
+- `every_refusal_at_a_varying_code_takes_the_rule`: a scan of `src/`, which holds the B refusals no test can build (`board_tree`'s, the parts and speeds tables', `verify`'s package and ledger steps) to the rule by construction;
+- `acknowledgements_on_a_corrupted_table_are_refused_as_internal`: `acknowledgements_current` now takes its table loader as a parameter, so a test can hand it a corrupted table.
+
+No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so even `UnsupportedPart` needs a corrupted build.
+
+**Mutants.** Each was planted alone against the bin's unit tests, the failing assertion read, and the source restored:
+- `refused_to` skipping the stderr line (#550 F6's `refused` survivor, in its new form): killed by the contract test and the enumeration (stderr `""`);
+- the stderr line at every exit: killed (`aethelgard: m` at exit 2);
+- `acknowledgements_current` dropping its internal arm (#550 F6's other survivor): killed (`("UnwitnessedAcknowledgementStale", 2)`);
+- `speeds.rs` back to `emit(…, 70)`: killed by the scan;
+- `campaign`'s `Stop` hand-converted around `stopped`: killed by the scan;
+- `radio::own_rail` always false (F5): killed by the three `validate_cli` tests of 4428 F3.
+
+### F5. The radio-load rule, folded
+
+- **Before:** "a radio module on a rail of its own, not the MCU's" was written six times:
+  - `ir/radio.rs:1053`, `:1061`, `:1071`;
+  - `ir/off_domain.rs:475`, which the WO did not list;
+  - `eda/supply.rs`'s `load_of`;
+  - `eda/schematic_power.rs:916`.
+- **Now:** it is `aethelgard_ir::radio::own_rail(spec, m)`, used at all six.
+- It is a predicate with the same truth table at every site, so no byte moves. The IR's radio and off-domain tests, eda's 299 unit tests and `validate_cli` pass.
+
+### F6. Gates
+
+- `cargo clippy --workspace --all-targets -D warnings`, fmt, the RUL-23 ratchet, the route guard, the bin's 333 unit tests, `validate_cli`, `solve_cli` and `mcp_tier1`: pass.
+- `bash ci/prepush.sh`: not yet run at this head. The shared lock was four runs deep at 21:00Z.
+- `AET-WO-4428`'s queued prepush at `bb893e2d` had not run when this was written. Its result is to be added here if it finds anything.

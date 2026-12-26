@@ -515,6 +515,13 @@ fn refuse(
 /// Every reference a radio module declares: its own, its enable resistor
 /// and capacitor, its strap resistors (in pin order), then its decoupling,
 /// in document order.
+/// Whether `m` is on a rail of its own, not the MCU's: the one test of the
+/// supply gate's load, the power schematic's owner, the boot line's
+/// monitor clauses and the off-domain rule (`AET-WO-4429`, from #550 F8).
+pub fn own_rail(spec: &Specification, m: &RadioModule) -> bool {
+    m.supply != spec.mcu.supply
+}
+
 pub(crate) fn references(spec: &Specification) -> Vec<&str> {
     let mut out = Vec::new();
     for m in spec.declared_radio_modules() {
@@ -1050,7 +1057,7 @@ pub fn not_judged(spec: &Specification) -> Vec<String> {
             // `AET-WO-4310` (2), ruled D1 (B): a module on a rail of its own
             // is judged against that rail's monitor, and no monitor holds it.
             if let Some(row) = row
-                && m.supply != spec.mcu.supply
+                && own_rail(spec, m)
                 && m.enable.monitor.is_none()
             {
                 line.push_str(&format!(
@@ -1058,7 +1065,7 @@ pub fn not_judged(spec: &Specification) -> Vec<String> {
                     row.supply.min_mv, row.supply.at.document, row.supply.at.section, m.supply
                 ));
             } else if let (Some(row), Some(mon)) = (row, &m.enable.monitor)
-                && m.supply != spec.mcu.supply
+                && own_rail(spec, m)
                 && m.enable.monitor_bound
             {
                 // `AET-WO-4416` (2), ruled Q2 R1: bound at its pins, its
@@ -1068,7 +1075,7 @@ pub fn not_judged(spec: &Specification) -> Vec<String> {
                     m.supply, m.reference, row.supply.min_mv, row.supply.at.document, row.supply.at.section
                 ));
             } else if let (Some(row), Some(mon)) = (row, &m.enable.monitor)
-                && m.supply != spec.mcu.supply
+                && own_rail(spec, m)
             {
                 // `AET-WO-4413`, ruled 21:31Z A1 (i): driven by its rail
                 // monitor's reset, which does not sense at its pin.
