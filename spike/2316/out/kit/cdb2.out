@@ -1,0 +1,7 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1650139-i144227334.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+r02 branch at SPI2: 00:00:08.133842920
+r02 stopped (1427ae02)
+r03 branch at SPI2: 00:00:08.133842920
+r03 stopped (1427ae02)
+r04 branch at SPI2: 00:00:08.133842920
+r04 stopped (1427ae02)

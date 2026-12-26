@@ -113,3 +113,19 @@ On Furnace, from `~/.cache/aet-2316/` (each file is named with its sha256 in `ou
 | `~/.cache/aet-2315/runs/F1b/usart1.bin` | `d320284f2a2ec66cf93d7e382186ff021bba60cd81ae506999c661e1e0a35d28` |
 | `~/.cache/aet-2315/runs/F1/state.tsv` | `976ac08c06c2b8a0ee0250f4ad1ba9e9854f37189491ca90577de548c851c8d9` |
 | `~/.cache/aet-2315/runs/F1b/state.tsv` | `14bd837a94159a5f07998b76c2f08358a3366cd224a9afd3dc69e910de9042db` |
+
+## The 25 s measurement asked at 16:55Z (`sh/branch.sh`, after the stop)
+
+The aim was a 25 s run on the `cd94775a` branch, with a start on the other branch stopped at the SPI2 instant (8.133842920 s). **No start took `cd94775a`:** 0 of 4. These runs are not in `out/tally.tsv`, because `branch.sh` writes none; they are listed here.
+
+| run | branch at SPI2 | what | wall | load at start |
+|---|---|---|---|---|
+| cdb r01 | 1427ae02 | **ran 25 s by a script slip:** the stop check kept the stamp's closing bracket, so it never matched. Byte-identical to F1b (`76be2bdd…`): first transfer 5,318,301,842 ns, 0 late, `replay_ok`. Lift-off at 12.18 s by the 1 cm measure (F1b the same), hover 0.862–0.916 m, ≤ 0.019° and ≤ 0.027°, touch-down 20.68 s | 566 s | 8.1 |
+| cdb r02 | 1427ae02 | stopped at 8.13 s | 84 s to 8 s | 16.6 |
+| cdb r03 | 1427ae02 | stopped at 8.13 s | 89 s to 8 s | 16.6 |
+| cdb r04 | 1427ae02 | stopped at 8.13 s | 98 s to 8 s | 16.6 |
+
+- **The long run's checks** (landmarks, 0 late, `replay_ok`) hold on `1427ae02` in every 25 s run: F1b, F2b, grow and cdb r01. **On `cd94775a` they are still not measured.**
+- **Against the baseline's rate,** 4 starts in a row on `1427ae02` had a probability of 0.36⁴ ≈ 1.7 %.
+- **A hint, not a finding:** these runs were fast (cdb r01's 25 s took 566 s, against grow's 1,372 s), and in the baseline the three fastest runs (r04, r09, r10, 280–282 s) all took `1427ae02`. Whether host speed chooses the branch is not measured.
+- **Spend:** 872 s lock-held in 2 containers. A third (r05–r08) waited 69 min for the lock and was withdrawn before it started, so the report would not wait on the queue.

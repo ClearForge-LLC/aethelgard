@@ -28,3 +28,11 @@ capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3
 2026-12-26T15:03:23+00:00 s3p-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0 load=5.67 4.88 4.90 avail_gib=43 cmd: bash /w/sh/batch.sh s3p s3p-B1 10000000000 1500 r01 r02 r03 r04
 capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3731919-i125386818.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
 2026-12-26T15:23:41+00:00 s3p-B1 end rc=0 wall_s=1217.1 load=10.55 10.51 9.28
+2026-12-26T20:16:55+00:00 cdb-B1 df /scratch avail 195G, cache fs avail 716G
+2026-12-26T20:16:55+00:00 cdb-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=8.08 9.91 12.95 avail_gib=48 cmd: bash /w/sh/branch.sh r01 r02 r03
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2485003-i140876724.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T20:26:25+00:00 cdb-B1 end rc=0 wall_s=569.9 load=7.47 7.74 10.47
+2026-12-26T22:08:38+00:00 cdb-B2 df /scratch avail 203G, cache fs avail 715G
+2026-12-26T22:08:38+00:00 cdb-B2 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=16.63 14.54 11.65 avail_gib=48 cmd: bash /w/sh/branch.sh r02 r03 r04
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1650139-i144227334.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T22:13:39+00:00 cdb-B2 end rc=0 wall_s=300.7 load=5.23 8.63 9.93

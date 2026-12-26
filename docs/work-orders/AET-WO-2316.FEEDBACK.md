@@ -18,6 +18,9 @@
 | **F-CAPS: two captures are links, not `setting.sh` copies.** `cap/grow` and `cap/s3p` link to `cli12/2`, because neither adds a monitor line. Their `setup.cmds` equal base's once paths are normalised | `~/.cache/aet-2316/cap/` | a declared deviation | — | recorded |
 | **F-HOST-TRACEDIFF: the cross-class `tracediff`s in `out/compare.txt` ran on the host,** not in a container. The binary only reads two trace directories, and its sha256 is the one built in the image | `out/compare.txt` | a declared deviation | — | recorded |
 | **Row 1461 stays open.** No setting tried gave identical traces, and the CLI's `not_rerun_stable` list stays; only a build removes it (STOP §3) | `docs/roadmap.md:1461` | what row 1461 still needs (WO §7) | a later work order, after the owner's `INV-04` ruling | open |
+| **F-CDB: the 16:55Z measurement did not reach `cd94775a`.** 4 starts, all `1427ae02`; the long run's checks hold on that branch only, as before | RESULTS, the last section | the `INV-04` gap stays open | more starts, or a way to choose the branch, in a later work order | recorded |
+| **F-SLIP: `branch.sh` kept the stamp's closing bracket,** so its stop never matched and cdb r01 ran 25 s. Fixed in `9aee563a` before r02 | `sh/branch.sh:15` | my defect | — | fixed; r01 kept as a 25 s run |
+| **F-PODMAN: one container ran outside `capped-run` and the suite lock:** `podman run --rm --network none <tools image> sh -c 'command -v setsid timeout'`, at about 16:50Z, to check `setsid` was in the image | the session, before `branch.sh` | a process slip | read a tool's presence through `img.sh`, like any container | disclosed; not repeated |
 
 ## Rulings quoted
 
@@ -28,6 +31,7 @@
 - **05:25Z (2026-12-26):** "Never call `s25_gh_mint_token` again." The pushes after it used `s25_builder_push_token`.
 - **08:05Z:** "Keep building locally. Push once the fix is on main." #543 landed as `fa2ee974` before the next push.
 - **15:10Z:** "S3′, accepted … Run it as S1 ran: batches of 4, ending at the first differing run." "S4 is not run: no new Renode fetch in this WO." "If S3′ doesn't close, stop: the WO's record goes up for the owner's ruling on `INV-04`."
+- **16:55Z:** "run the one measurement your STOP §2 names: a 25 s run started on the `cd94775a` branch, stopped at 8.13 s if it starts on the other one. Budget about 35 min … Don't run any of the four untried Renode settings."
 
 ## Reduction pass (diff)
 
@@ -38,11 +42,11 @@ Reduction pass (diff): −33 lines net · 5 duplicate files removed · 0 dead pa
 
 ## Cost
 
-- **Lines:** 214 of 500. That is eight scripts (171 lines), `collect.sh` included, and the 43-line `loop.patch`.
-- **Runs:** 18 counted (11 base, 3 S1, 3 S3′, 1 of 25 s), plus 3 smokes. None killed or errored.
-- **Lock hours:** 7,285 s (2.0 h) in 7 containers, of the 10 h cap. The lock queue added more wait than that: the baseline's first batch waited 2.6 h.
+- **Lines:** 235 of 500, nine scripts (branch.sh included) plus the 43-line `loop.patch`.
+- **Runs:** 18 counted (11 base, 3 S1, 3 S3′, 1 of 25 s), plus 3 smokes, none killed or errored. After the stop, the 16:55Z measurement added 4 starts: 1 of 25 s, and 3 stopped at 8.13 s on purpose.
+- **Lock hours:** 7,285 s (2.0 h) in 7 containers to the stop, plus 872 s in 2 for the 16:55Z measurement: 8,157 s (2.3 h) of the 10 h cap. The lock queue added more wait than that: the baseline's first batch waited 2.6 h.
 - **Disk:** 1.8 GB in `~/.cache/aet-2316/`; 0.7 MB committed under `out/`.
 
 ## Stop
 
-STOPPED on WO §8, "two runs differ under every setting tried", as ruled at 15:10Z. No setting tried gives 11 identical runs: every run is one of two traces that branch at one DShot transfer end. Replay held in all 18. **The question for the owner** (STOP §2) is whether a lock-step flight verdict needs re-run stability, or whether replay from the run's own trace is enough. One measurement is proposed for that ruling and not run: the other branch's 25 s outcome. Record branch `wo/aet-2316-rerun-spike`, no PR.
+STOPPED on WO §8, "two runs differ under every setting tried", as ruled at 15:10Z. No setting tried gives 11 identical runs: every run is one of two traces that branch at one DShot transfer end. Replay held in all 18. **The question for the owner** (STOP §2) is whether a lock-step flight verdict needs re-run stability, or whether replay from the run's own trace is enough. One measurement was proposed for that ruling: the other branch's 25 s outcome. Asked at 16:55Z and tried, it reached the branch in 0 of 4 starts, so it is still not measured. Record branch `wo/aet-2316-rerun-spike`, no PR.

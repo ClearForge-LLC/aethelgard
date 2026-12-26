@@ -8,7 +8,7 @@ for d in "$C"/*/r[0-9][0-9]; do
   s=$(basename "$(dirname "$d")") r=$(basename "$d")
   mkdir -p "$O/runs/$s/$r"
   for f in summary.json seconds.tsv setup.cmds setup.out woken.txt; do [ -e "$d/$f" ] && cp "$d/$f" "$O/runs/$s/$r/"; done
-  (cd "$C" && sha256sum "$s/$r/trace/trace.cbor" "$s/$r/state.tsv" "$s/$r/renode.log" "$s/$r/usart1.bin") >> "$O/digests.txt"
+  for f in trace/trace.cbor state.tsv renode.log usart1.bin; do [ -e "$d/$f" ] && (cd "$C" && sha256sum "$s/$r/$f") >> "$O/digests.txt"; done
 done
 cp "$HOME/.cache/aet-2316/runs/tally.tsv" "$O/tally.tsv"
 cp "$HOME/.cache/aet-2316/kit/caps.log" "$O/caps.log"

@@ -42,6 +42,7 @@
 - Re-run stability does not hold under any setting tried on this pin (§1 lists what was not tried).
 
 **One measurement is missing for that ruling.** No run on the `cd94775a` branch has flown `flight25b` to 25 s. F1 took that branch but had another input after 9.63 s. Every 25 s flight of this input (F1b, F2b, grow) took the other branch. So whether the two branches give the same flight outcome (lift-off, hover band, touch-down, disarm) is still not measured.
+- **Tried after the stop (16:55Z):** 4 starts, all on `1427ae02` (RESULTS, the last section). The other branch's 25 s outcome is still not measured.
 - 2315 STOP §8 sent it to C0. C0's runs, at 10 s, end before the motors start.
 - **Proposed, not run:** 25 s runs of the base until one lands on `cd94775a`. The branch shows in Renode's log at 8.1338 s, about 5 min into a run, so a run on the other branch can be stopped there. With p ≈ 0.64 for `cd94775a`, the expected cost is about 25–35 min lock-held.
 - Its outcome against F1b's envelope (`spike/2315/RESULTS.md`, F1b) would show whether an outcome gate (2315 STOP §8) passes both branches.
