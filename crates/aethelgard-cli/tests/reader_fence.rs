@@ -37,6 +37,17 @@ const ROLES: &[(&str, &str, &str)] = &[
         "let fd = openat2(",
         "hand-over: a writable file, beneath, no link, to chmod",
     ),
+    // The binder (AET-WO-4420): what binds a tool, read before that tool runs, so through no `run::tool_file`.
+    (
+        "run.rs",
+        "let file = File::open(path).map_err(|e| format!(\"{path}: {e}\"))?;",
+        "the binder: each file of a tool's set, hashed before the tool runs; the image's, not one a tool writes",
+    ),
+    (
+        "run.rs",
+        "File::open(path)?.take(cap + 1).read_to_string(&mut text)?;",
+        "the binder: the image's /TOOLS-MANIFEST, a fixed path, read before any tool runs",
+    ),
     // The sandbox's own bookkeeping, the reaper's status and /proc.
     (
         "run.rs",
