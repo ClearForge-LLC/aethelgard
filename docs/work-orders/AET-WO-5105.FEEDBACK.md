@@ -17,7 +17,7 @@ Findings are numbered, each **finding · where · recommendation · decision nee
   - **Q2 (a):** `build` and `simulate --platform` leave the list.
   - **Q3:** `Specification::validate` refuses a part no gate models.
   - **Q4:** the three per-gate kinds are folded, and their dead arms go in the reduction pass.
-- **Q5,** the gate a CLI refusal names (asked 19:5xZ on the bus): **unanswered when this was written, and built as lean (a).** Every CLI command that reads a specification refuses at that read, `Specification::validate`, so it names `validate`. That keeps `validate` and `verify` byte-alike, as the enumeration requires (`enumeration/mod.rs:205` compares the whole error object). Each library entry names its own gate, and the two topology commands name themselves.
+- **Q5 (a), architect 20:12Z** (bus): "Build (a). A CLI command that reads a specification refuses at the library `Specification::validate`, with gate \"validate\", so validate and verify stay byte-alike and the enumeration is not relaxed. Each library entry names its own gate. Topology-reading commands name themselves. Use the plants as you described. Quote this ruling in FEEDBACK." I asked because the enumeration compares the whole error object (`enumeration/mod.rs:205`).
 
 ## The gate table
 
@@ -27,11 +27,12 @@ Findings are numbered, each **finding · where · recommendation · decision nee
 |---|---|---|---|
 | `validate`, `solve`, `emit`, `generate`, `check speeds`, `check support`, `check drc`, `check fill`, `extract`, `verify`, `simulate --spec`, `campaign`, `prove` | exit 2 `PartNotModelled`, naming `validate`, for all four | `Specification::validate`'s first step (`ir/src/lib.rs`, `validate_admitting`) | M1 killed |
 | `generate hwdef --topology` | exit 2 `PartNotModelled`, naming `generate hwdef` (P1–P3) | `hwdef::generate`'s first act | M6 killed |
-| `check pinout --topology` | exit 2 `PartNotModelled`, naming `check pinout` (P1–P3) | `pincheck` `named`, the table's part then the topology's | M7, M8 killed |
+| `check pinout --topology` | exit 2 `PartNotModelled`, naming `check pinout` (P1–P3), also for a topology its own `validate` would refuse | `pinout.rs`, before the topology's `validate`; then `pincheck` `named`, the table's part then the topology's | M11, M7, M8 killed |
 | library `aethelgard_ir::solve` | `PartNotModelled`, naming `solve`, before its own `validate` | `solve_inner`'s first act | M2 killed |
 | library `eda::schematic::emit` | naming `emit` | `place`, before its `validate` | M3 killed |
 | library `eda::extract::lines` (the emitter's `design` without `place`) | naming `emit` | `design` | M4 killed |
 | library `svd_hal::board::generate` | naming `generate` | `Plan::new`'s first act | M5 killed |
+| library `svd_hal::board::check_silicon` (public; `generate` runs it after `Plan::new`) | naming `generate` | its first act | M12 killed |
 | library `twin::platform::emit` | naming `twin platform` | `emit_opened`'s first act | M9 killed |
 | the predicate itself | | `family::modelled`'s refusing arm | M10 killed |
 | `build`, `simulate --platform` | read no part (Q2 (a)): left out | | |
@@ -115,13 +116,19 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
   - It fails with `ir::Envelope: no kind arm`, since #543 hand-extended the fixture for the Envelope kinds.
   - This work order extends the fixture by hand the same way (row 6 re-keyed, six rows added), as #543 did.
   - **Recommendation:** the generator learns the `envelope` enum and `ir::PartNotModelled`, or is retired. · architect.
+- **F8. Public helpers that read no part but compute H7 facts from a topology** (adversarial pass): `twin::platform::instances`, `spi_wiring`, `clocked`, `timer_hz`, `unclocked`; `eda::support::judge` (fails closed through `row()`); `pincheck::refuse_unjudged_gpio`. The CLI reaches each only after a solve, so with the H7. Not gated: they are not gates on step 0's list, and gating each is more calls and plants than this work order's scope. · backlog · architect, whether a helper's caller or the helper holds the predicate.
 - **F7. A reader of generated text** for `build` and `simulate --platform` (Q2 (a)): a crate or `.repl` names the part only as text (`link.x`, `firmware/Cargo.toml`, the `.repl`), never as a field. · backlog · architect, if wanted.
 
 ## Gates
 
-- **Adversarial pass:** a fresh subagent read the diff; its findings are below, with what was done.
-- **Reduction pass (diff):** −25 net · 0 duplicates removed · 1 dead path removed (nine `Gate` variants no caller built) · 3 protected kept (`belt-and-suspenders:` in `Model::new`, `reserved_refusal`, `hand_free`) · 3 findings above (F3, F4, F5).
-- **Mutants:** 10 of 10 killed (`spike/5105/mutants.py`, logs read), one per call.
+- **Adversarial pass** (a fresh subagent, read only; each finding checked against the code before acting):
+  - *Important, fixed:* `check pinout` validated the topology (`pinout.rs`, `SolvedTopology::validate`, whose analog pads are the part's) before `admit`'s predicate, so a non-H7 topology that also broke `validate` got that refusal. The CLI now asks first; the plant is the topology with two nets on one pin (M11's kill: `DuplicatePin`).
+  - *Important, fixed:* `svd_hal::board::check_silicon` is public and ran the H7's RM0433 rules on any topology. It now asks first (M12's kill: `ok`).
+  - *Important, fixed:* `the_pull_up_floor_at_3v3_and_400khz` had lost its pass side at the wide tolerance. Kept: at 90 permille, which the held part's row admits, 1,065 ohms is refused and 1,066 ohms solves.
+  - *Reported:* F8 (helpers), F4 (`PartMismatch` and the other future guards), and that the `identifier_boundaries` good values are checked with the domain renamed everywhere rather than one field set.
+  - *Nothing found:* no H7 byte or order can move (the predicate is a no-op for the held string); no new chip fact; no plant passes with its call dropped.
+- **Reduction pass (diff,** a fresh subagent, read only; I applied what survived checking**):** −25 net · 0 duplicates removed · 1 dead path removed (nine `Gate` variants no caller built, and the `check_kinds` doc's `UnknownPart` sentence) · 3 protected kept (`belt-and-suspenders:` in `Model::new`, `reserved_refusal`, `hand_free`) · 3 findings above (F3, F4, F5). Its lean to remove the CLI's `pin_table` arms (F3) I did not take.
+- **Mutants:** 12 of 12 killed (`spike/5105/mutants.py`, logs read), one per call; M11 and M12 after the adversarial pass.
   - Each kill's assertion is at its own gate's line.
   - Each shows what the dropped call let through: the old kinds (`PowerPartUnknown`, `UnknownPart`, `UnknownMcu`, `PartMismatch`), another gate's name, or `ok` (M5, M9).
   - Every source was restored byte for byte and touched.
@@ -133,6 +140,7 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
 | Step 0: predictions, records | 18:54Z (`954df92d`), 18:59Z (`28c54173`) |
 | Build: main merged, predicate and calls, tests moved, plants, mutants, docs | 19:38Z–20:06Z (`5c96a234`–`5f3be138`) |
 | Reduction | `79041725` |
+| Adversarial fixes, M11 and M12 | the commit after it |
 
 - **Builds:** one debug build of each state, plus test builds, all capped at 32 GiB, swap 0. No suite lock before prepush.
 - **Crate diff:** 31 files, +542 −149, generated fixtures included. That is under the 2,000-line stop.
