@@ -20,6 +20,14 @@ pub const MANIFEST: &str = "manifest.cbor";
 pub const MIRROR: &str = "mirror.cbor";
 /// The mirror step's temporary file. Replay ignores it, as it ignores `mirror.cbor`.
 pub const MIRROR_TMP: &str = "mirror.cbor.tmp";
+/// A guarded run's Tviburi release and whole ledger (`AET-WO-4420` BQ1 (a)), beside the trace and outside its
+/// chain, so a release that only adds another family's models moves no state hash. Replay checks its form only;
+/// `campaign::check_header` holds it present exactly when the run archived kind 41. It is the writer's claim, and
+/// nothing binds its hashes: what a run loaded is bound in the chain, by kind 41 and the header's Tviburi entries
+/// (change review, B2 F1).
+pub const RELEASE: &str = "release.cbor";
+/// The most bytes of [`RELEASE`] replay reads: its one form is 70.
+const MAX_RELEASE_BYTES: u64 = 128;
 
 /// A manifest declaring a longer trace is refused before the trace is read,
 /// and the writer refuses to write one (`OQ-03` revisits the number when P2
@@ -227,6 +235,56 @@ pub struct Replayed {
     pub header: Header,
     pub manifest: Manifest,
     pub state: State,
+    /// The run directory's [`RELEASE`], if it has one.
+    pub release: Option<ReleaseHashes>,
+}
+
+/// [`RELEASE`]'s content: the sha256 of a guarded run's Tviburi `MANIFEST` (its release) and of its `LEDGER.jsonl`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReleaseHashes {
+    pub release: [u8; 32],
+    pub ledger: [u8; 32],
+}
+
+/// [`RELEASE`]'s one form: `[1, release, ledger]`, deterministic CBOR.
+const RELEASE_FORM: u64 = 1;
+
+impl ReleaseHashes {
+    fn to_bytes(self) -> Vec<u8> {
+        let mut out = Vec::new();
+        cbor::encode(
+            &cbor::Value::Array(vec![
+                cbor::Value::Uint(RELEASE_FORM),
+                cbor::Value::Bytes(self.release.to_vec()),
+                cbor::Value::Bytes(self.ledger.to_vec()),
+            ]),
+            &mut out,
+        );
+        out
+    }
+
+    fn from_bytes(bytes: &[u8]) -> Result<Self, ArchiveError> {
+        let bad = ArchiveError::MalformedRelease;
+        let value = cbor::decode_exact(bytes).map_err(|_| bad("not deterministic CBOR"))?;
+        let hash = |v: &cbor::Value| match v {
+            cbor::Value::Bytes(b) => <[u8; 32]>::try_from(b.as_slice()).ok(),
+            _ => None,
+        };
+        match value {
+            cbor::Value::Array(f) if f.len() == 3 && f[0] == cbor::Value::Uint(RELEASE_FORM) => {
+                match (hash(&f[1]), hash(&f[2])) {
+                    (Some(release), Some(ledger)) => Ok(Self { release, ledger }),
+                    _ => Err(bad("a hash that is not 32 bytes")),
+                }
+            }
+            _ => Err(bad("not `[1, release, ledger]`")),
+        }
+    }
+}
+
+/// Writes `dir`'s [`RELEASE`], once, atomically; a guarded run's writer calls it before it commits.
+pub fn write_release(dir: &Path, hashes: ReleaseHashes) -> Result<(), ArchiveError> {
+    publish(dir, RELEASE, &hashes.to_bytes(), |_| {})
 }
 
 fn read_all(file: &mut File, path: &Path) -> Result<Vec<u8>, ArchiveError> {
@@ -282,7 +340,7 @@ fn check_entries(dirfd: &OwnedFd, dir: &Path) -> Result<(), ArchiveError> {
             kind => kind,
         };
         let regular = kind == FileType::RegularFile;
-        if !(regular && [TRACE, MANIFEST, MIRROR, MIRROR_TMP].contains(&name.as_str())) {
+        if !(regular && [TRACE, MANIFEST, MIRROR, MIRROR_TMP, RELEASE].contains(&name.as_str())) {
             bad.push(name);
         }
     }
@@ -423,9 +481,22 @@ pub fn replay_dir(dir: &Path) -> Result<Replayed, ArchiveError> {
     if replayer.state_hash() != manifest.state_hash {
         return Err(ArchiveError::ReplayDiverged);
     }
+    let release = match open_entry(&dirfd, dir, RELEASE)? {
+        None => None,
+        Some(file) => {
+            let path = dir.join(RELEASE);
+            // Read past its one form's length, so a longer file is refused by its form, never loaded whole.
+            let mut bytes = Vec::new();
+            file.take(MAX_RELEASE_BYTES)
+                .read_to_end(&mut bytes)
+                .map_err(|e| ArchiveError::io(&path, e))?;
+            Some(ReleaseHashes::from_bytes(&bytes)?)
+        }
+    };
     Ok(Replayed {
         header,
         manifest,
         state: replayer.state().clone(),
+        release,
     })
 }

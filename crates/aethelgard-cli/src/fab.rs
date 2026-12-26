@@ -136,6 +136,8 @@ pub struct Exported {
     /// Every file but the manifest, by its name in the package.
     pub files: BTreeMap<String, Vec<u8>>,
     pub tool_version: String,
+    /// The hash `kicad-cli`'s set was bound by (`run::Tool::sha256`; `AET-WO-4420` B2).
+    pub tool_sha256: Option<String>,
     pub sandbox: run::SandboxReport,
 }
 
@@ -335,6 +337,7 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     Ok(Exported {
         files,
         tool_version: version,
+        tool_sha256: tool.sha256.clone(),
         sandbox: sandbox.expect("three exports ran"),
     })
 }

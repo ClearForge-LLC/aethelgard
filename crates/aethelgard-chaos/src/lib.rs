@@ -21,7 +21,7 @@ pub mod record;
 pub mod replay;
 pub mod synthetic;
 
-pub use archive::{CommitStage, Replayed, TraceWriter, replay_dir};
+pub use archive::{CommitStage, ReleaseHashes, Replayed, TraceWriter, replay_dir, write_release};
 pub use event::{Event, Header, Manifest};
 
 use std::io;
@@ -49,6 +49,8 @@ pub enum ArchiveError {
     MalformedManifest(String),
     #[error("malformed header: {0}")]
     MalformedHeader(String),
+    #[error("malformed release.cbor: {0}")]
+    MalformedRelease(&'static str),
     /// `changes` are the trace versions after `found`, when `found` is an
     /// older header's (`AET-WO-2310`, `AET-WO-1215`'s pattern); empty for a
     /// newer version and for the manifest.
@@ -131,6 +133,7 @@ impl ArchiveError {
             Self::MissingTrace => "MissingTrace",
             Self::MalformedManifest(_) => "MalformedManifest",
             Self::MalformedHeader(_) => "MalformedHeader",
+            Self::MalformedRelease(_) => "MalformedRelease",
             Self::UnknownVersion { .. } => "UnknownVersion",
             Self::ManifestTooLarge { .. } => "ManifestTooLarge",
             Self::TraceTooLarge { .. } => "TraceTooLarge",

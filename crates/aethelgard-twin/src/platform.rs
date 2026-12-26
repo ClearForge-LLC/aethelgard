@@ -32,25 +32,13 @@ pub const RENODE_VERSION: &str = "1.17.0";
 /// the build is typed once here and checked against the image's pin.
 pub const RENODE_BUILD: &str = "1.17.0+20260907gitf1dd1b4af.aet1605";
 
-/// The include chain of `stm32h753.repl` in Renode 1.17.0, each with its
-/// sha256. The tier-2 test checks the installed files against these.
-pub const RENODE_FILES: [(&str, &str); 3] = [
-    (
-        "platforms/cpus/stm32h753.repl",
-        "13c5571ea3c2a66d23d7dc5e49d09c6013d31c946abdbfc450aebb08929d10ce",
-    ),
-    (
-        "platforms/cpus/stm32h743.repl",
-        "86b2c2c5f524a3f2b65da8ce20101c7a83690b1fb8c98a8cff96d399c15f231c",
-    ),
-    (
-        STOCK_FILE,
-        "b85cb4af7a7e98f784ed822941ddc2ec4ddc0c3928c3efe7ef7bb4702764251e",
-    ),
-];
+/// The include chain of `stm32h753.repl` in Renode 1.17.0, each with its sha256, held in `aethelgard-chaos` so a
+/// run's header can be checked against it (`AET-WO-4420` BQ2). The tier-2 test checks the installed files against
+/// these.
+pub use aethelgard_chaos::campaign::RENODE_FILES;
 
 /// The file that declares every stock instance this emitter relies on.
-pub const STOCK_FILE: &str = "platforms/cpus/stm32h7.repl";
+pub const STOCK_FILE: &str = RENODE_FILES[2].0;
 
 /// The stock instances of [`STOCK_FILE`] a solved peripheral can be, as
 /// (ST name, Renode name, Renode model, Renode's `sysbus` address), read from

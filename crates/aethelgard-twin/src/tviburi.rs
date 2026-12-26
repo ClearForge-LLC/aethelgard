@@ -89,19 +89,25 @@ pub const FORMAT: &str = "tviburi-release-manifest 3";
 
 /// The restate files a `MANIFEST`'s `file` lines name, each with its sha256,
 /// in those lines' order: the order a platform loads them (its
-/// `restatements` line).
+/// `restatements` line). Every family's (`AET-WO-4420` Amendment 1): the H7
+/// guard takes its own, `stm32h7-*`, from them.
 pub fn restates(manifest: &str) -> Vec<(&str, &str)> {
     manifest
         .lines()
         .filter_map(|l| {
             let f: Vec<&str> = l.split(' ').collect();
-            (f.len() == 3
-                && f[0] == "file"
-                && f[2].starts_with("stm32h7-")
-                && f[2].ends_with("-restate.repl"))
-            .then(|| (f[2], f[1]))
+            (f.len() == 3 && f[0] == "file" && f[2].ends_with("-restate.repl"))
+                .then(|| (f[2], f[1]))
         })
         .collect()
+}
+
+/// The `MANIFEST`'s first line of `kind` that ends with `file`, split on spaces.
+pub fn manifest_line<'m>(manifest: &'m str, kind: &str, file: &str) -> Option<Vec<&'m str>> {
+    manifest
+        .lines()
+        .map(|l| l.split(' ').collect::<Vec<_>>())
+        .find(|f| f.first() == Some(&kind) && f.last() == Some(&file))
 }
 
 /// Holds `r` to this engine's pin, [`PINS`].
@@ -125,12 +131,7 @@ pub fn bind_with(r: &Release<'_>, pins: Pins<'_>) -> Result<Bound, TwinError> {
             "the MANIFEST's format: its first line is not `{FORMAT}`"
         )));
     }
-    let line = |kind: &str, file: &str| -> Option<Vec<&str>> {
-        manifest
-            .lines()
-            .map(|l| l.split(' ').collect::<Vec<_>>())
-            .find(|f| f.first() == Some(&kind) && f.last() == Some(&file))
-    };
+    let line = |kind: &str, file: &str| manifest_line(manifest, kind, file);
     let template = line("file", "TviburiRelease.cs.template")
         .ok_or_else(|| unbound("the MANIFEST has no template line"))?;
     if template.len() != 3 || template[1] != sha(r.template) {

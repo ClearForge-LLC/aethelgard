@@ -36,7 +36,7 @@ RFC 8949 §4.2.1 core deterministic encoding, restricted further.
 ## The run directory
 
 A run directory holds exactly `trace.cbor` and `manifest.cbor`, and optionally
-`mirror.cbor` and `mirror.cbor.tmp`. Each is a regular file. Anything else, a
+`mirror.cbor`, `mirror.cbor.tmp` and a guarded run's `release.cbor` (below). Each is a regular file. Anything else, a
 symlink or a leftover `manifest.cbor.tmp` included, is refused. The reader
 opens the directory once (`O_DIRECTORY | O_NOFOLLOW`), lists it and opens each
 file through that descriptor (`O_NOFOLLOW | O_NONBLOCK`), and checks and reads
@@ -60,10 +60,20 @@ leaves behind; it must not orphan a committed run).
     active sysroot (`rustc --print sysroot`, every file, link and length,
     `bridge/build.rs`'s recipe). **The toolchain is the host's, not proven to be
     the one that built the ELF:** a campaign judges an ELF it did not build; on a
-    host with none it is `["rust-toolchain", "absent", []]`. A guarded run
-    (one that archived kind 41) also names `tviburi` and `tviburi-ledger`,
-    each `sha256:…` and hashed with kind 41's own 32 bytes (`AET-WO-4417d2c`);
-    any other run names neither. A tool name is 1 to
+    host with none it is `["rust-toolchain", "absent", []]`. Every run names
+    `twin`, `stock` or `tviburi` (`tviburi` exactly when kind 41 is archived),
+    `renode` hashed with its recorded set less the `.repl` files, and each of
+    `RENODE_FILES` as `renode-file:<path>`, versioned as `renode` and hashed at
+    its pin; a run that archived kind 42 names `stand-ins` (`AET-WO-4420`). A
+    guarded run (one that archived kind 41) also names its Tviburi entries, each
+    hashed (`AET-WO-4420` Amendment 1, BQ3, BQ5 (b)): `tviburi-overlay` and
+    `tviburi-template`, the `MANIFEST`'s `overlay` and template lines, so
+    `Tviburi.cs`'s release stamp binds nothing; for each guard class in kind 41,
+    `tviburi-rows:<Class>` over its ledger rows in file order and, but for a
+    class the consumer retypes, `tviburi-file:<Class>` versioned as its restate
+    file; and `tviburi-h7-group` over the rows on the H7 platform's own
+    registrations. Never the whole release or ledger: those are `release.cbor`.
+    Any other run names none of them. A tool name is 1 to
     64 printable ASCII bytes with no space, a version 1 to 256 with spaces
     allowed. Replay reports them and never compares them with the replaying
     host's.
@@ -92,7 +102,7 @@ leaves behind; it must not orphan a committed run).
 
 ## Version rule
 
-The trace header carries version 21; every version from 2 and what it
+The trace header carries version 22; every version from 2 and what it
 changed is a row of `event::TRACE_CHANGES`, and an older trace is refused
 `UnknownVersion` with the rows since it (`AET-WO-2310`, `AET-WO-1215`'s
 pattern). `AET-WO-2300` added kinds 5 to 14 at
@@ -139,8 +149,11 @@ changed in the version byte only. Version 20 (`AET-WO-4400i`) added kinds 38
 to 40, a foreign input run's (below); the golden trace's bytes changed in the
 version byte only. Version 21 (`AET-WO-4417d2c`, ruled 2026-11-30) added kind
 41, a guarded run's Tviburi release (below); the golden trace's bytes changed
-in the version byte only. An older trace is refused by name
-(`event::TRACE_VERSION`), never read under version 21's rules. The mirror record
+in the version byte only. Version 22 (`AET-WO-4420`) added kind 42, a stand-ins
+test run's admitted tools, took kind 41's release and ledger hashes out to
+`release.cbor`, and gave the header its twin's rows (above); the golden trace's
+bytes changed in the version byte only. An older trace is refused by name
+(`event::TRACE_VERSION`), never read under version 22's rules. The mirror record
 carries version 1, and the manifest version 2 (`AET-WO-0400a` changed what
 `state_hash` means, the trace's bytes not at all). A reader refuses any other
 version (`UnknownVersion`), judged before the item's shape. A change to the
@@ -191,11 +204,12 @@ Reader (`replay_dir`) checks in this order, each refusal its own
 
 | Check | Refusal |
 |---|---|
-| Run directory is a real directory; entries are only the three names, regular files | `UnexpectedEntry` |
+| Run directory is a real directory; entries are only the five names, regular files | `UnexpectedEntry` |
 | `manifest.cbor` present | `Uncommitted` |
 | `trace.cbor` present | `MissingTrace` |
 | `manifest.cbor` is at most 1 MiB (read through `take`) | `ManifestTooLarge` |
 | Manifest decodes under the profile | `MalformedManifest` |
+| `release.cbor`, if present, is exactly `[1, release, ledger]`, each 32 bytes (at most 128 bytes read) | `MalformedRelease` |
 | Manifest version is 2 | `UnknownVersion` |
 | Manifest's `trace_bytes` is at most 256 MiB | `TraceTooLarge` |
 | Trace length equals `trace_bytes` (checked before the file is read) | `Truncated` / `Extended` |
@@ -231,13 +245,23 @@ before writing its own, so a crash between the two never orphans the run
 
 ## A guarded run's release
 
-Kind 41 (`AET-WO-4417d2c`) is a guarded campaign run's Tviburi release: the
-sha256 of its `MANIFEST` and of its ledger, 32 bytes each, and every guarded
+Kind 41 (`AET-WO-4417d2c`) is a guarded campaign run's guards: every guarded
 instance by its stock name, sorted, each once, with its guard's type, exactly
 `Tviburi.` and one plain name. It sits with the solved buses, before the boot,
 at most once, and only a guarded run writes it, so the archive says what ran:
-`campaign::tools_of` names `tviburi` and `tviburi-ledger` exactly when it is
-there, and `check_archived` holds their hashes to it.
+`campaign::rows_of` names the Tviburi entries of its guard classes exactly when
+it is there. Since trace 22 (`AET-WO-4420` BQ1 (a)) the sha256 of the release's
+`MANIFEST` and of its ledger are not in it: they are `release.cbor`, beside the
+trace and outside its chain, so a release that only adds another family's
+models moves no state hash (`INV-08`). Replay checks its form; `check_header`
+holds it present exactly when kind 41 is archived, for a campaign run and a
+foreign one alike. It is the writer's claim, and nothing binds its hashes: what
+a run loaded is bound in the chain, by kind 41 and the header's Tviburi entries.
+
+Kind 42 (`AET-WO-4420` BQ4 (a)) is a stand-ins test run's admitted tools: each
+tool its set's hash does not bind, by name, sorted, each once, before the boot,
+at most once. A build without the `stand-ins` feature refuses an archive that
+holds it.
 
 ## Foreign input runs
 
@@ -421,9 +445,12 @@ but campaign records, and a header whose `artifacts` are not exactly `base`,
 `firmware`, `scenario`, `specification` and `topology`, whose scenario,
 specification and topology hashes are not the records', or whose `run_id` is
 not the one its scenario, specification and firmware give, or whose `tools`
-are not exactly the ones that ran: `aethelgard` and `renode` always,
-`aethelgard-bridge` when kinds 7, 8 or 16 exist, and `ngspice` when kinds 7, 8
-or 17 exist (`campaign::tools_of`). Then
+are not exactly the ones that ran: `aethelgard`, `renode`, `twin` and the
+Renode files always, `aethelgard-bridge` when kinds 7, 8 or 16 exist, `ngspice`
+when kinds 7, 8 or 17 exist, `stand-ins` when kind 42 does and the Tviburi
+entries when kind 41 does (`campaign::rows_of`). `campaign::check_header`, which
+the foreign replay calls too, then holds `twin`, the Renode files' pins and
+versions, the hashes and `release.cbor` to the records (`AET-WO-4420` Q9). Then
 `campaign::check_run`, which the campaign also applies before it writes a run,
 refuses:
 
@@ -501,10 +528,9 @@ refuses:
   override's offset, or a kind 16 level other than kind 10's; a run with
   nothing planted holding a kind 32 (`AET-WO-2310`);
 - a header whose tool hashes are not exactly ngspice's (whenever it judged)
-  and `rust-toolchain`'s (unless `absent`) (`AET-WO-2310`), and on a guarded
-  run `tviburi`'s and `tviburi-ledger`'s, each the bytes its kind 41 names; a
-  run naming either without kind 41, or holding kind 41 twice
-  (`AET-WO-4417d2c`);
+  and `rust-toolchain`'s (unless `absent`) (`AET-WO-2310`), Renode's and its
+  files', and on a guarded run each Tviburi entry's (`AET-WO-4420`); a run
+  holding kind 41 twice (`AET-WO-4417d2c`);
 - a verdict whose anchors' or judge's stop's findings (`AET-WO-2302`) the
   records do not give, once the boot word is set, and any before it:
   `motor_anchor_unobserved` once per kind 26 `unanchored`;

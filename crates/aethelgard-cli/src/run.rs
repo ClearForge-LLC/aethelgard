@@ -196,6 +196,9 @@ pub struct Tool {
     pub name: &'static str,
     /// The path as found on `PATH`; this is what is executed.
     pub path: PathBuf,
+    /// What the verdict records the tool as (`AET-WO-4420` B2): its set's hash as [`bind`] records it, or a
+    /// stand-in's own file's sha256 ([`admit`]); `None` for the engine itself.
+    pub sha256: Option<String>,
 }
 
 impl Tool {
@@ -227,10 +230,11 @@ impl Tool {
                     format!("{} is not executable", candidate.display()),
                 ));
             }
-            admit(name, Some(&candidate))?;
+            let sha256 = admit(name, Some(&candidate))?;
             return Ok(Self {
                 name,
                 path: candidate,
+                sha256,
             });
         }
         Err(Stop::missing(name))
@@ -298,11 +302,18 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
 /// `tool` bound by what it is, or `ToolUnbound` (exit 4) naming it: `entry`, the path found on `PATH`, is one of its
 /// set's files, and the set's files, hashed now, are the pinned set ([`bind`]). A test build (the `stand-ins`
 /// feature, which only `cargo test` turns on) runs an unbound tool, so its stand-ins can plant what no real tool
-/// does; a release build never does (Q2 (a)).
-pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<(), Stop> {
+/// does; a release build never does (Q2 (a)). The hash to record: the set's ([`bind`]), or a stand-in's own file's.
+pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<Option<String>, Stop> {
     match bound(tool, entry) {
-        Ok(()) => Ok(()),
-        Err(_) if cfg!(feature = "stand-ins") => Ok(()),
+        Ok(recorded) => Ok(Some(recorded)),
+        Err(_) if cfg!(feature = "stand-ins") => {
+            // Noted on every admit, not in `bound`'s cache, so a second run in one process is noted too.
+            STOOD_IN
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(tool);
+            Ok(entry.and_then(|e| file_sha256(&e.to_string_lossy()).ok()))
+        }
         Err(message) => Err(Stop {
             code: EXIT_TOOL_UNAVAILABLE,
             kind: "ToolUnbound",
@@ -312,12 +323,39 @@ pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<(), Stop> {
     }
 }
 
+/// Each tool [`admit`] ran unbound: only a `stand-ins` build can, and its verdicts say so (`"stand_ins": true`,
+/// Q2 (a)) and its archives hold kind 42 (BQ4 (a)).
+static STOOD_IN: std::sync::Mutex<std::collections::BTreeSet<&'static str>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// The tools this process ran as stand-ins, sorted: [`admit`] admitted them unbound.
+pub fn stood_in() -> Vec<&'static str> {
+    STOOD_IN
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .iter()
+        .copied()
+        .collect()
+}
+
+/// `Ok` where stand-ins are `allowed` (a `stand-ins` build) or none ran; else why `what` is refused (Q2 (a): a
+/// build without the feature refuses a stand-ins verdict or archive in every reader).
+pub fn refuse_stand_ins(what: &str, stood: bool, allowed: bool) -> Result<(), String> {
+    if stood && !allowed {
+        Err(format!(
+            "{what} ran a tool its set's hash does not bind (a stand-ins test build's); this build judges only bound tools"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 /// [`bind`] against [`TOOLS_MANIFEST`] and [`TOOL_SETS`], once per tool and entry in a process: a set is up to
 /// 2.6 GiB, hashed in about a second.
-pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<(), String> {
+pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<String, String> {
     use std::collections::BTreeMap;
     use std::sync::{Mutex, OnceLock};
-    type Seen = BTreeMap<(&'static str, Option<PathBuf>), Result<(), String>>;
+    type Seen = BTreeMap<(&'static str, Option<PathBuf>), Result<String, String>>;
     static SEEN: OnceLock<Mutex<Seen>> = OnceLock::new();
     let key = (tool, entry.map(Path::to_path_buf));
     let mut seen = SEEN
@@ -333,12 +371,17 @@ pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<(), String> {
 /// are hashed), `entry` (when given) is one of them, and their bytes now, as `sha256sum` lines, hash to the set line
 /// `pins` holds for `tool`. Only the paths are taken from the manifest; every hash is computed here. The reason,
 /// when it does not bind, names the first file that differs from the manifest, or the set.
+///
+/// What it returns is what a verdict records the tool as (`AET-WO-4420` B2, ruled BQ2): the same `sha256sum` lines
+/// less every `*.repl`, hashed. For every tool but Renode that is the set's own hash. For Renode it leaves out the
+/// stock platform files, which a run records one by one (`RENODE_FILES`), so another family's file moves no H7
+/// verdict.
 pub fn bind(
     tool: &str,
     entry: Option<&Path>,
     manifest: &Path,
     pins: &[(&str, &str, usize)],
-) -> Result<(), String> {
+) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     let Some(&(_, pin, count)) = pins.iter().find(|(t, _, _)| *t == tool) else {
         return Err(format!("this engine pins no set for `{tool}`"));
@@ -370,35 +413,25 @@ pub fn bind(
             manifest.display()
         ));
     }
-    let mut set = Sha256::new();
+    let (mut set, mut recorded) = (Sha256::new(), Sha256::new());
     for (listed, path) in &files {
-        // A device, FIFO or other non-file would never end its read: only a regular file is hashed, and only as far
-        // as the length it had when opened.
-        let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
-        let len = file.metadata().map_err(|e| format!("{path}: {e}"))?;
-        if !len.is_file() {
-            return Err(format!(
-                "{path}, listed in the image's `{tool}` set, is not a regular file"
-            ));
-        }
-        let mut file = file.take(len.len());
-        let mut h = Sha256::new();
-        let mut buf = vec![0u8; 1 << 20];
-        loop {
-            match file.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => h.update(&buf[..n]),
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(format!("{path}: {e}")),
+        let got = file_sha256(path).map_err(|e| {
+            if e.ends_with(NOT_REGULAR) {
+                format!("{path}, listed in the image's `{tool}` set, is not a regular file")
+            } else {
+                e
             }
-        }
-        let got = crate::input::hex(h.finalize());
+        })?;
         if got != *listed {
             return Err(format!(
                 "{path}'s bytes hash to {got}, not the {listed} the image's manifest lists for `{tool}`"
             ));
         }
-        set.update(format!("{got}  {path}\n"));
+        let line = format!("{got}  {path}\n");
+        set.update(&line);
+        if !path.ends_with(".repl") {
+            recorded.update(&line);
+        }
     }
     let got = crate::input::hex(set.finalize());
     if (got.as_str(), files.len()) != (pin, count) {
@@ -407,7 +440,33 @@ pub fn bind(
             files.len()
         ));
     }
-    Ok(())
+    Ok(crate::input::hex(recorded.finalize()))
+}
+
+/// [`file_sha256`]'s reason for a path that is not a regular file.
+const NOT_REGULAR: &str = "is not a regular file";
+
+/// A regular file's sha256, as hex. A device, FIFO or other non-file would never end its read: only a regular file
+/// is hashed, and only as far as the length it had when opened.
+pub fn file_sha256(path: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let len = file.metadata().map_err(|e| format!("{path}: {e}"))?;
+    if !len.is_file() {
+        return Err(format!("{path} {NOT_REGULAR}"));
+    }
+    let mut file = file.take(len.len());
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => h.update(&buf[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(format!("{path}: {e}")),
+        }
+    }
+    Ok(crate::input::hex(h.finalize()))
 }
 
 /// A file's text, refused past `cap` bytes.
@@ -2447,11 +2506,54 @@ mod tests {
         let (dir, m, pin, n) =
             planted_set("kicad-cli", &[("kicad-cli", b"real"), ("lib.so", b"lib")]);
         let pins = [("kicad-cli", pin.as_str(), n)];
+        // A set with no `*.repl` is recorded as its own pin.
         assert_eq!(
             bind("kicad-cli", Some(&dir.join("kicad-cli")), &m, &pins),
-            Ok(())
+            Ok(pin.clone())
         );
-        assert_eq!(bind("kicad-cli", None, &m, &pins), Ok(()));
+        assert_eq!(bind("kicad-cli", None, &m, &pins), Ok(pin));
+    }
+
+    /// Q2 (a): a stand-ins verdict or archive is refused where stand-ins are not allowed, and only there.
+    #[test]
+    fn a_stand_in_is_refused_only_where_stand_ins_are_not_allowed() {
+        assert!(refuse_stand_ins("run", false, false).is_ok());
+        assert!(refuse_stand_ins("run", true, true).is_ok());
+        let why = refuse_stand_ins("run 01", true, false).unwrap_err();
+        assert!(
+            why.starts_with("run 01 ran a tool its set's hash does not bind"),
+            "{why}"
+        );
+    }
+
+    /// BQ2's plant: Renode is recorded less its stock platform files. In one directory, a set that changes only a
+    /// `.repl` file binds to its own new pin and records the same hash; one that changes its code records another.
+    #[test]
+    fn renode_is_recorded_less_its_repl_files() {
+        use sha2::{Digest, Sha256};
+        let (dir, _, _, _) = planted_set("renode", &[]);
+        let recorded = |files: &[(&str, &[u8])]| {
+            let (mut set, mut manifest) =
+                (Sha256::new(), String::from("aethelgard-tools-manifest 1\n"));
+            for (name, bytes) in files {
+                let path = dir.join(name);
+                fs::write(&path, bytes).unwrap();
+                let sha = crate::input::hex(Sha256::digest(bytes));
+                set.update(format!("{sha}  {}\n", path.display()));
+                manifest += &format!("file renode {sha} {}\n", path.display());
+            }
+            let m = dir.join("TOOLS-MANIFEST");
+            fs::write(&m, manifest).unwrap();
+            let pin = crate::input::hex(set.finalize());
+            let got = bind("renode", None, &m, &[("renode", pin.as_str(), files.len())]).unwrap();
+            (got, pin)
+        };
+        let (base, pin) = recorded(&[("renode", b"code"), ("stm32h7.repl", b"h7")]);
+        let (repl, repl_pin) = recorded(&[("renode", b"code"), ("stm32h7.repl", b"another edit")]);
+        assert_ne!(pin, repl_pin, "admission binds the whole set");
+        assert_eq!(base, repl, "the record leaves the .repl out");
+        let (code, _) = recorded(&[("renode", b"other code"), ("stm32h7.repl", b"h7")]);
+        assert_ne!(base, code);
     }
 
     /// The plant per tool (WO §2): a stub with the right `--version`, its own manifest naming it, is refused by its

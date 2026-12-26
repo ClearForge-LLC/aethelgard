@@ -1463,6 +1463,16 @@ fn an_archived_witness_must_carry_its_firmware_s_frame() {
         ],
         tool_sha256: vec![(aethelgard_chaos::campaign::RUST_TOOLCHAIN.into(), [7; 32])],
     };
+    // And the twin's rows (`AET-WO-4420` BQ2, BQ3).
+    let mut header = header;
+    aethelgard_chaos::campaign::twin_rows(
+        &mut header,
+        aethelgard_chaos::campaign::TWIN_STOCK,
+        [8; 32],
+    )
+    .unwrap();
+    header.tools.sort();
+    header.tool_sha256.sort();
     let archived = |name: &str, frames: [[u8; 8]; 2]| {
         let mut records = run();
         for (at, f) in [WITNESS_CONSOLE, WITNESS_SBUS].into_iter().zip(frames) {
@@ -1478,7 +1488,7 @@ fn an_archived_witness_must_carry_its_firmware_s_frame() {
         }
         w.commit().unwrap();
         let r = replay_dir(&dir).unwrap();
-        check_archived(&r.header, &r.state).map(|_| ())
+        check_archived(&r.header, &r.state, r.release.as_ref()).map(|_| ())
     };
     let right = [serial_frame(&FW, "CONSOLE"), serial_frame(&FW, "SBUS")];
     assert_eq!(archived("frame-right", right), Ok(()));

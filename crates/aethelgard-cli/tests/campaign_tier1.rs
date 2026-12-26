@@ -590,13 +590,41 @@ fn the_header_names_the_renode_build_the_stub_printed_and_replay_reports_it() {
         ("renode", BUILD),
         // `AET-WO-2310`: the stub's host has no rustc on PATH.
         ("rust-toolchain", "absent"),
+        // `AET-WO-4420` BQ4: the stub Renode and the stub library are
+        // stand-ins, and the header names them.
+        ("stand-ins", "ngspice-library,renode"),
+        // `AET-WO-4420` BQ3: the twin that booted.
+        ("twin", "stock"),
     ];
-    // The library's hash is of the file the bridge named (`AET-WO-2310`).
-    let library: [u8; 32] = {
+    // `AET-WO-4420` BQ2: each stock Renode file, named for the build that loaded it.
+    let files = aethelgard_twin::platform::RENODE_FILES.map(|(p, _)| format!("renode-file:{p}"));
+    let mut want: Vec<(&str, &str)> = want.to_vec();
+    want.extend(files.iter().map(|f| (f.as_str(), BUILD)));
+    want.sort();
+    // The library's hash is of the file the bridge named (`AET-WO-2310`); Renode's, a stand-in's, of the stub
+    // itself; each stock file's, its pin (`AET-WO-4420` BQ2).
+    let sha = |bytes: Vec<u8>| -> [u8; 32] {
         use sha2::{Digest, Sha256};
-        Sha256::digest(fs::read(common::bridge_library()).unwrap()).into()
+        Sha256::digest(bytes).into()
     };
-    assert_eq!(header.tool_sha256, [("ngspice".to_owned(), library)]);
+    let library = sha(fs::read(common::bridge_library()).unwrap());
+    let unhex = |h: &str| -> [u8; 32] {
+        std::array::from_fn(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap())
+    };
+    let mut hashes = vec![
+        ("ngspice".to_owned(), library),
+        (
+            "renode".to_owned(),
+            sha(fs::read(tb.0.join("renode")).unwrap()),
+        ),
+    ];
+    hashes.extend(
+        aethelgard_twin::platform::RENODE_FILES
+            .iter()
+            .map(|(p, pin)| (format!("renode-file:{p}"), unhex(pin))),
+    );
+    hashes.sort();
+    assert_eq!(header.tool_sha256, hashes);
     let got: Vec<(&str, &str)> = header
         .tools
         .iter()
@@ -612,11 +640,12 @@ fn the_header_names_the_renode_build_the_stub_printed_and_replay_reports_it() {
         .map(|(n, v)| (n.clone(), v.as_str().unwrap().to_owned()))
         .collect();
     assert_eq!(reported, header.tools);
-    assert_eq!(
-        r[0]["tool_sha256"],
-        json!({"ngspice": library.iter().map(|b| format!("{b:02x}")).collect::<String>()}),
-        "{r:?}"
-    );
+    let hex = |h: &[u8; 32]| h.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let reported: serde_json::Map<String, Value> = hashes
+        .iter()
+        .map(|(n, h)| (n.clone(), Value::from(hex(h))))
+        .collect();
+    assert_eq!(r[0]["tool_sha256"], Value::Object(reported), "{r:?}");
 }
 
 #[test]

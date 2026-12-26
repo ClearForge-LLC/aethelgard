@@ -124,6 +124,11 @@ pub const TRACE_CHANGES: &[TraceChange] = &[
         "AET-WO-4417d2c",
         "kind 41, a guarded run's Tviburi release, ledger and guarded instances; the header names tviburi and tviburi-ledger, each hashed, exactly when kind 41 is archived",
     ),
+    row(
+        22,
+        "AET-WO-4420",
+        "kind 42, a stand-ins test run's admitted tools; kind 41 names the guarded instances alone, and a guarded run's release and ledger hashes are release.cbor beside the trace; the header names twin (stock or tviburi), Renode's recorded hash, each stock Renode file at its pin, stand-ins exactly when kind 42 is archived, and a guarded run's Tviburi entries in place of its release and ledger; a foreign run's header is held to its records too, and its records may hold kinds 41 and 42",
+    ),
 ];
 
 /// The rows after `found`, oldest first: what an archive of `found` lacks.
