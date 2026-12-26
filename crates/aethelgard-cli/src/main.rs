@@ -3880,7 +3880,7 @@ const PIN_TABLE_UNUSABLE: &str = "the pin table is unusable";
 /// `AET-WO-4428` D3-ii, ruled (a) 2026-12-26T15:10Z: a pin table failing its
 /// own check is exit `70` and prints nothing on stdout, as the CLI README's
 /// contract says; its message goes to stderr. Told by its words, not its
-/// kind: cmsis's `RegisterError` has the same kind names, and the other
+/// kind: the register source's `RegisterError` has the same kind names, and the other
 /// exit-70 paths still print (a follow-up's ruling).
 fn silent(refusal: &Refusal, code: u8) -> bool {
     code == EXIT_INTERNAL && refusal.error.message.starts_with(PIN_TABLE_UNUSABLE)

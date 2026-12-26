@@ -105,3 +105,11 @@ When it is ruled, [`silent`](../../crates/aethelgard-cli/src/main.rs) is the one
   - `acknowledgements_current`'s other reasons ("the part has no pin table", "`solve` refuses it") keep their bytes.
   - Not moved: `campaign::prepare_droop`'s pin-table failure. It is a scenario's refusal inside a verdict, with `droop.domain` as its `id`, not a CLI exit.
 - **Held by** unit tests in `main.rs`: `only_a_pin_table_failing_its_own_check_is_silent` and `a_ledger_that_cannot_be_built_is_internal_in_its_own_kind`. Each fails on today's `main`, where neither function exists.
+
+### F8. Gates
+
+- **Reduction pass (diff):** −5 lines net · 1 duplicate removed · 0 dead paths removed · 0 protected kept · 2 findings below. Run by a fresh subagent on the code diff; each claim was checked by grep.
+  - **Removed:** `fill.rs`'s hand-written `(Refusal, code)` → `Stop` conversion, a fourth copy of `stop_of` that F1 missed. No bytes move: the same fields go into the same type.
+  - **Kept, against a proposal:** `check_kinds::SUPPLY_TERMINAL_MISSING`. The subagent proposed using eda's path directly, but WO item 2 asks for the re-export by name.
+  - **Finding (outside the diff):** `crates/aethelgard-eda/src/schematic_power.rs:916` repeats `load_of`'s radio rule (`m.supply == reg.output && m.supply != mcu.supply`). It returns an `Option` of the module, where `load_of` falls back to the MCU, so `load_of` is not a drop-in replacement. For a follow-up.
+- **RUL-23 ratchet:** passes. It first flagged `fn silent`, whose doc named the register crate by an ST token; reworded, no baseline key moves.
