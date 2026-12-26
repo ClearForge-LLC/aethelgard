@@ -1,0 +1,1 @@
+cmp grow/r01 trace.cbor against F1b's: identical; state.tsv: identical
