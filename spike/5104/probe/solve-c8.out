@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"SerialPortMismatch","id":"CONSOLE","claimants":[],"message":"serial port or net `CONSOLE` disagrees with the solved topology: every assignment on a USART or UART is one port's TX or RX on `<peripheral>_TX` or `_RX` of the port's own peripheral, one of USART1 to UART8, each peripheral once, indices exactly 0..n, the framing's shape valid and not contradicting its role, a console's baud one SERIAL0_BAUD maps back to, and the kernel clock, BRR, actual baud and error what `serial` recomputes from the clock"}}
+exit=2
