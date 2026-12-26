@@ -86,5 +86,12 @@ No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so ev
 ### F6. Gates
 
 - `cargo clippy --workspace --all-targets -D warnings`, fmt, the RUL-23 ratchet, the route guard, the bin's 333 unit tests, `validate_cli`, `solve_cli` and `mcp_tier1`: pass.
+- **Reduction pass (diff):** nothing to remove · 0 duplicates removed · 0 dead paths removed · 0 protected kept · 3 findings below. Run by a fresh subagent on the code diff, which showed the grep for each claim.
+  - It found no remaining copy of a fact this diff touched: the `Stop` → refusal conversion, the `aethelgard: ` line, the own-rail test, a refusal `emit(` at a varying code, or the ledger mapping.
+  - Kept: `verify`'s own refusal type. Merging it into `main`'s would need a non-`'static` kind (`verify.rs:934` builds one from a gate's JSON) and a second `entries` type, which costs more than its 15 lines.
+  - **Findings, outside the diff's facts:**
+    - `extract.rs:559` and `:609` build the same `UNREADABLE` refusal from `bound::Refused` twice;
+    - `speeds.rs:98` and `:106` build `Refusal::new(e.kind(), None, e.to_string())` at two fixed codes;
+    - the enumeration test's `of` closure repeats `stopped`'s conversion, test code only.
 - `bash ci/prepush.sh`: not yet run at this head. The shared lock was four runs deep at 21:00Z.
 - `AET-WO-4428`'s queued prepush at `bb893e2d` had not run when this was written. Its result is to be added here if it finds anything.
