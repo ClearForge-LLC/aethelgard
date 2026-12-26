@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"ToolMissing","id":"kicad-cli","message":"gate `erc`: `kicad-cli` is not on PATH"}}

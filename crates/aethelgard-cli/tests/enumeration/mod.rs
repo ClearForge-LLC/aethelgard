@@ -17,6 +17,8 @@
 //! kinds are `aethelgard_cli::check_kinds::ALL`, in the checks' order, a
 //! list kept by hand: a kind missing from it is not seen here.
 
+mod gates;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
