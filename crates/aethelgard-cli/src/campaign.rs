@@ -1204,6 +1204,8 @@ struct ScenarioLine {
     /// The boot's virtual time (`AET-WO-4300a` D1). The line names no window:
     /// every board's is `MAX_VIRTUAL_NS` (`AET-WO-2310`, `2302` reduction 2).
     virtual_time_ns: u64,
+    /// Which twin the boot ran (`AET-WO-4420` BQ3), as its verdict says.
+    twin: crate::verdict::Twin,
     /// The boot's `uid_boundary` and, when false, why (`AET-WO-1601`).
     uid_boundary: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1273,6 +1275,9 @@ struct CampaignSummary {
     /// Every scenario's boot, `MAX_VIRTUAL_NS` (`AET-WO-2302`).
     virtual_time_ns: u64,
     trace_bytes: u64,
+    /// The twin every run booted, `stock` or `tviburi` (`AET-WO-4420` BQ3); absent with no run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    twin: Option<&'static str>,
 }
 
 fn pass_fail(pass: bool) -> &'static str {
@@ -1335,12 +1340,17 @@ pub fn run(scenarios: &[PathBuf], firmware: &Path, archive: &Path) -> ExitCode {
         Ok(t) => t,
         Err(s) => return emit(&Refusal::new(s.kind, s.id.as_deref(), s.message), s.code),
     };
-    let (mut matched, mut total) = (0, 0u64);
+    let (mut matched, mut total, mut twin) = (0, 0u64, None);
     for p in prepared {
         let (line, ok) = match run_one(p, firmware, &firmware_sha256, archive, &toolchain) {
             Ok(done) => done,
             Err(code) => return code,
         };
+        // One install, so one twin for every run (`tviburi::release` reads Renode's root).
+        if *twin.get_or_insert(line.twin.kind()) != line.twin.kind() {
+            crate::diagnose("the campaign's runs booted different twins");
+            return ExitCode::from(EXIT_INTERNAL);
+        }
         total += line.trace_bytes;
         let code = emit(&line, 0);
         if code != ExitCode::SUCCESS {
@@ -1358,6 +1368,7 @@ pub fn run(scenarios: &[PathBuf], firmware: &Path, archive: &Path) -> ExitCode {
             matched,
             virtual_time_ns: aethelgard_twin::boot::MAX_VIRTUAL_NS,
             trace_bytes: total,
+            twin,
         },
         if all { 0 } else { EXIT_FAIL },
     )
@@ -1621,6 +1632,10 @@ fn run_one(
             event_count: archived.event_count,
             trace_bytes: archived.trace_bytes,
             virtual_time_ns: aethelgard_twin::boot::MAX_VIRTUAL_NS,
+            twin: verdict
+                .twin
+                .clone()
+                .ok_or_else(|| internal("the campaign's boot names no twin".to_owned()))?,
             uid_boundary,
             uid_boundary_unmet,
             battery_sag,

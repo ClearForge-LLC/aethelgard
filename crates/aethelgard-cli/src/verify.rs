@@ -55,7 +55,7 @@ use crate::fab;
 use crate::input::hex;
 use crate::run;
 use crate::tree::{self, Difference};
-use crate::verdict::{Ran as Row, Scope};
+use crate::verdict::{Ran as Row, Scope, Twin};
 use crate::{
     EXIT_FAIL, EXIT_INTERNAL, EXIT_INVALID_SPEC, EXIT_NOT_VERIFIED, EXIT_TOOL_ERROR,
     EXIT_UNREADABLE,
@@ -448,6 +448,10 @@ struct Gate {
     /// report ([`crate::run::refuse_stand_ins`]). Absent on every other gate.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     stand_ins: bool,
+    /// Which twin the gate's boot ran, as its verdict says (`AET-WO-4420` BQ3): `simulate` and its pin gates, each
+    /// refused without it ([`twinned`]). Absent on every other gate; a campaign's runs carry theirs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    twin: Option<Twin>,
     /// Whether the gate's tools ran under the separate uid (`AET-WO-1601`
     /// §1.2), as the gate's own verdict says; null when it did not run, and
     /// for `extract`, which runs no tool. For the campaign, true only when
@@ -487,6 +491,8 @@ struct Run {
     findings: Value,
     run_id: String,
     state_sequence_hash: String,
+    /// Which twin the run booted, as its campaign line says (`AET-WO-4420` BQ3).
+    twin: Twin,
     /// A battery sag's chain as its campaign line states it (`AET-WO-2304b`).
     #[serde(skip_serializing_if = "Value::is_null")]
     battery_sag: Value,
@@ -1005,6 +1011,7 @@ fn gate_report(name: &'static str, harness: Option<String>, ran: &Ran) -> Gate {
         tool_version: v["tool"]["version"].as_str().map(str::to_owned),
         tool_sha256: v["tool"]["sha256"].as_str().map(str::to_owned),
         stand_ins: v["stand_ins"] == true,
+        twin: None,
         uid_boundary: Some(v["sandbox"]["uid_boundary"] == true),
         uid_boundary_unmet: v["sandbox"]["uid_boundary_unmet"]
             .as_str()
@@ -1173,6 +1180,7 @@ fn pin_gates(sim: &Ran, bridges: &[Bridge]) -> Vec<Gate> {
         tool_version: v["tool"]["version"].as_str().map(str::to_owned),
         tool_sha256: v["tool"]["sha256"].as_str().map(str::to_owned),
         stand_ins: v["stand_ins"] == true,
+        twin: None,
         uid_boundary: Some(v["sandbox"]["uid_boundary"] == true),
         uid_boundary_unmet: v["sandbox"]["uid_boundary_unmet"]
             .as_str()
@@ -1231,6 +1239,7 @@ fn not_run(name: &'static str) -> Gate {
         tool_version: None,
         tool_sha256: None,
         stand_ins: false,
+        twin: None,
         uid_boundary: None,
         uid_boundary_unmet: None,
         input_sha256: None,
@@ -1496,6 +1505,19 @@ fn bound(gate: &str, ran: &Ran, w: &Want<'_>, elf: &str, harness: &str) -> Resul
         None => Ok(()),
         Some((what, want, have)) => Err(mismatch(gate, what, &want, have.as_deref())),
     }
+}
+
+/// A twin gate's verdict's `twin` (`AET-WO-4420` BQ3), refused when absent or malformed: no boot is judged without
+/// saying which twin it ran.
+fn twinned(gate: &str, v: &Value) -> Result<Twin, ExitCode> {
+    Twin::read(&v["twin"]).map_err(|m| {
+        refuse(
+            "ToolError",
+            Some("aethelgard"),
+            format!("gate `{gate}`'s verdict: {m}"),
+            EXIT_TOOL_ERROR,
+        )
+    })
 }
 
 /// Requires `have` (a field the gate reported) to be `want`.
@@ -3339,8 +3361,17 @@ fn proof_and_boot_gates(
 
     let sim = gate("simulate", simulate_args(p, want))?;
     bound("simulate", &sim, want, &elf, "")?;
-    report.gates.push(gate_report("simulate", None, &sim));
-    report.gates.extend(pin_gates(&sim, &want.bridges));
+    let twin = Some(twinned("simulate", sim.last())?);
+    report.gates.push(Gate {
+        twin: twin.clone(),
+        ..gate_report("simulate", None, &sim)
+    });
+    report
+        .gates
+        .extend(pin_gates(&sim, &want.bridges).into_iter().map(|g| Gate {
+            twin: twin.clone(),
+            ..g
+        }));
 
     if expected.is_empty() {
         return Ok(());
@@ -3389,6 +3420,7 @@ fn proof_and_boot_gates(
             findings: line["findings"].clone(),
             run_id: id,
             state_sequence_hash: text("state_sequence_hash"),
+            twin: twinned("campaign", line)?,
             battery_sag: line["battery_sag"].clone(),
             observation_witness: line["observation_witness"].clone(),
             droop_sources: line["droop_sources"].clone(),
@@ -3399,6 +3431,20 @@ fn proof_and_boot_gates(
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect(),
         });
+    }
+    // The summary names the one twin every run booted.
+    if let Some(r) = out.iter().find(|r| ran.last()["twin"] != r.twin.kind()) {
+        return Err(refuse(
+            "ToolError",
+            Some("aethelgard"),
+            format!(
+                "gate `campaign`'s summary names the twin {}, but its run of {} booted `{}`",
+                ran.last()["twin"],
+                r.scenario,
+                r.twin.kind()
+            ),
+            EXIT_TOOL_ERROR,
+        ));
     }
     let mut g = gate_report("campaign", None, &ran);
     (g.tool_version, g.stand_ins) = campaign_renode(Path::new(&p.archive), &out)?;
@@ -3498,6 +3544,19 @@ fn proof_and_boot_gates(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `AET-WO-4420` BQ3: a twin gate's verdict that names no twin, or a malformed one, is refused; one that names
+    /// it is read.
+    #[test]
+    fn a_twin_verdict_without_its_twin_is_refused() {
+        assert_eq!(
+            twinned("simulate", &json!({"twin": "stock"})).ok(),
+            Some(Twin::Stock)
+        );
+        for v in [json!({}), json!({"twin": null}), json!({"twin": "tviburi"})] {
+            assert!(twinned("simulate", &v).is_err(), "{v}");
+        }
+    }
 
     /// A file of this test's own, written with `text`, and its sha256.
     fn planted(name: &str, text: &str) -> (PathBuf, String) {
@@ -3931,6 +3990,7 @@ mod tests {
             findings,
             run_id: String::new(),
             state_sequence_hash: String::new(),
+            twin: Twin::Stock,
             battery_sag: Value::Null,
             conditions: Vec::new(),
             observation_witness: Value::Null,
@@ -5243,6 +5303,7 @@ mod tests {
             findings: Value::Null,
             run_id: hex([n; 16]),
             state_sequence_hash: String::new(),
+            twin: Twin::Stock,
             battery_sag: Value::Null,
             observation_witness: Value::Null,
             droop_sources: Value::Null,

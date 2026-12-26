@@ -3159,6 +3159,24 @@ fn simulate_with(
         // `validate` read the topology's parts already, so the table is there.
         v.lifecycle = r.topology.lifecycle_banner().unwrap_or_default();
     }
+    // Which twin Renode loaded (`AET-WO-4420` BQ3), on every verdict that ran it. A guarded run's entries are its
+    // release and ledger whole until Amendment 1's per-class entries replace them.
+    v.twin = Some(match &v.tviburi {
+        None => verdict::Twin::Stock,
+        Some(t) => verdict::Twin::Guarded(
+            [
+                (aethelgard_chaos::campaign::TVIBURI, &t.release),
+                (aethelgard_chaos::campaign::TVIBURI_LEDGER, &t.ledger),
+            ]
+            .into_iter()
+            .map(|(name, sha)| verdict::TwinEntry {
+                name: name.to_owned(),
+                version: None,
+                sha256: sha.trim_start_matches("sha256:").to_owned(),
+            })
+            .collect(),
+        ),
+    });
     // What judged the boot, as each tool reported it (`AET-WO-2205` §1.1).
     if let Some(build) = build.filter(|_| ready.is_some()) {
         use aethelgard_chaos::campaign::{ENGINE, RENODE};

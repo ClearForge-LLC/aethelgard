@@ -4759,6 +4759,11 @@ pub const TVIBURI_LEDGER: &str = "tviburi-ledger";
 /// A test build's run that admitted an unbound tool (`AET-WO-4420` B2, BQ4 (a)): named exactly when the run
 /// archived kind 42.
 pub const STAND_INS: &str = "stand-ins";
+/// Which twin a run booted (`AET-WO-4420` B2, BQ3): the header's `twin` row's version, [`TWIN_STOCK`] or
+/// [`TWIN_TVIBURI`], `tviburi` exactly when the run archived kind 41.
+pub const TWIN: &str = "twin";
+pub const TWIN_STOCK: &str = "stock";
+pub const TWIN_TVIBURI: &str = "tviburi";
 
 /// The tools a campaign run's header names, sorted: every run names the
 /// host's Rust toolchain too (`AET-WO-2310`).
