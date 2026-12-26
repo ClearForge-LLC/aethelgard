@@ -10,7 +10,7 @@
 **The pin table is synthetic.** `svd-hal`'s `probe_rp2350()` gives six GPIOs `UART0/1_TX/RX` at FUNCSEL 2 and `I2C0_SDA/SCL` at FUNCSEL 3. It tests the gates, not the data; `pins.tsv` is the held table (datasheet Tables 1674 and 677, cross-checked against `RP2350.svd`). Checked against it afterwards:
 - All twelve of its functions are right.
 - Four of its six package pins are wrong: GPIO4/5/8/9 are QFN-60 pins 7/8/12/13, not 6/7/11/12. DVDD at pin 6 and IOVDD at pin 11 sit between them (datasheet Table 1679).
-- Pin numbers reach no gate in `validate` or `solve`, so no answer above changes.
+- Pin numbers are read in two places: to order the ADC candidates for `power.sense` (`ir/solve.rs:717`, copied to `SolvedSense.position` at `:772`) and the pin-device candidates (`ir/pin_devices.rs:2209`). The probe's spec has neither, and the wrong numbers keep the six pins' order. So no answer above changes.
 
 **What each class means here:**
 - **H** is honest: a refusal that names the RP2350 or the missing fact.
@@ -75,7 +75,7 @@ The values:
 - **`serial_ports.CONSOLE`:** `"kernel_hz": 64000000, "brr": 556`. `BRR` is ST's USART divider; the RP2350's UART is an Arm PL011, divided by `UARTIBRD`/`UARTFBRD`.
 - **`i2c_timings.I2C0`:** `"cr1": 0, "timingr": {…}`, three ST `TIMINGR` words. The RP2350's I²C is a Synopsys DesignWare block (`IC_SS_SCL_HCNT`/`LCNT`…).
 - **`bor_level: 3`, `core_supply: "ldo"`:** ST's `BOR_LEV` and ST's LDO/bypass row, echoed. The RP2350's brown-out threshold is `POWMAN` `BOD.VSEL` (SVD).
-- **`power-row.py` gave all six synthetic GPIOs ST's `FT` code.** Held since: the datasheet's own "FT" means Fault Tolerant, 5.5 V only while IOVDD is 3.3 V (PDF page 1332). GPIO26–29 on QFN-60 are ADC pads and are not FT at all (`pins.tsv`). The word matches ST's prefix, but the meaning is conditional, and `is_ft` would pass it unconditionally.
+- **`power-row.py` gave all six synthetic GPIOs ST's `FT` code.** Held since: the datasheet's own "FT" means Fault Tolerant, 5.5 V only while IOVDD is 3.3 V (PDF page 1332). GPIO26–29 on QFN-60 are ADC pads and are not FT at all (`pins.tsv`). The two letters match ST's prefix. The IR already holds ST's FT as supply-relative data (`io.families`: `above_supply_millivolts` 3600, `max_millivolts` 5499; `IoFamily::limit`, `ir/power_parts.rs:814`). The RP2350's rule is a different shape: 5.5 V only at IOVDD 3.3 V, and 3.63 V with IOVDD at 0 V. One `above_supply` number cannot hold both conditions.
 - **`pin_speeds: {…: 0}`:** the default above, in the shape of ST's `OSPEEDR` grade.
 
 So with the gates the probe had to open, an RP2350 board solves to ST register words. In aet1325's F405 case they came out byte-identical to the H7's, as reported on the bus at 17:34Z (`~/.cache/aet-bus/aet3310.md`); I did not recheck that here. Each gate the probe opened was itself an ST answer (P2.4). Without the copied H7 row the run stops honestly at step 1. After that, every refusal it met (steps 3–9) stands on an ST name, the UART list, the `P[A-K]n` rule or the RCC mux, not on a family check. So a contributor who teaches those gates the RP2350's names, the natural first PR, reaches step 10's output without ever being told the clock, `BRR` and `TIMINGR` are ST's. For a same-vendor F4, aet1325 reported that the row and the guard alone reach it.
