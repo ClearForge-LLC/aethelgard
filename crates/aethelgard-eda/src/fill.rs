@@ -72,6 +72,17 @@ pub fn zones(tree: &strict::Tree) -> Result<Vec<Zone>, String> {
         .collect()
 }
 
+/// Each top-level zone's byte span in the board's text, in file order.
+fn top_zones(text: &str) -> Result<Vec<(usize, usize)>, String> {
+    let (spans, _) = sexpr::top_level_spans(text).map_err(|e| e.to_string())?;
+    Ok(spans
+        .into_iter()
+        .filter(|&(a, _)| {
+            text[a..].starts_with("(zone") && text[a + 5..].starts_with(char::is_whitespace)
+        })
+        .collect())
+}
+
 /// The prepared board's text with each top-level fill zone keeping its
 /// islands (`island_removal_mode 1`): the copy KiCad fills to show what the
 /// emitted fill removes. A footprint's own rule areas carry the same setting
@@ -80,10 +91,7 @@ pub fn zones(tree: &strict::Tree) -> Result<Vec<Zone>, String> {
 /// no rule area holds one, so the count changed is the count read.
 pub fn never(prepared: &str, zones: &[Zone]) -> Result<String, String> {
     const KEEP: &str = "(island_removal_mode 0)";
-    let (spans, _) = sexpr::top_level_spans(prepared).map_err(|e| e.to_string())?;
-    let mut tops = spans.into_iter().filter(|&(a, _)| {
-        prepared[a..].starts_with("(zone") && prepared[a + 5..].starts_with(char::is_whitespace)
-    });
+    let mut tops = top_zones(prepared)?.into_iter();
     let (mut out, mut from) = (String::with_capacity(prepared.len()), 0);
     for (n, z) in zones.iter().enumerate() {
         let (a, b) = tops
@@ -137,6 +145,83 @@ pub fn never(prepared: &str, zones: &[Zone]) -> Result<String, String> {
         return Err(format!("the never copy reads {read:?}, not {want:?}"));
     }
     Ok(out)
+}
+
+/// The prepared board's text with each pour keep-out its sense branches
+/// derive removed and nothing else (`AET-WO-4427`): the `base` copy, the same
+/// copper filled without them. A keep-out is named `sense REF.PAD`. Refused
+/// unless each of `senses` names exactly one top-level rule area, and the
+/// copy reads back as `zones` less those. Returns the copy and its zones.
+pub fn strip(
+    prepared: &str,
+    zones: &[Zone],
+    senses: &BTreeSet<Key>,
+) -> Result<(String, Vec<Zone>), String> {
+    let tree = strict::board(prepared).map_err(refused)?;
+    let names: Vec<Option<String>> = tree
+        .root()
+        .all("zone")
+        .map(|z| {
+            Ok(z.one("name")
+                .map_err(refused)?
+                .and_then(|n| n.arg(1))
+                .map(str::to_owned))
+        })
+        .collect::<Result<_, String>>()?;
+    let tops = top_zones(prepared)?;
+    if names.len() != zones.len() || tops.len() != zones.len() {
+        return Err(format!(
+            "the board has {} zone(s), not the {} read",
+            tops.len(),
+            zones.len()
+        ));
+    }
+    let mut cut = BTreeSet::new();
+    for (pin, _, _) in senses {
+        let name = format!("sense {pin}");
+        let at: Vec<usize> = (0..zones.len())
+            .filter(|&i| zones[i].net.is_none() && names[i].as_deref() == Some(name.as_str()))
+            .collect();
+        match at.as_slice() {
+            [i] => cut.insert(*i),
+            _ => {
+                return Err(format!(
+                    "{} rule area(s) are named `{name}`, not 1",
+                    at.len()
+                ));
+            }
+        };
+    }
+    let (mut out, mut from) = (String::with_capacity(prepared.len()), 0);
+    for &i in &cut {
+        // the zone's whole lines: from its line's start to past its newline,
+        // refused unless nothing but whitespace stands before it on its line
+        // (another item there would go with it, and the read-back below
+        // witnesses zones only)
+        let (z, b) = tops[i];
+        let a = prepared[..z].rfind('\n').map_or(0, |n| n + 1);
+        if !prepared[a..z].trim().is_empty() {
+            return Err(format!(
+                "the rule area `{}` shares its line with other text",
+                names[i].as_deref().unwrap_or_default()
+            ));
+        }
+        let b = b + usize::from(prepared[b..].starts_with('\n'));
+        out.push_str(&prepared[from..a]);
+        from = b;
+    }
+    out.push_str(&prepared[from..]);
+    let want: Vec<Zone> = (0..zones.len())
+        .filter(|i| !cut.contains(i))
+        .map(|i| zones[i].clone())
+        .collect();
+    // belt-and-suspenders: backs up the span arithmetic above, which the
+    // line check already confines to whole top-level zones
+    let read = self::zones(&strict::board(&out).map_err(refused)?)?;
+    if read != want {
+        return Err(format!("the base copy reads {read:?}, not {want:?}"));
+    }
+    Ok((out, want))
 }
 
 /// Refuses a re-save whose zones are not the emitted board's: the same
@@ -1125,6 +1210,87 @@ mod tests {
         let far = at(&board_with("rect", "GND", "1000.5")).unwrap_err();
         assert!(far.contains("R1.1 lies beyond 1000000000 nm"), "{far}");
         assert!(at(&board_with("rect", "GND", "999.4")).is_ok());
+    }
+
+    /// `AET-WO-4427`: the base copy loses exactly the keep-out each derived
+    /// sense pin names, whole lines and nothing else; a pin naming none, a
+    /// name held twice, or a fill zone of that name is refused by name.
+    #[test]
+    fn the_base_copy_strips_exactly_the_derived_sense_keep_outs() {
+        let zones = emitted_zones();
+        let pin = |p: &str| BTreeSet::from([(p.to_owned(), "GND".to_owned(), "F.Cu".to_owned())]);
+        let (out, left) = strip(PREPARED, &zones, &pin("U32.1")).unwrap();
+        assert_eq!(
+            out,
+            PREPARED.replace(
+                "\t(zone (layer \"F.Cu\") (name \"sense U32.1\") (keepout (copperpour not_allowed)))\n",
+                ""
+            )
+        );
+        assert_eq!(left, [zones[0].clone(), zones[2].clone()]);
+        // no sense pin: the copy is the board
+        assert_eq!(
+            strip(PREPARED, &zones, &BTreeSet::new()).unwrap().0,
+            PREPARED
+        );
+        let none = strip(PREPARED, &zones, &pin("U33.1")).unwrap_err();
+        assert!(
+            none.contains("0 rule area(s) are named `sense U33.1`"),
+            "{none}"
+        );
+        let twice = PREPARED.replace(
+            "(zone (net \"GND\") (layer \"B.Cu\")",
+            "(zone (layer \"B.Cu\") (name \"sense U32.1\") (keepout (copperpour not_allowed)))\n\t(zone (net \"GND\") (layer \"B.Cu\")",
+        );
+        let mut more = zones.clone();
+        more.insert(
+            2,
+            Zone {
+                net: None,
+                layer: "B.Cu".to_owned(),
+                mode: None,
+            },
+        );
+        let e = strip(&twice, &more, &pin("U32.1")).unwrap_err();
+        assert!(e.contains("2 rule area(s) are named `sense U32.1`"), "{e}");
+        // a fill zone of that name is copper, not the keep-out: it stays
+        let filled = PREPARED.replace(
+            "(zone (net \"GND\") (layer \"F.Cu\")",
+            "(zone (net \"GND\") (layer \"F.Cu\") (name \"sense U32.1\")",
+        );
+        let (out, left) = strip(&filled, &zones, &pin("U32.1")).unwrap();
+        assert_eq!(out.matches("(name \"sense U32.1\")").count(), 1, "{out}");
+        assert_eq!(left.len(), 2);
+        let e = strip(PREPARED, &zones[..2], &pin("U32.1")).unwrap_err();
+        assert!(e.contains("not the 2 read"), "{e}");
+        // anything written before the keep-out on its line would go with
+        // it: a fill zone, or an item the zones-only read-back cannot see
+        for before in [
+            "(island_removal_mode 0))) (zone (layer \"F.Cu\") (name",
+            "(island_removal_mode 0)))\n\t(gr_line (start 0 0) (end 1 1)) (zone (layer \"F.Cu\") (name",
+        ] {
+            let shared = PREPARED.replace(
+                "(island_removal_mode 0)))\n\t(zone (layer \"F.Cu\") (name",
+                before,
+            );
+            assert_ne!(shared, PREPARED);
+            let e = strip(&shared, &zones, &pin("U32.1")).unwrap_err();
+            assert!(
+                e.contains("the rule area `sense U32.1` shares its line with other text"),
+                "{e}"
+            );
+        }
+        // two derived keep-outs on one line: the second is refused, no panic
+        let pair = PREPARED.replace(
+            "(name \"sense U32.1\") (keepout (copperpour not_allowed)))",
+            "(name \"sense U32.1\") (keepout (copperpour not_allowed))) (zone (layer \"F.Cu\") (name \"sense U33.1\") (keepout (copperpour not_allowed)))",
+        );
+        let mut two = zones.clone();
+        two.insert(2, zones[1].clone());
+        let mut pins = pin("U32.1");
+        pins.extend(pin("U33.1"));
+        let e = strip(&pair, &two, &pins).unwrap_err();
+        assert!(e.contains("`sense U33.1` shares its line"), "{e}");
     }
 
     /// The never copy changes exactly the top-level fill zones' setting: a
