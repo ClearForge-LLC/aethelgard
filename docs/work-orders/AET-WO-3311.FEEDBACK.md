@@ -155,3 +155,8 @@ Each gate with its measurement. Commands are in the files named.
   - the six equal `BOOT` entries: one declaration per ELF;
   - the 124 `PKG-L` rows inside a B2 row: the binding needs them, and they cost no read.
 - **Delivery:** `spike/3311/deliver.sh` to `/home/forge/aet-bench-kit/`, at the PR's head, checked by `sha256sum -c`, MANIFEST.json and `cmp`. Its output is posted on the bus with READY.
+
+## After the merge (51f6c82e)
+
+- **Main's later edits needed no re-cut.** Between the kit's commit `0484ff7b` and `51f6c82e`, #527 and #537 changed 21 fence files, +30 −30: specification-sha headers, the SPI1.IFCR `reason` text and two lines of the TXTFC comment in `board.rs`, all comment or record text. The package ELF's line in `MANIFEST.json` still reads `f309534a…fedb`, and so does the committed `sentinel-01-bench.elf`. `bench_board_tier1` passed after the merge at `eaca7dc8`, and #539's CI was 47 of 47. The kit's `MANIFEST.json` is `0484ff7b`'s copy: it differs from main's only in the spec, topology, verdict and `FAB-NOTES.md` shas. `run.sh` reads only the ELF's sha from it (`manifest_sha`), and that line has not moved.
+- **F13, rebuilt on main.** `git archive 51f6c82e` was built in IMAGE `8fa6db49…` (main's `container/IMAGE`) with `spike/3311/build-elfs.sh`, under the full-suite lock in `capped-run` (12G, swap 0, read back). Both ELFs came out byte for byte as the kit holds them: `sentinel-01-minimal` `ca265252…e7e5` and `sentinel-02-bench` `39e38946…2268`, from specs `f7f445a4…` and `b9df9644…`. So F13's gap is closed for this commit by measurement. A rebuild-and-compare in the `bench-package` job remains the backlog item that would keep it closed.
