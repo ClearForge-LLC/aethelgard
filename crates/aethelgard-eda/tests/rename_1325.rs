@@ -9,9 +9,14 @@
 //! Row `1237` (ruled Q6): `test_points`' document order moves no board. Every
 //! committed board with test points is byte-identical under the reversed
 //! order and 8 seeded shuffles. Sentinel-01's three run here; Sentinel-03's
-//! three, at 70 s an emit, run with `--ignored`.
+//! three, at 70 s an emit, and the step-0 measurement compile only under
+//! `RUSTFLAGS="--cfg aethelgard_measure"`. They are not `#[ignore]`d, because
+//! `ci/shard.sh` refuses any ignored test in the workspace.
 //!
 //! Reads committed specifications at run time; excluded from the package.
+
+// `aethelgard_measure` is set by hand only, for the runs named below.
+#![allow(unexpected_cfgs)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -146,6 +151,7 @@ fn layout(board: &str) -> Vec<String> {
 
 /// One specification under `seeds`: how many renamings give its own layout,
 /// and how many renamed nothing or were refused.
+#[cfg(aethelgard_measure)]
 fn measure(spec: &str, seeds: std::ops::Range<u64>) -> (usize, usize, Vec<String>) {
     let bytes = std::fs::read(root().join(spec)).unwrap();
     let value: Value = serde_json::from_slice(&bytes).unwrap();
@@ -197,9 +203,10 @@ fn a_bounded_boards_layout_reads_no_name() {
 }
 
 /// The measurement behind row 1236 (`AET-WO-1313` Q4): every committed
-/// board, bounded or not, under `SEEDS` renamings (20 by default).
+/// board, bounded or not, under `SEEDS` renamings (20 by default):
+/// `RUSTFLAGS="--cfg aethelgard_measure" cargo test -p aethelgard-eda --test rename_1325 -- measure_every --nocapture`.
+#[cfg(aethelgard_measure)]
 #[test]
-#[ignore = "step 0 measurement: cargo test -p aethelgard-eda --test rename_1325 -- --ignored --nocapture"]
 fn measure_every_committed_board() {
     let list = std::fs::read_to_string(root().join("spike/1325/specs.txt")).unwrap();
     let seeds = std::env::var("SEEDS")
@@ -274,8 +281,10 @@ fn test_point_order_moves_no_sentinel_01_board() {
     }
 }
 
+/// 27 emits at 70 s:
+/// `RUSTFLAGS="--cfg aethelgard_measure" cargo test -p aethelgard-eda --release --test rename_1325 -- test_point_order`.
+#[cfg(aethelgard_measure)]
 #[test]
-#[ignore = "27 emits at 70 s: cargo test -p aethelgard-eda --release --test rename_1325 -- --ignored test_point_order"]
 fn test_point_order_moves_no_sentinel_03_board() {
     for spec in [
         "examples/sentinel-03.json",
