@@ -544,7 +544,7 @@ jobs:
                 && test "${{ needs.bench-package-s03.result }}" = skipped \
                 && test "${{ needs.bench-package-s03-bound.result }}" = skipped \
                 || { echo "docs-only, but tools-build ${{ needs.tools-build.result }}, tools-shard ${{ needs.tools-shard.result }}, bench-package-s03 ${{ needs.bench-package-s03.result }}, bench-package-s03-bound ${{ needs.bench-package-s03-bound.result }}"; exit 1; }
-              echo "docs-only: no tier-2 test runs on this pull request, by the route job's decision; main's push runs them all" ;;
+              echo "docs-only: no tier-2 test runs in this run, by the route job's decision; on main only a one-commit docs-only push whose parent's ci push runs all concluded success (AET-WO-4426 item 5)" ;;
             # A shard that was skipped or cancelled is not a pass; nor is Sentinel-03's
             # package job (AET-WO-4300k, ruled 16:50Z: the package Scotty orders is judged
             # on the pull request that moves it).
