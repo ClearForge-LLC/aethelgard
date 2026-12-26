@@ -30,7 +30,7 @@ pub mod check_kinds {
     /// A `power.loads` entry names a part drawn with no pin on its rail.
     pub const LOAD_PART_OFF_RAIL: &str = "LoadPartOffRail";
     /// A drop limit on a domain its load has no pin on (`extract`'s gate's kind).
-    pub const SUPPLY_TERMINAL_MISSING: &str = "SupplyTerminalMissing";
+    pub const SUPPLY_TERMINAL_MISSING: &str = aethelgard_eda::supply::SUPPLY_TERMINAL_MISSING;
     pub const ALL: [&str; 8] = [
         "UnknownPart",
         "PartNotDrawable",

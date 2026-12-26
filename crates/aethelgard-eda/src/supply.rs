@@ -1593,6 +1593,24 @@ pub struct Split {
     pub parts: Vec<String>,
 }
 
+/// The kind every terminal the gate cannot find is refused by, here and by
+/// the CLI's `validate` (`AET-WO-4428`: the one spelling).
+pub const SUPPLY_TERMINAL_MISSING: &str = "SupplyTerminalMissing";
+
+/// Why a limit on `d` judges nothing: its load has no pin on `side`. The
+/// gate's words, which the CLI's `validate` gives too (`AET-WO-4428`).
+pub fn no_pin_message(load: &str, side: &str, d: &str) -> String {
+    format!("the load {load} has no pin on `{side}`, so the drop limit on `{d}` judges nothing")
+}
+
+/// No declared regulator outputs `d`.
+fn no_regulator(d: &str) -> crate::extract::Refused {
+    refusal(
+        SUPPLY_TERMINAL_MISSING,
+        format!("no regulator sources `{d}`"),
+    )
+}
+
 fn refusal(kind: &'static str, message: String) -> crate::extract::Refused {
     crate::extract::Refused {
         kind,
@@ -1620,8 +1638,9 @@ fn pads_on<'a>(board: &'a Board, reference: &str, net: &str) -> Vec<&'a Pad> {
 
 /// The load the supply gate judges on `d`: the MCU on its own supply; on a
 /// radio module's own rail, the module (`AET-WO-4411`, ruled
-/// 2026-11-25T20:10Z). Any other domain keeps the MCU.
-fn load_of(spec: &aethelgard_ir::Specification, d: &str, the_mcu: &str) -> String {
+/// 2026-11-25T20:10Z). Any other domain keeps the MCU. The CLI's
+/// `validate` names the same load from the drawing (`AET-WO-4428`).
+pub fn load_of(spec: &aethelgard_ir::Specification, d: &str, the_mcu: &str) -> String {
     spec.declared_radio_modules()
         .iter()
         .find(|m| m.supply == d && m.supply != spec.mcu.supply)
@@ -1701,12 +1720,7 @@ pub fn fanout(
             .regulators
             .iter()
             .find(|r| r.output == d)
-            .ok_or_else(|| {
-                refusal(
-                    "SupplyTerminalMissing",
-                    format!("no regulator sources `{d}`"),
-                )
-            })?;
+            .ok_or_else(|| no_regulator(d))?;
         let (source, ret) = terminals(pp, board, reg, d)?;
         let mut pins: Vec<(String, String, &str)> = Vec::new();
         for net in [d, gnd] {
@@ -1793,14 +1807,14 @@ fn terminals(
 ) -> Result<(PadName, PadName), crate::extract::Refused> {
     let row = pp.get(&reg.part).ok_or_else(|| {
         refusal(
-            "SupplyTerminalMissing",
+            SUPPLY_TERMINAL_MISSING,
             format!("{} is not in the power parts table", reg.part),
         )
     })?;
     let pin = |name: &str| {
         row.pins.get(name).cloned().ok_or_else(|| {
             refusal(
-                "SupplyTerminalMissing",
+                SUPPLY_TERMINAL_MISSING,
                 format!("{} has no pin named {name}", reg.part),
             )
         })
@@ -1817,7 +1831,7 @@ fn terminals(
                 .and_then(|p| p.net.clone())
                 .ok_or_else(|| {
                     refusal(
-                        "SupplyTerminalMissing",
+                        SUPPLY_TERMINAL_MISSING,
                         format!("{}'s SW pad has no net", reg.reference),
                     )
                 })?;
@@ -1833,7 +1847,7 @@ fn terminals(
                 })
                 .ok_or_else(|| {
                     refusal(
-                        "SupplyTerminalMissing",
+                        SUPPLY_TERMINAL_MISSING,
                         format!("no inductor joins {}'s SW to `{d}`", reg.reference),
                     )
                 })?;
@@ -1854,7 +1868,7 @@ fn terminals(
         }
         _ => {
             return Err(refusal(
-                "SupplyTerminalMissing",
+                SUPPLY_TERMINAL_MISSING,
                 format!("{} is not a regulator the gate models", reg.part),
             ));
         }
@@ -1931,7 +1945,7 @@ pub fn supplies(
         .iter()
         .find(|p| p.lib_id.starts_with("MCU_"))
         .map(|p| p.reference.clone())
-        .ok_or_else(|| refusal("SupplyTerminalMissing", "the design has no MCU".into()))?;
+        .ok_or_else(|| refusal(SUPPLY_TERMINAL_MISSING, "the design has no MCU".into()))?;
     let board = &read.board;
     let model = Model {
         h_nm: PITCH_NM,
@@ -1973,10 +1987,8 @@ pub fn supplies(
                 .any(|p| p.net.as_deref() == Some(side))
             {
                 return Err(refusal(
-                    "SupplyTerminalMissing",
-                    format!(
-                        "the load {mcu} has no pin on `{side}`, so the drop limit on `{d}` judges nothing"
-                    ),
+                    SUPPLY_TERMINAL_MISSING,
+                    no_pin_message(&mcu, side, d),
                 ));
             }
         }
@@ -2032,22 +2044,12 @@ pub fn supplies(
             .domains
             .get(d)
             .map(|c| c.load_milliamps)
-            .ok_or_else(|| {
-                refusal(
-                    "SupplyTerminalMissing",
-                    format!("no regulator sources `{d}`"),
-                )
-            })?;
+            .ok_or_else(|| no_regulator(d))?;
         let reg = power
             .regulators
             .iter()
             .find(|r| &r.output == d)
-            .ok_or_else(|| {
-                refusal(
-                    "SupplyTerminalMissing",
-                    format!("no regulator sources `{d}`"),
-                )
-            })?;
+            .ok_or_else(|| no_regulator(d))?;
         let (source, ret) = terminals(pp, board, reg, d)?;
         let source_pad = pad(board, d, &source.0, &source.1).map_err(to_refused)?;
         let ret_pad = pad(board, gnd, &ret.0, &ret.1).map_err(to_refused)?;
