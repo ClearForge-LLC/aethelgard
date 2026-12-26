@@ -1,0 +1,4 @@
+crates/aethelgard-ir/src/solve.rs:31:11: error[E0004]: non-exhaustive patterns: `family::Family::F4` not covered: pattern `family::Family::F4` not covered
+crates/aethelgard-hwdef/src/lib.rs:483:32: error[E0004]: non-exhaustive patterns: `Some(aethelgard_ir::family::Family::F4)` not covered: pattern `Some(aethelgard_ir::family::Family::F4)` not covered
+crates/aethelgard-pincheck/src/lib.rs:483:11: error[E0004]: non-exhaustive patterns: `Some(aethelgard_ir::family::Family::F4)` not covered: pattern `Some(aethelgard_ir::family::Family::F4)` not covered
+crates/aethelgard-svd-hal/src/lib.rs:68:11: error[E0004]: non-exhaustive patterns: `Some(aethelgard_ir::family::Family::F4)` not covered: pattern `Some(aethelgard_ir::family::Family::F4)` not covered

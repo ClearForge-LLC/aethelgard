@@ -1,0 +1,14 @@
+./board/Cargo.lock	0
+./board/Cargo.toml	0
+./board/firmware/.cargo/config.toml	2
+./board/firmware/Cargo.lock	0
+./board/firmware/Cargo.toml	2
+./board/firmware/link.x	2
+./board/firmware/src/main.rs	2
+./board/sentinel-01.repl	2
+./board/src/board.rs	2
+./board/src/lib.rs	2
+./board/src/proofs.rs	2
+./kicad/sentinel-01.bom.csv	2
+./kicad/sentinel-01.kicad_pcb	3714
+./kicad/sentinel-01.kicad_sch	294

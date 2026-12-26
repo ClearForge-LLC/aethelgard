@@ -63,3 +63,21 @@ Predictions under those arms:
   - **M5, the ecosystem (20):** ArduPilot `hwdef`. It is D for the MCU row (`hwdef/lib.rs:483`), and it holds in the F405, since ArduPilot has F405 targets.
 - **P12. The class mix of what breaks:** more A than R. R falls in M2: an F4 clock tree is not the H7's with other numbers, since it has one PLL, no D1/D2/D3 domains and no SMPS/LDO choice. So `clock.rs` and `kernel_clock.rs` need an F4 module, not a table. The pin and AF side is D, because the XML is the data.
 - **P13. The first F4 work order:** M1 plus M2's refusal. Make every `Family` default a refusal, `unwrap_or(H7)` at `solve.rs:53`, `:64` and `offboard.rs:401`, then give `clock`, `vos` and `generate` an F4 arm that refuses by name. That comes before any F4 clock model. Then M2 proper.
+
+## Scored after measuring (`RESULTS.md`, `TABLE.md`, `TWIN.md`)
+
+| # | Score | What was measured |
+|---|---|---|
+| P1 | **Mostly right.** | 4 E0004s, not 5: `ir/tests/family.rs` uses `assert_eq!`, not a `match`. The three silent sites and the `unwrap_or` defaults were as named. |
+| P2 | **Right.** | `PowerPartUnknown` at `mcu.part`, on main and on the probe. |
+| P3 | **Wrong.** | `validate` did not accept under the planned arms. Three more had to move first: the single-MCU rule (`power_parts.rs:3247`), the pin-table loader's three H7 constants, and the speed table's part, through the witness ledger. With them, it accepted. |
+| P4 | **Right, but untested on the hard case.** | `sentinel-01-minimal`'s solved pins all exist on the LQFP-64 with the same AF numbers. No hand pin fell on a missing port, so the honest refusal was not exercised. |
+| P5 | **Right, and wider than predicted.** | The whole `clock` object, `core_supply`, the UART BRR, SPI's `per_ck`, I2C's `TIMINGR` and the output speeds are the H7's. Two keys differ from the H7 topology: `mcu` and the specification hash. |
+| P6 | **Wrong in kind.** | The AF numbers came from the F405's own table, and they are right. The lie was in the kernel clocks feeding the timings, not in the AF numbers. |
+| P7 | **Right, with one wrong detail.** | The H7's register words, header and platform, with no refusal. But the linker script's map is right for the F405 by coincidence: 1 MB of flash at `0x08000000`, and 128 KB at `0x20000000`, which is not AXI SRAM. The target triple is the same, and right for an M4F. |
+| P8 | **Right, and worse than predicted.** | Refused at `schematic.rs:1763` as predicted. Widened, it drew the H7's symbol and footprint, and wired the F405's pin positions onto the H7's pads. |
+| P9 | See `TWIN.md`. | |
+| P10 | See `TWIN.md`. | |
+| P11 | **Right on M2, M3 and M4; M1 wider.** | M1 needed more A and D places than predicted (the loader, the one-MCU table). M5 was not reached by the four gates. |
+| P12 | **Right.** | The R places are all in M2, M3 and M4 (9). M1 is A and D only. |
+| P13 | **Kept, with the refusals widened.** | The first work order is the refusals, but at more places than the three `unwrap_or`s: everywhere that lied (`TABLE.md`, order 1). |
