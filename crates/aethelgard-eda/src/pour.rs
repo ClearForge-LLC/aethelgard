@@ -50,9 +50,8 @@ enum Shape {
 /// The distance from `p` to segment `ab`, nm, in floating point: board
 /// coordinates are under 2^31 nm, so it is good to far under 1 nm, and a
 /// capsule grown by 1 nm more ([`Shape::covers`]) errs only toward blocking.
-#[allow(clippy::cast_precision_loss)]
 fn segment_distance(p: (i64, i64), a: (i64, i64), b: (i64, i64)) -> f64 {
-    let f = |v: i64| v as f64;
+    let f = f64_of;
     let (dx, dy) = (f(b.0 - a.0), f(b.1 - a.1));
     let len = dx * dx + dy * dy;
     let t = if len == 0.0 {
@@ -587,7 +586,7 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
             };
             route::covers(
                 &plane_region,
-                Rect { x0: p.0 - r - c, y0: p.1 - r - c, x1: p.0 + r + c, y1: p.1 + r + c },
+                Rect::point(p.0, p.1).grow(r + c),
             ) && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
                 && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
                 && out.iter().all(|&q| clear(q, r))
@@ -602,9 +601,7 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
                             q.drill_nm.is_none()
                                 || route::gap2(q.rect, Rect::point(p.0, p.1)) >= (r + c) * (r + c)
                         })
-                        && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect {
-                            x0: p.0 - r, y0: p.1 - r, x1: p.0 + r, y1: p.1 + r,
-                        }))
+                        && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect::point(p.0, p.1).grow(r)))
                 })
         };
         if let Some(&(_, p)) = points.iter().find(|&&(d, p)| -d >= r && fits(p)) {

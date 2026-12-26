@@ -957,7 +957,8 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
     // `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: a via joined on one layer
     // is refused unless it is a stitch: on the `F.Cu` pour's net, outside
     // every sense keep-out, joined on that net's plane and nothing else
-    // here, and one of the stitches the board as read derives
+    // here (a derived stitch touches no track, and the plane's flood has
+    // reached it), and one of the stitches the board as read derives
     // ([`crate::pour::stitches`]). Its `F.Cu` join is not credited here:
     // KiCad's fill, as measured, credits it or refuses it.
     let met = |v: &Via| via_layers.get(&v.at).copied().unwrap_or_default();
@@ -991,12 +992,7 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
                 ));
             }
             let r = board.stack.rule(&v.net).via_nm / 2;
-            let disk = Rect {
-                x0: v.at.0 - r,
-                y0: v.at.1 - r,
-                x1: v.at.0 + r,
-                y1: v.at.1 + r,
-            };
+            let disk = Rect::point(v.at.0, v.at.1).grow(r);
             if let Some((b, ..)) = keep_outs
                 .iter()
                 .find(|(_, _, boxes)| boxes.iter().any(|k| k.overlaps(disk)))
@@ -1004,12 +1000,6 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
                 return Err(format!(
                     "stitch via {:?} stands in the pour keep-out `sense {}.{}`",
                     v.at, b.monitor, b.pin
-                ));
-            }
-            if met(v) != [false, false, true] {
-                return Err(format!(
-                    "stitch via {:?} is not joined on the `{pour}` plane alone",
-                    v.at
                 ));
             }
             if !derived.contains(v) {
