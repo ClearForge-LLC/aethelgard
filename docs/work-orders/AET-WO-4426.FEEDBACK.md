@@ -87,7 +87,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 - **F9. STOP: two measured values fall outside the predictions.**
   - **The wall:** 60.4 min. The last shard ended at 06:55:26Z, 51.5 min into the run, inside 45–56. `bench-package-s03` ended last: it queued 8.5 min, then ran 48.9 min. That is longer than any of its 15 runs in the step-0 table (20.7–44.2). The WO changes nothing in that job.
   - **The slowest shard step:** 29.4 min. It is the one test whose 1,965.7 s row was ruled at 21:30Z, after the predictions (`fb7fc5e6`) were committed. A 32.8 min row cannot plan under 28, so the prediction no longer held once the row was ruled. It ran under its row.
-  - · PREDICTIONS §6 · a stop · lean: accept both as measured, READY at N = 1 · architect.
+  - · PREDICTIONS §6 · a stop · **accepted as measured, architect 2026-12-26T07:35Z:** "The wall (60.4 min) still beat the base median (64.8), and the step miss comes from my own 21:30Z `each_size_sample` row, which no plan could fit under 28 min. Record it as measured, as you lean. READY at N = 1." Main is not merged in ("The squash merge's main push is the combined file's real test, and it's after-measurement 2").
 - **OWED:** the two later runs, appended in the architect's docs PR (06:35Z).
 
 ### Where it stopped, and what's next
