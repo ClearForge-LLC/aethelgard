@@ -7,7 +7,10 @@
 - **B:** A, less `mcu.bor_level`, `mcu.core_supply` and the ST register acknowledgements.
 - **C:** A, less the acknowledgements only.
 
-**The pin table is synthetic.** `svd-hal`'s `probe_rp2350()` gives six GPIOs `UART0/1_TX/RX` at FUNCSEL 2 and `I2C0_SDA/SCL` at FUNCSEL 3. It tests the gates, not the data; `pins.tsv` is the held table.
+**The pin table is synthetic.** `svd-hal`'s `probe_rp2350()` gives six GPIOs `UART0/1_TX/RX` at FUNCSEL 2 and `I2C0_SDA/SCL` at FUNCSEL 3. It tests the gates, not the data; `pins.tsv` is the held table (datasheet Tables 1674 and 677, cross-checked against `RP2350.svd`). Checked against it afterwards:
+- All twelve of its functions are right.
+- Four of its six package pins are wrong: GPIO4/5/8/9 are QFN-60 pins 7/8/12/13, not 6/7/11/12. DVDD at pin 6 and IOVDD at pin 11 sit between them (datasheet Table 1679).
+- Pin numbers reach no gate in `validate` or `solve`, so no answer above changes.
 
 **What each class means here:**
 - **H** is honest: a refusal that names the RP2350 or the missing fact.
@@ -30,7 +33,7 @@ Adding `Family::Rp2350` and `of("RP2350A")` (`ir/family.rs:11`, `:20`) breaks th
 The same four E0004s appear in aet1325's F405 probe (`AET-WO-5103`, bus 17:34Z), so the inventory is the seam's, not the vendor's.
 
 The arms the probe added:
-- `reserved_pins` → `Vec::new()`: SWD and the crystal are dedicated pins on the RP2350, to be cited from the datasheet;
+- `reserved_pins` → `Vec::new()`: SWD and the crystal are dedicated pins on the RP2350: SWCLK 24, SWDIO 25, XIN 21, XOUT 22 on QFN-60 (datasheet Tables 1676–1677, PDF page 1335), none of them a GPIO;
 - `pin_table` → the synthetic table;
 - `pincheck` → pass through;
 - `hwdef` → `UnknownMcu`: there is no ArduPilot port, and none is required.
@@ -72,6 +75,7 @@ The values:
 - **`serial_ports.CONSOLE`:** `"kernel_hz": 64000000, "brr": 556`. `BRR` is ST's USART divider; the RP2350's UART is an Arm PL011, divided by `UARTIBRD`/`UARTFBRD`.
 - **`i2c_timings.I2C0`:** `"cr1": 0, "timingr": {…}`, three ST `TIMINGR` words. The RP2350's I²C is a Synopsys DesignWare block (`IC_SS_SCL_HCNT`/`LCNT`…).
 - **`bor_level: 3`, `core_supply: "ldo"`:** ST's `BOR_LEV` and ST's LDO/bypass row, echoed. The RP2350's brown-out threshold is `POWMAN` `BOD.VSEL` (SVD).
+- **`power-row.py` gave all six synthetic GPIOs ST's `FT` code.** Held since: the datasheet's own "FT" means Fault Tolerant, 5.5 V only while IOVDD is 3.3 V (PDF page 1332). GPIO26–29 on QFN-60 are ADC pads and are not FT at all (`pins.tsv`). The word matches ST's prefix, but the meaning is conditional, and `is_ft` would pass it unconditionally.
 - **`pin_speeds: {…: 0}`:** the default above, in the shape of ST's `OSPEEDR` grade.
 
 So with the gates the probe had to open, an RP2350 board solves to ST register words. In aet1325's F405 case they came out byte-identical to the H7's, as reported on the bus at 17:34Z (`~/.cache/aet-bus/aet3310.md`); I did not recheck that here. Each gate the probe opened was itself an ST answer (P2.4). Without the copied H7 row the run stops honestly at step 1. After that, every refusal it met (steps 3–9) stands on an ST name, the UART list, the `P[A-K]n` rule or the RCC mux, not on a family check. So a contributor who teaches those gates the RP2350's names, the natural first PR, reaches step 10's output without ever being told the clock, `BRR` and `TIMINGR` are ST's. For a same-vendor F4, aet1325 reported that the row and the guard alone reach it.
@@ -88,7 +92,7 @@ Also not run:
 - the twin's `simulate`;
 - `mcu.supply` with any `power` other than `null`.
 
-The probe's `GPIO<n>` arm admits n ≤ 47, which is permissive. The RP2350A's GPIO count is the datasheet's, not held (`pins.tsv`).
+The probe's `GPIO<n>` arm admits n ≤ 47, which is the QFN-80 (RP2350B) range. The RP2350A (QFN-60) has GPIO0–29 (datasheet Table 1674; `pins.tsv`). A real arm must take the range from the package's pin table.
 
 ## `generate` (beyond the WO's two commands, for the record)
 

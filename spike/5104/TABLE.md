@@ -29,7 +29,7 @@
 | 7 | The solved topology's serial validator: the ST list again, `BRR` recomputed, ArduPilot's `SERIAL0_BAUD` | `ir/serial.rs:838`, `:874` | S/A | **A** | broke | step 9 |
 | 8 | The power table's pin-name rule `P[A-K]<0..15>` | `ir/power_parts.rs:2943` | N | **A** | broke | step 6 |
 | 9 | The board emitter's `pin_name` | `svd-hal/board.rs:1902` | N | **A** | not reached; same shape as 8 | read |
-| 10 | `is_ft`: five-volt tolerance as ST's `FT` prefix; `io.pins.*.structure` codes | `ir/offboard.rs:124`; `power-parts.json` | S | **A** (plus D rows) | broke | step 5 |
+| 10 | `is_ft`: five-volt tolerance as ST's `FT` prefix; `io.pins.*.structure` codes | `ir/offboard.rs:124`; `power-parts.json` | S | **A** (plus D rows) | broke; **latent**: the RP2350's own "FT" is conditional (IOVDD at 3.3 V), and `is_ft` would pass it unconditionally | step 5; datasheet PDF page 1332, `pins.tsv` |
 | 11 | The UART kernel clock: H7 RCC mux by instance name | `ir/serial.rs:202`–`204`; raised `ir/solve.rs:876` | S | **A** | broke | step 7 |
 | 12 | The I²C kernel clock by instance name; `I2C1` shared with the H7 | `ir/solve.rs:1266` | S | **A** | **latent**: the RP2350's `I2C1` would take the H7 arm unannounced (a compile warning on the probe's arm, not a measured wrong answer) | step 8, `unreachable_patterns` |
 | 13 | `SolvedClock` and its solve (`clock.rs`, `kernel_clock.rs`, `vos.rs`: no family) | `ir/clock.rs`; `ir/vos.rs` | S | **R** | **lied, engine alone** (HSI 64 MHz, `vos: scale2`) | step 10; aet1325's F405 the same |
@@ -54,7 +54,7 @@
 - **Lied, engine alone:** place 13, the clock.
 - **Lied, given the probe's kernel-clock arms:** places 14 and 15. The ST synthesis ran on an injected clock.
 - **Accepted unjudged:** places 4 and 5. The spec's ST values are echoed, and no per-family meaning is checked.
-- **Latent:** places 12 and 17.
+- **Latent:** places 12 and 17, and place 10 beside its break.
 - **Unreached:** places 9, 16 and 22.
 
 All of them sit in the solved topology's ST-meaning fields, or in the name-keyed functions that feed them. The SPI path (`OSPEEDR`, `vos::limit_hz`) was not probed (PROBE.md, "Not probed").
@@ -63,8 +63,14 @@ All of them sit in the solved topology's ST-meaning fields, or in the name-keyed
 
 Farfield's seam is declared data, chip-blind: the stackup, the outline region, the footprint and keep-out, the matching network, and the 50 Ω feed (Farfield `docs/architecture.md` §4, `RUL-01`, `OQ-03`). None of it names the MCU. So the RP2350 changes nothing at the seam.
 
-The 2.4 GHz part of a Pico 2 W design is the radio, not the RP2350. *From engineering knowledge, not held, to confirm if the Pico 2 W's datasheet is relayed:*
-- the Pico 2 W's radio is an Infineon CYW43439;
-- the RP2350 reaches it over a PIO-driven SPI-like bus, not a hardware SPI.
+The 2.4 GHz part of a Pico 2 W design is the radio, not the RP2350. The Pico 2 W datasheet (relayed, `pico-2-w-datasheet.pdf`, PDF pages 5, 8 and 18) says:
+- the radio is an Infineon CYW43439, on the board, with an antenna licensed from Abracon;
+- it is "connected via SPI to the RP2350". Four GPIOs carry it:
+  - GPIO23, power on;
+  - GPIO24, data and IRQ on one line;
+  - GPIO25, chip select;
+  - GPIO29, the clock, shared with the VSYS ADC.
+
+`pins.tsv` adds the held fact that settles the bus: GPIO29's FUNCSEL has no SPI clock (its F1 is `spi1_ss_n`), and the data runs on a single shared line. So the bus is not the hardware SPI. It has to be driven by PIO or by software. The datasheet does not say which; the SDK's driver would.
 
 So the bus lands in **Aethelgard's** pin solve, as a PIO function on a few pins: one more FUNCSEL column, data (WALK row 2). The antenna, with its keep-out and feed, lands in Farfield's existing seam whatever the MCU. One note for Farfield's `OQ-03`: a chip-down radio (not a certified module) makes the matching network Farfield's, as `RUL-01` already allows. **No Farfield work.**

@@ -22,3 +22,17 @@ make -j6 hello_uart     (host, systemd-run MemoryMax=8G, swap 0, nice 10)
 - `hello_uart.elf`: sha256 `98f9171dd0a865b6e9f8a39147c23da286112aae5a84b9259c9d748e8176cfbc`; entry `0x1000014d`; text at `0x10000000` (XIP flash), data copied to `0x20000110`.
 - The build log is `twin/build-hello.log` (the cmake and make output).
 - **Pre-`main` calls into the bootrom are linked:** `rom_func_lookup` at `0x10000e24`, from `runtime_init_bootrom_reset`, `runtime_init_bootrom_locking_enable` and `runtime_init_per_core_bootrom_reset` (in `__preinit_array`). So a bootless load must answer the ROM table (P3.5).
+
+## The owner's documents (relayed by the architect, 19:55Z bus note)
+
+Read-only, at `~/.cache/aet-bus/relay/rp2350/`. Their `SOURCES.txt` gives each one's vendor URL. All five match its `SHA256SUMS` (`sha256sum -c`, 19:48Z). None of them, and none of their text, is committed. `pdftext.py` (no PDF tools are installed on Furnace) extracts text to `/scratch/forge/aet-5104-work/`, so pages can be found and cited by number.
+
+| Document | sha256 | Used for |
+|---|---|---|
+| `hardware-design-with-rp2350.pdf` | `cef88bc7d87e67b4262ee15f2b94b03566667143f4e8daf6931828bef6408059` | not read |
+| `pico-2-datasheet.pdf` | `cbcfaf881018c686495a2e53c7bd281e7e0a8217d79447d73eda7c8f74b7f675` | not read |
+| `pico-2-w-datasheet.pdf` | `f6e2108dff57547bc62664f164eaeb317878dc6164aa1e05f8081e6429b233aa` | the radio paragraph in TABLE.md (PDF pages 5, 8, 18) |
+| `pico-2-w-schematic.pdf` | `f6791f8a818bc73b6963bd4cdb66afaa3e2479db9edd9ef76bb4aaaacc9bf7d1` | not read |
+| `rp2350-datasheet.pdf` | `b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537` | `pins.tsv` (Tables 677, 1674–1679); the FT definition (PDF page 1332). RP-008373-DS-4, build f6dffdf503a8, 19/11/2026 |
+
+**Not held:** the Pico 2 (non-W) schematic. Its URL returned no PDF.
