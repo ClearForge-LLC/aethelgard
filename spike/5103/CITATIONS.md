@@ -7,7 +7,7 @@
 | DS8626 Rev 12 (datasheet) | `DS8626-stm32f405-datasheet.pdf` | `1f41b4fa49a9960215ebb76cd0a75f20241db82eed60d308345a80463caeed22` |
 | RM0090 Rev 23 (reference manual) | `RM0090-reference-manual.pdf` | `2c60e4e199a2d7a093f6e04e05f2fb9184f2ab55918c0a33c5222a5ce2cfc9df` |
 
-**ST's pin data files.** ST's copyright notice heads both, so they are cited here, not committed. The probe read them from `~/.cache/aet-5103` (`/scratch/forge/aet-5103-runs/pins/` on Furnace).
+**ST's pin data files.** ST's copyright notice heads both, so they are cited here, not committed. On Furnace they are kept outside the repository, in `/scratch/forge/aet-5103-runs/pins/`.
 
 | File | Upstream repository | Commit | Path | sha256 |
 |---|---|---|---|---|
