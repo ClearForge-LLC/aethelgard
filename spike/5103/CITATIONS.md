@@ -7,7 +7,32 @@
 | DS8626 Rev 12 (datasheet) | `DS8626-stm32f405-datasheet.pdf` | `1f41b4fa49a9960215ebb76cd0a75f20241db82eed60d308345a80463caeed22` |
 | RM0090 Rev 23 (reference manual) | `RM0090-reference-manual.pdf` | `2c60e4e199a2d7a093f6e04e05f2fb9184f2ab55918c0a33c5222a5ce2cfc9df` |
 
-**The pin and AF data the probe used:** ST's open pin data (`pins/`, `RESULTS.md`), not DS8626's tables. The pins it touched were checked against DS8626 Table 7 (below). The AF numbers were not re-read from DS8626 Table 9.
+**ST's pin data files.** ST's copyright notice heads both, so they are cited here, not committed. The probe read them from `~/.cache/aet-5103` (`/scratch/forge/aet-5103-runs/pins/` on Furnace).
+
+| File | Upstream repository | Commit | Path | sha256 |
+|---|---|---|---|---|
+| `STM32F405RGTx.xml` | https://github.com/STMicroelectronics/STM32_open_pin_data | `7d1f1514ed5583ec5007ad91236b4e1d377295b1` | `mcu/STM32F405RGTx.xml` | `3e965c28403876ea586deaf403f5cff069bb127341913fadb58985ddc135b6d3` |
+| `GPIO-STM32F417_gpio_v1_0_Modes.xml` | https://github.com/STMicroelectronics/STM32_open_pin_data | `7d1f1514ed5583ec5007ad91236b4e1d377295b1` | `mcu/IP/GPIO-STM32F417_gpio_v1_0_Modes.xml` | `8ccd37f14a82da3b2acbe858e687f8e8b2df8b18fd8e5a711cfff11ad834ee6e` |
+
+The facts the records take from them are stated in this project's own words and tables:
+- **Package:** `STM32F405RGTx.xml` names the LQFP64, with 51 I/O pins. Its `<IP Name="GPIO">` version, `STM32F417_gpio_v1_0`, names the modes file.
+- **The seven solved signals, each with its LQFP64 pin and its AF number** (`RESULTS.md`):
+
+  | Signal | Pin | AF |
+  |---|---|---|
+  | USART1_TX | PA9 | 7 |
+  | USART1_RX | PA10 | 7 |
+  | I2C1_SCL | PB6 | 4 |
+  | I2C1_SDA | PB7 | 4 |
+  | SPI1_SCK | PA5 | 5 |
+  | SPI1_MISO | PA6 | 5 |
+  | SPI1_MOSI | PA7 | 5 |
+
+  These are the same AF numbers as the H7's for these signals.
+- **Positions:** PA9 is at position 42.
+- **Absent:** PE2 is not on the package.
+
+**The pin and AF data the probe used:** ST's open pin data, the two files above, not DS8626's tables. The pins it touched were checked against DS8626 Table 7 (below). The AF numbers were not re-read from DS8626 Table 9.
 
 | Fact (where the records use it) | Read at |
 |---|---|

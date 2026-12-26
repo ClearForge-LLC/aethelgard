@@ -3,7 +3,7 @@
 The base is `main` `10f9e72e`.
 - **The probe** is `probe.patch`, applied to a detached worktree of that commit. Each of its arms is logged below as B1–B8.
 - **The specification** is `runs/f405.json`: `examples/sentinel-01-minimal.json` with `mcu.part` set to `STM32F405RGTx` (line 413) and nothing else changed.
-- **The pin data** is `pins/`, fetched from `STM32_open_pin_data` at the commit `SOURCE.md` pins, `7d1f1514`:
+- **The pin data** was fetched from `STM32_open_pin_data` at the commit `SOURCE.md` pins, `7d1f1514`. It is not committed (ruled 22:05Z); `CITATIONS.md` cites each file by path and sha256:
   - `STM32F405RGTx.xml`, sha256 `3e965c28403876ea586deaf403f5cff069bb127341913fadb58985ddc135b6d3`;
   - `GPIO-STM32F417_gpio_v1_0_Modes.xml`, sha256 `8ccd37f14a82da3b2acbe858e687f8e8b2df8b18fd8e5a711cfff11ad834ee6e`. The MCU file's `<IP Name="GPIO" Version="STM32F417_gpio_v1_0">` names it.
 

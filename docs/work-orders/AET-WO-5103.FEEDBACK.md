@@ -44,7 +44,7 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 
 - **The hash list:** `git diff --name-only origin/main...HEAD` lists only `spike/5103/` and this file. Nothing committed moved.
 - **The local gate:** `ci/prepush.sh` was not run. It needs the suite lock, which another builder's prepush held all session, and this diff touches no code, test or `ci/` file. The route guard and test-route pass. `ci/route.sh classify` calls the diff code (its records are not on the docs-only list), so CI runs in full.
-- **No crate code merges.** The probe is `spike/5103/probe.patch`, against `10f9e72e`. The two fetched files are in `spike/5103/pins/`; the patch's `include_bytes!` expects them at `crates/aethelgard-svd-hal/data/st-open-pin-data/`.
+- **No crate code merges.** The probe is `spike/5103/probe.patch`, against `10f9e72e`. ST's two pin data files are not committed (ruled 22:05Z): `CITATIONS.md` cites each by repository, commit, path and sha256. To re-apply the patch, fetch them to `crates/aethelgard-svd-hal/data/st-open-pin-data/`, where its `include_bytes!` expects them.
 - **The adversarial pass** (targeted, at the probe's own honesty):
   - each arm is labelled honest or copied in `RESULTS.md`;
   - every lie above was checked against an F405 fact read from the F405's own files or datasheet, not against the H7's;
