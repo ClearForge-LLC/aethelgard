@@ -305,7 +305,7 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
   - The `base` rows are unchanged: their `sha256` at the head equals `b74ca090`'s.
 - **What CI does with `base`:** it never re-measures the `base` board. `--expect` reads its `touch` rows only as the reference, the contacts the keep-out is judged against.
   - **Prediction:** if `--rows` could read that board, it would write the same 135 `island`, 7 `mode` and 135 `touch` rows. It would add one `sense` row, `base sense U32.1 GND F.Cu`, because the sense branch is derived from the specification, not from the keep-out.
-- **`AET-WO-4427`'s carried item 3** (`AET-WO-4427.md:48`: "`check fill --rows` alone writes no `sense` rows") is done by this change for the `a3` board, which the gate measures (F8, and the `ci.yml` `cmp`). What remains there is the `base` writer above.
+- **`AET-WO-4427`'s carried item 3** (`AET-WO-4427.md:53`, which #538 amended to say so: "`check fill --rows` alone writes no `sense` rows") is done by this change for the `a3` board, which the gate measures (F8, and the `ci.yml` `cmp`). What remains there is the `base` writer above.
 - **Left, a finding for 4427:** the `--rows` help, `main.rs:325` ("how the expectation file is written"), is copied into `crates/aethelgard-cli/tests/mcp-tools.json:258`, the MCP tool surface. So it is unchanged here. It is true of the `a3` block, which is the one written.
 
 ### F21. `check_kinds`'s doc said more than the test can see (#536's review)
@@ -314,3 +314,18 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
   - `UnknownPart`, `PartNotDrawable` and `OutlineTooSmall` are literals spelling the kinds that the checks pass through `kind()`, from svd-hal's `PinTableError`, the IR's drawable refusal and eda's `EmitError`.
 - **Chosen:** say what the test holds, not shared constants. A shared constant in three crates would still not let a test see a kind `checks()` returns but `ALL` omits, because the kinds come from other crates' `kind()` methods.
 - **Now:** the doc says the list is kept by hand from reading the checks. The test holds each listed kind planted and refused alike, and does not see a missing one. The enumeration module's header says the same.
+
+### F22. The prepush at `ccc66d32` failed RUL-23's ratchet, on a line of mine (#536's review push)
+
+- **What failed:** `rul23_ratchet::no_neutral_item_gains_an_st_token`. It reported `crates/aethelgard-cli/src/lib.rs	mod check_kinds	new, 1 token lines`. The F21 rewrite of the doc said "svd-hal's `PinTableError`", and `svd` is one of `places.sh`'s tokens, as in F18's `power_up_held` row.
+  - Every other step passed, the image steps and the rest of `gates.sh` alike (rc 101, 18,287 s with the queue, load 9.04 at the end).
+  - I ran `validate_cli`, clippy and fmt after the edit, not the ratchet. Any doc edit under `crates/*/src` needs the ratchet run as well.
+- **Fixed** (`299b9cdc`): the doc names "the pin-table crate's `PinTableError`". That is what `mcu_family` (`main.rs:3900`) builds, so the claim is unchanged. No baseline row is added. The ratchet passes 10/10.
+- **Main `51f6c82e` merged** (#537, #538, #539) with no conflict. The hash list holds 86/86 with no fab file moved (its header stays at `01c898f4`), and ORDERED holds 10/10. `validate_cli` passes 27/27.
+
+## Parked (2026-12-26T01:2xZ, the phone window closed)
+
+- **Pushed:** #536 is at `7244170b`. This branch is ahead of it, committed and clean, and nothing more is pushed. No token is live.
+- **Ran:** shard 7's assignment locally at `ccc66d32`, all 263 green with 0 ignored (#536's body).
+- **Running:** the prepush at this head, queued on the full-suite lock overnight.
+- **Next:** if the prepush is green and main has not moved, the route guard, one push, `git fetch origin`, revoke, READY, and the architect sets the body from `~/.cache/aet-bus/aetver-pr-body.md`. Otherwise fix it, or merge main, and requeue.
