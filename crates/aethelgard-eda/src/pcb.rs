@@ -92,7 +92,7 @@ const LAYERS: [(&str, &str, &str, Option<&str>); 20] = [
 ];
 
 /// An axis-aligned box, `[x0, x1) × [y0, y1)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Rect {
     pub x0: i64,
     pub y0: i64,
@@ -462,7 +462,7 @@ pub(crate) fn pin_nets(part: &Part) -> Result<BTreeMap<String, String>, EmitErro
 }
 
 /// One footprint on the board.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placed {
     pub reference: String,
     pub origin: (i64, i64),
@@ -580,6 +580,7 @@ fn place(
     bounded: bool,
     seed: u64,
     power: Option<&str>,
+    frame: Option<&Frame>,
 ) -> Result<(Vec<Placed>, Edges), EmitError> {
     // Under a declared bound only, every choice that reference order makes
     // below is the canonical rank's instead (`AET-WO-1313c`, (k)); a radio
@@ -590,9 +591,35 @@ fn place(
     // the radio's is, and placed after the rest; with none, it is empty and
     // nothing below changes (INV-08)
     let (power, ties) = power_group(items, power);
+    // `AET-WO-1325`: a radio module's corner and a power ground's strip each
+    // set an edge of the outline, which an envelope fixes
+    if frame.is_some() {
+        let what = match (radio.is_empty(), power.is_empty()) {
+            (false, _) => Some("a radio module, whose corner sets the outline's top-right"),
+            (true, false) => Some("a power ground, whose strip sets the outline's west edge"),
+            (true, true) => None,
+        };
+        if let Some(what) = what {
+            return Err(EmitError::EnvelopeUnsupported { what: what.into() });
+        }
+    }
     let apart: Vec<usize> = radio.iter().chain(&power).copied().collect();
     let rank = bounded.then(|| rank_apart(items, &apart, seed));
     let rank = rank.as_deref();
+    // Inside an envelope a part with no free spot is the envelope's refusal.
+    let no_spot = |reference: &str| match frame {
+        Some(_) => EmitError::EnvelopeUnreachable {
+            reference: Some(reference.to_owned()),
+            why: format!(
+                "`{reference}` finds no free spot inside the outline, clear of its holes, keep-outs, fixed parts and connector rows"
+            ),
+        },
+        None => internal(reference, "no free spot within a metre"),
+    };
+    let mut blocked = frame.map(Frame::blocked).unwrap_or_default();
+    if let Some(f) = frame {
+        blocked.extend(connector_bands(items, f, rank)?);
+    }
     let order = placing_order(items, rank);
     // An anchored part goes straight after its IC, in drawing order, before
     // any other part can crowd the pins it serves (`AET-WO-4300d2` §1.3). A
@@ -670,6 +697,15 @@ fn place(
     // The approach to each declared pair's MCU pins, kept clear of every
     // part placed after the MCU (`AET-WO-4300g` D5, lever 2; `AET-WO-1310`).
     let mut approach: Vec<Rect> = Vec::new();
+    // `AET-WO-1325`: each fixed part where it is declared, before any other
+    for (i, p) in frame.iter().flat_map(|f| &f.fixed) {
+        placed[*i] = Some(p.clone());
+        rule[*i] = Rule {
+            reserve: None,
+            ic: is_ic(items[*i].part),
+            step: 0,
+        };
+    }
     for (step, &i) in order.iter().enumerate() {
         let item = &items[i];
         let g = item.geometry;
@@ -677,19 +713,42 @@ fn place(
             if !is_mcu(item.part) {
                 return Err(EmitError::Internal("the design has no MCU".into()));
             }
+            // Inside an envelope, at ORIGIN unless that is blocked: the
+            // outline's centre, or a fixed MCU's own place.
+            let fixed: Vec<(Rect, i64)> = frame
+                .iter()
+                .flat_map(|f| &f.fixed)
+                .filter(|(j, _)| *j != i)
+                .map(|(_, p)| (p.keep, GAP_NM))
+                .chain(blocked.iter().map(|&r| (r, 0)))
+                .collect();
+            let origin = match &placed[i] {
+                Some(p) => p.origin,
+                None if fixed
+                    .iter()
+                    .all(|&(t, gap)| !t.overlaps(g.keep.shift(ORIGIN).grow(gap))) =>
+                {
+                    ORIGIN
+                }
+                None => spot(g, ORIGIN, &fixed).ok_or_else(|| no_spot(&item.part.reference))?,
+            };
             placed[i] = Some(Placed {
                 reference: item.part.reference.clone(),
-                origin: ORIGIN,
+                origin,
                 rotation: item.rotation,
-                courtyard: g.courtyard.shift(ORIGIN),
-                keep: g.keep.shift(ORIGIN),
+                courtyard: g.courtyard.shift(origin),
+                keep: g.keep.shift(origin),
             });
-            approach = approaches(item, g.courtyard.shift(ORIGIN), pairs);
+            approach = approaches(item, g.courtyard.shift(origin), pairs);
             rule[i] = Rule {
                 reserve: None,
                 ic: true,
                 step,
             };
+            continue;
+        }
+        if placed[i].is_some() {
+            // fixed (`AET-WO-1325`)
             continue;
         }
         // The anchor: an IC already placed.
@@ -768,8 +827,31 @@ fn place(
                     .flatten(),
             )
             .collect();
+        // `AET-WO-1325`: the envelope's holes, keep-outs and edges, last
+        let free = taken.len();
+        let taken: Vec<_> = taken
+            .into_iter()
+            .chain(blocked.iter().map(|&r| (r, 0)))
+            .collect();
         if let Some(a) = item.part.owner.as_ref().and_then(|o| o.anchor.as_ref()) {
-            placed[i] = Some(place_anchored(item, &items[anchor], at, a, &taken)?);
+            let p = place_anchored(item, &items[anchor], at, a, &taken, &no_spot)?;
+            // An anchored part keeps the spot it takes with no envelope: one
+            // the envelope pushes from its pins would fail the rule it is
+            // anchored for (`check support`'s 2 mm, measured on a keep-out
+            // beside the MCU's VCAP pin), so it is refused here by name.
+            if frame.is_some() && free < taken.len() {
+                let want = place_anchored(item, &items[anchor], at, a, &taken[..free], &no_spot)?;
+                if (want.origin, want.rotation) != (p.origin, p.rotation) {
+                    return Err(EmitError::EnvelopeUnreachable {
+                        reference: Some(item.part.reference.clone()),
+                        why: format!(
+                            "`{}` cannot sit by {}'s pins as it is anchored to: a hole, keep-out, fixed part or edge of the envelope takes its spot",
+                            item.part.reference, items[anchor].part.reference
+                        ),
+                    });
+                }
+            }
+            placed[i] = Some(p);
             continue;
         }
         // A radio module is placed apart, a metre above the MCU, so its
@@ -802,8 +884,7 @@ fn place(
                 .as_ref()
                 .map_or(ORIGIN, |p| p.courtyard.centre())
         });
-        let origin = spot(g, target, &taken)
-            .ok_or_else(|| internal(&item.part.reference, "no free spot within a metre"))?;
+        let origin = spot(g, target, &taken).ok_or_else(|| no_spot(&item.part.reference))?;
         placed[i] = Some(Placed {
             reference: item.part.reference.clone(),
             origin,
@@ -819,7 +900,20 @@ fn place(
         .map(|&i| (i, placed[i].take()))
         .collect();
     if let Some(rank) = rank {
-        compact(items, &mut placed, &anchor_of, &rule, &approach, rank)?;
+        let fixed: Vec<usize> = frame
+            .iter()
+            .flat_map(|f| &f.fixed)
+            .map(|(i, _)| *i)
+            .collect();
+        compact(
+            items,
+            &mut placed,
+            &anchor_of,
+            &rule,
+            &approach,
+            rank,
+            (&blocked, &fixed),
+        )?;
     }
     // with a power ground, its strip takes the west edge, so every other
     // connector goes east, bound or not
@@ -830,7 +924,20 @@ fn place(
     } else {
         EdgePlan::Bottom { gap: IC_GAP_NM }
     };
-    let mut edges = place_connectors(items, &mut placed, plan, rank, &power)?;
+    // a fixed connector is placed already (`AET-WO-1325`)
+    let skip: Vec<usize> = power
+        .iter()
+        .copied()
+        .chain(frame.iter().flat_map(|f| &f.fixed).map(|(i, _)| *i))
+        .collect();
+    let mut edges = place_connectors(
+        items,
+        &mut placed,
+        plan,
+        rank,
+        &skip,
+        frame.map(|f| f.board),
+    )?;
     for (i, p) in held {
         placed[i] = p;
     }
@@ -1020,6 +1127,296 @@ pub(crate) fn bound_holds(parts: &[Part], bound: OutlineBound) -> Result<(), Emi
                 room / 1_000_000_000_000
             ),
         ));
+    }
+    Ok(())
+}
+
+/// `AET-WO-1325`: a declared envelope in the placer's coordinates. The
+/// outline is fixed before anything is placed: a fixed MCU's declared
+/// origin lands at [`ORIGIN`], else the outline is centred on it.
+#[derive(Clone, Debug)]
+struct Frame {
+    /// The exact outline.
+    board: Rect,
+    /// Each fixed part, every mounting hole included, by item index, at its
+    /// declared place.
+    fixed: Vec<(usize, Placed)>,
+    /// Each mounting hole's keep-out, as the square its disc fits in, and
+    /// its reference: what the board carries on every copper layer.
+    holes: Vec<(String, Rect)>,
+    /// Each keep-out rectangle, on every layer it names; the placer keeps
+    /// every part off it whatever its layers.
+    keep_outs: Vec<Rect>,
+}
+
+impl Frame {
+    /// What a placed part's keep-out box may not enter: the holes' squares,
+    /// the keep-out rectangles, and the board beyond its outline less
+    /// [`MARGIN_NM`].
+    fn blocked(&self) -> Vec<Rect> {
+        let b = self.board.grow(-MARGIN_NM);
+        let far = FAR_NM;
+        let beyond = [
+            Rect {
+                x0: -far,
+                y0: -far,
+                x1: b.x0,
+                y1: far,
+            },
+            Rect {
+                x0: b.x1,
+                y0: -far,
+                x1: far,
+                y1: far,
+            },
+            Rect {
+                x0: -far,
+                y0: -far,
+                x1: far,
+                y1: b.y0,
+            },
+            Rect {
+                x0: -far,
+                y0: b.y1,
+                x1: far,
+                y1: far,
+            },
+        ];
+        self.holes
+            .iter()
+            .map(|(_, r)| *r)
+            .chain(self.keep_outs.iter().copied())
+            .chain(beyond)
+            .collect()
+    }
+
+    fn is_fixed(&self, i: usize) -> bool {
+        self.fixed.iter().any(|(j, _)| *j == i)
+    }
+}
+
+/// The frame of `e` for `items`, and the refusals that need only the
+/// declaration and the footprints ([`EmitError::FixedPartRefused`]), in
+/// this order: each fixed part's courtyard on the outline; each part fixed
+/// by `fixed_parts` off every hole's keep-out and every keep-out rectangle;
+/// no two fixed parts' keep-out boxes meeting. `validate` has refused what
+/// needs no footprint ([`aethelgard_ir::envelope`]).
+fn frame(items: &[Item<'_>], e: &aethelgard_ir::envelope::Envelope) -> Result<Frame, EmitError> {
+    let refuse = |kind: &'static str, reference: &str, why: String| EmitError::FixedPartRefused {
+        kind,
+        reference: reference.to_owned(),
+        why,
+    };
+    let (w, h) = (
+        route::nm_of(e.outline_um.width),
+        route::nm_of(e.outline_um.height),
+    );
+    let index = |r: &str| items.iter().position(|it| it.part.reference == r);
+    let mcu = items.iter().position(|it| is_mcu(it.part));
+    let mcu_fixed = e
+        .fixed()
+        .iter()
+        .find(|f| mcu.is_some_and(|m| items[m].part.reference == f.reference));
+    let top_left = match mcu_fixed {
+        Some(f) => (
+            ORIGIN.0 - route::nm_of(f.x_um),
+            ORIGIN.1 - route::nm_of(f.y_um),
+        ),
+        None => (ORIGIN.0 - w / 2, ORIGIN.1 - h / 2),
+    };
+    let board = Rect {
+        x0: top_left.0,
+        y0: top_left.1,
+        x1: top_left.0 + w,
+        y1: top_left.1 + h,
+    };
+    let at = |x: u32, y: u32| (top_left.0 + route::nm_of(x), top_left.1 + route::nm_of(y));
+    let placed_at = |i: usize, origin: (i64, i64), rotation: u16| -> Result<Placed, EmitError> {
+        let reference = &items[i].part.reference;
+        let g = geometry_at(&items[i].fp, reference, rotation)?;
+        Ok(Placed {
+            reference: reference.clone(),
+            origin,
+            rotation,
+            courtyard: g.courtyard.shift(origin),
+            keep: g.keep.shift(origin),
+        })
+    };
+    let mut fixed = Vec::new();
+    for hole in e.holes() {
+        let i = index(&hole.reference)
+            .ok_or_else(|| internal(&hole.reference, "a declared mounting hole is not drawn"))?;
+        fixed.push((i, placed_at(i, at(hole.x_um, hole.y_um), 0)?));
+    }
+    let (holes, keep_outs) = route::envelope_rects(top_left, e);
+    let declared = fixed.len();
+    for f in e.fixed() {
+        // `validate` refuses a reference no declared part has (step 28)
+        let i = index(&f.reference)
+            .ok_or_else(|| internal(&f.reference, "a declared fixed part is not drawn"))?;
+        // The MCU's turn is the placer's 0, and an oriented IMU's is its seat's.
+        if (Some(i) == mcu || items[i].part.seat.is_some()) && f.rotation != items[i].rotation {
+            return Err(refuse(
+                "FixedPartRotation",
+                &f.reference,
+                format!(
+                    "is turned by {} degrees; the board turns it by {} only (the MCU's frame, or the IMU's declared orientation)",
+                    f.rotation, items[i].rotation
+                ),
+            ));
+        }
+        fixed.push((i, placed_at(i, at(f.x_um, f.y_um), f.rotation)?));
+    }
+    for (_, p) in &fixed {
+        if !board.contains(p.courtyard) {
+            return Err(refuse(
+                "FixedPartOffBoard",
+                &p.reference,
+                format!(
+                    "has its courtyard ({}) outside the {} x {} mm outline",
+                    span(p.courtyard, board),
+                    mm(w),
+                    mm(h)
+                ),
+            ));
+        }
+    }
+    for (_, p) in &fixed[declared..] {
+        if let Some((hole, _)) = holes.iter().find(|(_, r)| r.overlaps(p.courtyard)) {
+            return Err(refuse(
+                "FixedPartOnHole",
+                &p.reference,
+                format!("has its courtyard on mounting hole `{hole}`'s keep-out"),
+            ));
+        }
+    }
+    for (_, p) in &fixed {
+        if let Some(k) = keep_outs.iter().position(|r| r.overlaps(p.courtyard)) {
+            return Err(refuse(
+                "FixedPartOnKeepOut",
+                &p.reference,
+                format!("has its courtyard on board.envelope.keep_outs[{k}]"),
+            ));
+        }
+    }
+    for (n, (_, a)) in fixed.iter().enumerate() {
+        if let Some((_, b)) = fixed[n + 1..].iter().find(|(_, b)| b.keep.overlaps(a.keep)) {
+            return Err(refuse(
+                "FixedPartsOverlap",
+                &b.reference,
+                format!("has its keep-out box on `{}`'s, also fixed", a.reference),
+            ));
+        }
+    }
+    Ok(Frame {
+        board,
+        fixed,
+        holes,
+        keep_outs,
+    })
+}
+
+/// `AET-WO-1325`: inside an envelope, the band along each edge that its
+/// connectors' row takes ([`BOUNDED_PLAN`], as [`place_connectors`] lays
+/// it), kept clear of every other part: the deepest connector of the row,
+/// cable side on the edge, and [`IC_GAP_NM`] beyond it. A fixed connector
+/// takes no band.
+fn connector_bands(
+    items: &[Item<'_>],
+    f: &Frame,
+    rank: Option<&[usize]>,
+) -> Result<Vec<Rect>, EmitError> {
+    let (sides, _) = connector_edges(items, BOUNDED_PLAN, rank);
+    let mut depth: BTreeMap<u16, i64> = BTreeMap::new();
+    for (i, rot) in sides.into_iter().filter(|(i, _)| !f.is_fixed(*i)) {
+        let item = &items[i];
+        let mut deepest = 0;
+        for turn in [0u16, 180] {
+            let g = geometry_at(&item.fp, &item.part.reference, turn)?;
+            deepest = deepest.max(g.keep.union(g.courtyard).y1 - g.keep.union(g.courtyard).y0);
+        }
+        let d = depth.entry(rot).or_default();
+        *d = (*d).max(deepest + IC_GAP_NM + SNAP);
+    }
+    let (b, far) = (f.board, FAR_NM);
+    Ok(depth
+        .into_iter()
+        .map(|(rot, d)| match rot {
+            0 => Rect {
+                x0: -far,
+                y0: b.y1 - d,
+                x1: far,
+                y1: far,
+            },
+            90 => Rect {
+                x0: b.x1 - d,
+                y0: -far,
+                x1: far,
+                y1: far,
+            },
+            _ => Rect {
+                x0: -far,
+                y0: -far,
+                x1: b.x0 + d,
+                y1: far,
+            },
+        })
+        .collect())
+}
+
+/// `r` in millimetres from the outline's top-left corner, for a message.
+fn span(r: Rect, board: Rect) -> String {
+    format!(
+        "{}, {} to {}, {} mm",
+        mm(r.x0 - board.x0),
+        mm(r.y0 - board.y0),
+        mm(r.x1 - board.x0),
+        mm(r.y1 - board.y0)
+    )
+}
+
+/// `AET-WO-1325`: the finished layout against its frame, whatever path set
+/// each position, so a path that ignored an obstacle fails closed: every
+/// fixed part at its declared place, and every other part's courtyard and
+/// keep-out box on the outline and its keep-out box off each hole's keep-out
+/// and each keep-out rectangle.
+fn judge_frame(f: &Frame, placed: &[Placed]) -> Result<(), EmitError> {
+    let unreachable = |reference: &str, why: String| EmitError::EnvelopeUnreachable {
+        reference: Some(reference.to_owned()),
+        why: format!("`{reference}` {why}"),
+    };
+    for (i, p) in &f.fixed {
+        if placed[*i] != *p {
+            return Err(unreachable(&p.reference, "is fixed, and was moved".into()));
+        }
+    }
+    for (i, p) in placed.iter().enumerate() {
+        // A fixed part was judged as declared ([`frame`]); its silkscreen
+        // past the edge is DRC's to judge.
+        if f.is_fixed(i) {
+            continue;
+        }
+        if !f.board.contains(p.courtyard) || !f.board.contains(p.keep) {
+            return Err(unreachable(
+                &p.reference,
+                format!(
+                    "lands at {}, off the outline",
+                    span(p.keep.union(p.courtyard), f.board)
+                ),
+            ));
+        }
+        if let Some((hole, _)) = f.holes.iter().find(|(_, r)| r.overlaps(p.keep)) {
+            return Err(unreachable(
+                &p.reference,
+                format!("lands on mounting hole `{hole}`'s keep-out"),
+            ));
+        }
+        if let Some(k) = f.keep_outs.iter().position(|r| r.overlaps(p.keep)) {
+            return Err(unreachable(
+                &p.reference,
+                format!("lands on board.envelope.keep_outs[{k}]"),
+            ));
+        }
     }
     Ok(())
 }
@@ -1362,6 +1759,7 @@ fn compact(
     rule: &[Rule],
     approach: &[Rect],
     rank: &[usize],
+    (blocked, fixed): (&[Rect], &[usize]),
 ) -> Result<(), EmitError> {
     // How a member moves: [`shift`]; a unit test may put a broken mover in
     // its own thread's place (the seam, test builds only).
@@ -1378,12 +1776,14 @@ fn compact(
     };
     // Connectors are not placed yet, so none is a group.
     let mut groups: Vec<Vec<usize>> = (0..items.len())
-        .filter(|&i| Some(i) != mcu && is_ic(items[i].part) && placed[i].is_some())
+        .filter(|&i| {
+            Some(i) != mcu && is_ic(items[i].part) && placed[i].is_some() && !fixed.contains(&i)
+        })
         .map(|i| {
             let mut members = vec![i];
-            members.extend(
-                (0..items.len()).filter(|&j| anchor_of[j] == Some(i) && !is_ic(items[j].part)),
-            );
+            members.extend((0..items.len()).filter(|&j| {
+                anchor_of[j] == Some(i) && !is_ic(items[j].part) && !fixed.contains(&j)
+            }));
             members
         })
         .collect();
@@ -1400,6 +1800,7 @@ fn compact(
             k.x0 >= core.x0
                 && k.x1 <= core.x1
                 && approach.iter().all(|a| !a.overlaps(k))
+                && blocked.iter().all(|b| !b.overlaps(k))
                 && (0..items.len()).all(|o| {
                     members.contains(&o)
                         || placed[o]
@@ -1603,6 +2004,7 @@ fn place_anchored(
     at: (i64, i64),
     a: &schematic::Anchor,
     taken: &[(Rect, i64)],
+    no_spot: &dyn Fn(&str) -> EmitError,
 ) -> Result<Placed, EmitError> {
     let reference = &item.part.reference;
     let mut pairs = Vec::new();
@@ -1659,8 +2061,7 @@ fn place_anchored(
             ));
         }
     }
-    best.map(|(_, p)| p)
-        .ok_or_else(|| internal(reference, "no free spot within a metre"))
+    best.map(|(_, p)| p).ok_or_else(|| no_spot(reference))
 }
 
 /// The connectors, on the edges `plan` names (`AET-WO-4300f`, ruled D7: a
@@ -1681,6 +2082,7 @@ fn place_connectors(
     plan: EdgePlan,
     rank: Option<&[usize]>,
     skip: &[usize],
+    board: Option<Rect>,
 ) -> Result<Edges, EmitError> {
     let (mut sides, gap) = connector_edges(items, plan, rank);
     sides.retain(|(i, _)| !skip.contains(i));
@@ -1688,9 +2090,13 @@ fn place_connectors(
     if sides.is_empty() {
         return Ok(edges);
     }
+    // Inside an envelope, the parts the placer placed: a fixed part (a hole
+    // in a corner) is the frame's to judge, not the row's to clear.
     let core = placed
         .iter()
-        .flatten()
+        .enumerate()
+        .filter(|(i, _)| board.is_none() || !skip.contains(i))
+        .filter_map(|(_, p)| p.as_ref())
         .map(|p| p.keep)
         .reduce(Rect::union)
         .ok_or_else(|| EmitError::Internal("connectors with no other part".into()))?;
@@ -1735,9 +2141,9 @@ fn place_connectors(
         // The frame: a board point p is rotate(360 - rot, p) in it, and a
         // frame point q is rotate(rot, q) on the board.
         let back = (360 - rot) % 360;
-        let fcore = {
-            let a = route::rotate(back, (core.x0, core.y0));
-            let b = route::rotate(back, (core.x1, core.y1));
+        let turned = |r: Rect| {
+            let a = route::rotate(back, (r.x0, r.y0));
+            let b = route::rotate(back, (r.x1, r.y1));
             Rect {
                 x0: a.0.min(b.0),
                 y0: a.1.min(b.1),
@@ -1745,6 +2151,7 @@ fn place_connectors(
                 y1: a.1.max(b.1),
             }
         };
+        let fcore = turned(core);
         let mut edge = up(fcore.y1 + MARGIN_NM);
         for &i in &row {
             let g = frame[&i].0;
@@ -1762,6 +2169,30 @@ fn place_connectors(
             .sum::<i64>()
             - gap;
         let mut x = fcore.centre().0 - width / 2;
+        // `AET-WO-1325`: inside an envelope the edge is the outline's own,
+        // which must leave the row its room past the parts, and the row
+        // lies along it, inside its margins
+        if let Some(fb) = board.map(turned) {
+            let unreachable = |why: String| EmitError::EnvelopeUnreachable {
+                reference: items.get(row[0]).map(|it| it.part.reference.clone()),
+                why,
+            };
+            if fb.y1 < edge {
+                return Err(unreachable(format!(
+                    "the connectors' row needs {} mm from the parts to its edge, and the outline leaves {}",
+                    mm(edge - fcore.y1),
+                    mm(fb.y1 - fcore.y1)
+                )));
+            }
+            if width > fb.x1 - fb.x0 - 2 * MARGIN_NM {
+                return Err(unreachable(format!(
+                    "the connectors' row is {} mm long, more than its edge less its margins",
+                    mm(width)
+                )));
+            }
+            edge = fb.y1;
+            x = x.clamp(fb.x0 + MARGIN_NM, fb.x1 - MARGIN_NM - width);
+        }
         for &i in &row {
             let (item, (g, turn)) = (&items[i], frame[&i]);
             let at = (up(x - g.keep.x0), down(edge - g.courtyard.y1));
@@ -2062,9 +2493,13 @@ fn items(parts: &[Part]) -> Result<Vec<Item<'_>>, EmitError> {
         let turned = schematic::is_connector(part)
             && aethelgard_ir::connectors::opening(&part.value)
                 .is_some_and(|o| o.toward == aethelgard_ir::connectors::Toward::MinusY);
+        // A mounting hole sits by the edge, where its reference, above it on
+        // the silkscreen, would be clipped (`AET-WO-1325`, measured: KiCad's
+        // `silk_edge_clearance` on H1 at 4 mm from a corner).
         if part.owner.as_ref().is_some_and(|o| o.anchor.is_some())
             || (rings && part.lib_id == schematic::MCU)
             || turned
+            || part.lib_id == schematic::MOUNTING_HOLE
         {
             reference_on_fab(&mut fp);
         }
@@ -2423,6 +2858,7 @@ fn layout_of(
     pairs: &[[String; 2]],
     bound: Option<OutlineBound>,
     power: Option<&str>,
+    frame: Option<&Frame>,
 ) -> Result<Layout, EmitError> {
     let over = |e: &EmitError| match *e {
         EmitError::OutlineUnreachable {
@@ -2432,13 +2868,18 @@ fn layout_of(
         } => Some((over_um_w.max(over_um_h), over_um_w + over_um_h)),
         _ => None,
     };
-    let mut best = match attempt(items, moves, pairs, bound, 0, power) {
-        Err(e) if over(&e).is_some() => e,
+    // `AET-WO-1325`: inside an envelope, a placement that leaves a part no
+    // room is tried again as a missed bound is; the first such refusal is
+    // kept when no seed fits.
+    let retry =
+        |e: &EmitError| over(e).is_some() || matches!(e, EmitError::EnvelopeUnreachable { .. });
+    let mut best = match attempt(items, moves, pairs, bound, 0, power, frame) {
+        Err(e) if retry(&e) => e,
         done => return done,
     };
     for seed in 1..=RESEEDS {
-        match attempt(items, moves, pairs, bound, seed, power) {
-            Err(e) if over(&e).is_some() => {
+        match attempt(items, moves, pairs, bound, seed, power, frame) {
+            Err(e) if retry(&e) => {
                 if over(&e) < over(&best) {
                     best = e;
                 }
@@ -2807,7 +3248,7 @@ fn alone(
         keep: core,
     });
     let skip: Vec<usize> = (0..items.len()).filter(|i| !set.contains(i)).collect();
-    let e = place_connectors(items, &mut sub, plan, rank, &skip)?;
+    let e = place_connectors(items, &mut sub, plan, rank, &skip, None)?;
     let union = set
         .iter()
         .filter_map(|&i| sub[i].as_ref().map(|p| p.keep))
@@ -3144,8 +3585,9 @@ fn attempt(
     bound: Option<OutlineBound>,
     seed: u64,
     power: Option<&str>,
+    frame: Option<&Frame>,
 ) -> Result<Layout, EmitError> {
-    let (mut placed, edges) = place(items, pairs, bound.is_some(), seed, power)?;
+    let (mut placed, edges) = place(items, pairs, bound.is_some(), seed, power, frame)?;
     let edge = edges.bottom;
     for (reference, origin, rotation) in moves {
         if !matches!(rotation, 0 | 90 | 180 | 270) {
@@ -3225,7 +3667,14 @@ fn attempt(
         });
         region.extend(s.south);
     }
-    if let Some(b) = bound {
+    // `AET-WO-1325`: an envelope's outline is exact, and holds every part
+    if let Some(f) = frame {
+        outline = f.board;
+        judge_frame(f, &placed)?;
+    }
+    // Inside an envelope the outline is exact and judged above (`validate`
+    // holds it inside `max_outline_um`).
+    if let Some(b) = bound.filter(|_| frame.is_none()) {
         let boxes: Vec<(&str, Rect)> = placed
             .iter()
             .map(|p| (p.reference.as_str(), antenna.on_board(p)))
@@ -3251,7 +3700,7 @@ fn attempt(
 /// The placement and pad nets `write` uses.
 #[cfg(test)]
 fn layout(parts: &[Part]) -> Result<Layout, EmitError> {
-    layout_of(&items(parts)?, &[], &[], None, None)
+    layout_of(&items(parts)?, &[], &[], None, None, None)
 }
 
 /// A pad's or a text's `(at x y [a])` with the footprint's rotation added to
@@ -3299,7 +3748,7 @@ pub(crate) fn write_moved(
     moves: &[Move],
     bound: Option<OutlineBound>,
 ) -> Result<String, EmitError> {
-    let (footprints, outline, _) = placed(project, parts, stack, moves, bound)?;
+    let (footprints, outline, _) = placed(project, parts, stack, moves, bound, None)?;
     write_placed_at(
         project,
         footprints,
@@ -3317,11 +3766,13 @@ pub(crate) fn placed(
     stack: &crate::stack::Stack,
     moves: &[Move],
     bound: Option<OutlineBound>,
+    envelope: Option<&aethelgard_ir::envelope::Envelope>,
 ) -> Result<(Vec<Sx>, Rect, Vec<Rect>), EmitError> {
     let items = items(parts)?;
     let pairs: Vec<[String; 2]> = stack.pairs.iter().map(|p| p.nets.clone()).collect();
     let power = stack.power_ground.as_deref();
-    let layout = layout_of(&items, moves, &pairs, bound, power)?;
+    let frame = envelope.map(|e| frame(&items, e)).transpose()?;
+    let layout = layout_of(&items, moves, &pairs, bound, power, frame.as_ref())?;
     let mut order: Vec<usize> = (0..items.len()).collect();
     order.sort_by(|&a, &b| items[a].part.reference.cmp(&items[b].part.reference));
     // `place` returns each item's placement at the item's index.
@@ -3426,6 +3877,9 @@ pub(crate) fn write_placed_at(
         Sx::List(vec![Sx::atom("layer"), Sx::str("Edge.Cuts")]),
         uuid_sx(&format!("{project}/outline")),
     ]));
+    for (i, a) in route::envelope_areas(o, stack).iter().enumerate() {
+        out.push(envelope_zone(project, i, a));
+    }
     if let Some(routed) = &routed {
         // `AET-WO-4423` A3: each sense branch's pour keep-out
         let areas = route::sense::areas(&board, routed).map_err(EmitError::BoardUnroutable)?;
@@ -3504,6 +3958,23 @@ fn join(fp: &mut Sx, stack: &crate::stack::Stack) {
             if on_ground && let Some(items) = pad.items_mut() {
                 items.push(Sx::node("zone_connect", &[join]));
             }
+        }
+    }
+    // `AET-WO-1325`: a mounting hole's pad comes with KiCad's own
+    // `zone_connect`, inert on a pad that is connected to nothing (its net
+    // KiCad's `unconnected-(…)`, which no fill carries); it is dropped, so
+    // every through-hole pad's join is the declared one
+    // (`route::grid::join_of`).
+    for pad in fp.items_mut().into_iter().flatten() {
+        if pad.head() == Some("pad")
+            && pad.arg(2) == Some("thru_hole")
+            && pad
+                .child("net")
+                .and_then(|n| n.arg(n.items().len() - 1))
+                .is_none_or(|net| net.starts_with(parity::UNCONNECTED))
+            && let Some(items) = pad.items_mut()
+        {
+            items.retain(|c| c.head() != Some("zone_connect"));
         }
     }
     let declared = fp
@@ -3664,6 +4135,27 @@ fn keep_out(project: &str, a: &route::sense::Area) -> Result<Sx, EmitError> {
     ]))
 }
 
+/// A declared envelope's rule area (`AET-WO-1325`, [`route::envelope_areas`]):
+/// on its one layer, with no net, drawn as its rectangle.
+fn envelope_zone(project: &str, i: usize, a: &route::EnvelopeArea) -> Sx {
+    let r = a.rect;
+    Sx::List(vec![
+        Sx::atom("zone"),
+        Sx::List(vec![Sx::atom("layer"), Sx::str(&a.layer)]),
+        uuid_sx(&format!("{project}/envelope/{i}")),
+        Sx::List(vec![Sx::atom("name"), Sx::str(&a.name)]),
+        Sx::node("hatch", &["edge", "0.5"]),
+        Sx::List(
+            std::iter::once(Sx::atom("keepout"))
+                .chain(a.forbids().iter().map(|&(kind, no)| {
+                    Sx::node(kind, &[if no { "not_allowed" } else { "allowed" }])
+                }))
+                .collect(),
+        ),
+        polygon(&[(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)]),
+    ])
+}
+
 /// `(polygon (pts (xy ..) ..))` through `corners`.
 fn polygon(corners: &[(i64, i64)]) -> Sx {
     let pts = std::iter::once(Sx::atom("pts"))
@@ -3815,6 +4307,54 @@ mod tests {
 
     use super::*;
 
+    /// `AET-WO-1325`: the final judge refuses whatever path broke the frame,
+    /// each by name: a fixed part moved; another part off the outline, on a
+    /// hole's keep-out, or on a keep-out rectangle.
+    #[test]
+    fn the_frame_judge_refuses_each_broken_frame() {
+        let r = |x0, y0, x1, y1| Rect { x0, y0, x1, y1 };
+        let at = |reference: &str, b: Rect| Placed {
+            reference: reference.into(),
+            origin: (b.x0, b.y0),
+            rotation: 0,
+            courtyard: b,
+            keep: b,
+        };
+        let hole = at("H1", r(0, 0, 4, 4));
+        let f = Frame {
+            board: r(0, 0, 100, 100),
+            fixed: vec![(0, hole.clone())],
+            holes: vec![("H1".into(), r(0, 0, 8, 8))],
+            keep_outs: vec![r(50, 50, 60, 60)],
+        };
+        let fine = at("C1", r(20, 20, 30, 30));
+        assert!(judge_frame(&f, &[hole.clone(), fine.clone()]).is_ok());
+        for (placed, why) in [
+            (
+                vec![at("H1", r(1, 0, 5, 4)), fine.clone()],
+                "is fixed, and was moved",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(95, 20, 105, 30))],
+                "off the outline",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(6, 6, 12, 12))],
+                "mounting hole `H1`",
+            ),
+            (
+                vec![hole.clone(), at("C1", r(55, 55, 58, 58))],
+                "keep_outs[0]",
+            ),
+        ] {
+            let e = judge_frame(&f, &placed).unwrap_err();
+            assert!(
+                matches!(&e, EmitError::EnvelopeUnreachable { why: w, .. } if w.contains(why)),
+                "{why}: {e}"
+            );
+        }
+    }
+
     /// How a placed part moves by `d`: [`shift`], or a test's broken one.
     type Mover = fn(&mut Placed, (i64, i64));
 
@@ -3865,7 +4405,7 @@ mod tests {
             ),
         ];
         let items = items(&parts).unwrap();
-        let ok = layout_of(&items, &[], &[], Some(bound(100, 100)), None);
+        let ok = layout_of(&items, &[], &[], Some(bound(100, 100)), None, None);
         assert!(ok.is_ok(), "the design compacts with shift");
         let keep_left_behind: Mover = |p, d| {
             p.origin = (p.origin.0 + d.0, p.origin.1 + d.1);
@@ -3878,7 +4418,7 @@ mod tests {
         ] {
             MOVE.with(|m| m.set(mover));
             let t = std::time::Instant::now();
-            let Err(e) = layout_of(&items, &[], &[], Some(bound(100, 100)), None) else {
+            let Err(e) = layout_of(&items, &[], &[], Some(bound(100, 100)), None, None) else {
                 panic!("{why}: compaction was not refused");
             };
             let took = t.elapsed();
@@ -4576,8 +5116,9 @@ mod tests {
             (None, ports_swapped),
         ] {
             assert_ne!(fp(&parts, "J5"), fp(&renamed, "J5"));
-            let place =
-                |p: &[Part]| layout_of(&items(p).unwrap(), &[], &[], b, Some("GND_PWR")).unwrap();
+            let place = |p: &[Part]| {
+                layout_of(&items(p).unwrap(), &[], &[], b, Some("GND_PWR"), None).unwrap()
+            };
             let l = place(&parts);
             let mut row: Vec<_> = l
                 .placed
@@ -4758,7 +5299,7 @@ mod tests {
             parts.push(connector(name, r, None));
         }
         let items = items(&parts).unwrap();
-        let l = layout_of(&items, &[], &[], Some(bound(100, 100)), None).unwrap();
+        let l = layout_of(&items, &[], &[], Some(bound(100, 100)), None, None).unwrap();
         let o = l.outline;
         let at = |r: &str| l.placed.iter().find(|p| p.reference == r).unwrap();
         // The canonical rank, by courtyard (none carries a net): J10, J3,
@@ -4797,7 +5338,7 @@ mod tests {
             u32::try_from(h / 1_000_000 + 1).unwrap(),
         );
         bound_holds(&parts, tight).unwrap();
-        match layout_of(&items, &[], &[], Some(tight), None) {
+        match layout_of(&items, &[], &[], Some(tight), None, None) {
             Err(EmitError::OutlineUnreachable {
                 reached_um_w,
                 over_um_w,
@@ -5147,7 +5688,7 @@ mod tests {
         let parts = bounded_design();
         let b = Some(bound(100, 100));
         same_in_every_order(&parts, |p| {
-            let l = layout_of(&items(p).unwrap(), &[], &[], b, None).unwrap();
+            let l = layout_of(&items(p).unwrap(), &[], &[], b, None, None).unwrap();
             let mut placed: Vec<_> = l
                 .placed
                 .iter()
@@ -5182,7 +5723,7 @@ mod tests {
         let place = |p: &[Part], b| {
             name_free(
                 p,
-                &layout_of(&items(p).unwrap(), &[], &[], b, None).unwrap(),
+                &layout_of(&items(p).unwrap(), &[], &[], b, None, None).unwrap(),
             )
         };
         let b = Some(bound(100, 100));
@@ -5226,7 +5767,7 @@ mod tests {
         ];
         let pairs = [["DP".to_owned(), "DN".to_owned()]];
         let items = items(&parts).unwrap();
-        let l = layout_of(&items, &[], &pairs, Some(bound(100, 100)), None).unwrap();
+        let l = layout_of(&items, &[], &pairs, Some(bound(100, 100)), None, None).unwrap();
         let mcu = l.placed.iter().position(|p| p.reference == "U1").unwrap();
         let strips = approaches(&items[0], l.placed[mcu].courtyard, &pairs);
         assert!(!strips.is_empty());
