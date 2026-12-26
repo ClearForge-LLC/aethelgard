@@ -542,18 +542,21 @@ fn an_mcu_part_with_no_pin_table_is_refused_by_validate_on_every_path() {
     let mut bench: Value =
         serde_json::from_slice(&std::fs::read(example("sentinel-02-bench.json")).unwrap()).unwrap();
     bench["mcu"]["part"] = Value::from("NOTAPART");
+    // `AET-WO-5105` (Amendment 1, Q1 (a)): decided first by the predicate,
+    // naming the part, the gate and `mcu.part`; before 5105 `UnknownPart`, in
+    // `pin_table`'s words, with no path (`AET-WO-5102`).
     let r = assert_refused(
         &run(&["validate"], bench.to_string().as_bytes()),
         2,
-        "UnknownPart",
+        "PartNotModelled",
     );
     assert_eq!(r["error"]["id"], "NOTAPART", "{r}");
-    // `AET-WO-5102`: decided by the family, in `pin_table`'s words, no path.
     assert_eq!(
-        r["error"]["message"], "no pin table for part `NOTAPART`; only `STM32H753ZITx` is known",
+        r["error"]["message"],
+        "`NOTAPART` is not a part the validate gate models, so it computes nothing from it",
         "{r}"
     );
-    assert!(r["error"].get("path").is_none(), "{r}");
+    assert_eq!(r["error"]["path"], "mcu.part", "{r}");
 }
 
 /// `AET-WO-4418` I3 (ruled 2026-12-02T09:36Z (a)): a crystal board's

@@ -274,7 +274,14 @@ fn a_part_with_no_family_is_not_drawn() {
         let spec: Specification = serde_json::from_value(v).unwrap();
         let mut table = h753.clone();
         table.part = table_part.into();
+        // `AET-WO-5105` Q4: a part the emitter does not model is
+        // `PartNotModelled`, before the table is compared (`UnknownPart`
+        // before 5105); the held part on another table stays `UnknownPart`.
         match Drawing::of(&spec, &solved, &table) {
+            Err(EmitError::PartNotModelled(e)) if spec_part != "STM32H753ZITx" => assert_eq!(
+                (e.part.as_str(), e.gate),
+                (spec_part, aethelgard_ir::family::Gate::Emit)
+            ),
             Err(EmitError::UnknownPart {
                 reference,
                 part,
