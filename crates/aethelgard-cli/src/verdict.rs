@@ -187,6 +187,25 @@ pub struct TwinEntry {
 }
 
 impl Twin {
+    /// The twin a boot loaded: stock, or a guarded run's entries. Its release and ledger whole until Amendment 1's
+    /// per-class entries replace them.
+    pub fn of(tviburi: Option<&TviburiReport>) -> Self {
+        let Some(t) = tviburi else {
+            return Self::Stock;
+        };
+        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        Self::Guarded(
+            [(TVIBURI, &t.release), (TVIBURI_LEDGER, &t.ledger)]
+                .into_iter()
+                .map(|(name, sha)| TwinEntry {
+                    name: name.to_owned(),
+                    version: None,
+                    sha256: sha.trim_start_matches("sha256:").to_owned(),
+                })
+                .collect(),
+        )
+    }
+
     /// The header's `twin` row version (BQ3): `stock` or `tviburi`.
     pub fn kind(&self) -> &'static str {
         match self {

@@ -29,10 +29,10 @@ use common::*;
 /// version 17), `AET-WO-1211c` (`aec9e66e…9c59`, version 18), `AET-WO-2310`
 /// (`c91d20e6…5541`, version 19; the synthetic header names no tool, so the
 /// tool entries' third item, a hash or nothing, is absent from it) and
-/// `AET-WO-4400i` (`78853df7…8eb6`, version 20) and `AET-WO-4417d2c`
-/// (version 21) each changed the version byte alone.
+/// `AET-WO-4400i` (`78853df7…8eb6`, version 20), `AET-WO-4417d2c`
+/// (`5814a320…0891`, version 21) and `AET-WO-4420` (version 22) each changed the version byte alone.
 const GOLDEN_TRACE_SHA256: &str =
-    "5814a320ead5d2e1d54c47881c779c1d0fdbb4b895b797e26057cf8fd5010891";
+    "9754fd083cdcbbb57344e658f4fa93a99c7ab19196dbc8c6d748aae438b21721";
 /// The golden `state_hash`. Same rule. It was `535db225…adac4` (manifest
 /// version 1) until `AET-WO-0400a` made the chain hash each event's delta,
 /// then `af2d46bb…b4939` until `AET-WO-2300` changed the header it starts
@@ -48,8 +48,9 @@ const GOLDEN_TRACE_SHA256: &str =
 /// `4b06f855…c3cbf2` until `AET-WO-3305` did, then `f4c133fa…34c693` until
 /// `AET-WO-2305` did, then `707d5af0…970773` until `AET-WO-1211c` did, then
 /// `fb34fc99…4226d1` until `AET-WO-2310` did, then `04b7c603…fa9b68` until
-/// `AET-WO-4400i` did, then `c357d1b6…18ed75` until `AET-WO-4417d2c` did.
-const GOLDEN_STATE_HASH: &str = "a7ba9c739c24622cc76fb6d6e63c76ffdbcdb7920a44923780bd5ce2dc083e49";
+/// `AET-WO-4400i` did, then `c357d1b6…18ed75` until `AET-WO-4417d2c` did, then `a7ba9c73…083e49` until
+/// `AET-WO-4420` did.
+const GOLDEN_STATE_HASH: &str = "91469601a094e8da8a14ee92b565c251a68987589639ce6f5e7c4d58f4d6b177";
 
 #[test]
 fn golden_trace_and_state_hash_are_pinned() {
@@ -78,6 +79,11 @@ fn golden_trace_and_state_hash_are_pinned() {
     let at = 1 + 1 + "aethelgard-trace".len();
     assert_eq!(u64::from(bytes[at]), aethelgard_chaos::event::TRACE_VERSION);
     let mut bytes = bytes.clone();
+    bytes[at] = 21;
+    assert_eq!(
+        hex(&Sha256::digest(&bytes)),
+        "5814a320ead5d2e1d54c47881c779c1d0fdbb4b895b797e26057cf8fd5010891"
+    );
     bytes[at] = 20;
     assert_eq!(
         hex(&Sha256::digest(&bytes)),

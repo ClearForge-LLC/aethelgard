@@ -4057,8 +4057,13 @@ fn an_archived_input_run_replays_from_its_trace_alone() {
     assert_eq!(rv["frames"], 2, "{rv}");
     assert_eq!(rv["witness"], v["boot"]["input"]["witness"], "{rv}");
     // 16 KiB of capture is six parts of at most 3 KiB; the input one; the
-    // stimuli one (none, on the reference board).
-    assert_eq!(rv["event_count"], 1 + 1 + tx.len().div_ceil(3072), "{rv}");
+    // stimuli one (none, on the reference board); and kind 42, since this test build's Renode stands in
+    // (`AET-WO-4420` BQ4, FQ1 (a)).
+    assert_eq!(
+        rv["event_count"],
+        1 + 1 + tx.len().div_ceil(3072) + 1,
+        "{rv}"
+    );
     // Written again: the run exists.
     let input = input_file(
         &dir,
@@ -4128,18 +4133,7 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
         parts: 1,
         bytes: ardupilot_tx("reject"),
     };
-    let write = |seed: u8, named: [u8; 32], records: Vec<Record>| -> PathBuf {
-        let header = Header {
-            run_id: [seed; 16],
-            artifacts: vec![
-                ("firmware".into(), [1; 32]),
-                ("input".into(), named),
-                ("platform".into(), [2; 32]),
-                ("specification".into(), [3; 32]),
-            ],
-            tools: vec![("renode".into(), "1.17.0".into())],
-            tool_sha256: Vec::new(),
-        };
+    let write_with = |seed: u8, header: Header, records: Vec<Record>| -> PathBuf {
         let run_dir = dir.0.join(hex(&[seed; 16]));
         let mut w = aethelgard_chaos::TraceWriter::create(&run_dir, &header).unwrap();
         // In the order given, each later than the last, so the reader, not
@@ -4150,6 +4144,9 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
         }
         w.commit().unwrap();
         run_dir
+    };
+    let write = |seed: u8, named: [u8; 32], records: Vec<Record>| {
+        write_with(seed, foreign_header([seed; 16], named), records)
     };
     let empty = Dir::new("empty");
     let replay = |run_dir: &Path| {
@@ -4180,6 +4177,73 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
     assert_eq!(
         (code, &v["error"]["kind"]),
         (Some(2), &Value::from("InputHashMismatch")),
+        "{v}"
+    );
+    // `AET-WO-4420` FQ1 (a), fail closed: a header without the twin's rows, or with a stock run's `twin` over a
+    // guarded run's records, is refused by name; kind 42 after the input is not a foreign run's order.
+    let mut bare = foreign_header([20; 16], sha);
+    bare.tools.retain(|(n, _)| n != "twin");
+    let (code, v) = replay(&write_with(
+        20,
+        bare,
+        vec![input.clone(), stimuli.clone(), capture.clone()],
+    ));
+    assert_eq!(
+        (code, &v["error"]["kind"]),
+        (Some(2), &Value::from("NotAForeignRun")),
+        "{v}"
+    );
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("the header's tools are not the ones its records say judged the run"),
+        "{v}"
+    );
+    let guarded = Record::TviburiGuarded {
+        release: [3; 32],
+        ledger: [4; 32],
+        guarded: vec![("spi1".into(), "Tviburi.GuardedSTM32H7_SPI".into())],
+    };
+    let mut named_guarded = foreign_header([21; 16], sha);
+    named_guarded.tools.extend([
+        ("tviburi".into(), "tviburi".into()),
+        ("tviburi-ledger".into(), "tviburi".into()),
+    ]);
+    named_guarded.tool_sha256.extend([
+        ("tviburi".into(), [3; 32]),
+        ("tviburi-ledger".into(), [4; 32]),
+    ]);
+    named_guarded.tools.sort();
+    named_guarded.tool_sha256.sort();
+    let (code, v) = replay(&write_with(
+        21,
+        named_guarded,
+        vec![guarded, input.clone(), stimuli.clone(), capture.clone()],
+    ));
+    assert_eq!(
+        (code, &v["error"]["kind"]),
+        (Some(2), &Value::from("NotAForeignRun")),
+        "{v}"
+    );
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("the header's twin is not the one its records say ran"),
+        "{v}"
+    );
+    let late = Record::StandIns {
+        tools: vec!["renode".into()],
+    };
+    let (code, v) = replay(&write(
+        22,
+        sha,
+        vec![input.clone(), stimuli.clone(), capture.clone(), late],
+    ));
+    assert_eq!(
+        (code, &v["error"]["kind"]),
+        (Some(2), &Value::from("NotAForeignRun")),
         "{v}"
     );
     let (code, v) = replay(&write(
@@ -4270,7 +4334,7 @@ fn an_input_file_over_its_bound_is_refused() {
 /// replay refuses an archive whose input holds none, as the reader would.
 #[test]
 fn an_input_with_no_frame_is_refused_by_its_field_and_in_replay() {
-    use aethelgard_chaos::event::{Event, Header};
+    use aethelgard_chaos::event::Event;
     use aethelgard_chaos::record::Record;
     let named = |code: Option<i32>, v: &Value| {
         assert_eq!(code, Some(2), "{v}");
@@ -4291,17 +4355,7 @@ fn an_input_with_no_frame_is_refused_by_its_field_and_in_replay() {
     named(out.status.code(), &report(&out));
 
     let sha: [u8; 32] = <sha2::Sha256 as sha2::Digest>::digest(file).into();
-    let header = Header {
-        run_id: [1; 16],
-        artifacts: vec![
-            ("firmware".into(), [1; 32]),
-            ("input".into(), sha),
-            ("platform".into(), [2; 32]),
-            ("specification".into(), [3; 32]),
-        ],
-        tools: vec![("renode".into(), "1.17.0".into())],
-        tool_sha256: Vec::new(),
-    };
+    let header = foreign_header([1; 16], sha);
     let run_dir = dir.0.join(hex(&[1; 16]));
     let mut w = aethelgard_chaos::TraceWriter::create(&run_dir, &header).unwrap();
     let records = [
@@ -4729,3 +4783,27 @@ fn a_foreign_run_that_never_returns_is_killed_at_its_scaled_guard() {
 
 /// A Renode slower than the boot's guard: 125 s, past 120 s.
 const SLOW_RENODE: &str = "/bin/sleep 125";
+
+/// A foreign run's header as its writer gives it (`AET-WO-4420` FQ1 (a)): the engine, Renode, and the twin's rows
+/// (`twin` stock, Renode's hash, each stock Renode file at its pin), sorted.
+fn foreign_header(run_id: [u8; 16], input: [u8; 32]) -> aethelgard_chaos::event::Header {
+    let mut h = aethelgard_chaos::event::Header {
+        run_id,
+        artifacts: vec![
+            ("firmware".into(), [1; 32]),
+            ("input".into(), input),
+            ("platform".into(), [2; 32]),
+            ("specification".into(), [3; 32]),
+        ],
+        tools: vec![
+            ("aethelgard".into(), "0.4.0".into()),
+            ("renode".into(), "1.17.0".into()),
+        ],
+        tool_sha256: Vec::new(),
+    };
+    aethelgard_chaos::campaign::twin_rows(&mut h, aethelgard_chaos::campaign::TWIN_STOCK, [8; 32])
+        .unwrap();
+    h.tools.sort();
+    h.tool_sha256.sort();
+    h
+}

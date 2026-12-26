@@ -2989,6 +2989,18 @@ fn simulate_with(
         report.not_at_rest =
             aethelgard_twin::rest::not_at_rest(&r.topology, &r.image.identity.checks);
     }
+    // A guarded run's release and ledger, and which twin Renode loaded (`AET-WO-4420` BQ3): the verdict's and a
+    // foreign archive's alike.
+    let tviburi = release.map(|l| verdict::TviburiReport {
+        release: l.bound.release,
+        ledger: l.bound.ledger,
+        guarded: booted
+            .as_ref()
+            .and_then(|b| b.guarded.as_ref())
+            .map(|g| g.guarded.clone().into_iter().collect())
+            .unwrap_or_default(),
+    });
+    let twin = verdict::Twin::of(tviburi.as_ref());
     if let (Some(report), Some((d, archive)), Some((_, capture, _)), Some(r)) =
         (foreign_report.as_mut(), &declared, &timeline, &ready)
     {
@@ -3049,6 +3061,9 @@ fn simulate_with(
                         ),
                     ],
                     r.virtual_ns,
+                    &twin,
+                    tool.sha256.as_deref(),
+                    tviburi.as_ref(),
                 )?)
             }
             _ => None,
@@ -3144,39 +3159,14 @@ fn simulate_with(
     // A test's hang guard is on the verdict, a boot's or a load's
     // (`AET-WO-1919` (2)), so no run with one passes for a run without
     // (`simulate --wall-bound-ms`).
-    v.tviburi = release.map(|l| verdict::TviburiReport {
-        release: l.bound.release,
-        ledger: l.bound.ledger,
-        guarded: booted
-            .as_ref()
-            .and_then(|b| b.guarded.as_ref())
-            .map(|g| g.guarded.clone().into_iter().collect())
-            .unwrap_or_default(),
-    });
+    v.tviburi = tviburi;
     v.wall_bound_ms = (bounds.wall != default)
         .then(|| u64::try_from(bounds.wall.as_millis()).unwrap_or(u64::MAX));
     if let Some(r) = &ready {
         // `validate` read the topology's parts already, so the table is there.
         v.lifecycle = r.topology.lifecycle_banner().unwrap_or_default();
     }
-    // Which twin Renode loaded (`AET-WO-4420` BQ3), on every verdict that ran it. A guarded run's entries are its
-    // release and ledger whole until Amendment 1's per-class entries replace them.
-    v.twin = Some(match &v.tviburi {
-        None => verdict::Twin::Stock,
-        Some(t) => verdict::Twin::Guarded(
-            [
-                (aethelgard_chaos::campaign::TVIBURI, &t.release),
-                (aethelgard_chaos::campaign::TVIBURI_LEDGER, &t.ledger),
-            ]
-            .into_iter()
-            .map(|(name, sha)| verdict::TwinEntry {
-                name: name.to_owned(),
-                version: None,
-                sha256: sha.trim_start_matches("sha256:").to_owned(),
-            })
-            .collect(),
-        ),
-    });
+    v.twin = Some(twin);
     // What judged the boot, as each tool reported it (`AET-WO-2205` §1.1).
     if let Some(build) = build.filter(|_| ready.is_some()) {
         use aethelgard_chaos::campaign::{ENGINE, RENODE};
@@ -3210,12 +3200,6 @@ fn simulate_with(
         ));
     }
     v.tools.extend(tools);
-    // A guarded run's release and ledger judged it too (`AET-WO-4417d2c`).
-    if let Some(t) = &v.tviburi {
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
-        v.tools.push((TVIBURI, t.release.clone()));
-        v.tools.push((TVIBURI_LEDGER, t.ledger.clone()));
-    }
     v.tools.sort();
     Ok(v)
 }

@@ -1665,7 +1665,40 @@ fn a_kind_7_complete_flag_of_2_is_refused() {
 mod archived {
     use super::*;
     use aethelgard_chaos::Header;
-    use aethelgard_chaos::campaign::{ARTIFACTS, RUST_TOOLCHAIN, check_archived};
+    use aethelgard_chaos::campaign::{
+        ARTIFACTS, RENODE, RENODE_FILE, RENODE_FILES, RUST_TOOLCHAIN, TWIN, TWIN_STOCK,
+        TWIN_TVIBURI, check_archived,
+    };
+
+    /// `h` with the rows every twin run's header names (`AET-WO-4420` BQ2, BQ3), whatever it held of them:
+    /// `twin` stock, Renode's hash, and each stock Renode file at its pin, named for the header's Renode build.
+    fn twinned(mut h: Header) -> Header {
+        let ours = |n: &String| n == TWIN || n.starts_with(RENODE_FILE);
+        h.tools.retain(|(n, _)| !ours(n));
+        h.tool_sha256.retain(|(n, _)| !ours(n) && n != RENODE);
+        aethelgard_chaos::campaign::twin_rows(&mut h, TWIN_STOCK, [8; 32]).unwrap();
+        h.tools.sort();
+        h.tool_sha256.sort();
+        h
+    }
+
+    /// `names` with the twin's rows every run names, sorted.
+    fn named(names: &[&str]) -> Vec<String> {
+        let mut all: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
+        all.push(TWIN.into());
+        all.extend(
+            RENODE_FILES
+                .iter()
+                .map(|(p, _)| format!("{RENODE_FILE}{p}")),
+        );
+        all.sort();
+        all
+    }
+
+    /// `h`'s `name` row set to `version`.
+    fn set(h: &mut Header, name: &str, version: &str) {
+        h.tools.iter_mut().find(|(n, _)| n == name).unwrap().1 = version.into();
+    }
 
     const SCEN: [u8; 32] = [1; 32];
     const SPEC: [u8; 32] = [2; 32];
@@ -1675,7 +1708,7 @@ mod archived {
 
     fn header() -> Header {
         let hashes = [BASE, FW, SCEN, SPEC, TOPO];
-        Header {
+        twinned(Header {
             run_id: run_id(&SCEN, &SPEC, &FW),
             artifacts: ARTIFACTS
                 .iter()
@@ -1691,7 +1724,7 @@ mod archived {
                 ),
             ],
             tool_sha256: vec![(RUST_TOOLCHAIN.into(), [7; 32])],
-        }
+        })
     }
 
     fn records() -> Vec<Record> {
@@ -1802,7 +1835,7 @@ mod archived {
             ("renode".into(), "0.0.1+forged".into()),
             (RUST_TOOLCHAIN.into(), "rustc 0.0.1-forged".into()),
         ];
-        judged("ca-tools-any", &h, false).unwrap();
+        judged("ca-tools-any", &twinned(h), false).unwrap();
         // A computed line brings the bridge and its ngspice.
         let mut lines = records();
         lines.insert(
@@ -1811,7 +1844,7 @@ mod archived {
         );
         assert_eq!(
             aethelgard_chaos::campaign::tools_of(&lines),
-            ["aethelgard", "renode", "rust-toolchain"]
+            named(&["aethelgard", "renode", "rust-toolchain"])
         );
         lines.insert(
             3,
@@ -1830,13 +1863,13 @@ mod archived {
         );
         assert_eq!(
             aethelgard_chaos::campaign::tools_of(&lines),
-            [
+            named(&[
                 "aethelgard",
                 "aethelgard-bridge",
                 "ngspice",
                 "renode",
                 "rust-toolchain"
-            ]
+            ])
         );
         // A rail alone ran the bridge; ngspice is named only by a crossing.
         let rail = Record::RailDeclared {
@@ -1860,12 +1893,12 @@ mod archived {
         };
         assert_eq!(
             aethelgard_chaos::campaign::tools_of(std::slice::from_ref(&rail)),
-            [
+            named(&[
                 "aethelgard",
                 "aethelgard-bridge",
                 "renode",
                 "rust-toolchain"
-            ]
+            ])
         );
         let crossing = Record::RailCrossing {
             domain: "VDD".into(),
@@ -1876,18 +1909,17 @@ mod archived {
         };
         assert_eq!(
             aethelgard_chaos::campaign::tools_of(&[rail, crossing]),
-            [
+            named(&[
                 "aethelgard",
                 "aethelgard-bridge",
                 "ngspice",
                 "renode",
                 "rust-toolchain"
-            ]
+            ])
         );
     }
 
-    const HASHES: &str =
-        "the header's tool hashes are not ngspice's library and the toolchain's sysroot";
+    const HASHES: &str = "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's release and ledger";
 
     /// `records()` with a healthy computed line on each of a solved bus's
     /// two lines: the bridge and ngspice judged the run.
@@ -1922,31 +1954,56 @@ mod archived {
         // The toolchain missing from the tools, its hash with it.
         let mut h = header();
         h.tools.retain(|(n, _)| n != RUST_TOOLCHAIN);
-        h.tool_sha256.clear();
+        h.tool_sha256.retain(|(n, _)| n != RUST_TOOLCHAIN);
         assert_eq!(
             judged("ca-hash-no-toolchain", &h, false).unwrap_err(),
             "the header's tools are not the ones its records say judged the run"
         );
         // The toolchain named with no hash.
         let mut h = header();
-        h.tool_sha256.clear();
+        h.tool_sha256.retain(|(n, _)| n != RUST_TOOLCHAIN);
         assert_eq!(
             judged("ca-hash-toolchain-unhashed", &h, false).unwrap_err(),
             HASHES
         );
         // A host with no toolchain: `absent`, and no hash; with one, refused.
         let mut h = header();
-        h.tools[2].1 = TOOLCHAIN_ABSENT.into();
+        set(&mut h, RUST_TOOLCHAIN, TOOLCHAIN_ABSENT);
         assert_eq!(
             judged("ca-hash-absent-hashed", &h, false).unwrap_err(),
             HASHES
         );
-        h.tool_sha256.clear();
+        h.tool_sha256.retain(|(n, _)| n != RUST_TOOLCHAIN);
         judged("ca-hash-absent", &h, false).unwrap();
-        // A hash on renode, beside the toolchain's.
+        // A hash on the engine, beside the others; Renode unhashed (`AET-WO-4420` BQ2).
         let mut h = header();
-        h.tool_sha256.insert(0, ("renode".into(), [8; 32]));
-        assert_eq!(judged("ca-hash-renode", &h, false).unwrap_err(), HASHES);
+        h.tool_sha256.insert(0, ("aethelgard".into(), [8; 32]));
+        assert_eq!(judged("ca-hash-engine", &h, false).unwrap_err(), HASHES);
+        let mut h = header();
+        h.tool_sha256.retain(|(n, _)| n != RENODE);
+        assert_eq!(
+            judged("ca-hash-renode-unhashed", &h, false).unwrap_err(),
+            HASHES
+        );
+        // A stock Renode file off its pin, or named for another build than the header's Renode (BQ2): refused.
+        const PINNED: &str = "a Renode file the header names is not at its pin, or not named for the build that loaded it";
+        let file = format!("{RENODE_FILE}{}", RENODE_FILES[2].0);
+        let mut h = header();
+        h.tool_sha256
+            .iter_mut()
+            .find(|(n, _)| *n == file)
+            .unwrap()
+            .1[0] ^= 1;
+        assert_eq!(
+            judged("ca-hash-file-off-pin", &h, false).unwrap_err(),
+            PINNED
+        );
+        let mut h = header();
+        set(&mut h, &file, "1.17.0");
+        assert_eq!(
+            judged("ca-hash-file-other-build", &h, false).unwrap_err(),
+            PINNED
+        );
         // ngspice judged the run: its library is hashed, or refused.
         let tool = |n: &str| (n.to_owned(), "v".to_owned());
         let mut h = header();
@@ -1957,14 +2014,16 @@ mod archived {
             tool("renode"),
             tool(RUST_TOOLCHAIN),
         ];
+        h = twinned(h);
         assert_eq!(
             judged_records("ca-hash-ngspice-unhashed", &h, records_with_lines()).unwrap_err(),
             HASHES
         );
-        h.tool_sha256 = vec![(NGSPICE.into(), [9; 32]), (RUST_TOOLCHAIN.into(), [7; 32])];
+        h.tool_sha256.push((NGSPICE.into(), [9; 32]));
+        h.tool_sha256.sort();
         judged_records("ca-hash-ngspice", &h, records_with_lines()).unwrap();
         // ngspice hashed, the toolchain not.
-        h.tool_sha256.pop();
+        h.tool_sha256.retain(|(n, _)| n != RUST_TOOLCHAIN);
         assert_eq!(
             judged_records("ca-hash-ngspice-only", &h, records_with_lines()).unwrap_err(),
             HASHES
@@ -2024,8 +2083,10 @@ mod archived {
             r
         };
         let mut h = header();
+        set(&mut h, TWIN, TWIN_TVIBURI);
         h.tools.push((TVIBURI.into(), "sha256:03".into()));
         h.tools.push((TVIBURI_LEDGER.into(), "sha256:04".into()));
+        h.tools.sort();
         h.tool_sha256.push((TVIBURI.into(), [3; 32]));
         h.tool_sha256.push((TVIBURI_LEDGER.into(), [4; 32]));
         let summary = {
@@ -2040,6 +2101,7 @@ mod archived {
         );
         let mut one = header();
         one.tools.push((TVIBURI.into(), "sha256:03".into()));
+        one.tools.sort();
         one.tool_sha256.push((TVIBURI.into(), [3; 32]));
         assert_eq!(
             judged_records("ca-tvi-one", &one, records()).unwrap_err(),
@@ -2050,19 +2112,39 @@ mod archived {
             judged_records("ca-tvi-unnamed", &header(), guarded([3; 32])).unwrap_err(),
             TOOLS
         );
+        // A guarded run whose header says its twin was stock, and a stock run's that says tviburi
+        // (`AET-WO-4420` BQ3): refused.
+        const TWIN_RAN: &str = "the header's twin is not the one its records say ran: tviburi exactly when kind 41 is archived";
+        let mut said_stock = h.clone();
+        set(&mut said_stock, TWIN, TWIN_STOCK);
+        assert_eq!(
+            judged_records("ca-tvi-said-stock", &said_stock, guarded([3; 32])).unwrap_err(),
+            TWIN_RAN
+        );
+        let mut said_tviburi = header();
+        set(&mut said_tviburi, TWIN, TWIN_TVIBURI);
+        assert_eq!(
+            judged_records("ca-twin-said-tviburi", &said_tviburi, records()).unwrap_err(),
+            TWIN_RAN
+        );
         // Named but unhashed, or hashed as another release: refused.
         let mut unhashed = h.clone();
-        unhashed.tool_sha256.truncate(1);
+        unhashed.tool_sha256.retain(|(n, _)| n != TVIBURI_LEDGER);
         assert_eq!(
             judged_records("ca-tvi-unhashed", &unhashed, guarded([3; 32])).unwrap_err(),
-            "the header's tool hashes are not ngspice's library and the toolchain's sysroot"
+            HASHES
         );
         assert_eq!(
             judged_records("ca-tvi-other", &h, guarded([9; 32])).unwrap_err(),
             "the header's Tviburi hashes are not the release and ledger kind 41 names"
         );
         let mut other_ledger = h.clone();
-        other_ledger.tool_sha256[2].1 = [5; 32];
+        other_ledger
+            .tool_sha256
+            .iter_mut()
+            .find(|(n, _)| n == TVIBURI_LEDGER)
+            .unwrap()
+            .1 = [5; 32];
         assert_eq!(
             judged_records("ca-tvi-other-ledger", &other_ledger, guarded([3; 32])).unwrap_err(),
             "the header's Tviburi hashes are not the release and ledger kind 41 names"

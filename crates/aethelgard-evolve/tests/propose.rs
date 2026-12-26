@@ -286,24 +286,35 @@ fn archived(records: &[Record]) -> Replayed {
             ("specification".into(), *specification_sha256),
             ("topology".into(), *topology_sha256),
         ],
+        // The twin's rows come after, as every run's writer adds them (`AET-WO-4420`).
         tools: aethelgard_chaos::campaign::tools_of(records)
-            .iter()
-            .map(|n| ((*n).to_owned(), "test".to_owned()))
+            .into_iter()
+            .filter(|n| {
+                n != aethelgard_chaos::campaign::TWIN
+                    && !n.starts_with(aethelgard_chaos::campaign::RENODE_FILE)
+            })
+            .map(|n| (n, "test".to_owned()))
             .collect(),
         // `AET-WO-2310`: the header hashes ngspice's library and the toolchain's
         // sysroot whenever they judged the run; a fixed hash stands in.
         tool_sha256: aethelgard_chaos::campaign::tools_of(records)
-            .iter()
+            .into_iter()
             .filter(|n| {
-                [
-                    aethelgard_chaos::campaign::NGSPICE,
-                    aethelgard_chaos::campaign::RUST_TOOLCHAIN,
-                ]
-                .contains(n)
+                n == aethelgard_chaos::campaign::NGSPICE
+                    || n == aethelgard_chaos::campaign::RUST_TOOLCHAIN
             })
-            .map(|n| ((*n).to_owned(), [7; 32]))
+            .map(|n| (n, [7; 32]))
             .collect(),
     };
+    let mut header = header;
+    aethelgard_chaos::campaign::twin_rows(
+        &mut header,
+        aethelgard_chaos::campaign::TWIN_STOCK,
+        [7; 32],
+    )
+    .unwrap();
+    header.tools.sort();
+    header.tool_sha256.sort();
     let mut w = TraceWriter::create(&dir, &header).unwrap();
     for record in records.iter().cloned() {
         let timestamp = if record.before_boot() { 0 } else { 100_000_000 };

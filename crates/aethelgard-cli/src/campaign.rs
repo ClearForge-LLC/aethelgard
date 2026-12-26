@@ -1494,17 +1494,8 @@ fn run_one(
     records.extend(motors);
     records.extend(serial);
     records.extend(pin_declared(&p.pins));
-    records.extend(guarded_record(&verdict).map_err(internal)?);
-    // BQ4 (a): a test build's run that admitted a stand-in says so, in kind 42 and the header's row.
-    let stood: Vec<String> = crate::run::stood_in()
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    if !stood.is_empty() {
-        records.push(Record::StandIns {
-            tools: stood.clone(),
-        });
-    }
+    records.extend(guarded_record(verdict.tviburi.as_ref()).map_err(internal)?);
+    records.extend(stand_ins_record());
     let mut boot = records_of(&verdict, p.scenario.droop()).map_err(internal)?;
     // Kind 31 sits with the declared rail, after the analog records and the
     // bus faults, before the boot's (`check_run`'s rank 6).
@@ -1590,12 +1581,11 @@ fn run_one(
         toolchain,
     )
     .map_err(internal)?;
-    if !stood.is_empty() {
-        header
-            .tools
-            .push((rules::STAND_INS.to_owned(), stood.join(",")));
-        header.tools.sort();
-    }
+    let twin = verdict
+        .twin
+        .as_ref()
+        .ok_or_else(|| internal("the campaign's boot names no twin".to_owned()))?;
+    twin_rows(&mut header, twin, verdict.tool.sha256.as_deref()).map_err(internal)?;
     let observation_witness = observation_witness(&records);
     let dir = archive.join(hex(p.run_id));
     let archived = (|| {
@@ -1686,23 +1676,56 @@ fn header_tools(
     if let Some(h) = toolchain.1 {
         hashes.push((rules::RUST_TOOLCHAIN.to_owned(), h));
     }
-    // A guarded run's release and ledger, each `sha256:…`, beside its name
-    // (`AET-WO-4417d2c`).
-    for (n, v) in &tools {
-        if n == rules::TVIBURI || n == rules::TVIBURI_LEDGER {
-            hashes.push((n.clone(), sha256(v)?));
-        }
-    }
     hashes.sort();
     header.tools = tools;
     header.tool_sha256 = hashes;
     Ok(header)
 }
 
-/// Kind 41 for a guarded run's verdict (`AET-WO-4417d2c`): its release's and
+/// The rows a twin run's header adds for what booted, as `rules::check_header` holds them (`AET-WO-4420` BQ2–BQ4):
+/// `twin`; Renode's recorded hash; each stock Renode file at its pin, named for the build that loaded it; a guarded
+/// run's entries; and `stand-ins`, naming the tools that stood in, when one did. The header names `renode` already.
+/// A campaign's and a foreign run's writer both call it.
+pub(crate) fn twin_rows(
+    header: &mut Header,
+    twin: &crate::verdict::Twin,
+    renode_sha256: Option<&str>,
+) -> Result<(), String> {
+    let renode = unhex(renode_sha256.ok_or("Renode's set has no recorded hash")?)?;
+    rules::twin_rows(header, twin.kind(), renode)?;
+    if let crate::verdict::Twin::Guarded(entries) = twin {
+        for e in entries {
+            let version = e.version.clone().unwrap_or_else(|| twin.kind().to_owned());
+            header.tools.push((e.name.clone(), version));
+            header.tool_sha256.push((e.name.clone(), unhex(&e.sha256)?));
+        }
+    }
+    let stood = crate::run::stood_in();
+    if !stood.is_empty() {
+        header
+            .tools
+            .push((rules::STAND_INS.to_owned(), stood.join(",")));
+    }
+    header.tools.sort();
+    header.tool_sha256.sort();
+    Ok(())
+}
+
+/// Kind 42 (`AET-WO-4420` BQ4 (a)): a test build's run that admitted a stand-in names the tools; none otherwise.
+pub(crate) fn stand_ins_record() -> Option<Record> {
+    let tools: Vec<String> = crate::run::stood_in()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    (!tools.is_empty()).then_some(Record::StandIns { tools })
+}
+
+/// Kind 41 for a guarded run (`AET-WO-4417d2c`): its release's and
 /// ledger's hashes and its guarded instances; none for a stock run.
-fn guarded_record(verdict: &crate::verdict::Verdict) -> Result<Option<Record>, String> {
-    let Some(t) = &verdict.tviburi else {
+pub(crate) fn guarded_record(
+    t: Option<&crate::verdict::TviburiReport>,
+) -> Result<Option<Record>, String> {
+    let Some(t) = t else {
         return Ok(None);
     };
     Ok(Some(Record::TviburiGuarded {
@@ -3452,41 +3475,50 @@ mod tests {
         }
     }
 
-    /// `AET-WO-4417d2c` (Q1): a guarded verdict's release and ledger become
-    /// the header's `tviburi` and `tviburi-ledger` rows, each hashed, and
-    /// its kind 41; a stock verdict's header hashes neither and it archives
-    /// no kind 41.
+    /// `AET-WO-4417d2c` (Q1), through the twin's rows (`AET-WO-4420` BQ3): a guarded verdict's release and ledger
+    /// become the header's `tviburi` and `tviburi-ledger` rows, each hashed, with `twin` `tviburi`, and its kind 41; a
+    /// stock verdict's header names `twin` `stock`, hashes neither, and it archives no kind 41.
     #[test]
     fn a_guarded_verdict_names_its_release_in_the_header_and_in_kind_41() {
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        use crate::verdict::{TviburiReport, Twin};
+        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER, TWIN};
         let (r, l) = (
             format!("sha256:{}", "a".repeat(64)),
             format!("sha256:{}", "b".repeat(64)),
         );
-        let header = || aethelgard_chaos::Header {
-            run_id: [1; 16],
-            artifacts: Vec::new(),
-            tools: Vec::new(),
-            tool_sha256: Vec::new(),
+        let rows = |twin: &Twin| {
+            let mut h = aethelgard_chaos::Header {
+                run_id: [1; 16],
+                artifacts: Vec::new(),
+                tools: vec![("renode".to_owned(), "build".to_owned())],
+                tool_sha256: Vec::new(),
+            };
+            super::twin_rows(&mut h, twin, Some(&"c".repeat(64))).unwrap();
+            let named = |n: &str| h.tools.iter().find(|(t, _)| t == n).map(|(_, v)| v.clone());
+            let tviburi: Vec<_> = h
+                .tool_sha256
+                .iter()
+                .filter(|(n, _)| n.starts_with(TVIBURI))
+                .cloned()
+                .collect();
+            (named(TWIN), tviburi)
         };
-        let toolchain = ("rustc 1".to_owned(), None);
-        let boot = [
-            ("aethelgard", "0.4.0".to_owned()),
-            (TVIBURI, r.clone()),
-            (TVIBURI_LEDGER, l.clone()),
-        ];
-        let h = super::header_tools(header(), &boot, &[], &toolchain).unwrap();
+        let report = TviburiReport {
+            release: r.clone(),
+            ledger: l.clone(),
+            guarded: Vec::new(),
+        };
         assert_eq!(
-            h.tool_sha256,
-            [
-                (TVIBURI.to_owned(), [0xaa; 32]),
-                (TVIBURI_LEDGER.to_owned(), [0xbb; 32])
-            ]
+            rows(&Twin::of(Some(&report))),
+            (
+                Some("tviburi".to_owned()),
+                vec![
+                    (TVIBURI.to_owned(), [0xaa; 32]),
+                    (TVIBURI_LEDGER.to_owned(), [0xbb; 32])
+                ]
+            )
         );
-        let stock = super::header_tools(header(), &boot[..1], &[], &toolchain).unwrap();
-        assert!(stock.tool_sha256.is_empty());
-        let bare = [(TVIBURI, "a".repeat(64))];
-        assert!(super::header_tools(header(), &bare, &[], &toolchain).is_err());
+        assert_eq!(rows(&Twin::Stock), (Some("stock".to_owned()), Vec::new()));
 
         let mut v = crate::verdict::Verdict::new(
             "simulate",
@@ -3498,7 +3530,6 @@ mod tests {
             &crate::run::Tool {
                 name: "renode",
                 path: "/renode".into(),
-
                 sha256: None,
             },
             "1".to_owned(),
@@ -3513,7 +3544,7 @@ mod tests {
             },
             Vec::new(),
         );
-        assert_eq!(super::guarded_record(&v), Ok(None));
+        assert_eq!(super::guarded_record(v.tviburi.as_ref()), Ok(None));
         let guarded = vec![("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())];
         v.tviburi = Some(crate::verdict::TviburiReport {
             release: r,
@@ -3521,7 +3552,7 @@ mod tests {
             guarded: guarded.clone(),
         });
         assert_eq!(
-            super::guarded_record(&v),
+            super::guarded_record(v.tviburi.as_ref()),
             Ok(Some(Record::TviburiGuarded {
                 release: [0xaa; 32],
                 ledger: [0xbb; 32],

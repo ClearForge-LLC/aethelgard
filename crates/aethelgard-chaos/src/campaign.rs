@@ -4765,9 +4765,72 @@ pub const TWIN: &str = "twin";
 pub const TWIN_STOCK: &str = "stock";
 pub const TWIN_TVIBURI: &str = "tviburi";
 
+/// The stock Renode platform files every H7 boot loads, the include chain of `stm32h753.repl` in Renode 1.17.0, each
+/// with its sha256 (`AET-WO-4420` BQ2). Their one home: `aethelgard_twin::platform` re-exports them, and a twin run's
+/// header names each, as [`RENODE_FILE`] and its path, at this pin.
+pub const RENODE_FILES: [(&str, &str); 3] = [
+    (
+        "platforms/cpus/stm32h753.repl",
+        "13c5571ea3c2a66d23d7dc5e49d09c6013d31c946abdbfc450aebb08929d10ce",
+    ),
+    (
+        "platforms/cpus/stm32h743.repl",
+        "86b2c2c5f524a3f2b65da8ce20101c7a83690b1fb8c98a8cff96d399c15f231c",
+    ),
+    (
+        "platforms/cpus/stm32h7.repl",
+        "b85cb4af7a7e98f784ed822941ddc2ec4ddc0c3928c3efe7ef7bb4702764251e",
+    ),
+];
+/// A [`RENODE_FILES`] file's header row: this, then its path; its version is the Renode build's that loaded it.
+pub const RENODE_FILE: &str = "renode-file:";
+
+/// The rows every twin run's header adds for the twin (`AET-WO-4420` BQ2, BQ3), as [`check_header`] holds them:
+/// `twin` as `twin` says, Renode's recorded hash, and each [`RENODE_FILES`] file at its pin, named for the Renode build
+/// the header already names. Its writers call it; then they sort.
+pub fn twin_rows(
+    header: &mut Header,
+    twin: &str,
+    renode_sha256: [u8; 32],
+) -> Result<(), &'static str> {
+    let build = header
+        .tools
+        .iter()
+        .find(|(n, _)| n == RENODE)
+        .map(|(_, v)| v.clone())
+        .ok_or("the header names no Renode build")?;
+    header.tools.push((TWIN.to_owned(), twin.to_owned()));
+    header.tool_sha256.push((RENODE.to_owned(), renode_sha256));
+    for (path, pin) in RENODE_FILES {
+        let name = format!("{RENODE_FILE}{path}");
+        let pin = std::array::from_fn(|i| {
+            u8::from_str_radix(&pin[2 * i..2 * i + 2], 16).expect("a pin is hex")
+        });
+        header.tools.push((name.clone(), build.clone()));
+        header.tool_sha256.push((name, pin));
+    }
+    Ok(())
+}
+
+/// Which run a header belongs to: a campaign's, or a foreign input's (`AET-WO-4400i`), whose header names only the
+/// engine and the twin (`AET-WO-4420` FQ1 (a)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Run {
+    Campaign,
+    Foreign,
+}
+
 /// The tools a campaign run's header names, sorted: every run names the
 /// host's Rust toolchain too (`AET-WO-2310`).
-pub fn tools_of(records: &[Record]) -> Vec<&'static str> {
+pub fn tools_of(records: &[Record]) -> Vec<String> {
+    rows_of(records, Run::Campaign)
+}
+
+/// The tools a run's header names, sorted. Every run names the engine, Renode, the twin and each Renode file it
+/// loaded (`AET-WO-4420` BQ2, BQ3); a campaign's also names the host's toolchain, and the bridge and ngspice when its
+/// records say they judged it. A guarded run (kind 41) names its Tviburi rows, and a stand-ins run (kind 42)
+/// `stand-ins`.
+pub fn rows_of(records: &[Record], run: Run) -> Vec<String> {
     fn line(r: &Record) -> bool {
         matches!(
             r,
@@ -4775,20 +4838,21 @@ pub fn tools_of(records: &[Record]) -> Vec<&'static str> {
         )
     }
     let any = |f: fn(&Record) -> bool| records.iter().any(f);
-    let mut tools = vec![ENGINE];
+    let mut tools = vec![ENGINE, RENODE, TWIN];
     // Kind 31 carries the deck's solved minimum, so the bridge and ngspice
     // both judged it (`AET-WO-2304b` §1.9).
     fn sag(r: &Record) -> bool {
         matches!(r, Record::BatterySagDeclared { .. })
     }
-    if any(|r| line(r) || sag(r) || matches!(r, Record::RailDeclared { .. })) {
-        tools.push(BRIDGE);
+    if run == Run::Campaign {
+        if any(|r| line(r) || sag(r) || matches!(r, Record::RailDeclared { .. })) {
+            tools.push(BRIDGE);
+        }
+        if any(|r| line(r) || sag(r) || matches!(r, Record::RailCrossing { .. })) {
+            tools.push(NGSPICE);
+        }
+        tools.push(RUST_TOOLCHAIN);
     }
-    if any(|r| line(r) || sag(r) || matches!(r, Record::RailCrossing { .. })) {
-        tools.push(NGSPICE);
-    }
-    tools.push(RENODE);
-    tools.push(RUST_TOOLCHAIN);
     if any(|r| matches!(r, Record::TviburiGuarded { .. })) {
         tools.push(TVIBURI);
         tools.push(TVIBURI_LEDGER);
@@ -4796,8 +4860,86 @@ pub fn tools_of(records: &[Record]) -> Vec<&'static str> {
     if any(|r| matches!(r, Record::StandIns { .. })) {
         tools.push(STAND_INS);
     }
+    let mut tools: Vec<String> = tools.into_iter().map(str::to_owned).collect();
+    tools.extend(
+        RENODE_FILES
+            .iter()
+            .map(|(path, _)| format!("{RENODE_FILE}{path}")),
+    );
     tools.sort_unstable();
     tools
+}
+
+/// A run's header held to its records (`AET-WO-4420` Q9, built as FQ1 (a) rules): it names exactly the tools
+/// [`rows_of`] gives; `twin` is `tviburi` exactly when kind 41 is archived; each Renode file is named for the build
+/// that loaded it at its pin; and the hashes are exactly Renode's, each Renode file's, ngspice's library whenever
+/// ngspice judged the run, the toolchain's sysroot unless the host had none, and a guarded run's release and ledger,
+/// equal to kind 41's. Both `check_archived` and the foreign replay call it.
+pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(), &'static str> {
+    let tools: Vec<&str> = header.tools.iter().map(|(n, _)| n.as_str()).collect();
+    if tools != rows_of(records, run) {
+        return Err("the header's tools are not the ones its records say judged the run");
+    }
+    let version = |name: &str| {
+        header
+            .tools
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.as_str())
+    };
+    let guarded = records.iter().find_map(|r| match r {
+        Record::TviburiGuarded {
+            release, ledger, ..
+        } => Some((release, ledger)),
+        _ => None,
+    });
+    let twin = if guarded.is_some() {
+        TWIN_TVIBURI
+    } else {
+        TWIN_STOCK
+    };
+    if version(TWIN) != Some(twin) {
+        return Err(
+            "the header's twin is not the one its records say ran: tviburi exactly when kind 41 is archived",
+        );
+    }
+    let hashed: Vec<&str> = header.tool_sha256.iter().map(|(n, _)| n.as_str()).collect();
+    let want: Vec<&str> = header
+        .tools
+        .iter()
+        .filter(|(n, v)| {
+            n == NGSPICE
+                || (n == RUST_TOOLCHAIN && v != TOOLCHAIN_ABSENT)
+                || n == RENODE
+                || n.starts_with(RENODE_FILE)
+                || n == TVIBURI
+                || n == TVIBURI_LEDGER
+        })
+        .map(|(n, _)| n.as_str())
+        .collect();
+    if hashed != want {
+        return Err(
+            "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's release and ledger",
+        );
+    }
+    for (path, pin) in RENODE_FILES {
+        let name = format!("{RENODE_FILE}{path}");
+        let at_pin = header
+            .sha256_of(&name)
+            .is_some_and(|h| h.iter().map(|b| format!("{b:02x}")).collect::<String>() == pin);
+        if !at_pin || version(&name) != version(RENODE) {
+            return Err(
+                "a Renode file the header names is not at its pin, or not named for the build that loaded it",
+            );
+        }
+    }
+    if let Some((release, ledger)) = guarded
+        && (header.sha256_of(TVIBURI) != Some(release)
+            || header.sha256_of(TVIBURI_LEDGER) != Some(ledger))
+    {
+        return Err("the header's Tviburi hashes are not the release and ledger kind 41 names");
+    }
+    Ok(())
 }
 
 /// Judge an archived campaign run, after the strict reader: it holds no
@@ -4818,43 +4960,7 @@ pub fn check_archived(header: &Header, state: &State) -> Result<RunSummary, &'st
     if names != ARTIFACTS {
         return Err("the header's artifacts are not a campaign run's");
     }
-    let tools: Vec<&str> = header.tools.iter().map(|(n, _)| n.as_str()).collect();
-    if tools != tools_of(&state.records) {
-        return Err("the header's tools are not the ones its records say judged the run");
-    }
-    // The content hashes (`AET-WO-2310`): ngspice's library whenever ngspice
-    // judged the run, and the toolchain's sysroot unless the host had none;
-    // a guarded run's release and ledger, which `tools_of` named exactly when
-    // kind 41 is archived (`AET-WO-4417d2c`); no other tool's.
-    let hashed: Vec<&str> = header.tool_sha256.iter().map(|(n, _)| n.as_str()).collect();
-    let want: Vec<&str> = header
-        .tools
-        .iter()
-        .filter(|(n, v)| {
-            n == NGSPICE
-                || (n == RUST_TOOLCHAIN && v != TOOLCHAIN_ABSENT)
-                || n == TVIBURI
-                || n == TVIBURI_LEDGER
-        })
-        .map(|(n, _)| n.as_str())
-        .collect();
-    if hashed != want {
-        return Err(
-            "the header's tool hashes are not ngspice's library and the toolchain's sysroot",
-        );
-    }
-    let guarded = state.records.iter().find_map(|r| match r {
-        Record::TviburiGuarded {
-            release, ledger, ..
-        } => Some((release, ledger)),
-        _ => None,
-    });
-    if let Some((release, ledger)) = guarded
-        && (header.sha256_of(TVIBURI) != Some(release)
-            || header.sha256_of(TVIBURI_LEDGER) != Some(ledger))
-    {
-        return Err("the header's Tviburi hashes are not the release and ledger kind 41 names");
-    }
+    check_header(header, &state.records, Run::Campaign)?;
     let hash = |i: usize| &header.artifacts[i].1;
     // The topology follows the scenario, and its expected counts if any.
     let solved = state

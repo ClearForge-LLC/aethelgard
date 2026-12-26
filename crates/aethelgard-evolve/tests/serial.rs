@@ -366,18 +366,24 @@ fn archived(records: &[Record]) -> Replayed {
             ("specification".into(), [2; 32]),
             ("topology".into(), [3; 32]),
         ],
+        // The twin's rows come after, as every run's writer adds them (`AET-WO-4420`).
         tools: campaign::tools_of(records)
-            .iter()
-            .map(|n| ((*n).to_owned(), "test".to_owned()))
+            .into_iter()
+            .filter(|n| n != campaign::TWIN && !n.starts_with(campaign::RENODE_FILE))
+            .map(|n| (n, "test".to_owned()))
             .collect(),
         // `AET-WO-2310`: the header hashes ngspice's library and the toolchain's
         // sysroot whenever they judged the run; a fixed hash stands in.
         tool_sha256: campaign::tools_of(records)
-            .iter()
-            .filter(|n| [campaign::NGSPICE, campaign::RUST_TOOLCHAIN].contains(n))
-            .map(|n| ((*n).to_owned(), [7; 32]))
+            .into_iter()
+            .filter(|n| n == campaign::NGSPICE || n == campaign::RUST_TOOLCHAIN)
+            .map(|n| (n, [7; 32]))
             .collect(),
     };
+    let mut header = header;
+    campaign::twin_rows(&mut header, campaign::TWIN_STOCK, [7; 32]).unwrap();
+    header.tools.sort();
+    header.tool_sha256.sort();
     let mut w = TraceWriter::create(&dir, &header).unwrap();
     for record in records.iter().cloned() {
         let timestamp = if record.before_boot() { 0 } else { 100_000_000 };
