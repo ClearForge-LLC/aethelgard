@@ -102,4 +102,4 @@ The predictions table has 21 rows. `check drc` and `prove` share one; `check fil
 - **Q3. The library `Specification::validate` (L1)** changes its contract: "does not check that a part exists" becomes "refuses a part no gate models". Its callers are the CLI, the campaign's `validate_admitting` and tests; every committed test I found names `STM32H753ZITx`. **Lean: yes**, since `validate` is on the WO's list.
 - **Q4. The refusals that already name the part** (`EmitError::UnknownPart`, `hwdef::Refusal::UnknownMcu`, `pincheck::Refusal::UnsupportedPart`) become `PartNotModelled` through the one predicate. Their "no family" arms then die, and the reduction pass removes them where nothing else reaches them. That moves `generate hwdef`'s and `check pinout`'s kind for a non-H7 topology. **Lean: yes**, as Q1 (a).
 
-**Cost so far:** step 0, about 1 h 10 min wall. One debug build and one library-test build on Furnace, capped; no suite lock.
+**Cost so far:** predictions committed 18:54Z (`954df92d`), these records 18:59Z (`28c54173`); the step's start is not recorded. One debug build and one library-test build on Furnace, capped; no suite lock.
