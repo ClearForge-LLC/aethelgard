@@ -64,6 +64,9 @@ pub struct Guarded {
     /// The lines we wrote (the platform's and our property blocks), for
     /// [`left_on_cancelled`]; the release's own files are not ours.
     pub own: String,
+    /// Each guard class the run loads, in load order, with the restate file that declares it: the platform's own
+    /// retypes first (none), then the `MANIFEST`'s `file` order less the subset (`AET-WO-4420` Amendment 1, AQ1).
+    pub loaded: Vec<(String, Option<String>)>,
 }
 
 fn refuse(what: impl Into<String>) -> TwinError {
@@ -327,11 +330,15 @@ pub fn guard(
         })
         .collect();
     let mut guarded = BTreeMap::new();
+    let mut loaded: Vec<(String, Option<String>)> = Vec::new();
     let mut own: String = text
         .lines()
         .map(|l| {
             if let Some((_, inst, kind)) = retypes.iter().find(|r| r.0 == l) {
                 guarded.insert(inst.clone(), kind.clone());
+                if !loaded.iter().any(|(k, _)| k == kind) {
+                    loaded.push((kind.clone(), None));
+                }
                 format!("{inst}: {kind} @ {{")
             } else if l.starts_with("//") {
                 l.to_owned()
@@ -350,6 +357,26 @@ pub fn guard(
         if skip.contains(name) {
             continue;
         }
+        // Each restate file declares one guard class (`AET-WO-4420` AQ1).
+        let classes: Vec<&str> = decls[name]
+            .iter()
+            .map(|d| d.1.as_str())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let [class] = classes[..] else {
+            return Err(refuse(format!(
+                "the `{name}` file declares {} guard classes, not one",
+                classes.len()
+            )));
+        };
+        if loaded.iter().any(|(k, _)| k == class) {
+            return Err(refuse(format!("`{class}` is declared twice")));
+        }
+        loaded.push((
+            class.to_owned(),
+            Some(format!("stm32h7-{name}-restate.repl")),
+        ));
         let mut t = file(name)?.to_owned();
         if name == "rcc" {
             t = drop_registrations(&t, &cancelled_by_us);
@@ -411,8 +438,14 @@ pub fn guard(
         .lines()
         .filter_map(|l| {
             let f: Vec<&str> = l.split(' ').collect();
+            // The H7's own restate lines: a second family's name a stock file outside the run's per-family list
+            // (`AET-WO-4420` Amendment 1, plant (a)).
+            let ours = f.len() == 4
+                && crate::platform::RENODE_FILES
+                    .iter()
+                    .any(|(p, _)| *p == f[3]);
             match f.first() {
-                Some(&"restate") if f.len() == 4 && !skipped.contains(f[2]) => Some(f[2]),
+                Some(&"restate") if ours && !skipped.contains(f[2]) => Some(f[2]),
                 Some(&"retype") if f.len() == 3 && guarded.contains_key(f[2]) => Some(f[2]),
                 _ => None,
             }
@@ -432,6 +465,7 @@ pub fn guard(
         text: out,
         guarded,
         own,
+        loaded,
     })
 }
 

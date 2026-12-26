@@ -2999,6 +2999,7 @@ fn simulate_with(
             .and_then(|b| b.guarded.as_ref())
             .map(|g| g.guarded.clone().into_iter().collect())
             .unwrap_or_default(),
+        entries: booted.as_ref().map(|b| b.twin.clone()).unwrap_or_default(),
     });
     let twin = verdict::Twin::of(tviburi.as_ref());
     if let (Some(report), Some((d, archive)), Some((_, capture, _)), Some(r)) =
@@ -3218,6 +3219,8 @@ struct Booted {
     /// as its `platform` (Q2, ruled 2026-11-30T11:37Z): what ran, never the
     /// stock file's. `None` for a stock run, whose archive names its input.
     guarded_sha256: Option<String>,
+    /// A guarded run's twin entries, in load order (`AET-WO-4420` Amendment 1); none for a stock run.
+    twin: Vec<verdict::TwinEntry>,
 }
 
 impl Booted {
@@ -3266,6 +3269,17 @@ fn analog_pass(
             format!("cannot write the booted platform: {e}"),
         )
     })?;
+    let twin = match (&guarded, guard) {
+        (Some(g), Some((_, release))) => tviburi::stock_files(&renode_tool()?.root)
+            .and_then(|stock| tviburi::entries(release, &g.loaded, &stock))
+            .map_err(|message| run::Stop {
+                code: EXIT_TOOL_UNAVAILABLE,
+                kind: "TviburiUnbound",
+                id: Some(aethelgard_twin::tviburi::DIR.to_owned()),
+                message,
+            })?,
+        _ => Vec::new(),
+    };
     let guarded = match (guarded, guard) {
         (Some(g), Some((_, release))) => Some(aethelgard_cli::records::GuardedRun {
             overlay: overlay_copy(&scratch.tool, &release.overlay)?,
@@ -3281,6 +3295,7 @@ fn analog_pass(
             instances,
             guarded,
             guarded_sha256,
+            twin,
         },
     ))
 }
@@ -4989,6 +5004,7 @@ mod tests {
                 .to_owned(),
             guarded: Default::default(),
             own: own.to_owned(),
+            loaded: Vec::new(),
         };
         assert!(none_left(&g("tviburiRcc:\n    hseFrequency: 8000000\n")).is_ok());
         let left = none_left(&g("// rcc: a comment\nrcc:\n    x: 1\nspi1: @ rcc\n"))
@@ -5050,6 +5066,7 @@ mod tests {
             instances: Vec::new(),
             guarded: None,
             guarded_sha256: guarded_sha256.map(str::to_owned),
+            twin: Vec::new(),
         };
         let input = "stock".to_owned();
         assert_eq!(booted(None).archived(&input), "stock");
@@ -5128,6 +5145,7 @@ mod tests {
             release: "sha256:r".to_owned(),
             ledger: "sha256:l".to_owned(),
             guarded: Vec::new(),
+            entries: Vec::new(),
         });
         assert_eq!(
             serde_json::to_value(&v).unwrap()["tviburi"],

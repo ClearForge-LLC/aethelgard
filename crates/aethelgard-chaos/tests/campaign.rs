@@ -1773,8 +1773,30 @@ mod archived {
         raw_write: bool,
         records: Vec<Record>,
     ) -> aethelgard_chaos::Replayed {
+        // A guarded run's writer writes its release beside the trace (`AET-WO-4420` BQ1 (a)).
+        let guarded = records
+            .iter()
+            .any(|r| matches!(r, Record::TviburiGuarded { .. }));
+        replayed_release(name, header, raw_write, records, guarded.then_some(RELEASE))
+    }
+
+    const RELEASE: aethelgard_chaos::ReleaseHashes = aethelgard_chaos::ReleaseHashes {
+        release: [3; 32],
+        ledger: [4; 32],
+    };
+
+    fn replayed_release(
+        name: &str,
+        header: &Header,
+        raw_write: bool,
+        records: Vec<Record>,
+        release: Option<aethelgard_chaos::ReleaseHashes>,
+    ) -> aethelgard_chaos::Replayed {
         let dir = scratch(name).join("run");
         let mut w = TraceWriter::create(&dir, header).unwrap();
+        if let Some(r) = release {
+            aethelgard_chaos::write_release(&dir, r).unwrap();
+        }
         if raw_write {
             w.append(&write(0, 0x4000_0000, 1)).unwrap();
         }
@@ -1794,7 +1816,7 @@ mod archived {
 
     fn judged(name: &str, header: &Header, raw_write: bool) -> Result<(), &'static str> {
         let r = replayed(name, header, raw_write);
-        check_archived(&r.header, &r.state).map(|_| ())
+        check_archived(&r.header, &r.state, r.release.as_ref()).map(|_| ())
     }
 
     #[test]
@@ -1919,7 +1941,7 @@ mod archived {
         );
     }
 
-    const HASHES: &str = "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's release and ledger";
+    const HASHES: &str = "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's Tviburi entries";
 
     /// `records()` with a healthy computed line on each of a solved bus's
     /// two lines: the bridge and ngspice judged the run.
@@ -1940,7 +1962,7 @@ mod archived {
         records: Vec<Record>,
     ) -> Result<(), &'static str> {
         let r = replayed_records(name, header, false, records);
-        check_archived(&r.header, &r.state).map(|_| ())
+        check_archived(&r.header, &r.state, r.release.as_ref()).map(|_| ())
     }
 
     /// (h) `AET-WO-2310`: every run names the host's toolchain, last; the
@@ -2061,55 +2083,100 @@ mod archived {
         ));
     }
 
-    /// `AET-WO-4417d2c` (Q1, ruled 2026-11-30): a guarded run archives kind
-    /// 41, and its header names `tviburi` and `tviburi-ledger` with kind 41's
-    /// own hashes; a run without kind 41 names neither, and a run names it
-    /// once. Closes the 2026-11-30 audit's seam S3 for Aethelgard's side.
+    /// `AET-WO-4417d2c` (Q1, ruled 2026-11-30), as `AET-WO-4420` Amendment 1 and BQ1 (a) and BQ3 reshape it: a
+    /// guarded run archives kind 41 and its release beside the trace, and its header names, each hashed, the
+    /// overlay, the H7 group and per guard class in kind 41 its rows and its restate file (none for a class the
+    /// consumer retypes); a run without kind 41 names none of them and has no release; a run names kind 41 once.
+    /// Closes the 2026-11-30 audit's seam S3 for Aethelgard's side.
     #[test]
     fn a_guarded_archive_verifies_and_a_stock_one_naming_tviburi_is_refused() {
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
+        use aethelgard_chaos::campaign::{
+            TVIBURI_FILE, TVIBURI_H7_GROUP, TVIBURI_OVERLAY, TVIBURI_ROWS, TVIBURI_TEMPLATE,
+        };
         const TOOLS: &str = "the header's tools are not the ones its records say judged the run";
-        let kind41 = |release: [u8; 32]| Record::TviburiGuarded {
-            release,
-            ledger: [4; 32],
+        const RELEASED: &str =
+            "the run directory's release.cbor is not there exactly when kind 41 is archived";
+        let kind41 = || Record::TviburiGuarded {
             guarded: vec![
                 ("rcc".into(), "Tviburi.GuardedSTM32H7_RCC".into()),
                 ("spi1".into(), "Tviburi.GuardedSTM32H7_SPI".into()),
             ],
         };
-        let guarded = |release: [u8; 32]| {
+        let guarded = || {
             let mut r = records();
-            r.insert(2, kind41(release));
+            r.insert(2, kind41());
             r
+        };
+        let rcc_file = format!("{TVIBURI_FILE}GuardedSTM32H7_RCC");
+        let spi_rows = format!("{TVIBURI_ROWS}GuardedSTM32H7_SPI");
+        let entries = [
+            (rcc_file.clone(), "stm32h7-rcc-restate.repl"),
+            (format!("{TVIBURI_ROWS}GuardedSTM32H7_RCC"), "tviburi"),
+            (spi_rows.clone(), "tviburi"),
+            (TVIBURI_OVERLAY.to_owned(), "Tviburi.cs"),
+            (TVIBURI_TEMPLATE.to_owned(), "TviburiRelease.cs.template"),
+            (TVIBURI_H7_GROUP.to_owned(), "tviburi"),
+        ];
+        let with = |h: &mut Header, rows: &[&(String, &str)]| {
+            for (i, (n, v)) in rows.iter().enumerate() {
+                h.tools.push((n.clone(), (*v).into()));
+                h.tool_sha256.push((n.clone(), [10 + i as u8; 32]));
+            }
+            h.tools.sort();
+            h.tool_sha256.sort();
         };
         let mut h = header();
         set(&mut h, TWIN, TWIN_TVIBURI);
-        h.tools.push((TVIBURI.into(), "sha256:03".into()));
-        h.tools.push((TVIBURI_LEDGER.into(), "sha256:04".into()));
-        h.tools.sort();
-        h.tool_sha256.push((TVIBURI.into(), [3; 32]));
-        h.tool_sha256.push((TVIBURI_LEDGER.into(), [4; 32]));
+        with(&mut h, &entries.iter().collect::<Vec<_>>());
         let summary = {
-            let r = replayed_records("ca-tvi-ok", &h, false, guarded([3; 32]));
-            check_archived(&r.header, &r.state).unwrap()
+            let r = replayed_records("ca-tvi-ok", &h, false, guarded());
+            check_archived(&r.header, &r.state, r.release.as_ref()).unwrap()
         };
         assert!(summary.matched && summary.pass);
-        // A stock run, no kind 41, whose header names the guards: refused.
+        // The rows a header is held to are kind 41's classes': one more or one fewer is refused, the retyped
+        // class's file too.
+        let mut no_spi = header();
+        set(&mut no_spi, TWIN, TWIN_TVIBURI);
+        with(
+            &mut no_spi,
+            &entries
+                .iter()
+                .filter(|(n, _)| *n != spi_rows)
+                .collect::<Vec<_>>(),
+        );
         assert_eq!(
-            judged_records("ca-tvi-stock", &h, records()).unwrap_err(),
+            judged_records("ca-tvi-no-spi", &no_spi, guarded()).unwrap_err(),
+            TOOLS
+        );
+        let spi_file = (format!("{TVIBURI_FILE}GuardedSTM32H7_SPI"), "spi.repl");
+        let mut filed = header();
+        set(&mut filed, TWIN, TWIN_TVIBURI);
+        with(
+            &mut filed,
+            &entries.iter().chain([&spi_file]).collect::<Vec<_>>(),
+        );
+        assert_eq!(
+            judged_records("ca-tvi-spi-file", &filed, guarded()).unwrap_err(),
+            TOOLS
+        );
+        // A stock run, no kind 41, whose header names the guards, or one of them: refused.
+        let mut stock_named = h.clone();
+        set(&mut stock_named, TWIN, TWIN_STOCK);
+        assert_eq!(
+            judged_records("ca-tvi-stock", &stock_named, records()).unwrap_err(),
             TOOLS
         );
         let mut one = header();
-        one.tools.push((TVIBURI.into(), "sha256:03".into()));
-        one.tools.sort();
-        one.tool_sha256.push((TVIBURI.into(), [3; 32]));
+        with(&mut one, &[&entries[3]]);
         assert_eq!(
             judged_records("ca-tvi-one", &one, records()).unwrap_err(),
             TOOLS
         );
-        // A guarded run whose header names neither: refused.
+        // A guarded run whose header names none: refused.
+        let mut unnamed = header();
+        set(&mut unnamed, TWIN, TWIN_TVIBURI);
         assert_eq!(
-            judged_records("ca-tvi-unnamed", &header(), guarded([3; 32])).unwrap_err(),
+            judged_records("ca-tvi-unnamed", &unnamed, guarded()).unwrap_err(),
             TOOLS
         );
         // A guarded run whose header says its twin was stock, and a stock run's that says tviburi
@@ -2118,7 +2185,7 @@ mod archived {
         let mut said_stock = h.clone();
         set(&mut said_stock, TWIN, TWIN_STOCK);
         assert_eq!(
-            judged_records("ca-tvi-said-stock", &said_stock, guarded([3; 32])).unwrap_err(),
+            judged_records("ca-tvi-said-stock", &said_stock, guarded()).unwrap_err(),
             TWIN_RAN
         );
         let mut said_tviburi = header();
@@ -2127,34 +2194,37 @@ mod archived {
             judged_records("ca-twin-said-tviburi", &said_tviburi, records()).unwrap_err(),
             TWIN_RAN
         );
-        // Named but unhashed, or hashed as another release: refused.
+        // An entry named but unhashed: refused.
         let mut unhashed = h.clone();
-        unhashed.tool_sha256.retain(|(n, _)| n != TVIBURI_LEDGER);
+        unhashed.tool_sha256.retain(|(n, _)| n != TVIBURI_H7_GROUP);
         assert_eq!(
-            judged_records("ca-tvi-unhashed", &unhashed, guarded([3; 32])).unwrap_err(),
+            judged_records("ca-tvi-unhashed", &unhashed, guarded()).unwrap_err(),
             HASHES
         );
+        // The release beside the trace exactly when kind 41 is archived (BQ1 (a)).
+        let r = replayed_release("ca-tvi-no-release", &h, false, guarded(), None);
         assert_eq!(
-            judged_records("ca-tvi-other", &h, guarded([9; 32])).unwrap_err(),
-            "the header's Tviburi hashes are not the release and ledger kind 41 names"
+            check_archived(&r.header, &r.state, r.release.as_ref()).unwrap_err(),
+            RELEASED
         );
-        let mut other_ledger = h.clone();
-        other_ledger
-            .tool_sha256
-            .iter_mut()
-            .find(|(n, _)| n == TVIBURI_LEDGER)
-            .unwrap()
-            .1 = [5; 32];
+        let r = replayed_release(
+            "ca-tvi-stock-release",
+            &header(),
+            false,
+            records(),
+            Some(RELEASE),
+        );
+        assert_eq!(r.release, Some(RELEASE));
         assert_eq!(
-            judged_records("ca-tvi-other-ledger", &other_ledger, guarded([3; 32])).unwrap_err(),
-            "the header's Tviburi hashes are not the release and ledger kind 41 names"
+            check_archived(&r.header, &r.state, r.release.as_ref()).unwrap_err(),
+            RELEASED
         );
         // Twice: refused.
-        let mut twice = guarded([3; 32]);
-        twice.insert(2, kind41([3; 32]));
+        let mut twice = guarded();
+        twice.insert(2, kind41());
         assert_eq!(
             judged_records("ca-tvi-twice", &h, twice).unwrap_err(),
-            "a run names its Tviburi release more than once"
+            "a run names its guards more than once"
         );
     }
 
@@ -2177,7 +2247,7 @@ mod archived {
         h.tools.sort();
         let summary = {
             let r = replayed_records("ca-stand-ok", &h, false, stood());
-            check_archived(&r.header, &r.state).unwrap()
+            check_archived(&r.header, &r.state, r.release.as_ref()).unwrap()
         };
         assert!(summary.matched && summary.pass);
         assert_eq!(
@@ -2225,8 +2295,6 @@ mod archived {
     #[test]
     fn kind_41_holds_sorted_instances_each_typed_by_a_guard() {
         let k = |g: &[(&str, &str)]| Record::TviburiGuarded {
-            release: [1; 32],
-            ledger: [2; 32],
             guarded: g.iter().map(|(i, t)| ((*i).into(), (*t).into())).collect(),
         };
         assert_eq!(k(&[("spi1", "Tviburi.G")]).check(), Ok(()));
@@ -2255,7 +2323,7 @@ mod archived {
     #[test]
     fn a_consistent_run_is_ok_and_matched() {
         let r = replayed("ca-ok", &header(), false);
-        let summary = check_archived(&r.header, &r.state).unwrap();
+        let summary = check_archived(&r.header, &r.state, r.release.as_ref()).unwrap();
         assert!(summary.matched && summary.pass);
     }
 

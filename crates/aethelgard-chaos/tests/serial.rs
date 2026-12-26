@@ -1488,7 +1488,7 @@ fn an_archived_witness_must_carry_its_firmware_s_frame() {
         }
         w.commit().unwrap();
         let r = replay_dir(&dir).unwrap();
-        check_archived(&r.header, &r.state).map(|_| ())
+        check_archived(&r.header, &r.state, r.release.as_ref()).map(|_| ())
     };
     let right = [serial_frame(&FW, "CONSOLE"), serial_frame(&FW, "SBUS")];
     assert_eq!(archived("frame-right", right), Ok(()));

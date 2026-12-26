@@ -4134,8 +4134,8 @@ pub fn archive(
     let internal = |m: String| Stop::tool_error("aethelgard", m);
     crate::campaign::twin_rows(&mut header, twin, renode_sha256).map_err(internal)?;
     use aethelgard_chaos::record::{FOREIGN_PART_BYTES, FOREIGN_PART_STIMULI};
+    let release = crate::campaign::release_hashes(tviburi).map_err(internal)?;
     let mut records: Vec<Record> = crate::campaign::guarded_record(tviburi)
-        .map_err(internal)?
         .into_iter()
         .chain(crate::campaign::stand_ins_record())
         .collect();
@@ -4190,6 +4190,9 @@ pub fn archive(
     let dir = archive.join(&id);
     (|| {
         let mut writer = aethelgard_chaos::TraceWriter::create(&dir, &header)?;
+        if let Some(r) = release {
+            aethelgard_chaos::write_release(&dir, r)?;
+        }
         for record in records {
             let timestamp = record.timestamp(virtual_ns);
             writer.append(&Event::Record { timestamp, record })?;
@@ -4425,7 +4428,13 @@ pub fn replay(replayed: &aethelgard_chaos::Replayed) -> Result<Replayed, Stop> {
         message,
     })?;
     use aethelgard_chaos::campaign::{Run, check_header};
-    check_header(&replayed.header, records, Run::Foreign).map_err(|why| {
+    check_header(
+        &replayed.header,
+        records,
+        replayed.release.as_ref(),
+        Run::Foreign,
+    )
+    .map_err(|why| {
         invalid(
             "NotAForeignRun",
             format!("the archive's header is not the one its records give: {why}"),

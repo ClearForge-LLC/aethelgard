@@ -167,6 +167,9 @@ pub struct TviburiReport {
     /// kind 41 (`AET-WO-4417d2c`). Not part of the verdict's JSON.
     #[serde(skip)]
     pub guarded: Vec<(String, String)>,
+    /// The twin entries it loaded, in load order (`AET-WO-4420` Amendment 1): the verdict's `twin`.
+    #[serde(skip)]
+    pub entries: Vec<TwinEntry>,
 }
 
 /// Which twin a boot ran (`AET-WO-4420` BQ3): the stock models, or the guarded entries in load order. As JSON,
@@ -187,23 +190,9 @@ pub struct TwinEntry {
 }
 
 impl Twin {
-    /// The twin a boot loaded: stock, or a guarded run's entries. Its release and ledger whole until Amendment 1's
-    /// per-class entries replace them.
+    /// The twin a boot loaded: stock, or a guarded run's entries (`AET-WO-4420` Amendment 1).
     pub fn of(tviburi: Option<&TviburiReport>) -> Self {
-        let Some(t) = tviburi else {
-            return Self::Stock;
-        };
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
-        Self::Guarded(
-            [(TVIBURI, &t.release), (TVIBURI_LEDGER, &t.ledger)]
-                .into_iter()
-                .map(|(name, sha)| TwinEntry {
-                    name: name.to_owned(),
-                    version: None,
-                    sha256: sha.trim_start_matches("sha256:").to_owned(),
-                })
-                .collect(),
-        )
+        tviburi.map_or(Self::Stock, |t| Self::Guarded(t.entries.clone()))
     }
 
     /// The header's `twin` row version (BQ3): `stock` or `tviburi`.

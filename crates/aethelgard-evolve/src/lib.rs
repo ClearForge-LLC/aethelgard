@@ -2182,7 +2182,7 @@ fn joined(run: &Replayed) -> Result<(Run<'_>, bool), AttributeError> {
             limit: MAX_ATTRIBUTE_RECORDS,
         });
     }
-    let summary = campaign::check_archived(&run.header, &run.state)
+    let summary = campaign::check_archived(&run.header, &run.state, run.release.as_ref())
         .map_err(AttributeError::NotACampaignRun)?;
     let records = run.state.records.as_slice();
     let f = cmsis::register_facts()?;

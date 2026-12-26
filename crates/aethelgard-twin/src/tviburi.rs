@@ -89,17 +89,15 @@ pub const FORMAT: &str = "tviburi-release-manifest 3";
 
 /// The restate files a `MANIFEST`'s `file` lines name, each with its sha256,
 /// in those lines' order: the order a platform loads them (its
-/// `restatements` line).
+/// `restatements` line). Every family's (`AET-WO-4420` Amendment 1): the H7
+/// guard takes its own, `stm32h7-*`, from them.
 pub fn restates(manifest: &str) -> Vec<(&str, &str)> {
     manifest
         .lines()
         .filter_map(|l| {
             let f: Vec<&str> = l.split(' ').collect();
-            (f.len() == 3
-                && f[0] == "file"
-                && f[2].starts_with("stm32h7-")
-                && f[2].ends_with("-restate.repl"))
-            .then(|| (f[2], f[1]))
+            (f.len() == 3 && f[0] == "file" && f[2].ends_with("-restate.repl"))
+                .then(|| (f[2], f[1]))
         })
         .collect()
 }

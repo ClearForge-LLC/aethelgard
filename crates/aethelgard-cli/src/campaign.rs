@@ -1494,7 +1494,8 @@ fn run_one(
     records.extend(motors);
     records.extend(serial);
     records.extend(pin_declared(&p.pins));
-    records.extend(guarded_record(verdict.tviburi.as_ref()).map_err(internal)?);
+    records.extend(guarded_record(verdict.tviburi.as_ref()));
+    let release = release_hashes(verdict.tviburi.as_ref()).map_err(internal)?;
     records.extend(stand_ins_record());
     let mut boot = records_of(&verdict, p.scenario.droop()).map_err(internal)?;
     // Kind 31 sits with the declared rail, after the analog records and the
@@ -1590,6 +1591,9 @@ fn run_one(
     let dir = archive.join(hex(p.run_id));
     let archived = (|| {
         let mut writer = TraceWriter::create(&dir, &header)?;
+        if let Some(r) = release {
+            aethelgard_chaos::write_release(&dir, r)?;
+        }
         for record in records {
             let timestamp = record.timestamp(aethelgard_twin::boot::MAX_VIRTUAL_NS);
             writer.append(&Event::Record { timestamp, record })?;
@@ -1722,17 +1726,24 @@ pub(crate) fn stand_ins_record() -> Option<Record> {
 
 /// Kind 41 for a guarded run (`AET-WO-4417d2c`): its release's and
 /// ledger's hashes and its guarded instances; none for a stock run.
-pub(crate) fn guarded_record(
-    t: Option<&crate::verdict::TviburiReport>,
-) -> Result<Option<Record>, String> {
-    let Some(t) = t else {
-        return Ok(None);
-    };
-    Ok(Some(Record::TviburiGuarded {
-        release: sha256(&t.release)?,
-        ledger: sha256(&t.ledger)?,
+pub(crate) fn guarded_record(t: Option<&crate::verdict::TviburiReport>) -> Option<Record> {
+    t.map(|t| Record::TviburiGuarded {
         guarded: t.guarded.clone(),
-    }))
+    })
+}
+
+/// A guarded run's release and whole ledger, which its writer puts beside the trace, outside the chain
+/// (`AET-WO-4420` BQ1 (a)).
+pub(crate) fn release_hashes(
+    t: Option<&crate::verdict::TviburiReport>,
+) -> Result<Option<aethelgard_chaos::ReleaseHashes>, String> {
+    t.map(|t| {
+        Ok(aethelgard_chaos::ReleaseHashes {
+            release: sha256(&t.release)?,
+            ledger: sha256(&t.ledger)?,
+        })
+    })
+    .transpose()
 }
 
 /// A `sha256:` and 64 lower-case hex digits as 32 bytes.
@@ -2755,7 +2766,7 @@ pub(crate) fn checked(
             crate::EXIT_TOOL_UNAVAILABLE,
         ));
     }
-    match rules::check_archived(&replayed.header, &replayed.state) {
+    match rules::check_archived(&replayed.header, &replayed.state, replayed.release.as_ref()) {
         Ok(summary) => Ok((replayed, summary)),
         Err(reason) => Err(refuse(
             "NotACampaignRun",
@@ -3475,13 +3486,14 @@ mod tests {
         }
     }
 
-    /// `AET-WO-4417d2c` (Q1), through the twin's rows (`AET-WO-4420` BQ3): a guarded verdict's release and ledger
-    /// become the header's `tviburi` and `tviburi-ledger` rows, each hashed, with `twin` `tviburi`, and its kind 41; a
-    /// stock verdict's header names `twin` `stock`, hashes neither, and it archives no kind 41.
+    /// `AET-WO-4417d2c` (Q1), through the twin's rows (`AET-WO-4420` Amendment 1, BQ1 (a), BQ3): a guarded
+    /// verdict's twin entries become the header's rows, each hashed and versioned as the entry says (else
+    /// `tviburi`), with `twin` `tviburi`; its kind 41 names the guarded instances alone, and its release and ledger go
+    /// beside the trace. A stock verdict's header names `twin` `stock` and no entry, and it archives neither.
     #[test]
     fn a_guarded_verdict_names_its_release_in_the_header_and_in_kind_41() {
-        use crate::verdict::{TviburiReport, Twin};
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER, TWIN};
+        use crate::verdict::{TviburiReport, Twin, TwinEntry};
+        use aethelgard_chaos::campaign::TWIN;
         let (r, l) = (
             format!("sha256:{}", "a".repeat(64)),
             format!("sha256:{}", "b".repeat(64)),
@@ -3496,10 +3508,10 @@ mod tests {
             super::twin_rows(&mut h, twin, Some(&"c".repeat(64))).unwrap();
             let named = |n: &str| h.tools.iter().find(|(t, _)| t == n).map(|(_, v)| v.clone());
             let tviburi: Vec<_> = h
-                .tool_sha256
+                .tools
                 .iter()
-                .filter(|(n, _)| n.starts_with(TVIBURI))
-                .cloned()
+                .filter(|(n, _)| n.starts_with("tviburi-"))
+                .map(|(n, v)| (n.clone(), v.clone(), h.sha256_of(n).copied()))
                 .collect();
             (named(TWIN), tviburi)
         };
@@ -3507,14 +3519,34 @@ mod tests {
             release: r.clone(),
             ledger: l.clone(),
             guarded: Vec::new(),
+            entries: vec![
+                TwinEntry {
+                    name: "tviburi-overlay".to_owned(),
+                    version: Some("Tviburi.cs".to_owned()),
+                    sha256: "d".repeat(64),
+                },
+                TwinEntry {
+                    name: "tviburi-h7-group".to_owned(),
+                    version: None,
+                    sha256: "e".repeat(64),
+                },
+            ],
         };
         assert_eq!(
             rows(&Twin::of(Some(&report))),
             (
                 Some("tviburi".to_owned()),
                 vec![
-                    (TVIBURI.to_owned(), [0xaa; 32]),
-                    (TVIBURI_LEDGER.to_owned(), [0xbb; 32])
+                    (
+                        "tviburi-h7-group".to_owned(),
+                        "tviburi".to_owned(),
+                        Some([0xee; 32])
+                    ),
+                    (
+                        "tviburi-overlay".to_owned(),
+                        "Tviburi.cs".to_owned(),
+                        Some([0xdd; 32])
+                    ),
                 ]
             )
         );
@@ -3544,19 +3576,22 @@ mod tests {
             },
             Vec::new(),
         );
-        assert_eq!(super::guarded_record(v.tviburi.as_ref()), Ok(None));
+        assert_eq!(super::guarded_record(v.tviburi.as_ref()), None);
+        assert_eq!(super::release_hashes(v.tviburi.as_ref()), Ok(None));
         let guarded = vec![("spi1".to_owned(), "Tviburi.GuardedSTM32H7_SPI".to_owned())];
-        v.tviburi = Some(crate::verdict::TviburiReport {
-            release: r,
-            ledger: l,
+        v.tviburi = Some(TviburiReport {
             guarded: guarded.clone(),
+            ..report
         });
         assert_eq!(
             super::guarded_record(v.tviburi.as_ref()),
-            Ok(Some(Record::TviburiGuarded {
+            Some(Record::TviburiGuarded { guarded })
+        );
+        assert_eq!(
+            super::release_hashes(v.tviburi.as_ref()),
+            Ok(Some(aethelgard_chaos::ReleaseHashes {
                 release: [0xaa; 32],
                 ledger: [0xbb; 32],
-                guarded,
             }))
         );
     }

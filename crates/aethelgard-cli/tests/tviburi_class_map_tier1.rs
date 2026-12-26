@@ -363,6 +363,7 @@ fn the_as_stock_name_trap_and_an_undeclared_property_are_named() {
     }
     // A release whose files declare other than its MANIFEST's guards: the
     // I2C file cut short at its first cancel, so none of its guards is declared.
+    // Refused by the file, each declaring one class (`AET-WO-4420` Amendment 1).
     let (manifest, mut restates) = class_map();
     let i2c = restates
         .iter_mut()
@@ -376,8 +377,32 @@ fn the_as_stock_name_trap_and_an_undeclared_property_are_named() {
     };
     match guard::guard(&platform, &t, &map, &board(&[]), &BTreeSet::new()) {
         Err(TwinError::TviburiClassMap { what }) => {
+            assert_eq!(what, "the `i2c` file declares 0 guard classes, not one")
+        }
+        other => panic!("{other:?}"),
+    }
+    // A MANIFEST naming an H7 guard no file declares: refused. The same line on another family's stock file is not
+    // the H7's (`AET-WO-4420` Amendment 1, accepted 2026-12-26T08:30Z), and the run is the pinned release's.
+    let (manifest, restates) = class_map();
+    let with = |stock: &str| format!("{manifest}restate Timers.STM32_Timer timer99 {stock}\n");
+    let (h7, f4) = (
+        with("platforms/cpus/stm32h7.repl"),
+        with("platforms/cpus/stm32f4.repl"),
+    );
+    let run = |m: &str| {
+        let map = ClassMap {
+            manifest: m,
+            restates: &restates,
+        };
+        guard::guard(&platform, &t, &map, &board(&[]), &BTreeSet::new())
+    };
+    match run(&h7) {
+        Err(TwinError::TviburiClassMap { what }) => {
             assert!(what.contains("are not the MANIFEST's"), "{what}")
         }
         other => panic!("{other:?}"),
     }
+    let pinned = run(&manifest).unwrap();
+    let other = run(&f4).unwrap();
+    assert_eq!((other.text, other.guarded), (pinned.text, pinned.guarded));
 }

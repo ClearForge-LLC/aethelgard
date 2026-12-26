@@ -2857,7 +2857,7 @@ fn the_round_3_archives_are_refused_as_replay_refuses_them() {
             "{shape}"
         );
         assert_eq!(
-            campaign::check_archived(&run.header, &run.state).unwrap_err(),
+            campaign::check_archived(&run.header, &run.state, run.release.as_ref()).unwrap_err(),
             why,
             "{shape}"
         );
@@ -2911,7 +2911,7 @@ fn a_run_past_the_attribution_bound_is_refused_by_name() {
     let past = padded(MAX_ATTRIBUTE_RECORDS + 1);
     let run = archived(&past);
     // Replay judges it as before; attribute alone is bounded.
-    assert!(campaign::check_archived(&run.header, &run.state).is_ok());
+    assert!(campaign::check_archived(&run.header, &run.state, run.release.as_ref()).is_ok());
     assert_eq!(
         attribute(&run),
         Err(AttributeError::TooManyRecords {

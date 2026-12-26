@@ -973,17 +973,15 @@ pub enum Record {
         parts: u64,
         bytes: Vec<u8>,
     },
-    /// Kind 41: a guarded run's Tviburi release (`AET-WO-4417d2c`, ruled
-    /// 2026-11-30): the sha256 of its `MANIFEST` and of its ledger, and each
+    /// Kind 41: a guarded run (`AET-WO-4417d2c`, ruled 2026-11-30): each
     /// guarded instance by its stock name, sorted, with its guard's type
     /// (`Tviburi.<guard>`). Written only on a guarded run, so the archive says
-    /// what ran, and the header's `tviburi` and `tviburi-ledger` rows are held
-    /// to it.
-    TviburiGuarded {
-        release: [u8; 32],
-        ledger: [u8; 32],
-        guarded: Vec<(String, String)>,
-    },
+    /// what ran, and the header's `tviburi-*` rows are held to its guard classes.
+    /// The release's and ledger's whole hashes are not in it: they are the run
+    /// directory's [`crate::archive::RELEASE`], outside the chain, so a release
+    /// that only adds another family's models moves no state hash
+    /// (`AET-WO-4420` BQ1 (a), `INV-08`).
+    TviburiGuarded { guarded: Vec<(String, String)> },
     /// Kind 42: a test build's run that admitted a tool its set's hash does not bind (`AET-WO-4420` B2, ruled
     /// 2026-12-25 BQ4 (a)): each such tool by name, sorted, each once. Only a `stand-ins` build writes it, and a
     /// build without that feature refuses an archive that holds it. The header names `stand-ins` exactly when it
@@ -2084,20 +2082,12 @@ impl Record {
                 u(*parts),
                 Value::Bytes(bytes.clone()),
             ],
-            Self::TviburiGuarded {
-                release,
-                ledger,
-                guarded,
-            } => vec![
-                Value::Bytes(release.to_vec()),
-                Value::Bytes(ledger.to_vec()),
-                Value::Array(
-                    guarded
-                        .iter()
-                        .map(|(i, ty)| Value::Array(vec![t(i), t(ty)]))
-                        .collect(),
-                ),
-            ],
+            Self::TviburiGuarded { guarded } => vec![Value::Array(
+                guarded
+                    .iter()
+                    .map(|(i, ty)| Value::Array(vec![t(i), t(ty)]))
+                    .collect(),
+            )],
             Self::StandIns { tools } => vec![Value::Array(tools.iter().map(|n| t(n)).collect())],
             Self::BatterySagDeclared {
                 sag,
@@ -2589,8 +2579,6 @@ impl Record {
                 bytes: f.bytes()?,
             },
             41 => {
-                let release = f.hash()?;
-                let ledger = f.hash()?;
                 let mut guarded = Vec::new();
                 for item in f.array()? {
                     let Value::Array(e) = item else {
@@ -2600,11 +2588,7 @@ impl Record {
                     guarded.push((g.text()?, g.text()?));
                     g.end()?;
                 }
-                Self::TviburiGuarded {
-                    release,
-                    ledger,
-                    guarded,
-                }
+                Self::TviburiGuarded { guarded }
             }
             42 => {
                 let mut tools = Vec::new();

@@ -1961,7 +1961,7 @@ pub fn check_run(records: &[Record]) -> Result<RunSummary, &'static str> {
         .count()
         > 1
     {
-        return Err("a run names its Tviburi release more than once");
+        return Err("a run names its guards more than once");
     }
     // Kind 42 too (`AET-WO-4420` B2).
     if records
@@ -4751,11 +4751,20 @@ pub const NGSPICE: &str = "ngspice";
 pub const RUST_TOOLCHAIN: &str = "rust-toolchain";
 /// [`RUST_TOOLCHAIN`]'s version on a host with none, with no hash.
 pub const TOOLCHAIN_ABSENT: &str = "absent";
-/// A guarded run's Tviburi release and its ledger (`AET-WO-4417d2c`, ruled
-/// 2026-11-30): each named, with its sha256, exactly when the run archived
-/// kind 41.
-pub const TVIBURI: &str = "tviburi";
-pub const TVIBURI_LEDGER: &str = "tviburi-ledger";
+/// A guarded run's Tviburi entries (`AET-WO-4420` Amendment 1, BQ3), each hashed, named exactly when the run
+/// archived kind 41: per guard class in kind 41, its restate file ([`TVIBURI_FILE`], but for a class the consumer's
+/// own platform retypes, [`TVIBURI_UNFILED`]) and its ledger rows ([`TVIBURI_ROWS`]); the overlay's code and its
+/// template; and the H7 group's rows. Never the whole release or ledger: those are the run directory's, outside the chain (BQ1 (a)).
+pub const TVIBURI_FILE: &str = "tviburi-file:";
+pub const TVIBURI_ROWS: &str = "tviburi-rows:";
+pub const TVIBURI_OVERLAY: &str = "tviburi-overlay";
+/// `Tviburi.cs` is its code ([`TVIBURI_OVERLAY`]) and its template, stamped with the release, so each is its own
+/// entry and the stamp none (BQ5 (b)).
+pub const TVIBURI_TEMPLATE: &str = "tviburi-template";
+pub const TVIBURI_H7_GROUP: &str = "tviburi-h7-group";
+/// The guard classes no restate file declares: the consumer's platform retypes its own instances to them (the
+/// `MANIFEST`'s `retype` lines; `aethelgard-twin`'s tests hold this to the pinned release's).
+pub const TVIBURI_UNFILED: [&str; 1] = ["GuardedSTM32H7_SPI"];
 /// A test build's run that admitted an unbound tool (`AET-WO-4420` B2, BQ4 (a)): named exactly when the run
 /// archived kind 42.
 pub const STAND_INS: &str = "stand-ins";
@@ -4853,14 +4862,19 @@ pub fn rows_of(records: &[Record], run: Run) -> Vec<String> {
         }
         tools.push(RUST_TOOLCHAIN);
     }
-    if any(|r| matches!(r, Record::TviburiGuarded { .. })) {
-        tools.push(TVIBURI);
-        tools.push(TVIBURI_LEDGER);
-    }
     if any(|r| matches!(r, Record::StandIns { .. })) {
         tools.push(STAND_INS);
     }
     let mut tools: Vec<String> = tools.into_iter().map(str::to_owned).collect();
+    if let Some(classes) = guard_classes(records) {
+        tools.extend([TVIBURI_OVERLAY, TVIBURI_TEMPLATE, TVIBURI_H7_GROUP].map(str::to_owned));
+        for c in classes {
+            tools.push(format!("{TVIBURI_ROWS}{c}"));
+            if !TVIBURI_UNFILED.contains(&c) {
+                tools.push(format!("{TVIBURI_FILE}{c}"));
+            }
+        }
+    }
     tools.extend(
         RENODE_FILES
             .iter()
@@ -4870,12 +4884,31 @@ pub fn rows_of(records: &[Record], run: Run) -> Vec<String> {
     tools
 }
 
+/// A guarded run's guard classes, from kind 41's types less their `Tviburi.` prefix, each once; `None` for a stock run.
+fn guard_classes(records: &[Record]) -> Option<BTreeSet<&str>> {
+    records.iter().find_map(|r| match r {
+        Record::TviburiGuarded { guarded } => Some(
+            guarded
+                .iter()
+                .filter_map(|(_, ty)| ty.strip_prefix("Tviburi."))
+                .collect(),
+        ),
+        _ => None,
+    })
+}
+
 /// A run's header held to its records (`AET-WO-4420` Q9, built as FQ1 (a) rules): it names exactly the tools
 /// [`rows_of`] gives; `twin` is `tviburi` exactly when kind 41 is archived; each Renode file is named for the build
 /// that loaded it at its pin; and the hashes are exactly Renode's, each Renode file's, ngspice's library whenever
-/// ngspice judged the run, the toolchain's sysroot unless the host had none, and a guarded run's release and ledger,
-/// equal to kind 41's. Both `check_archived` and the foreign replay call it.
-pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(), &'static str> {
+/// ngspice judged the run, the toolchain's sysroot unless the host had none, and each Tviburi entry's; and the run
+/// directory holds `release.cbor` (`release`) exactly when kind 41 is archived (BQ1 (a)). Both `check_archived` and
+/// the foreign replay call it.
+pub fn check_header(
+    header: &Header,
+    records: &[Record],
+    release: Option<&crate::ReleaseHashes>,
+    run: Run,
+) -> Result<(), &'static str> {
     let tools: Vec<&str> = header.tools.iter().map(|(n, _)| n.as_str()).collect();
     if tools != rows_of(records, run) {
         return Err("the header's tools are not the ones its records say judged the run");
@@ -4887,20 +4920,18 @@ pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(),
             .find(|(n, _)| n == name)
             .map(|(_, v)| v.as_str())
     };
-    let guarded = records.iter().find_map(|r| match r {
-        Record::TviburiGuarded {
-            release, ledger, ..
-        } => Some((release, ledger)),
-        _ => None,
-    });
-    let twin = if guarded.is_some() {
-        TWIN_TVIBURI
-    } else {
-        TWIN_STOCK
-    };
+    let guarded = records
+        .iter()
+        .any(|r| matches!(r, Record::TviburiGuarded { .. }));
+    let twin = if guarded { TWIN_TVIBURI } else { TWIN_STOCK };
     if version(TWIN) != Some(twin) {
         return Err(
             "the header's twin is not the one its records say ran: tviburi exactly when kind 41 is archived",
+        );
+    }
+    if guarded != release.is_some() {
+        return Err(
+            "the run directory's release.cbor is not there exactly when kind 41 is archived",
         );
     }
     let hashed: Vec<&str> = header.tool_sha256.iter().map(|(n, _)| n.as_str()).collect();
@@ -4912,14 +4943,13 @@ pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(),
                 || (n == RUST_TOOLCHAIN && v != TOOLCHAIN_ABSENT)
                 || n == RENODE
                 || n.starts_with(RENODE_FILE)
-                || n == TVIBURI
-                || n == TVIBURI_LEDGER
+                || n.starts_with("tviburi-")
         })
         .map(|(n, _)| n.as_str())
         .collect();
     if hashed != want {
         return Err(
-            "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's release and ledger",
+            "the header's tool hashes are not Renode's and its files', ngspice's library, the toolchain's sysroot and a guarded run's Tviburi entries",
         );
     }
     for (path, pin) in RENODE_FILES {
@@ -4933,12 +4963,6 @@ pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(),
             );
         }
     }
-    if let Some((release, ledger)) = guarded
-        && (header.sha256_of(TVIBURI) != Some(release)
-            || header.sha256_of(TVIBURI_LEDGER) != Some(ledger))
-    {
-        return Err("the header's Tviburi hashes are not the release and ledger kind 41 names");
-    }
     Ok(())
 }
 
@@ -4946,7 +4970,11 @@ pub fn check_header(header: &Header, records: &[Record], run: Run) -> Result<(),
 /// event but campaign records, its header names exactly what its records
 /// name, and its `run_id` is the one those hashes give (`AET-WO-2300`
 /// adversarial F4, F5). Then [`check_run`].
-pub fn check_archived(header: &Header, state: &State) -> Result<RunSummary, &'static str> {
+pub fn check_archived(
+    header: &Header,
+    state: &State,
+    release: Option<&crate::ReleaseHashes>,
+) -> Result<RunSummary, &'static str> {
     let raw = !state.registers.is_empty()
         || !state.pins.is_empty()
         || !state.interrupts.is_empty()
@@ -4960,7 +4988,7 @@ pub fn check_archived(header: &Header, state: &State) -> Result<RunSummary, &'st
     if names != ARTIFACTS {
         return Err("the header's artifacts are not a campaign run's");
     }
-    check_header(header, &state.records, Run::Campaign)?;
+    check_header(header, &state.records, release, Run::Campaign)?;
     let hash = |i: usize| &header.artifacts[i].1;
     // The topology follows the scenario, and its expected counts if any.
     let solved = state

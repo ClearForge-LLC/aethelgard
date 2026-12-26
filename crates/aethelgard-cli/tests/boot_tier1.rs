@@ -4201,25 +4201,33 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
         "{v}"
     );
     let guarded = Record::TviburiGuarded {
-        release: [3; 32],
-        ledger: [4; 32],
         guarded: vec![("spi1".into(), "Tviburi.GuardedSTM32H7_SPI".into())],
     };
-    let mut named_guarded = foreign_header([21; 16], sha);
-    named_guarded.tools.extend([
-        ("tviburi".into(), "tviburi".into()),
-        ("tviburi-ledger".into(), "tviburi".into()),
-    ]);
-    named_guarded.tool_sha256.extend([
-        ("tviburi".into(), [3; 32]),
-        ("tviburi-ledger".into(), [4; 32]),
-    ]);
-    named_guarded.tools.sort();
-    named_guarded.tool_sha256.sort();
+    // A guarded run's rows (Amendment 1): the overlay, the retyped class's rows and the H7 group.
+    let named = |id: u8| {
+        let mut h = foreign_header([id; 16], sha);
+        let rows = [
+            "tviburi-h7-group",
+            "tviburi-overlay",
+            "tviburi-rows:GuardedSTM32H7_SPI",
+            "tviburi-template",
+        ];
+        h.tools
+            .extend(rows.map(|n| (n.to_owned(), "tviburi".to_owned())));
+        h.tool_sha256.extend(rows.map(|n| (n.to_owned(), [3; 32])));
+        h.tools.sort();
+        h.tool_sha256.sort();
+        h
+    };
     let (code, v) = replay(&write_with(
         21,
-        named_guarded,
-        vec![guarded, input.clone(), stimuli.clone(), capture.clone()],
+        named(21),
+        vec![
+            guarded.clone(),
+            input.clone(),
+            stimuli.clone(),
+            capture.clone(),
+        ],
     ));
     assert_eq!(
         (code, &v["error"]["kind"]),
@@ -4231,6 +4239,31 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
             .as_str()
             .unwrap()
             .contains("the header's twin is not the one its records say ran"),
+        "{v}"
+    );
+    // Its twin `tviburi`, but no release beside the trace (BQ1 (a)): refused by name.
+    let mut said_tviburi = named(23);
+    said_tviburi
+        .tools
+        .iter_mut()
+        .find(|(n, _)| n == "twin")
+        .unwrap()
+        .1 = "tviburi".into();
+    let (code, v) = replay(&write_with(
+        23,
+        said_tviburi,
+        vec![guarded, input.clone(), stimuli.clone(), capture.clone()],
+    ));
+    assert_eq!(
+        (code, &v["error"]["kind"]),
+        (Some(2), &Value::from("NotAForeignRun")),
+        "{v}"
+    );
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("release.cbor is not there exactly when kind 41 is archived"),
         "{v}"
     );
     let late = Record::StandIns {
