@@ -1,2 +1,0 @@
-s1: emulation SetGlobalSerialExecution true; machine SetSerialExecution true
-s2: cpu PerformanceInMips

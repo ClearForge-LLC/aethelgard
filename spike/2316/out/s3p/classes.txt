@@ -1,4 +1,0 @@
-# S3′ (Renode pinned to host core 0, CPUS=0): m1's timestamp at bytes 299,268–299,275, as baseline/classes.txt reads it
-r01: cd94775a 4d25995a m1 at 8137749890 ns
-r02: cd94775a 4d25995a m1 at 8137749890 ns
-r03: 1427ae02 b90c2745 m1 at 8137748419 ns

@@ -1,0 +1,24 @@
+# AET-WO-2316: each run's branch at the split. m1's 8-byte timestamp is bytes 299,268–299,275 (1-based) of trace.cbor, read with od -A n -t u1 -j 299267 -N 8
+## base
+r01: cd94775a 4d25995a m1 at 8137749890 ns
+r02: cd94775a 4d25995a m1 at 8137749890 ns
+r03: cd94775a 4d25995a m1 at 8137749890 ns
+r04: 1427ae02 b90c2745 m1 at 8137748419 ns
+r05: 1427ae02 b90c2745 m1 at 8137748419 ns
+r06: cd94775a 4d25995a m1 at 8137749890 ns
+r07: cd94775a 4d25995a m1 at 8137749890 ns
+r08: cd94775a 4d25995a m1 at 8137749890 ns
+r09: 1427ae02 b90c2745 m1 at 8137748419 ns
+r10: 1427ae02 b90c2745 m1 at 8137748419 ns
+r11: cd94775a 4d25995a m1 at 8137749890 ns
+## S1 (emulation SetGlobalSerialExecution true; machine SetSerialExecution true)
+r01: 1427ae02 b90c2745 m1 at 8137748419 ns; read-back True
+r02: 1427ae02 b90c2745 m1 at 8137748419 ns; read-back True
+r03: cd94775a 4d25995a m1 at 8137749890 ns; read-back True
+## S3′ (Renode pinned to host core 0, CPUS=0)
+r01: cd94775a 4d25995a m1 at 8137749890 ns
+r02: cd94775a 4d25995a m1 at 8137749890 ns
+r03: 1427ae02 b90c2745 m1 at 8137748419 ns
+## grow (25 s, base; F1b is ~/.cache/aet-2316/plants/F1b, its state.tsv ~/.cache/aet-2315/runs/F1b)
+cmp grow/r01 trace.cbor against F1b's: identical; state.tsv: identical
+## the baseline's classes: cd94775a 4d25995a (7 of 11, m1 at 8137749890) and 1427ae02 b90c2745 (4 of 11, m1 at 8137748419)

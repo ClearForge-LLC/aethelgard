@@ -6,51 +6,42 @@
 
 | finding | where | type | recommendation | decision |
 |---|---|---|---|---|
-| **F-S3: no "single emulation thread" setting exists.** In renode-infrastructure `cd4b002a`, a CPU always runs on its own thread (`src/Emulator/Peripherals/Peripherals/CPU/BaseCPU.cs:414`). No `renode.config` key, monitor command or CPU property selects one thread: the infrastructure reads 17 keys, none about threads. `2315` STOP §5 named S3 from memory | `spike/2315/STOP.md:55`; this WO §1 | the WO's setting list | S3′, Renode pinned to one host core, as the nearest substitute; or drop S3 | asked on the bus |
+| **F-S3: no "single emulation thread" setting exists.** In renode-infrastructure `cd4b002a`, a CPU always runs on its own thread (`src/Emulator/Peripherals/Peripherals/CPU/BaseCPU.cs:414`). No `renode.config` key, monitor command or CPU property selects one thread: the infrastructure reads 17 keys, none about threads. `2315` STOP §5 named S3 from memory | `spike/2315/STOP.md:55`; this WO §1 | the WO's setting list | S3′, Renode pinned to one host core, as the nearest substitute; or drop S3 | **ruled 15:10Z: S3′ accepted.** Run: out at its third run (RESULTS) |
 | **F-READBACK: the loop dropped every setup answer** apart from hex values, so no run could read its setting back. `spike/2316/loop.patch` saves each command's answer to `setup.out`, the same for every run | `spike/2315/loop/src/main.rs:138-160` at `d62ad887` | the kit | — | built, before the baseline |
 | **2315's STOP misread 4412.** `spike/2315/STOP.md:12` reads "5 of 19 runs" for `4412`. `4412` itself says 1 of 20 on the stock models and 6 of 23 on ours (`docs/work-orders/AET-WO-4412.FEEDBACK.md:124`), and so does row 1461 | `spike/2315/STOP.md:12` at `d62ad887` | a record | read as corrected here (ruled 10:15Z). The 2315 branch's later commit `4e7666a6` already carries the correction | — |
+| **F-BRANCH: the divergence is a two-way branch, close to even.** All 18 runs are one of two traces to 10 s, splitting at event 19,900 (8,137,749,890 or 8,137,748,419 ns): 10 against 8. They are 2315's F1 and F1b branches exactly | `spike/2316/out/classes.txt`, `out/compare.txt` | the stop | the owner's `INV-04` ruling (STOP §2) | stopped (WO §8, ruled 15:10Z) |
+| **F-SETTINGS: no Renode setting moves the branch.** S1 (serial execution, read back `True`) and S3′ (one host core, affinity read back) give the same two traces byte for byte. S2 (100 MIPS) is already in effect | RESULTS, the settings | a measured value | a pin or route change, if re-run stability is required (STOP §3) | stopped |
+| **F-OUTCOME: the other branch's flight outcome is not measured.** Every 25 s `flight25b` flight (F1b, F2b, grow) took the `1427ae02` branch. 2316's 10 s runs end before the motors start, and `state.tsv` is identical on both branches to 10 s | STOP §2 | a gap for the `INV-04` ruling | 25 s base runs until one lands on `cd94775a`, about 25–50 min lock-held | proposed, not run |
+| **F-RATE: 2315's 1-in-5 understated the branch.** n was 5. Over 23 runs of this input the split is 11 against 12 | RESULTS, the runs | a correction to 2315's estimate | read the rate from here | — |
+| **F-ARM: the arm landmark was not measured in 2316.** 2315 read 8.814 s from telemetry decoded in the ArduPilot image. For the `1427ae02` class it follows by byte identity (`usart1.bin` is F1b's prefix); for `cd94775a` it is not shown | RESULTS P1.8 | a gap in the adversarial check | decode one `cd94775a` run's telemetry, if the owner wants the arm on both branches | recorded |
+| **F-GROW: wall per virtual second rises 2.9× over 25 s at flat load** (27.7 to 79.5 s), Renode's share 0.99 to 0.93 | RESULTS P3.8 | open since `2315` | a profile of Renode over a long run, in a later work order | open |
+| **F-CAPS: two captures are links, not `setting.sh` copies.** `cap/grow` and `cap/s3p` link to `cli12/2`, because neither adds a monitor line. Their `setup.cmds` equal base's once paths are normalised | `~/.cache/aet-2316/cap/` | a declared deviation | — | recorded |
+| **F-HOST-TRACEDIFF: the cross-class `tracediff`s in `out/compare.txt` ran on the host,** not in a container. The binary only reads two trace directories, and its sha256 is the one built in the image | `out/compare.txt` | a declared deviation | — | recorded |
 
 ## Rulings quoted
 
-- *(filled in at the stop)*
+- **10:15Z (2026-12-25):** "The close is 11 runs under one setting, every one identical to every other, spread over at least 3 batches." "A failed C0 asks the owner whether a lock-step verdict needs re-run stability. `INV-04`'s text is replay, which held." "2316's FEEDBACK corrects `STOP.md:12`'s '5 of 19'." "Never write `~/.cache/aet-2315/`."
+- **The amendment (#529 head `e1922324`):** "the baseline needs power: if fewer than 3 of its 11 runs differ, STOP." "The close counts traces: `tracediff`, `trace_sha256` and `state_hash`. `end_reads` are their own partition." "Killed runs aren't counted; two kills put a setting out; `/scratch` under 10 GiB free is a stop; S4 is a release tarball only."
+- **#529 merged (`6d32730b`):** "pin 6d32730b in FEEDBACK's first line. Runs may start once step 0's predictions are pushed, after F2b and the F3 window."
+- **23:55Z:** "Long runs may keep going overnight under the lock and the memory floor. Don't start anything that needs a ruling or a push to finish."
+- **05:25Z (2026-12-26):** "Never call `s25_gh_mint_token` again." The pushes after it used `s25_builder_push_token`.
+- **08:05Z:** "Keep building locally. Push once the fix is on main." #543 landed as `fa2ee974` before the next push.
+- **15:10Z:** "S3′, accepted … Run it as S1 ran: batches of 4, ending at the first differing run." "S4 is not run: no new Renode fetch in this WO." "If S3′ doesn't close, stop: the WO's record goes up for the owner's ruling on `INV-04`."
 
-## Parked, 2026-12-25 23:55Z (the phone window closes at about 01:00Z; architect, bus 23:55Z)
+## Reduction pass (diff)
 
-**Done:**
-- The predictions were pushed at `f9d57e54`, before any run.
-- The kit is copied and checked (6 of 6 digests).
-- The S1 and S2 captures are made: `~/.cache/aet-2316/cap/{s1,s2}`, with the lines in `kit/settings.log`.
-- The scripts are committed, `smoke.sh` included. `build.sh` takes a follow-on command, so step 0 waits for the lock once.
+Reduction pass (diff): −4 files net · 4 duplicates removed · 0 dead paths removed · 0 protected kept · 2 findings below.
+- **Removed:** the three per-setting `classes.txt` and `grow/vs-F1b.txt`, now one `out/classes.txt`; `out/kit/settings.log`, a copy of `out/settings.log`; this file's two "Parked" sections, superseded by the close.
+- **Finding, not edited (the scripts are what ran):** the base-to-`cli12/2` mapping is written twice (`sh/batch.sh:10`, `sh/smoke.sh:11`). A `cap/base` link, like `cap/grow`'s, would remove both.
+- **Finding, not edited:** `out/kit/s1.sh` and `out/kit/s3p.sh` differ only in the setting name and `CPUS`. One chain taking both would do.
 
-**Running overnight, queued for the suite lock since 21:34Z:**
-- One container: `build.sh 'bash /w/sh/plants.sh; bash /w/sh/smoke.sh base s1 s2'`.
-- Its output goes to `~/.cache/aet-2316/kit/step0.txt`, and its start and end lines to `kit/caps.log`.
-- It needs no ruling or push to finish. Nothing else is queued, and no baseline batch has started.
+## Cost
 
-**Next, in order:**
-1. Read `step0.txt`.
-   - `binaries.txt` holds the sha256 of the loop and of tracediff.
-   - The plants: F1/F1b first differs at event 19,900; t1/t2 are identical; t1x differs.
-   - Each smoke's `setup.cmds` differs from F1b's only in paths and the setting's line.
-   - S1's read-back is `True`, and S2's is `0x64`. If `cpu` is not the CPU's name in the monitor, S2 is re-captured with the right name.
-2. Post on the bus: the settings table (S1 at `MonitorTimeExtensions.cs:58`; S2; S3 has no such setting, and S3′ is proposed; S4 is a fetch, which is a stop) and the batch plan. The plan is base B1–B3 of 4, 4 and 3 runs: `drive.sh base Bn 450 10000000000 1500 rN…`, each followed by a 15 min wait.
-3. The baseline. Fewer than 3 of its 11 runs differing is the power stop.
+- **Lines:** 214 of 500. That is eight scripts (171 lines), `collect.sh` included, and the 43-line `loop.patch`.
+- **Runs:** 18 counted (11 base, 3 S1, 3 S3′, 1 of 25 s), plus 3 smokes. None killed or errored.
+- **Lock hours:** 7,285 s (2.0 h) in 7 containers, of the 10 h cap. The lock queue added more wait than that: the baseline's first batch waited 2.6 h.
+- **Disk:** 1.8 GB in `~/.cache/aet-2316/`; 0.7 MB committed under `out/`.
 
-**Lock-held spend so far:** none. The queued container is the first.
+## Stop
 
-**Update, 2026-12-26 03:05Z:** step 0 is done: 58 s lock-held, rc 0, all checks passed (`spike/2316/out/step0.txt`; local commit `8cffb6a1`). S2 reads 0x64, so it is in effect in the baseline. The settings table and the batch plan are on the bus. The baseline (base-B1 to B3, 11 runs) started overnight via `~/.cache/aet-2316/kit/baseline.sh`, and its tally is `~/.cache/aet-2316/runs/tally.tsv`. Next: read the tally. Fewer than 3 of 11 differing is the power stop; otherwise S1. S3′ and S4 wait for rulings. Unpushed until the window reopens.
-
-## Parked again, 2026-12-26 08:35Z (the window closes at about 08:51Z; main red until #543; architect, bus 08:05Z and 08:30Z)
-
-**The baseline:** 11 runs, 4 differ. There are two classes, 7 and 4, and both split at event 19,900 (DShot `m1`): the 7 land at 8,137,749,890 ns (F1's instant), and the 4 at 8,137,748,419 ns, a byte prefix of F1b. The power holds. Evidence is in `spike/2316/out/baseline/`.
-
-**S1 does not close.** Its read-back is `True` in every run. r01 and r02 fall in the baseline's 4-class, and r03 in its 7-class, byte for byte (`trace_sha256` and `state_hash`), so the batch ended at r03. Evidence is in `spike/2316/out/s1/`. **S2** reads 0x64, so it is in effect in the baseline and was not run.
-
-**Running:** F-GROW, the one 25 s run (`~/.cache/aet-2316/kit/grow.sh`, kill at 60 min), queued for the suite lock.
-
-**Lock-held spend:** 4,691 s before F-GROW, of 36,000.
-
-**Next:**
-1. Read F-GROW from the tally, and compare its `trace_sha256` with F1b's `76be2bdd…` and with the baseline's classes.
-2. Then S3′ and S4 wait for the architect's ruling. If both are refused, no setting closes, and the stop goes to the owner's ruling on `INV-04`.
-3. Push the local commits once #543 is on main. This branch does not merge main and touches no crate.
+STOPPED on WO §8, "two runs differ under every setting tried", as ruled at 15:10Z. No setting gives 11 identical runs: every run is one of two traces that branch at one DShot transfer end. Replay held in all 18. **The question for the owner** (STOP §2) is whether a lock-step flight verdict needs re-run stability, or whether replay from the run's own trace is enough. One measurement is proposed for that ruling and not run: the other branch's 25 s outcome. Record branch `wo/aet-2316-rerun-spike`, no PR.

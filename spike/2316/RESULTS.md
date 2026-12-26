@@ -1,0 +1,90 @@
+# AET-WO-2316 RESULTS: predicted, measured, cause
+
+Every run is `flight25b` at 100 µs, mode (a), from 2315's CLI capture `cli12/2`, with the loop built from `d62ad887` plus `loop.patch` (`out/binaries.txt`). Runs are 10 s unless marked. The host is Furnace, shared with other builders, and every run went through `capped-run` (8 GiB, swap 0, 8,192 tasks, read back in `out/caps.log`) at nice 10 under the suite lock. Per-run files are in `out/runs/<setting>/<run>/`. Files kept only in scratch (`trace.cbor`, `state.tsv`, `renode.log`, `usart1.bin`) are named with their sha256 in `out/digests.txt`. The tally of every run started is `out/tally.tsv`: 18 runs, none killed, none errored.
+
+## The runs
+
+| setting | what | runs | batches | `cd94775a` | `1427ae02` (F1b's) | verdict |
+|---|---|---|---|---|---|---|
+| base | today's settings, cores 0–5 | 11 (r01–r11) | 3 | 7 | 4 | **power holds** (4 ≥ 3) |
+| S1 | `emulation SetGlobalSerialExecution true; machine SetSerialExecution true`, read back `True` in each run | 3 | 1 | 1 (r03) | 2 (r01, r02) | **out**: r03 differs |
+| S2 | `cpu PerformanceInMips`, read back `0x64` | 0 | — | — | — | **in effect in the baseline**, so not run |
+| S3′ | Renode on host core 0 (`CPUS=0`; ruled 15:10Z), affinity `0` read on r01's Renode | 3 | 1 | 2 (r01, r02) | 1 (r03) | **out**: r03 differs |
+| S4 | the next Renode pin | 0 | — | — | — | **not run** (ruled 15:10Z) |
+| grow | F-GROW: one 25 s run, today's settings | 1 | 1 | — | 1 (`76be2bdd`, F1b's whole trace) | — |
+
+**Every run lands on one of two traces to 10 s, byte for byte,** whatever the setting:
+- `cd94775a…` / `4d25995a…`: 10 runs;
+- `1427ae02…` / `b90c2745…`: 8 runs, counting the 25 s run, whose first 10 s are this class.
+
+They split at event 19,900, a DShot transfer end on `m1`: **8,137,749,890 ns against 8,137,748,419 ns**, 1,471 ns apart (`out/classes.txt`).
+- **The `1427ae02` class is F1b's branch:** a byte prefix of F1b's trace, `usart1.bin` and `state.tsv` (`out/compare.txt`).
+- **The `cd94775a` class is F1's branch:** `tracediff` against F1 is identical through event 27,741 and first differs at 9.6348 s, where F1's input changes (F-MASK, `spike/2315`).
+
+So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
+
+**S1's and S3′'s "1 of 3" are where a batch stopped, not rates:** a setting is out at its first differing run (WO §3). The branch rate is read from the baseline and from all 18 runs: 10 against 8. With 2315's five (F1 on one branch; F1b, F2b, S0 and F3 on the other), it is 11 against 12.
+
+## The baseline (PREDICTIONS §1)
+
+| id | predicted | measured | cause |
+|---|---|---|---|
+| P1.1 | 1–4 outside the largest class; fewer than 3 (the power stop) p 0.6 | **4** ✓ for the range; the power stop **did not fire** ✗ | the branch is close to even, not rare (above) |
+| P1.2 | one large class and 1–3 small ones, p 0.6 | **two classes, 7 and 4** ✓ | — |
+| P1.3 | every first difference after the first transfer end (5.318 s), p 0.8 | ✓: all at event 19,900, 8.137 s | — |
+| P1.4 | a DShot transfer end shifted by about 1,471 ns, p 0.7 | ✓: exactly 1,471 ns | — |
+| P1.5 | `end_reads` differ between runs whose traces agree, p 0.5 | **no** ✗. ExecutedInstructions is 338,484,186 in every `cd94775a` run and 338,462,660 in every `1427ae02` run. Its partition is the traces' | the branch accounts for the whole count difference to 10 s |
+| P1.6 | the filtered Renode log differs before the trace, p 0.7 | ✓: every `1427ae02` run first differs from r01 at log line 258,831, the firmware's SPI2 reconfiguration, **8.133838510 s against 8.133842920 s** (4.41 µs), 3.9 ms before the trace. The 7 `cd94775a` runs' filtered logs are identical to each other | the same instant as 2315's F1/F1b (`spike/2315/STOP.md` §1) |
+| P1.7 | `replay_ok` true in every run, p 0.95 | ✓ in all 18 | — |
+| P1.8 | landmarks: first transfer end 5,318,301,842 ns and the arm at 8.814 s ± 1 ms, p 0.9 | first transfer end **5,318,301,842 ns in all 18** ✓. **The arm is not measured here.** 2315 read it from telemetry decoded in the ArduPilot image, and no 2316 run decoded telemetry. For the `1427ae02` class it is F1b's by byte identity: `usart1.bin` is a prefix of F1b's, past the arm. For the `cd94775a` class it is not shown | — |
+| P1.9 | woken lines per run 0–8, median 2–4 | 0–6, median 2 ✓ | — |
+| P1.10 | a woken line within 10 ms before a split, p 0.2 | **none** ✓. The nearest is 195 ms before (r03 at 7.939 s, which did not split), and two `1427ae02` runs had no lines at all | the warning does not mark the branch |
+| P1.11 | the largest class is F1b's prefix, p 0.7 | ✗: the largest is F1's | — |
+
+## The settings (PREDICTIONS §2)
+
+| id | predicted | measured |
+|---|---|---|
+| P2.1 | S1 reaches 11 identical runs: 0.15 | **no** ✓ (r03 differs) |
+| P2.2 | S2 reads 100, so it is in effect and not run: 0.9 | ✓: `0x00000064` (`out/smoke/s2/setup.out`) |
+| P2.3 | S3′ reaches 11 identical runs: 0.2 | **no** ✓ (r03 differs) |
+| P2.4 | S4: 0.15 | not run (ruled) |
+| P2.5 | no setting tried closes: 0.6 | ✓ |
+| P2.6 | S1's first run identical to the baseline's largest class, p 0.6 | ✗: S1's r01 is the other class. It equals base r04 by `trace_sha256` and `state_hash`, and so the largest class to event 19,899 (`out/compare.txt`). The landmarks are unmoved |
+| P2.7 | S1's read-back prints `True`: 0.8 | ✓ in all three runs (`out/runs/s1/*/setup.out`) |
+
+**Adversarial (WO §6):**
+- **The comparator** passed its plants: F1/F1b at 19,900, t1/t2 identical, the flipped byte found (`out/step0.txt`).
+- **Each setting was applied.**
+  - S1 read back `True` in every run.
+  - S3′ was read on r01's Renode, pid 3,731,955: `taskset -pc` gives `0`, and all 12 thread lines read `Cpus_allowed_list: 0` (`out/s3p/affinity.txt`). The listing counted 13 threads, so one thread ended between the count and the reads. r02 and r03 ran in the same pinned container (`cpus=0` in `out/caps.log`). The loop shared core 0 with Renode.
+- **No setting moved the firmware:** S1's and S3′'s runs equal a baseline class byte for byte.
+- **S3′'s and grow's captures** are links to `cli12/2`, not `setting.sh` copies, because neither adds a monitor line. Their `setup.cmds` equal base's once paths are normalised.
+- **Host conditions:** the baseline spans 3 batches at load 8–15 and MemAvailable 40–43 GiB.
+
+## Wall, F-GROW and memory (PREDICTIONS §3)
+
+| id | predicted | measured |
+|---|---|---|
+| P3.1 | baseline 0–5 s: 20–45 s per virtual second | 19.2–30.7 ✗ (r04 under the range) |
+| P3.2 | baseline 5–10 s: 40–65 | 34.4–47.8 ✗ (4 of 11 under) |
+| P3.3 | a 10 s run's whole wall: 300–650 s | 280–383 s ✗ (3 under) |
+| P3.4 | S1 within ±15 % of the baseline | 287–349 s against a mean of 325 ✓ |
+| P3.5 | S3′ 1.3–2.5× slower, 600–1,500 s | **397–405 s, 1.24×** ✗. Also the steadiest setting: 0–5 s at 33.1–33.3 in all three runs |
+| P3.6 | Renode's share 0.94–0.98 | 0.942–0.964 ✓ |
+| P3.7 | slope over 5–10 s +1 to +5 s per virtual second per second | −0.3 to +4.1; 9 of 11 in range ✗ (one-second differences are noisy) |
+| P3.8 | the 25 s run rises the whole way, 20–25 s at 1.2–1.7× the 5–10 s figure | 27.7, 47.3, 58.1, 61.7, 79.5 ✓; 1.68× ✓, at load 7–17 |
+| P3.9 | the 25 s run's `trace_sha256` equals F1b's, p 0.6 | ✓ `76be2bdd…`, and `state.tsv` identical |
+| P3.10 | Renode's peak 720–870 MiB; the 25 s run 790–880 MiB | 723–834 MiB ✓; the 25 s run 831 MiB ✓ |
+
+**F-GROW stays open:** wall per virtual second rises 2.9× over 25 s at flat load. The cause is not identified here.
+
+## Spend and size (PREDICTIONS §4)
+
+| id | predicted | measured |
+|---|---|---|
+| P4.1 | 3.5–7 h if the power held | **2.0 h** (7,285 s, 7 containers) ✗: the settings went out early |
+| P4.2 | 20–35 runs plus the 25 s run; 0 killed | 17 + the 25 s run ✗; 0 killed ✓ |
+| P4.3 | 7–11 batches | 6, plus step 0's container ✗ |
+| P4.4 | 140–260 lines of 500 | 214 (eight scripts, 171 lines, and the 43-line patch) ✓ |
+| P4.5 | 2–4 GB in the cache | 1.8 GB ✗ |

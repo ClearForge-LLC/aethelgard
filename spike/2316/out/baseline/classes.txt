@@ -1,5 +1,0 @@
-# the split event, m1 (net "m1", the first DShot transfer to differ): its 8-byte timestamp is bytes 299,268–299,275 (1-based), read with od
-r01: 8137749890 ns
-r04: 8137748419 ns
-cmp r04 F1b: EOF on r04 after byte 448356, so r04's trace is a byte prefix of F1b's
-cmp r01 F1b: trace.cbor differ: byte 299274, line 296

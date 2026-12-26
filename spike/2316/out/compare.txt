@@ -1,0 +1,42 @@
+# AET-WO-2316: each class against 2315's F1 and F1b, on Furnace (~/.cache/aet-2316; 2315's runs in ~/.cache/aet-2315/runs). r01 stands for cd94775a, r04 for 1427ae02
+# tracediff sha256 a8d9762ff605fbbdbede9c4950dbd23591c3170dcd3cea189dc3a43710670009 (out/binaries.txt), run on the host: it only reads two trace directories
+## tracediff runs/base/r01 plants/F1
+events: 29707 and 108351
+first difference at event 27742:
+  a: RegisterWrite { timestamp: 9634800000, address: 1073811492, value: 7 }
+  b: RegisterWrite { timestamp: 9634800000, address: 1073811492, value: 3 }
+## tracediff runs/base/r01 plants/F1b
+events: 29707 and 380732
+first difference at event 19900:
+  a: AnalogSample { timestamp: 8137749890, net: "m1", microvolts: 0 }
+  b: AnalogSample { timestamp: 8137748419, net: "m1", microvolts: 0 }
+## tracediff runs/base/r04 plants/F1b
+events: 29707 and 380732
+one is a prefix of the other
+## tracediff runs/base/r04 plants/F1
+events: 29707 and 108351
+first difference at event 19900:
+  a: AnalogSample { timestamp: 8137748419, net: "m1", microvolts: 0 }
+  b: AnalogSample { timestamp: 8137749890, net: "m1", microvolts: 0 }
+## usart1.bin and state.tsv (cmp; F1, F1b from ~/.cache/aet-2315/runs)
+r01 usart1 vs F1: first differs at byte 10566
+r01 state.tsv vs F1: state.tsv: EOF on the 2316 run after byte 138952, so it is a byte prefix of the 2315 file
+r01 usart1 vs F1b: first differs at byte 9181
+r01 state.tsv vs F1b: state.tsv: EOF on the 2316 run after byte 138952, so it is a byte prefix of the 2315 file
+r04 usart1 vs F1: first differs at byte 9181
+r04 state.tsv vs F1: state.tsv: EOF on the 2316 run after byte 138952, so it is a byte prefix of the 2315 file
+r04 usart1 vs F1b: usart1.bin: EOF on the 2316 run after byte 10726, so it is a byte prefix of the 2315 file
+r04 state.tsv vs F1b: state.tsv: EOF on the 2316 run after byte 138952, so it is a byte prefix of the 2315 file
+## Renode log, host lines filtered (Including script, Machine paused/resumed, Thread has been woken up), run paths normalised: first line differing from r01's
+r02: identical
+r03: identical
+r04: 258831
+r05: 258831
+r06: identical
+r07: identical
+r08: identical
+r09: 258831
+r10: 258831
+r11: identical
+line 258831, r01: [00:00:08.133838510]  [ERROR] spi2: Attempted to set peripheral into SPI slave mode. Only master mod
+line 258831, r04: [00:00:08.133842920]  [ERROR] spi2: Attempted to set peripheral into SPI slave mode. Only master mod
