@@ -22,7 +22,7 @@ pub mod records;
 /// binary's own, and its checks use them. `ledger::Stale::KIND` and
 /// `readiness::DRIFTED` are shared constants. `UnknownPart`, `PartNotDrawable`
 /// and `OutlineTooSmall` are literals: they spell the kinds the checks pass
-/// through `kind()`, from svd-hal's `PinTableError`, the IR's drawable
+/// through `kind()`, from the pin-table crate's `PinTableError`, the IR's drawable
 /// refusal and eda's `EmitError`.
 pub mod check_kinds {
     /// A `power.loads` entry names a part the emitter does not draw.
