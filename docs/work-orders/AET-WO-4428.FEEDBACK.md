@@ -64,3 +64,17 @@ Builder `aetver`. Base `main` `fe3a3788` (after #543, `fa2ee974`). Step 0 was po
   - `verify --spec examples/sentinel-03.json` (no scenarios): 1,652.8 / 1,613.1 / 1,570.2 s, exit 7 each, 606,082 B each. Load 8.6 / 7.0 / 5.6.
 - **The arithmetic:** the saving is at most two solves and a ledger, under about 0.1 s. The floor is max(2 s, 10% of 1,570 s) = 157 s.
 - **Not built.** The order and kinds of refusals are unchanged.
+
+### F6. The adversarial pass (WO §5), so far
+
+- **Method:** each mutant planted alone, its tests run, the failing assertion read in the log, then the source restored and touched (`/tmp/…/scratchpad/mut4428.py`, run 2026-12-26 12:4xZ, load about 5–7).
+- **Killed (assertion read):**
+  - a fifth copy of the no-pin message in the CLI, drifted: `a_drop_limit_on_a_domain_its_load_has_no_pin_on_is_refused_from_the_drawing` (`validate_cli.rs:687`, the literal);
+  - `SUPPLY_TERMINAL_MISSING`'s value changed: that test (the kind, `:41`) and the two enumeration tests;
+  - `check_kinds::SUPPLY_TERMINAL_MISSING` replaced by a drifted literal: the same three;
+  - `no_pin_message`'s text changed: `:687`;
+  - `load_of`'s radio branch dropped: the three tests of F3;
+  - `mcu_pin_table` returning 2 for an internal kind, and `unknown_part` dropping `id`: the F2 unit tests;
+  - `stop_of` dropping `id`: **survived** eight tier-1 targets (`adversarial_1301`, `cli_backlog_tier1`, `descriptors_tier1`, `emit_tier1`, `generate_tier1`, `outline_tier1`, `tools_tier1`, `via_ring_tier1`; 1,700 s). None reads the `id` of these `Stop`s, as none did for the three hand-written copies. The unit test `a_stop_carries_its_refusals_code_kind_id_and_message` was added; it kills it (`None` against `Some("NOTAPART")`).
+- **Survives, explained:** `no_regulator`'s kind changed passes `validate_cli` and eda's unit tests. No validated specification reaches it: the IR refuses a voltage domain no regulator outputs first (`DomainWithoutSource`, `crates/aethelgard-ir/src/power.rs:1364`), so the three sites are late guards. Their literal was as unreached before this WO. Not a gap this WO can close from the CLI; recorded.
+- **Waits on D3-ii/D4:** their mutants.

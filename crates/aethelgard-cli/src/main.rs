@@ -4759,6 +4759,21 @@ mod tests {
         assert!(mcu_pin_table("STM32H753ZITx").is_ok());
     }
 
+    /// `AET-WO-4428`: `stop_of` carries every field of the refusal and its
+    /// code into the `Stop` the tool subcommands print (the `read_spec`
+    /// callers and three table loads; no CLI test reads their `id`).
+    #[test]
+    fn a_stop_carries_its_refusals_code_kind_id_and_message() {
+        let s = stop_of((unknown_part("NOTAPART"), EXIT_INVALID_SPEC));
+        assert_eq!(s.code, EXIT_INVALID_SPEC);
+        assert_eq!(s.kind, "UnknownPart");
+        assert_eq!(s.id.as_deref(), Some("NOTAPART"));
+        assert_eq!(
+            s.message,
+            "no pin table for part `NOTAPART`; only `STM32H753ZITx` is known"
+        );
+    }
+
     /// `AET-WO-4428` (3): a table failing its own check is a corrupted build,
     /// exit 70, never the specification's 2, on every path the mapping serves.
     #[test]
