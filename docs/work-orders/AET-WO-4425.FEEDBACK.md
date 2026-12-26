@@ -325,6 +325,8 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
 
 ## Parked (2026-12-26T01:2xZ, the phone window closed)
 
+> **Architect, 2026-12-26 (at the merge of #536):** this section is superseded. #536 merged at `1750c458` with the push it describes as next.
+
 - **Pushed:** #536 is at `7244170b`. This branch is ahead of it, committed and clean, and nothing more is pushed. No token is live.
 - **Ran:** shard 7's assignment locally at `ccc66d32`, all 263 green with 0 ignored (#536's body).
 - **Running:** the prepush at this head, queued on the full-suite lock overnight.
