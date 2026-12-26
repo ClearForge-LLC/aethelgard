@@ -63,7 +63,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   - `supply_four_layer_tier1`'s cap part 628 → 992.8;
   - `supply_tier1`'s binding part 612 → 993.4.
 
-  The plan at 20 is then a max of 1,966 (`each_size`), with 1,913 and 1,851 next; the other 17 plan at 1,388, mean 1,487.
+  The plan at 20 with these rows (`assign`, BASE0 37, push 1's `entries.tsv`) has four one-unit shards: 1,966 (`each_size`), 1,913 (the supply S03 part), 1,851 (`via_ring`) and 1,812 (`board_tier2`'s `the_sentinel_03_fixture_is_refused_by_its_two_drop_limits`, 1,238.7 → 1,812.1). The other 16 plan at 1,388. (The park's line gave three and 17: that undercounted.)
 - **Prepush: not run.** Queued on `full-suite.lock` from 21:16Z to 23:50Z, the lock never reached it, and I left the queue at the window's close. Ruled 22:00Z: "Count prepush at the final head if the lock reaches you before 01:00Z. If it doesn't, say so in FEEDBACK and the PR body: CI's runs were the gate." **CI's runs were the gate** for push 1.
 - **OWED:** the item-3 plant's run; the refit; the after-measurement on the head's last 3 green runs; full CI green.
 
@@ -73,7 +73,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 - **Push 2, ready, not pushed:** the plant `63dfb435`, in my second worktree `/scratch/forge/aethelgard-4426-plant` (branch `aet-4426-plant`, from `a2d37fb7`). It adds `aet_4426_plant_fails` to `crates/aethelgard-chaos/tests/archive.rs` (early) and `crates/aethelgard-twin/tests/timer_routes.rs` (late). One name makes one unit in one shard. Rebase it onto the local head before pushing.
 - **Then push 3:**
   1. revert the plant;
-  2. `bash ci/shard.sh refit` over push 1's artifacts (`~/.cache/aet-4426/art/p1`) and the plant run's green shards;
+  2. `bash ci/shard.sh refit` over push 1's artifacts (`~/.cache/aet-4426/art/p1`) alone: the plant run's `entries.tsv` holds the plant's two names, and `refit` refuses a run with a red shard;
   3. this FEEDBACK completed;
   4. the after-measurement with `spike/4426/runs.sh` on the head's last 3 green runs;
   5. the PR body from `~/.cache/aet-4426/pr-title-body.md`.
