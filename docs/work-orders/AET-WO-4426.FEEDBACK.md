@@ -108,7 +108,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 - **Parked 2026-12-26 ~08:35Z (the phone window closing):**
   - #534 is at `b7726374` (the review push). Its run 51916763736 is red only on main `18e8aa4f`'s `validate_cli` E0004 (#536's enumeration against #540's `Envelope`), not on this WO.
   - The docs-only main `a96e4d6d` is merged locally (`1b9fad40`); the guards pass.
-  - **Next:** when main has "AET-WO-4425 fix: the enumeration covers #540's Envelope kinds" (#543), merge it, run the route guard, `test-route.sh` and `test-shard.sh`, and push once. Use `workflows=true` only if the range touches `.github/workflows`. The run then is the one CI ran against the main it merges into (`docs/process.md` §7).
+  - **Resumed 2026-12-26 15:03Z:** main `fe3a3788` (#543's fix `fa2ee974`, then #544 docs) merged as `f54d09c7`. The guards passed, and one push followed. Its run is the one CI ran against the main it merges into (`docs/process.md` §7).
 
 ### Independent review (architect, 2026-12-26T07:45Z): four fixes and main, in one push
 
