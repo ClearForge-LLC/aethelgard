@@ -16,7 +16,10 @@ use aethelgard_ir::{
     VoltageDomain, solve, solve_with_limit,
 };
 
-const PART: &str = "TEST_PART";
+// `AET-WO-5105`: the held part. This file's tables are its own; before
+// 5105 they were labelled `TEST_PART`, which `solve` solved as the H7's
+// family (the default 5105 replaced with `PartNotModelled`).
+const PART: &str = "STM32H753ZITx";
 const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 /// The reference specification's declared board (`examples/sentinel-01-minimal.json`).
@@ -286,14 +289,12 @@ fn no_reserved_pin_is_ever_assigned() {
 /// pins are free, so a bus whose only pins are PH0/PH1 is placed there. A
 /// crystal reserves both, an external clock `PH0` alone, and a hand pin on
 /// a reserved one is refused by name.
-/// `AET-WO-5102`, ruled 2026-12-25T08:40Z: a part no family holds (this
-/// file's `TEST_PART`) is solved with exactly the H7's reserved pins, as the
-/// H753 is: of every candidate pin, a hand pin is refused as `ReservedPin`
-/// exactly when `reserved_pins(Family::H7, hse)` holds it. M2 replaces the
-/// default with a refusal.
+/// `AET-WO-5102`, ruled 2026-12-25T08:40Z: of every candidate pin, a hand
+/// pin is refused as `ReservedPin` exactly when `reserved_pins(Family::H7,
+/// hse)` holds it. `AET-WO-5105` replaced the default that solved a part no
+/// family holds as the H7's with a refusal ([`a_part_no_family_holds_is_not_solved`]).
 #[test]
-fn a_part_with_no_family_gets_exactly_the_h7s_reserved_pins() {
-    assert_eq!(aethelgard_ir::family::of(PART), None);
+fn the_held_part_gets_exactly_the_h7s_reserved_pins() {
     let candidates = ["PA13", "PA14", "PC14", "PC15", "PH0", "PH1", "PB7"];
     let mut pins: Vec<(&str, &[(&str, u8)])> = candidates
         .iter()
@@ -328,7 +329,26 @@ fn a_part_with_no_family_gets_exactly_the_h7s_reserved_pins() {
             .collect();
         want_here.sort();
         refused.sort();
-        assert_eq!(refused, want_here, "TEST_PART's reserved pins are the H7's");
+        assert_eq!(refused, want_here, "the H7's reserved pins");
+    }
+}
+
+/// `AET-WO-5105`: a part no family holds is refused before anything is
+/// computed from it, `solve`'s own `validate` included, naming the part and
+/// the gate: with a table of its own label too.
+#[test]
+fn a_part_no_family_holds_is_not_solved() {
+    for part in ["TEST_PART", "STM32F405RGTx", "RP2350A", "NOPE123"] {
+        let mut s = basic();
+        s.mcu.part = part.into();
+        let mut t = table();
+        t.part = part.into();
+        let e = solve(&s, &t, HASH).unwrap_err();
+        assert_eq!((e.kind(), e.id()), ("PartNotModelled", Some(part)), "{e}");
+        assert_eq!(
+            e.to_string(),
+            format!("`{part}` is not a part the solve gate models, so it computes nothing from it")
+        );
     }
 }
 
@@ -663,13 +683,14 @@ fn an_invalid_specification_hash_or_part_is_refused_before_the_search() {
     let err = solve(&basic(), &table(), "not-a-hash").unwrap_err();
     assert_eq!(err.kind(), "MalformedSpecificationHash");
 
-    let mut s = basic();
-    s.mcu.part = "OTHER".into();
+    // `AET-WO-5105`: a table for another part than the held one's spec.
+    let mut t = table();
+    t.part = "OTHER".into();
     assert_eq!(
-        refused(&s),
+        solve(&basic(), &t, HASH).unwrap_err(),
         SolveError::PartMismatch {
-            spec: "OTHER".into(),
-            table: PART.into()
+            spec: PART.into(),
+            table: "OTHER".into()
         }
     );
 }
@@ -975,8 +996,10 @@ fn the_pull_up_floor_at_3v3_and_400khz() {
         c.max_rise_time_nanoseconds = 300;
     }
     assert_eq!(refused(&s).kind(), "PullUpBelowSinkFloor");
+    // `AET-WO-5105`: past the floor, the held part's MCU row refuses a 50 %
+    // supply, a later step; before 5105 this file's `TEST_PART` had no row.
     s.i2c_buses[0].pull_up_ohms = 1517;
-    ok(&s);
+    assert_eq!(refused(&s).kind(), "DomainOutsideConsumer");
 }
 
 /// The review's A2 inputs.

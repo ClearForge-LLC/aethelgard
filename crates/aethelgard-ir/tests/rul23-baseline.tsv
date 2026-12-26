@@ -221,7 +221,7 @@ crates/aethelgard-eda/src/library.rs	const PINS	1
 crates/aethelgard-eda/src/loops.rs	fn conditions	3
 crates/aethelgard-eda/src/schematic.rs	const MCU	1
 crates/aethelgard-eda/src/schematic.rs	enum EmitError	2
-crates/aethelgard-eda/src/schematic.rs	fn design	5
+crates/aethelgard-eda/src/schematic.rs	fn design	4
 crates/aethelgard-eda/src/schematic.rs	fn emit	1
 crates/aethelgard-eda/src/schematic.rs	fn write_sheet	1
 crates/aethelgard-eda/src/schematic.rs	impl EmitError :: fn id	2
@@ -254,7 +254,7 @@ crates/aethelgard-hwdef/src/lib.rs	const SWD_LINES	4
 crates/aethelgard-hwdef/src/lib.rs	const SYSTEM_TIMERS	2
 crates/aethelgard-hwdef/src/lib.rs	enum Refusal	10
 crates/aethelgard-hwdef/src/lib.rs	fn battery	1
-crates/aethelgard-hwdef/src/lib.rs	fn generate	15
+crates/aethelgard-hwdef/src/lib.rs	fn generate	14
 crates/aethelgard-hwdef/src/lib.rs	fn render	2
 crates/aethelgard-hwdef/src/lib.rs	fn speed_token	3
 crates/aethelgard-hwdef/src/lib.rs	struct Hwdef	3
@@ -390,7 +390,7 @@ crates/aethelgard-ir/src/off_domain.rs	fn paths	3
 crates/aethelgard-ir/src/off_domain.rs	impl <'s> Walk<'s> :: fn new	2
 crates/aethelgard-ir/src/offboard.rs	<file>	4
 crates/aethelgard-ir/src/offboard.rs	fn is_ft	2
-crates/aethelgard-ir/src/offboard.rs	fn validate	7
+crates/aethelgard-ir/src/offboard.rs	fn validate	5
 crates/aethelgard-ir/src/offboard.rs	impl <'s> AtConnector<'s> :: fn note	2
 crates/aethelgard-ir/src/offboard.rs	impl <'s> AtConnector<'s> :: fn offers	1
 crates/aethelgard-ir/src/offboard.rs	struct AtConnector	2
@@ -510,7 +510,7 @@ crates/aethelgard-ir/src/solve.rs	const I2C_AF_MIN_NS	1
 crates/aethelgard-ir/src/solve.rs	const I2C_CR1	1
 crates/aethelgard-ir/src/solve.rs	const RESERVED_PINS	5
 crates/aethelgard-ir/src/solve.rs	enum SolveError	10
-crates/aethelgard-ir/src/solve.rs	fn all_reserved	3
+crates/aethelgard-ir/src/solve.rs	fn all_reserved	1
 crates/aethelgard-ir/src/solve.rs	fn analog_pads	1
 crates/aethelgard-ir/src/solve.rs	fn flash_acr_vos2	2
 crates/aethelgard-ir/src/solve.rs	fn h1_words	4
@@ -524,7 +524,7 @@ crates/aethelgard-ir/src/solve.rs	fn motor_timing	2
 crates/aethelgard-ir/src/solve.rs	fn pin_speed	1
 crates/aethelgard-ir/src/solve.rs	fn port_on	6
 crates/aethelgard-ir/src/solve.rs	fn reserved_pins	9
-crates/aethelgard-ir/src/solve.rs	fn reserved_refusal	3
+crates/aethelgard-ir/src/solve.rs	fn reserved_refusal	1
 crates/aethelgard-ir/src/solve.rs	fn serial_timing	1
 crates/aethelgard-ir/src/solve.rs	fn solve_inner	7
 crates/aethelgard-ir/src/solve.rs	fn solve_mbr	1
@@ -615,7 +615,6 @@ crates/aethelgard-pincheck/src/lib.rs	fn admit	1
 crates/aethelgard-pincheck/src/lib.rs	fn bits2	1
 crates/aethelgard-pincheck/src/lib.rs	fn cross_check	3
 crates/aethelgard-pincheck/src/lib.rs	fn judge	10
-crates/aethelgard-pincheck/src/lib.rs	fn named	1
 crates/aethelgard-pincheck/src/lib.rs	impl AllowList :: fn parse	1
 crates/aethelgard-pincheck/src/lib.rs	impl GpioConfig :: fn drive	3
 crates/aethelgard-pincheck/src/lib.rs	impl GpioConfig :: fn odr	3

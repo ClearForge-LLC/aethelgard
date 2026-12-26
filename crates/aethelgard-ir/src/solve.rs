@@ -2927,7 +2927,7 @@ mod differential {
             }
         }
         PinTable {
-            part: "T".into(),
+            part: "STM32H753ZITx".into(),
             package: "T".into(),
             source: PinSource {
                 repository: "t".into(),
@@ -3040,7 +3040,8 @@ mod differential {
             acknowledge_conditions: Vec::new(),
             project_name: "t".into(),
             mcu: Mcu {
-                part: "T".into(),
+                // `AET-WO-5105`: the held part, which `solve` models.
+                part: "STM32H753ZITx".into(),
                 supply: "D".into(),
                 hse: None,
                 bor_level: 0,
@@ -3273,17 +3274,19 @@ mod differential {
         for n in 1..=6 {
             put(format!("PA{n}"), format!("SPI{n}_SCK"));
             put(format!("PB{n}"), format!("SPI{n}_MOSI"));
+            // Port D (`AET-WO-5105`): the held part's analog pads are `PC2`
+            // and `PC3`, which a digital MISO is never offered.
             let miso = if n <= 2 {
-                "PC0".to_owned()
+                "PD0".to_owned()
             } else {
-                format!("PC{n}")
+                format!("PD{n}")
             };
             put(miso, format!("SPI{n}_MISO"));
         }
         // The union of the MISO pins is six, so pin matching passes.
-        put("PC7".to_owned(), "SPI3_MISO".to_owned());
+        put("PD7".to_owned(), "SPI3_MISO".to_owned());
         let table = PinTable {
-            part: "T".into(),
+            part: "STM32H753ZITx".into(),
             package: "T".into(),
             source: PinSource {
                 repository: "t".into(),

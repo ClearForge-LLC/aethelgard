@@ -217,7 +217,6 @@ fn refuses_invalid_identifiers_at_every_path() {
     type Mutator = fn(&mut Specification);
     let cases: Vec<(&str, Mutator)> = vec![
         ("project_name", |s| s.project_name = String::new()),
-        ("mcu.part", |s| s.mcu.part = "a b".into()),
         ("mcu.supply", |s| s.mcu.supply = " ".into()),
         ("voltage_domains[0].id", |s| {
             s.voltage_domains[0].id = "".into()
@@ -295,8 +294,36 @@ fn refuses_invalid_identifiers_at_every_path() {
     }
 }
 
-/// The base set, on a field of kind `Plain` (`mcu.part`): everything a base
-/// identifier must refuse, one value each, and what it must admit.
+/// `AET-WO-5105`: `mcu.part` is judged by the predicate first, so a part
+/// that is not the held one is `PartNotModelled` whatever its shape.
+#[test]
+fn an_mcu_part_is_judged_by_the_predicate_before_its_shape() {
+    for part in ["a b", "", "STM32H753ZITx "] {
+        let err = refusal(|s| s.mcu.part = part.into());
+        assert_refusal(err.clone(), "PartNotModelled", Some(part));
+        assert_eq!(err.path(), Some("mcu.part"));
+    }
+}
+
+/// `spec` with its one voltage domain renamed `id` wherever it is named.
+fn domain_named(id: &str) -> Specification {
+    fn rename(v: &mut serde_json::Value, id: &str) {
+        match v {
+            serde_json::Value::String(s) if s == "VDD_3V3" => *s = id.into(),
+            serde_json::Value::Array(a) => a.iter_mut().for_each(|v| rename(v, id)),
+            serde_json::Value::Object(o) => o.values_mut().for_each(|v| rename(v, id)),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::to_value(valid()).unwrap();
+    rename(&mut v, id);
+    serde_json::from_value(v).unwrap()
+}
+
+/// The base set, on a field of kind `Plain` (`voltage_domains[0].id`, which
+/// was `mcu.part` until `AET-WO-5105` put the predicate first there):
+/// everything a base identifier must refuse, one value each, and what it
+/// must admit.
 #[test]
 fn identifier_boundaries() {
     let bad = [
@@ -334,12 +361,13 @@ fn identifier_boundaries() {
         "12:34:56",
         "AB12:34:56CD",
     ];
+    const AT: &str = "voltage_domains[0].id";
     for id in bad {
-        let err = refusal(|s| s.mcu.part = id.into());
-        assert_invalid_identifier(err, "mcu.part");
+        let err = refusal(|s| s.voltage_domains[0].id = id.into());
+        assert_invalid_identifier(err, AT);
     }
     let long = "a".repeat(65);
-    assert_invalid_identifier(refusal(|s| s.mcu.part = long), "mcu.part");
+    assert_invalid_identifier(refusal(|s| s.voltage_domains[0].id = long), AT);
     for ok in [
         "a".repeat(64),
         "!".into(),
@@ -356,9 +384,7 @@ fn identifier_boundaries() {
         "12:3456".into(),
         "1234-56_78".into(),
     ] {
-        let mut spec = valid();
-        spec.mcu.part = ok;
-        assert_eq!(spec.validate(), Ok(()));
+        assert_eq!(domain_named(&ok).validate(), Ok(()), "{ok:?}");
     }
 }
 
