@@ -38,3 +38,15 @@ Each gate on step 0's list refuses each plant by name, with its mutant killed. E
 - A gate whose refusal would move an H7 verdict's bytes.
 - A gate that needs a family table that doesn't exist to decide what it models: name it, and refuse conservatively.
 - About 2,000 changed lines, generated fixtures apart.
+
+## Amendment 1 (2026-12-26, the architect, on aet5100's step-0 stop)
+
+Step 0 found that no CLI gate lies on unpatched `main`, though none refuses in one kind or names the gate. The library lies today, with no probe patch: `Specification::validate`, `aethelgard_ir::solve` (the H7 defaults at `solve.rs:53`, `:64` and `offboard.rs:401`) and `twin::platform::emit`. The proposed build is accepted: `family::modelled(part, gate)`, an exhaustive match per gate with no default arm, and one kind, `PartNotModelled { part, gate }`.
+
+- **Q1 (a):** `PartNotModelled` comes first at the CLI, after the JSON parse and before `validate()`. For a non-H7 `mcu.part` it replaces `PowerPartUnknown` and `UnknownPart`.
+  - This supersedes `AET-WO-5102` ruling (c), "no refusal's kind moves", for non-H7 parts only. Every H7 verdict, board and refusal stays byte-identical.
+  - The moved plant (`refusal-plants.jsonl:6`), each moved test and `mcu_family`'s doc are listed in FEEDBACK, with this amendment cited.
+  - `UnknownPart` stays for device parts.
+- **Q2 (a):** `build` and `simulate --platform` read no part, so they leave the gate list. `generate` refuses upstream. FEEDBACK carries a row for a reader of generated text, if one is ever wanted.
+- **Q3, yes:** the library's `Specification::validate` refuses a part that no gate models. Its doc contract changes to say so.
+- **Q4, yes:** `EmitError::UnknownPart`, hwdef `UnknownMcu` and pincheck `UnsupportedPart` become `PartNotModelled` through the one predicate. Their dead arms go in the reduction pass.
