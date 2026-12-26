@@ -65,28 +65,33 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 
   The plan at 20 with these rows (`assign`, BASE0 37, push 1's `entries.tsv`) has four one-unit shards: 1,966 (`each_size`), 1,913 (the supply S03 part), 1,851 (`via_ring`) and 1,812 (`board_tier2`'s `the_sentinel_03_fixture_is_refused_by_its_two_drop_limits`, 1,238.7 → 1,812.1). The other 16 plan at 1,388. (The park's line gave three and 17: that undercounted.)
 - **Prepush: not run.** Queued on `full-suite.lock` from 21:16Z to 23:50Z, the lock never reached it, and I left the queue at the window's close. Ruled 22:00Z: "Count prepush at the final head if the lock reaches you before 01:00Z. If it doesn't, say so in FEEDBACK and the PR body: CI's runs were the gate." **CI's runs were the gate** for push 1.
-- **OWED:** the item-3 plant's run; the refit; the after-measurement on the head's last 3 green runs; full CI green.
+**Push 2, `260edf2c`, the plant (run 51902295542, 05:21:21Z to 06:01:33Z):** red where it was planted, and nowhere else.
+- **`gates`** printed both `aet_4426_plant_fails ... FAILED` lines, `chaos/tests/archive.rs:1183` at 05:26:36Z and `twin/tests/timer_routes.rs:335` at 05:47:51Z. It ran 176 `test result:` binaries between them and 12 after the second. Then it died with "gates: a test run failed (every target ran, --no-fail-fast; the failures are above)".
+- **`tools-shard (16)`**, the one shard holding the name, did the same: both FAILED lines, 192 binaries between and 16 after, "error: 2 targets failed", then "shard 16: a test run failed".
+- **`tools`** failed on "tools-shard failure" alone.
+- **The other 19 shards, route, tools-build and the three bench-package jobs were green.** One push showed every red.
 
-### Where it stopped, and what's next (parked 2026-12-26 ~00:00Z, the window closing)
+- **OWED:** the after-measurement on the head's last 3 green runs; full CI green at the final head.
 
-- **Remote head:** `a2d37fb7` (push 1). **Local head:** the merge of main `c808f135` (#537; its two `test-weights.tsv` rows stay out) at `76a443d6`, plus this FEEDBACK, unpushed. On the merged tree `test-shard.sh` (192/192), `test-route.sh` and `route.sh check` pass.
-- **Push 2, ready, not pushed:** the plant `63dfb435`, in my second worktree `/scratch/forge/aethelgard-4426-plant` (branch `aet-4426-plant`, from `a2d37fb7`). It adds `aet_4426_plant_fails` to `crates/aethelgard-chaos/tests/archive.rs` (early) and `crates/aethelgard-twin/tests/timer_routes.rs` (late). One name makes one unit in one shard. Rebase it onto the local head before pushing.
-- **Then push 3:**
-  1. revert the plant;
-  2. `bash ci/shard.sh refit` over push 1's artifacts (`~/.cache/aet-4426/art/p1`) alone: the plant run's `entries.tsv` holds the plant's two names, and `refit` refuses a run with a red shard;
-  3. this FEEDBACK completed;
-  4. the after-measurement with `spike/4426/runs.sh` on the head's last 3 green runs;
-  5. the PR body from `~/.cache/aet-4426/pr-title-body.md`.
-- **The F8 stop was ruled (a) at 23:55Z,** after this park was posted (23:50Z). Push 2 did not land: the window closed at about 01:00Z.
-- **On resume, the recipe has changed** (architect, 04:20Z). Tokens come from `s25_builder_push_token(repo="ClearForge-LLC/aethelgard")`, and each is revoked after its push. `gh-write pr` and edits to #534's title or body no longer work, so push 3's body goes on the bus and the architect sets it.
-- **No `workflows=true`:** no commit in `a2d37fb7..` touches `.github/workflows`, and pushes 2 and 3 add none.
-- **Push 3 only after push 2's red run is read** (23:55Z ruling).
+### Where it stopped, and what's next
+
+- **The F8 stop:** ruled (a) at 23:55Z. The window closed at about 01:00Z, before push 2. On 2026-12-26 the mint was replaced by `s25_builder_push_token`, at 04:49Z. No push here changes `.github/workflows`, so every push used `workflows=false`.
+- **Push 2, the plant:** `260edf2c`, read above.
+- **Push 3:**
+  - the plant reverted;
+  - main `51f6c82e` (#539) merged; it adds 4 `bench_board_tier1` tests, held at the default row;
+  - the refit from push 1's run;
+  - this FEEDBACK and the mutants log.
+- **OWED after push 3:**
+  - push 3's run green;
+  - the after-measurement (`spike/4426/runs.sh`) on the head's last 3 green runs. One push gives one run. The other two need re-runs, which a contents-only token cannot start.
+  - #534's title and body. The text is on the bus, for the architect to set, since #534 was opened before the switch.
 
 ### Adversarial pass
 
 | Attack | Where | Result |
 |---|---|---|
-| a shard with two failing binaries, the second late | the CI plant (one name in an early and a late binary, so one unit, one shard) | OWED |
+| a shard with two failing binaries, the second late | the CI plant (one name in an early and a late binary, so one unit, one shard) | refused, both reds in one run: run 51902295542, shard 16 and `gates` (above) |
 | a failing test that then hangs | `ci.yml` tools-shard `timeout-minutes: 60`, unchanged | not planted (60 runner-min); the guard is GitHub's, unchanged by this PR |
 | a unit exactly at the threshold, and one just over | `test-shard.sh` "over: exactly at the threshold passes", "just over … is named" | pass |
 | a test with no row | P2 and P3 fixtures unchanged, pass; `over` weighs it at DEFAULT_WEIGHT | pass |
