@@ -143,4 +143,4 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
 | Adversarial fixes, M11 and M12 | the commit after it |
 
 - **Builds:** one debug build of each state, plus test builds, all capped at 32 GiB, swap 0. No suite lock before prepush.
-- **Crate diff:** 31 files, +542 −149, generated fixtures included. That is under the 2,000-line stop.
+- **Crate diff:** 31 files, +581 −148, generated fixtures included. That is under the 2,000-line stop.
