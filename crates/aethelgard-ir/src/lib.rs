@@ -34,6 +34,7 @@ pub mod pin_parts;
 pub mod port_budget;
 pub mod power;
 pub mod power_parts;
+pub mod power_up;
 pub mod radio;
 pub mod serial;
 pub mod silicon;

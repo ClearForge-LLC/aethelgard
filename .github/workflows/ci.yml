@@ -697,12 +697,17 @@ jobs:
       # read as `extract` reads it, its keep-outs and their names held to the engine's own sense branches; and the fill,
       # measured exactly, is the one ci/expect/s03-bound-fill.tsv states, every zone removing islands, and every pad the
       # base's fill touched still touched but exactly the sense pins the board derives. No Python.
+      # AET-WO-4425 (4424 F7, ruled (b) 2026-12-25T08:40Z): the same run's `--rows` are the file's `a3` block byte for
+      # byte, its `sense` row included: the one way the block is written stays the way it is checked.
       - name: Sentinel-03's fill gives up only its sense pins (AET-WO-4423 A3)
         run: |
           $RUN --network none "$(cat container/IMAGE)" bash -c '
             set -e
             target/debug/aethelgard check fill --board s03-board/sentinel-03.kicad_pcb --spec examples/sentinel-03.json \
-              --expect ci/expect/s03-bound-fill.tsv > s03-board/fill.json || { cat s03-board/fill.json; exit 1; }'
+              --expect ci/expect/s03-bound-fill.tsv --rows s03-board/rows.tsv > s03-board/fill.json \
+              || { cat s03-board/fill.json; exit 1; }
+            sed -n "s/^a3\t//p" ci/expect/s03-bound-fill.tsv > s03-board/a3.tsv
+            cmp s03-board/a3.tsv s03-board/rows.tsv || { diff s03-board/a3.tsv s03-board/rows.tsv; exit 1; }'
 
       # AET-WO-4424 §1 item 3 (F50 3): `verify`'s JSON carries no supervisor window, so `extract` on the same board is
       # judged: each window whole (both halves, the bounds, the bottom, the verdict and its conditions), as

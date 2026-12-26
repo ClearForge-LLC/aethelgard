@@ -1,0 +1,357 @@
+kind	source	validate_kind	validate_id	validate_path	validate_exit	verify_kind	verify_id	verify_path	verify_exit	verify_refuses	same
+UnreadableInput	read_input	UnreadableInput	-	-	3	UnreadableInput	-	-	3	at the read, before any gate	yes
+UnsupportedSchemaVersion	parse_spec	UnsupportedSchemaVersion	-	-	2	UnsupportedSchemaVersion	-	-	2	at the parse, before any gate	yes
+VariantMissing	parse_spec	VariantMissing	-	mcu.core_supply.mode	2	VariantMissing	-	mcu.core_supply.mode	2	at the parse, before any gate	yes
+SchemaViolation	parse_spec	SchemaViolation	-	-	2	SchemaViolation	-	-	2	at the parse, before any gate	yes
+InvalidJson	parse_spec	InvalidJson	-	-	3	InvalidJson	-	-	3	at the parse, before any gate	yes
+UnknownPart	check:mcu_pin_table	UnknownPart	NOTAPART	-	2	UnknownPart	NOTAPART	-	2	at solve_spec, before any gate	yes
+UnwitnessedAcknowledgementStale	check:acknowledgements_current	UnwitnessedAcknowledgementStale	GPIOA.MODER	acknowledge_unwitnessed[6].fields	2	UnwitnessedAcknowledgementStale	GPIOA.MODER	-	2	at ledger::stale, after generated, before any gate	no
+UnwitnessedAcknowledgementStale	check:acknowledgements_current (no ledger)	UnwitnessedAcknowledgementStale	PWR.CSR1	acknowledge_unwitnessed[0].fields	2	PinClaimedTwice	PA9	-	2	at solve_spec (solve's own kind), before any gate	no
+ConditionAcknowledgementDrifted	check:conditions_current	ConditionAcknowledgementDrifted	buck_junction_screened:U10	-	2	ConditionAcknowledgementDrifted	buck_junction_screened:U10	-	2	at readiness::drifted, after generated, before any gate	yes
+OutlineTooSmall	check:drawing_holds	OutlineTooSmall	U1	board.max_outline_um	2	OutlineTooSmall	U1	-	2	in generated (the emitter's bound_holds), before any gate	no
+LoadNamesUndrawnPart	check:drawing_holds	LoadNamesUndrawnPart	R99	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	not before any gate: after extract (SupplySinkUncounted) on Sentinel-03 plants, never in #512 (F11)	no
+LoadPartOffRail	check:drawing_holds	LoadPartOffRail	SW1	power.loads[14].reference	2	ToolMissing	kicad-cli	-	4	not before any gate: after extract (SupplySinkUncounted) on Sentinel-03 plants, never in #512 (F11)	no
+UnwitnessedAcknowledgementStale	check:acknowledgements_current + drawing_holds (two at once)	UnwitnessedAcknowledgementStale	GPIOK.MODER	acknowledge_unwitnessed[0].fields	2	UnwitnessedAcknowledgementStale	GPIOK.MODER	-	2	at ledger::stale, before any gate	no
+LoadPartOffRail	check:drawing_holds (board.drawn false)	LoadPartOffRail	SW1	power.loads[14].reference	2	ToolMissing	cargo-kani	-	4	never: reaches the gates (host: cargo-kani missing at the proofs)	no
+PartNotDrawable	check:drawable	PartNotDrawable	U6	i2c_devices[1].part	2	UnknownPart	U6	-	2	in generated (the emitter's arms), before any gate	no
+InputTooLarge	read_input	InputTooLarge	-	-	3	InputTooLarge	-	-	3	at the read, before any gate	yes
+AdcFullScaleExceeded	ir	AdcFullScaleExceeded	U2	pin_devices[0].analog[0].full_scale	2	AdcFullScaleExceeded	U2	pin_devices[0].analog[0].full_scale	2	at the parse, before any gate	yes
+AdcSourceImpedance	ir	AdcSourceImpedance	U2	pin_devices[0].analog[0].transfer	2	AdcSourceImpedance	U2	pin_devices[0].analog[0].transfer	2	at the parse, before any gate	yes
+AmbiguousPartName	ir	AmbiguousPartName	U4	-	2	AmbiguousPartName	U4	-	2	at the parse, before any gate	yes
+BatteryInputUndamped	ir	BatteryInputUndamped	J1	-	2	BatteryInputUndamped	J1	-	2	at the parse, before any gate	yes
+BatteryInputUnprotected	ir	BatteryInputUnprotected	J1	-	2	BatteryInputUnprotected	J1	-	2	at the parse, before any gate	yes
+BatteryOutsideRegulatorInput	ir	BatteryOutsideRegulatorInput	U10	-	2	BatteryOutsideRegulatorInput	U10	-	2	at the parse, before any gate	yes
+BoardOutsidePartTemperature	ir	BoardOutsidePartTemperature	F1	-	2	BoardOutsidePartTemperature	F1	-	2	at the parse, before any gate	yes
+BorLevelOutOfRange	ir	BorLevelOutOfRange	-	-	2	BorLevelOutOfRange	-	-	2	at the parse, before any gate	yes
+BridgeChannelUnknown	ir	BridgeChannelUnknown	U2	pin_devices[0].bridges[0]	2	BridgeChannelUnknown	U2	pin_devices[0].bridges[0]	2	at the parse, before any gate	yes
+BridgeIdleDrives	ir	BridgeIdleDrives	U2	pin_devices[0].bridges[0]	2	BridgeIdleDrives	U2	pin_devices[0].bridges[0]	2	at the parse, before any gate	yes
+BridgeIdlePulsed	ir	BridgeIdlePulsed	U2	pin_devices[0].bridges[0].inputs.EN/IN1	2	BridgeIdlePulsed	U2	pin_devices[0].bridges[0].inputs.EN/IN1	2	at the parse, before any gate	yes
+BridgeInputShared	ir	BridgeInputShared	U2	pin_devices[0].bridges[1].inputs.BIN1	2	BridgeInputShared	U2	pin_devices[0].bridges[1].inputs.BIN1	2	at the parse, before any gate	yes
+BridgeInputUnknown	ir	BridgeInputUnknown	U2	pin_devices[0].bridges[0].inputs.PH/IN2	2	BridgeInputUnknown	U2	pin_devices[0].bridges[0].inputs.PH/IN2	2	at the parse, before any gate	yes
+BridgeModeStrapMismatch	ir	BridgeModeStrapMismatch	U2	pin_devices[0].bridges[0].mode	2	BridgeModeStrapMismatch	U2	pin_devices[0].bridges[0].mode	2	at the parse, before any gate	yes
+BridgeModeUnknown	ir	BridgeModeUnknown	U2	pin_devices[0].bridges[0].mode	2	BridgeModeUnknown	U2	pin_devices[0].bridges[0].mode	2	at the parse, before any gate	yes
+BridgeUndeclared	ir	BridgeUndeclared	U2	pin_devices[0].bridges	2	BridgeUndeclared	U2	pin_devices[0].bridges	2	at the parse, before any gate	yes
+BuckHeadroomViolated	ir	BuckHeadroomViolated	U10	-	2	BuckHeadroomViolated	U10	-	2	at the parse, before any gate	yes
+BuckJunctionOverLimit	ir	BuckJunctionOverLimit	U10	-	2	BuckJunctionOverLimit	U10	-	2	at the parse, before any gate	yes
+BulkNotAllowed	ir	BulkNotAllowed	U2	pin_devices[0].bulk	2	BulkNotAllowed	U2	pin_devices[0].bulk	2	at the parse, before any gate	yes
+BulkUndeclared	ir	BulkUndeclared	U2	pin_devices[0].bulk	2	BulkUndeclared	U2	pin_devices[0].bulk	2	at the parse, before any gate	yes
+BulkUnderRated	ir	BulkUnderRated	U2	pin_devices[0].bulk.part	2	BulkUnderRated	U2	pin_devices[0].bulk.part	2	at the parse, before any gate	yes
+BusCapacitanceOverLimit	ir	BusCapacitanceOverLimit	I2C_SDA	-	2	BusCapacitanceOverLimit	I2C_SDA	-	2	at the parse, before any gate	yes
+BusTooFast	ir	BusTooFast	SENSORS	-	2	BusTooFast	SENSORS	-	2	at the parse, before any gate	yes
+ClassAboveMaximum	ir	ClassAboveMaximum	-	net_classes[0].track_width_um	2	ClassAboveMaximum	-	net_classes[0].track_width_um	2	at the parse, before any gate	yes
+ClassBelowMinimum	ir	ClassBelowMinimum	-	net_classes[0].track_width_um	2	ClassBelowMinimum	-	net_classes[0].track_width_um	2	at the parse, before any gate	yes
+ClassNetNotLiteral	ir	ClassNetNotLiteral	FLASH'CS	-	2	ClassNetNotLiteral	FLASH'CS	-	2	at the parse, before any gate	yes
+ClassNoNets	ir	ClassNoNets	a	-	2	ClassNoNets	a	-	2	at the parse, before any gate	yes
+ClassUnknownNet	ir	ClassUnknownNet	NOT_A_NET	-	2	ClassUnknownNet	NOT_A_NET	-	2	at the parse, before any gate	yes
+ClearanceNotBelowReliefGap	ir	ClearanceNotBelowReliefGap	-	board.rules.clearance_um	2	ClearanceNotBelowReliefGap	-	board.rules.clearance_um	2	at the parse, before any gate	yes
+ConditionAcknowledgementMalformed	ir	ConditionAcknowledgementMalformed	-	acknowledge_conditions[105].id	2	ConditionAcknowledgementMalformed	-	acknowledge_conditions[105].id	2	at the parse, before any gate	yes
+ConnectorBudgetMissing	ir	ConnectorBudgetMissing	J1	-	2	ConnectorBudgetMissing	J1	-	2	at the parse, before any gate	yes
+ConnectorBudgetNotApplicable	ir	ConnectorBudgetNotApplicable	J1	-	2	ConnectorBudgetNotApplicable	J1	-	2	at the parse, before any gate	yes
+ConnectorBudgetTooLarge	ir	ConnectorBudgetTooLarge	J1	-	2	ConnectorBudgetTooLarge	J1	-	2	at the parse, before any gate	yes
+ConnectorNetUnknown	ir	ConnectorNetUnknown	J4	-	2	ConnectorNetUnknown	J4	-	2	at the parse, before any gate	yes
+ConnectorPartContradictsStandard	ir	ConnectorPartContradictsStandard	J2	-	2	ConnectorPartContradictsStandard	J2	-	2	at the parse, before any gate	yes
+ConnectorPinContradictsStandard	ir	ConnectorPinContradictsStandard	J1	-	2	ConnectorPinContradictsStandard	J1	-	2	at the parse, before any gate	yes
+ConnectorPinMissing	ir	ConnectorPinMissing	J4	-	2	ConnectorPinMissing	J4	-	2	at the parse, before any gate	yes
+ConnectorPinNotFt	ir	ConnectorPinNotFt	CONSOLE_TX	serial_ports[0].tx.pin	2	ConnectorPinNotFt	CONSOLE_TX	serial_ports[0].tx.pin	2	at the parse, before any gate	yes
+ConnectorPinRepeated	ir	ConnectorPinRepeated	J4	-	2	ConnectorPinRepeated	J4	-	2	at the parse, before any gate	yes
+ConnectorPinUnknown	ir	ConnectorPinUnknown	J4	-	2	ConnectorPinUnknown	J4	-	2	at the parse, before any gate	yes
+ConnectorReferenceReserved	ir	ConnectorReferenceReserved	U1	-	2	ConnectorReferenceReserved	U1	-	2	at the parse, before any gate	yes
+ConnectorSerialRoleContradictsStandard	ir	ConnectorSerialRoleContradictsStandard	J2	-	2	ConnectorSerialRoleContradictsStandard	J2	-	2	at the parse, before any gate	yes
+ConnectorSupplyContradictsStandard	ir	ConnectorSupplyContradictsStandard	J1	-	2	ConnectorSupplyContradictsStandard	J1	-	2	at the parse, before any gate	yes
+ConsoleBaudNotRoundTrip	ir	ConsoleBaudNotRoundTrip	CONSOLE	-	2	ConsoleBaudNotRoundTrip	CONSOLE	-	2	at the parse, before any gate	yes
+ControlAfterInvalid	ir	ControlAfterInvalid	U11	-	2	ControlAfterInvalid	U11	-	2	at the parse, before any gate	yes
+ControlPinUnwired	ir	ControlPinUnwired	U10	-	2	ControlPinUnwired	U10	-	2	at the parse, before any gate	yes
+CrossingDomainMismatch	ir	CrossingDomainMismatch	U31	-	2	CrossingDomainMismatch	U31	-	2	at the parse, before any gate	yes
+CrossingInvalid	ir	CrossingInvalid	U13	-	2	CrossingInvalid	U13	-	2	at the parse, before any gate	yes
+CrossingOeUnheld	ir	CrossingOeUnheld	U31	-	2	CrossingOeUnheld	U31	-	2	at the parse, before any gate	yes
+CrossingPullUp	ir	CrossingPullUp	R40	-	2	CrossingPullUp	R40	-	2	at the parse, before any gate	yes
+CrossingTooFast	ir	CrossingTooFast	U31	-	2	CrossingTooFast	U31	-	2	at the parse, before any gate	yes
+DevicePinBoundTwice	ir	DevicePinBoundTwice	U2	pin_devices[0].signals[2]	2	DevicePinBoundTwice	U2	pin_devices[0].signals[2]	2	at the parse, before any gate	yes
+DevicePinUnbound	ir	DevicePinUnbound	U2	pin_devices[0].bridges[0]	2	DevicePinUnbound	U2	pin_devices[0].bridges[0]	2	at the parse, before any gate	yes
+DielectricTable	ir	DielectricTable	-	board.stackup.dielectrics[0].between	2	DielectricTable	-	board.stackup.dielectrics[0].between	2	at the parse, before any gate	yes
+DomainOutsideConsumer	ir	DomainOutsideConsumer	VDD_3V3	-	2	DomainOutsideConsumer	VDD_3V3	-	2	at the parse, before any gate	yes
+DomainWithoutSource	ir	DomainWithoutSource	VDD_1V8	-	2	DomainWithoutSource	VDD_1V8	-	2	at the parse, before any gate	yes
+DomainWithTwoSources	ir	DomainWithTwoSources	VDD_3V3	-	2	DomainWithTwoSources	VDD_3V3	-	2	at the parse, before any gate	yes
+DoubledPackOverAbsoluteMaximum	ir	DoubledPackOverAbsoluteMaximum	U10	-	2	DoubledPackOverAbsoluteMaximum	U10	-	2	at the parse, before any gate	yes
+DropLimitUndeclared	ir	DropLimitUndeclared	VDD_3V3	-	2	DropLimitUndeclared	VDD_3V3	-	2	at the parse, before any gate	yes
+DropoutViolated	ir	DropoutViolated	U12	-	2	DropoutViolated	U12	-	2	at the parse, before any gate	yes
+DuplicateBusId	ir	DuplicateBusId	SENSORS	-	2	DuplicateBusId	SENSORS	-	2	at the parse, before any gate	yes
+DuplicateClassName	ir	DuplicateClassName	a	-	2	DuplicateClassName	a	-	2	at the parse, before any gate	yes
+DuplicateDomainId	ir	DuplicateDomainId	VDD_3V3	-	2	DuplicateDomainId	VDD_3V3	-	2	at the parse, before any gate	yes
+DuplicateI2cAddress	ir	DuplicateI2cAddress	U3	-	2	DuplicateI2cAddress	U3	-	2	at the parse, before any gate	yes
+DuplicateNetConstraint	ir	DuplicateNetConstraint	I2C_SDA	-	2	DuplicateNetConstraint	I2C_SDA	-	2	at the parse, before any gate	yes
+DuplicateNetName	ir	DuplicateNetName	SPI_SCK	-	2	DuplicateNetName	SPI_SCK	-	2	at the parse, before any gate	yes
+DuplicateReference	ir	DuplicateReference	U2	-	2	DuplicateReference	U2	-	2	at the parse, before any gate	yes
+DuplicateSerialLabel	ir	DuplicateSerialLabel	console	-	2	DuplicateSerialLabel	console	-	2	at the parse, before any gate	yes
+EffectiveCapacitanceBelowMinimum	ir	EffectiveCapacitanceBelowMinimum	U12	-	2	EffectiveCapacitanceBelowMinimum	U12	-	2	at the parse, before any gate	yes
+EscUndeclared	ir	EscUndeclared	MOTOR1	-	2	EscUndeclared	MOTOR1	-	2	at the parse, before any gate	yes
+ExternalPartMissing	ir	ExternalPartMissing	U10	-	2	ExternalPartMissing	U10	-	2	at the parse, before any gate	yes
+ExternalPartOutOfRange	ir	ExternalPartOutOfRange	U10	-	2	ExternalPartOutOfRange	U10	-	2	at the parse, before any gate	yes
+FanoutCapNoPlane	ir	FanoutCapNoPlane	VDD_3V3	-	2	FanoutCapNoPlane	VDD_3V3	-	2	at the parse, before any gate	yes
+FanoutCapUnjudged	ir	FanoutCapUnjudged	VDD_3V3	-	2	FanoutCapUnjudged	VDD_3V3	-	2	at the parse, before any gate	yes
+FinishedThickness	ir	FinishedThickness	-	-	2	FinishedThickness	-	-	2	at the parse, before any gate	yes
+ForeignClockMuxSplit	ir	ForeignClockMuxSplit	-	-	2	ForeignClockMuxSplit	-	-	2	at the parse, before any gate	yes
+ForeignClockUsarts	ir	ForeignClockUsarts	-	-	2	ForeignClockUsarts	-	-	2	at the parse, before any gate	yes
+ForeignClockZero	ir	ForeignClockZero	-	-	2	ForeignClockZero	-	-	2	at the parse, before any gate	yes
+ForwardUndeclared	ir	ForwardUndeclared	U4	-	2	ForwardUndeclared	U4	-	2	at the parse, before any gate	yes
+FuseInMotorPath	ir	FuseInMotorPath	F1	-	2	FuseInMotorPath	F1	-	2	at the parse, before any gate	yes
+FuseMeltsOnHotPlug	ir	FuseMeltsOnHotPlug	F1	-	2	FuseMeltsOnHotPlug	F1	-	2	at the parse, before any gate	yes
+GroundSplitGateReturn	ir	GroundSplitGateReturn	U13	-	2	GroundSplitGateReturn	U13	-	2	at the parse, before any gate	yes
+GroundSplitMemberTwice	ir	GroundSplitMemberTwice	U10	-	2	GroundSplitMemberTwice	U10	-	2	at the parse, before any gate	yes
+GroundSplitMemberUnknown	ir	GroundSplitMemberUnknown	U99	-	2	GroundSplitMemberUnknown	U99	-	2	at the parse, before any gate	yes
+GroundSplitNetName	ir	GroundSplitNetName	Gnd	-	2	GroundSplitNetName	Gnd	-	2	at the parse, before any gate	yes
+GroundSplitNoMembers	ir	GroundSplitNoMembers	GND_PWR	-	2	GroundSplitNoMembers	GND_PWR	-	2	at the parse, before any gate	yes
+GroundSplitPlaneNet	ir	GroundSplitPlaneNet	VDD_3V3	-	2	GroundSplitPlaneNet	VDD_3V3	-	2	at the parse, before any gate	yes
+GroundSplitTieOverRated	ir	GroundSplitTieOverRated	R70	-	2	GroundSplitTieOverRated	R70	-	2	at the parse, before any gate	yes
+GroundSplitTieUnheld	ir	GroundSplitTieUnheld	R70	-	2	GroundSplitTieUnheld	R70	-	2	at the parse, before any gate	yes
+GroundSplitTwoLayers	ir	GroundSplitTwoLayers	GND_PWR	-	2	GroundSplitTwoLayers	GND_PWR	-	2	at the parse, before any gate	yes
+HseBudgetUnbounded	ir	HseBudgetUnbounded	-	-	2	HseBudgetUnbounded	-	-	2	at the parse, before any gate	yes
+HseDeclarationZero	ir	HseDeclarationZero	-	-	2	HseDeclarationZero	-	-	2	at the parse, before any gate	yes
+HseFrequencyOutOfRange	ir	HseFrequencyOutOfRange	-	-	2	HseFrequencyOutOfRange	-	-	2	at the parse, before any gate	yes
+HseLifeBeyondAging	ir	HseLifeBeyondAging	-	-	2	HseLifeBeyondAging	-	-	2	at the parse, before any gate	yes
+HseLoadCapsUnfit	ir	HseLoadCapsUnfit	-	-	2	HseLoadCapsUnfit	-	-	2	at the parse, before any gate	yes
+HsePartNotCrystal	ir	HsePartNotCrystal	-	-	2	HsePartNotCrystal	-	-	2	at the parse, before any gate	yes
+HseTemperatureOutsidePart	ir	HseTemperatureOutsidePart	-	-	2	HseTemperatureOutsidePart	-	-	2	at the parse, before any gate	yes
+HseTreeUnreachable	ir	HseTreeUnreachable	-	-	2	HseTreeUnreachable	-	-	2	at the parse, before any gate	yes
+I2cAddressNotOffered	ir	I2cAddressNotOffered	U2	-	2	I2cAddressNotOffered	U2	-	2	at the parse, before any gate	yes
+I2cAddressOutOfRange	ir	I2cAddressOutOfRange	U2	-	2	I2cAddressOutOfRange	U2	-	2	at the parse, before any gate	yes
+IdleExceedsPeriod	ir	IdleExceedsPeriod	MOTOR1	-	2	IdleExceedsPeriod	MOTOR1	-	2	at the parse, before any gate	yes
+IdleNotOnTick	ir	IdleNotOnTick	MOTOR1	-	2	IdleNotOnTick	MOTOR1	-	2	at the parse, before any gate	yes
+IdleSpelledTwice	ir	IdleSpelledTwice	MOTOR1	-	2	IdleSpelledTwice	MOTOR1	-	2	at the parse, before any gate	yes
+ImuAxesNotPerpendicular	ir	ImuAxesNotPerpendicular	U4	-	2	ImuAxesNotPerpendicular	U4	-	2	at the parse, before any gate	yes
+InputRateAbovePart	ir	InputRateAbovePart	U2	pin_devices[0]	2	InputRateAbovePart	U2	pin_devices[0]	2	at the parse, before any gate	yes
+InvalidDeviceName	ir	InvalidDeviceName	-	-	2	InvalidDeviceName	-	-	2	at the parse, before any gate	yes
+InvalidIdentifier	ir	InvalidIdentifier	-	i2c_buses[0].id	2	InvalidIdentifier	-	i2c_buses[0].id	2	at the parse, before any gate	yes
+InvalidSource	ir	InvalidSource	-	board.stackup.copper_max_um.source	2	InvalidSource	-	board.stackup.copper_max_um.source	2	at the parse, before any gate	yes
+IoOutsidePart	ir	IoOutsidePart	U4	-	2	IoOutsidePart	U4	-	2	at the parse, before any gate	yes
+JunctionTooHot	ir	JunctionTooHot	U12	-	2	JunctionTooHot	U12	-	2	at the parse, before any gate	yes
+LayerRole	ir	LayerRole	-	board.layers[0]	2	LayerRole	-	board.layers[0]	2	at the parse, before any gate	yes
+LayerTable	ir	LayerTable	-	board.layers[1].name	2	LayerTable	-	board.layers[1].name	2	at the parse, before any gate	yes
+LifecycleAcceptanceUnused	ir	LifecycleAcceptanceUnused	BME280	-	2	LifecycleAcceptanceUnused	BME280	-	2	at the parse, before any gate	yes
+LifecycleAcceptedTwice	ir	LifecycleAcceptedTwice	W25Q64JVxIQ	-	2	LifecycleAcceptedTwice	W25Q64JVxIQ	-	2	at the parse, before any gate	yes
+LifecycleNotAccepted	ir	LifecycleNotAccepted	U4	-	2	LifecycleNotAccepted	U4	-	2	at the parse, before any gate	yes
+LifecycleStatementInvalid	ir	LifecycleStatementInvalid	W25Q64JVxIQ	-	2	LifecycleStatementInvalid	W25Q64JVxIQ	-	2	at the parse, before any gate	yes
+LifecycleStatusMismatch	ir	LifecycleStatusMismatch	U4	-	2	LifecycleStatusMismatch	U4	-	2	at the parse, before any gate	yes
+LineLevelUnmet	ir	LineLevelUnmet	U31	-	2	LineLevelUnmet	U31	-	2	at the parse, before any gate	yes
+LoadNamesCountedPart	ir	LoadNamesCountedPart	U12	power.loads[2].reference	2	LoadNamesCountedPart	U12	power.loads[2].reference	2	at the parse, before any gate	yes
+LoadNamesNoPart	ir	LoadNamesNoPart	U99	power.loads[2].reference	2	LoadNamesNoPart	U99	power.loads[2].reference	2	at the parse, before any gate	yes
+LogicLevelIncompatible	ir	LogicLevelIncompatible	U2	pin_devices[0].signals[0]	2	LogicLevelIncompatible	U2	pin_devices[0].signals[0]	2	at the parse, before any gate	yes
+McuPinStructureUnheld	ir	McuPinStructureUnheld	CONSOLE_RX	serial_ports[0].rx.pin	2	McuPinStructureUnheld	CONSOLE_RX	serial_ports[0].rx.pin	2	at the parse, before any gate	yes
+MisoRoundTripTooSlow	ir	MisoRoundTripTooSlow	U13	-	2	MisoRoundTripTooSlow	U13	-	2	at the parse, before any gate	yes
+MissingBusConstraint	ir	MissingBusConstraint	SENSORS	-	2	MissingBusConstraint	SENSORS	-	2	at the parse, before any gate	yes
+MissingSpiConstraint	ir	MissingSpiConstraint	FLASH	-	2	MissingSpiConstraint	FLASH	-	2	at the parse, before any gate	yes
+MotorPinResetPull	ir	MotorPinResetPull	MOTOR1	motor_outputs[0].pin	2	MotorPinResetPull	MOTOR1	motor_outputs[0].pin	2	at the parse, before any gate	yes
+MotorPullBoundEmpty	ir	MotorPullBoundEmpty	VDD_3V3	mcu.supply	2	MotorPullBoundEmpty	VDD_3V3	mcu.supply	2	at the parse, before any gate	yes
+MotorPullFloorUnreachable	ir	MotorPullFloorUnreachable	VDD_3V3	mcu.supply	2	MotorPullFloorUnreachable	VDD_3V3	mcu.supply	2	at the parse, before any gate	yes
+MotorPullNotDown	ir	MotorPullNotDown	MOTOR1	motor_outputs[0].pull.resistor.to	2	MotorPullNotDown	MOTOR1	motor_outputs[0].pull.resistor.to	2	at the parse, before any gate	yes
+MotorPullOutsideBound	ir	MotorPullOutsideBound	MOTOR1	motor_outputs[0].pull.resistor.ohms	2	MotorPullOutsideBound	MOTOR1	motor_outputs[0].pull.resistor.ohms	2	at the parse, before any gate	yes
+MotorTimingShape	ir	MotorTimingShape	MOTOR1	-	2	MotorTimingShape	MOTOR1	-	2	at the parse, before any gate	yes
+NeckLengthZero	ir	NeckLengthZero	a	-	2	NeckLengthZero	a	-	2	at the parse, before any gate	yes
+NeckNoParts	ir	NeckNoParts	a	-	2	NeckNoParts	a	-	2	at the parse, before any gate	yes
+NeckNotNarrower	ir	NeckNotNarrower	a	-	2	NeckNotNarrower	a	-	2	at the parse, before any gate	yes
+NeckPartTwice	ir	NeckPartTwice	a	-	2	NeckPartTwice	a	-	2	at the parse, before any gate	yes
+NetInTwoClasses	ir	NetInTwoClasses	I2C_SDA	-	2	NetInTwoClasses	I2C_SDA	-	2	at the parse, before any gate	yes
+NetShadowsDomain	ir	NetShadowsDomain	VDD_3V3	-	2	NetShadowsDomain	VDD_3V3	-	2	at the parse, before any gate	yes
+NoProgrammingPath	ir	NoProgrammingPath	VDD_3V3	-	2	NoProgrammingPath	VDD_3V3	-	2	at the parse, before any gate	yes
+NoVoltageDomain	ir	NoVoltageDomain	-	-	2	NoVoltageDomain	-	-	2	at the parse, before any gate	yes
+OpenDrainUnpulled	ir	OpenDrainUnpulled	U2	pin_devices[0].signals[1].pull	2	OpenDrainUnpulled	U2	pin_devices[0].signals[1].pull	2	at the parse, before any gate	yes
+OrientationOnNonImu	ir	OrientationOnNonImu	U4	-	2	OrientationOnNonImu	U4	-	2	at the parse, before any gate	yes
+OutlineBound	ir	OutlineBound	-	board.max_outline_um.width	2	OutlineBound	-	board.max_outline_um.width	2	at the parse, before any gate	yes
+OutputDelayMissing	ir	OutputDelayMissing	U5	-	2	OutputDelayMissing	U5	-	2	at the parse, before any gate	yes
+PairNets	ir	PairNets	USB	-	2	PairNets	USB	-	2	at the parse, before any gate	yes
+PairOnRail	ir	PairOnRail	USB	-	2	PairOnRail	USB	-	2	at the parse, before any gate	yes
+PartHasBus	ir	PartHasBus	U2	pin_devices[0].part	2	PartHasBus	U2	pin_devices[0].part	2	at the parse, before any gate	yes
+PartLimitDeclaredTwice	ir	PartLimitDeclaredTwice	U2	pin_devices[0].part_limits.input_pwm_max_hz	2	PartLimitDeclaredTwice	U2	pin_devices[0].part_limits.input_pwm_max_hz	2	at the parse, before any gate	yes
+PartLimitUndeclared	ir	PartLimitUndeclared	U2	pin_devices[0].analog[0].device_pin	2	PartLimitUndeclared	U2	pin_devices[0].analog[0].device_pin	2	at the parse, before any gate	yes
+PartNameCase	ir	PartNameCase	U4	-	2	PartNameCase	U4	-	2	at the parse, before any gate	yes
+PartOnWrongBus	ir	PartOnWrongBus	U4	-	2	PartOnWrongBus	U4	-	2	at the parse, before any gate	yes
+PartWithoutBus	ir	PartWithoutBus	U2	i2c_devices[0].part	2	PartWithoutBus	U2	i2c_devices[0].part	2	at the parse, before any gate	yes
+PeakCurrentOverLimit	ir	PeakCurrentOverLimit	U10	-	2	PeakCurrentOverLimit	U10	-	2	at the parse, before any gate	yes
+PeerDeviationBelowCited	ir	PeerDeviationBelowCited	CONSOLE	-	2	PeerDeviationBelowCited	CONSOLE	-	2	at the parse, before any gate	yes
+PeerDeviationNotCited	ir	PeerDeviationNotCited	CONSOLE	-	2	PeerDeviationNotCited	CONSOLE	-	2	at the parse, before any gate	yes
+PinCapacitanceAlreadyCited	ir	PinCapacitanceAlreadyCited	U4	-	2	PinCapacitanceAlreadyCited	U4	-	2	at the parse, before any gate	yes
+PinCapacitanceBelowI2cCi	ir	PinCapacitanceBelowI2cCi	U2	-	2	PinCapacitanceBelowI2cCi	U2	-	2	at the parse, before any gate	yes
+PinCapacitanceOutOfRange	ir	PinCapacitanceOutOfRange	U2	-	2	PinCapacitanceOutOfRange	U2	-	2	at the parse, before any gate	yes
+PlaneLayout	ir	PlaneLayout	-	-	2	PlaneLayout	-	-	2	at the parse, before any gate	yes
+PlaneNet	ir	PlaneNet	VDD_5V	-	2	PlaneNet	VDD_5V	-	2	at the parse, before any gate	yes
+PortBudgetConnector	ir	PortBudgetConnector	VDD_5V	-	2	PortBudgetConnector	VDD_5V	-	2	at the parse, before any gate	yes
+PortBudgetDomain	ir	PortBudgetDomain	VDD_9V	-	2	PortBudgetDomain	VDD_9V	-	2	at the parse, before any gate	yes
+PortBudgetOverContact	ir	PortBudgetOverContact	J6	-	2	PortBudgetOverContact	J6	-	2	at the parse, before any gate	yes
+PortBudgetOverLoad	ir	PortBudgetOverLoad	VDD_5V	-	2	PortBudgetOverLoad	VDD_5V	-	2	at the parse, before any gate	yes
+PortBudgetUnrated	ir	PortBudgetUnrated	J2	-	2	PortBudgetUnrated	J2	-	2	at the parse, before any gate	yes
+PowerInputOverloaded	ir	PowerInputOverloaded	J4	-	2	PowerInputOverloaded	J4	-	2	at the parse, before any gate	yes
+PowerLoop	ir	PowerLoop	U12	-	2	PowerLoop	U12	-	2	at the parse, before any gate	yes
+PowerPartUnknown	ir	PowerPartUnknown	J4	-	2	PowerPartUnknown	J4	-	2	at the parse, before any gate	yes
+PowerValueInvalid	ir	PowerValueInvalid	VDD_5V	-	2	PowerValueInvalid	VDD_5V	-	2	at the parse, before any gate	yes
+ProtectionPartOutOfRange	ir	ProtectionPartOutOfRange	F1	-	2	ProtectionPartOutOfRange	F1	-	2	at the parse, before any gate	yes
+PullAboveMcuTolerance	ir	PullAboveMcuTolerance	U2	pin_devices[0].signals[1].pull	2	PullAboveMcuTolerance	U2	pin_devices[0].signals[1].pull	2	at the parse, before any gate	yes
+PullOverDrive	ir	PullOverDrive	U2	pin_devices[0].signals[1].pull	2	PullOverDrive	U2	pin_devices[0].signals[1].pull	2	at the parse, before any gate	yes
+PullUpAboveRiseCeiling	ir	PullUpAboveRiseCeiling	SENSORS	-	2	PullUpAboveRiseCeiling	SENSORS	-	2	at the parse, before any gate	yes
+PullUpBelowSinkFloor	ir	PullUpBelowSinkFloor	SENSORS	-	2	PullUpBelowSinkFloor	SENSORS	-	2	at the parse, before any gate	yes
+PulseExceedsPeriod	ir	PulseExceedsPeriod	MOTOR1	-	2	PulseExceedsPeriod	MOTOR1	-	2	at the parse, before any gate	yes
+PulseNotOnTick	ir	PulseNotOnTick	MOTOR1	-	2	PulseNotOnTick	MOTOR1	-	2	at the parse, before any gate	yes
+PulseRange	ir	PulseRange	MOTOR1	-	2	PulseRange	MOTOR1	-	2	at the parse, before any gate	yes
+RadioBoardLayers	ir	RadioBoardLayers	U30	board.copper_layers	2	RadioBoardLayers	U30	board.copper_layers	2	at the parse, before any gate	yes
+RadioDecouplingShort	ir	RadioDecouplingShort	U30	radio_modules[0].decoupling	2	RadioDecouplingShort	U30	radio_modules[0].decoupling	2	at the parse, before any gate	yes
+RadioDecouplingUndeclared	ir	RadioDecouplingUndeclared	U30	radio_modules[0].decoupling	2	RadioDecouplingUndeclared	U30	radio_modules[0].decoupling	2	at the parse, before any gate	yes
+RadioEnableNotPulled	ir	RadioEnableNotPulled	U30	radio_modules[0].enable.resistor.to	2	RadioEnableNotPulled	U30	radio_modules[0].enable.resistor.to	2	at the parse, before any gate	yes
+RadioEnableTooFast	ir	RadioEnableTooFast	U30	radio_modules[0].enable	2	RadioEnableTooFast	U30	radio_modules[0].enable	2	at the parse, before any gate	yes
+RadioModuleTwice	ir	RadioModuleTwice	U31	radio_modules[1]	2	RadioModuleTwice	U31	radio_modules[1]	2	at the parse, before any gate	yes
+RadioPartUnknown	ir	RadioPartUnknown	ESP32-WROOM-32E	radio_modules[0].part	2	RadioPartUnknown	ESP32-WROOM-32E	radio_modules[0].part	2	at the parse, before any gate	yes
+RadioPassivePartUnknown	ir	RadioPassivePartUnknown	CRCW0603_F_K	radio_modules[0].decoupling[0].part	2	RadioPassivePartUnknown	CRCW0603_F_K	radio_modules[0].decoupling[0].part	2	at the parse, before any gate	yes
+RadioPortRole	ir	RadioPortRole	WIFI	radio_modules[0].serial_port	2	RadioPortRole	WIFI	radio_modules[0].serial_port	2	at the parse, before any gate	yes
+RadioPortShared	ir	RadioPortShared	MAVLINK	radio_modules[0].serial_port	2	RadioPortShared	MAVLINK	radio_modules[0].serial_port	2	at the parse, before any gate	yes
+RadioPortUndeclared	ir	RadioPortUndeclared	NOPE	radio_modules[0].serial_port	2	RadioPortUndeclared	NOPE	radio_modules[0].serial_port	2	at the parse, before any gate	yes
+RadioPullTooWeak	ir	RadioPullTooWeak	R90	radio_modules[0].enable.resistor.ohms	2	RadioPullTooWeak	R90	radio_modules[0].enable.resistor.ohms	2	at the parse, before any gate	yes
+RadioRailUnsequenced	ir	RadioRailUnsequenced	U30	-	2	RadioRailUnsequenced	U30	-	2	at the parse, before any gate	yes
+RadioStrapPullTo	ir	RadioStrapPullTo	U30	radio_modules[0].straps.IO2.resistor.to	2	RadioStrapPullTo	U30	radio_modules[0].straps.IO2.resistor.to	2	at the parse, before any gate	yes
+RadioStrapUndeclared	ir	RadioStrapUndeclared	U30	radio_modules[0].straps.IO8	2	RadioStrapUndeclared	U30	radio_modules[0].straps.IO8	2	at the parse, before any gate	yes
+RadioStrapUndriven	ir	RadioStrapUndriven	U30	radio_modules[0].straps.IO2	2	RadioStrapUndriven	U30	radio_modules[0].straps.IO2	2	at the parse, before any gate	yes
+RadioStrapUnknown	ir	RadioStrapUnknown	U30	radio_modules[0].straps.IO3	2	RadioStrapUnknown	U30	radio_modules[0].straps.IO3	2	at the parse, before any gate	yes
+RadioStrapWrongLevel	ir	RadioStrapWrongLevel	U30	radio_modules[0].straps.IO9	2	RadioStrapWrongLevel	U30	radio_modules[0].straps.IO9	2	at the parse, before any gate	yes
+RadioSupplyBelowMinimum	ir	RadioSupplyBelowMinimum	U30	-	2	RadioSupplyBelowMinimum	U30	-	2	at the parse, before any gate	yes
+RadioSupplyOutOfRange	ir	RadioSupplyOutOfRange	VDD_RF	radio_modules[0].supply	2	RadioSupplyOutOfRange	VDD_RF	radio_modules[0].supply	2	at the parse, before any gate	yes
+RadioSupplyUnknown	ir	RadioSupplyUnknown	VDD_9V	radio_modules[0].supply	2	RadioSupplyUnknown	VDD_9V	radio_modules[0].supply	2	at the parse, before any gate	yes
+RadioSupplyUnsourced	ir	RadioSupplyUnsourced	VDD_3V3	radio_modules[0].supply	2	RadioSupplyUnsourced	VDD_3V3	radio_modules[0].supply	2	at the parse, before any gate	yes
+RailMonitorInvalid	ir	RailMonitorInvalid	U30	-	2	RailMonitorInvalid	U30	-	2	at the parse, before any gate	yes
+RailMonitorTieInvalid	ir	RailMonitorTieInvalid	R92	-	2	RailMonitorTieInvalid	R92	-	2	at the parse, before any gate	yes
+ReferenceCollision	ir	ReferenceCollision	U2	-	2	ReferenceCollision	U2	-	2	at the parse, before any gate	yes
+RegulatedDomainUnloaded	ir	RegulatedDomainUnloaded	VDD_5V	-	2	RegulatedDomainUnloaded	VDD_5V	-	2	at the parse, before any gate	yes
+RegulatorOutsideDomain	ir	RegulatorOutsideDomain	U11	-	2	RegulatorOutsideDomain	U11	-	2	at the parse, before any gate	yes
+RegulatorOverloaded	ir	RegulatorOverloaded	U11	-	2	RegulatorOverloaded	U11	-	2	at the parse, before any gate	yes
+ReservedName	ir	ReservedName	U1_VCAP1 and u1_vcap1	-	2	ReservedName	U1_VCAP1 and u1_vcap1	-	2	at the parse, before any gate	yes
+ReservedPinEngineReserved	ir	ReservedPinEngineReserved	PA13	mcu.reserved_pins[0].pin	2	ReservedPinEngineReserved	PA13	mcu.reserved_pins[0].pin	2	at the parse, before any gate	yes
+ReservedPinTwice	ir	ReservedPinTwice	PD2	mcu.reserved_pins[1].pin	2	ReservedPinTwice	PD2	mcu.reserved_pins[1].pin	2	at the parse, before any gate	yes
+ResolutionNotDerivable	ir	ResolutionNotDerivable	SERVO1	-	2	ResolutionNotDerivable	SERVO1	-	2	at the parse, before any gate	yes
+RiseTimeTooSlow	ir	RiseTimeTooSlow	SENSORS	-	2	RiseTimeTooSlow	SENSORS	-	2	at the parse, before any gate	yes
+RuleBelowFloor	ir	RuleBelowFloor	-	board.rules.clearance_um	2	RuleBelowFloor	-	board.rules.clearance_um	2	at the parse, before any gate	yes
+SenseFullScaleExceeded	ir	SenseFullScaleExceeded	VBAT_SENSE	-	2	SenseFullScaleExceeded	VBAT_SENSE	-	2	at the parse, before any gate	yes
+SenseSourceImpedance	ir	SenseSourceImpedance	VBAT_SENSE	-	2	SenseSourceImpedance	VBAT_SENSE	-	2	at the parse, before any gate	yes
+SerialBaudReadAsKbaud	ir	SerialBaudReadAsKbaud	CONSOLE	-	2	SerialBaudReadAsKbaud	CONSOLE	-	2	at the parse, before any gate	yes
+SerialFramingContradictsRole	ir	SerialFramingContradictsRole	CONSOLE	-	2	SerialFramingContradictsRole	CONSOLE	-	2	at the parse, before any gate	yes
+SerialFramingShape	ir	SerialFramingShape	CONSOLE	-	2	SerialFramingShape	CONSOLE	-	2	at the parse, before any gate	yes
+SerialNegotiatedAtCitedBaud	ir	SerialNegotiatedAtCitedBaud	CONSOLE	-	2	SerialNegotiatedAtCitedBaud	CONSOLE	-	2	at the parse, before any gate	yes
+SerialNegotiatedOffCrsf	ir	SerialNegotiatedOffCrsf	CONSOLE	-	2	SerialNegotiatedOffCrsf	CONSOLE	-	2	at the parse, before any gate	yes
+SerialPeripheralLpuart	ir	SerialPeripheralLpuart	CONSOLE	-	2	SerialPeripheralLpuart	CONSOLE	-	2	at the parse, before any gate	yes
+SerialPeripheralTwice	ir	SerialPeripheralTwice	CONSOLE2	-	2	SerialPeripheralTwice	CONSOLE2	-	2	at the parse, before any gate	yes
+SerialPortNotAtConnector	ir	SerialPortNotAtConnector	CONSOLE	-	2	SerialPortNotAtConnector	CONSOLE	-	2	at the parse, before any gate	yes
+SignalKindMismatch	ir	SignalKindMismatch	U2	pin_devices[0].signals[1]	2	SignalKindMismatch	U2	pin_devices[0].signals[1]	2	at the parse, before any gate	yes
+SignalShape	ir	SignalShape	U2	pin_devices[0].signals[0]	2	SignalShape	U2	pin_devices[0].signals[0]	2	at the parse, before any gate	yes
+SpiClockAbovePart	ir	SpiClockAbovePart	U4	-	2	SpiClockAbovePart	U4	-	2	at the parse, before any gate	yes
+StackupSourceForeign	ir	StackupSourceForeign	-	board.stackup.finished_thickness_um.cites	2	StackupSourceForeign	-	board.stackup.finished_thickness_um.cites	2	at the parse, before any gate	yes
+StackupSourceUncited	ir	StackupSourceUncited	-	board.stackup.finished_thickness_um	2	StackupSourceUncited	-	board.stackup.finished_thickness_um	2	at the parse, before any gate	yes
+StackupValue	ir	StackupValue	-	board.stackup.finished_thickness_um.cites	2	StackupValue	-	board.stackup.finished_thickness_um.cites	2	at the parse, before any gate	yes
+StrapLevelInvalid	ir	StrapLevelInvalid	U2	pin_devices[0].straps.PMODE	2	StrapLevelInvalid	U2	pin_devices[0].straps.PMODE	2	at the parse, before any gate	yes
+StrapUndeclared	ir	StrapUndeclared	U2	pin_devices[0].straps	2	StrapUndeclared	U2	pin_devices[0].straps	2	at the parse, before any gate	yes
+SupervisorAboveRail	ir	SupervisorAboveRail	U32	-	2	SupervisorAboveRail	U32	-	2	at the parse, before any gate	yes
+SupervisorOutOfRange	ir	SupervisorOutOfRange	U32	-	2	SupervisorOutOfRange	U32	-	2	at the parse, before any gate	yes
+SupplyCurrentNotCounted	ir	SupplyCurrentNotCounted	VDD_3V3	-	2	SupplyCurrentNotCounted	VDD_3V3	-	2	at the parse, before any gate	yes
+SupplyFloorBelowBorRising	ir	SupplyFloorBelowBorRising	VDD_3V3	-	2	SupplyFloorBelowBorRising	VDD_3V3	-	2	at the parse, before any gate	yes
+SupplyHasNoSource	ir	SupplyHasNoSource	VDD_3V3	-	2	SupplyHasNoSource	VDD_3V3	-	2	at the parse, before any gate	yes
+SupplyHasTwoSources	ir	SupplyHasTwoSources	VDD_3V3	-	2	SupplyHasTwoSources	VDD_3V3	-	2	at the parse, before any gate	yes
+SupplyMismatch	ir	SupplyMismatch	SENSORS	-	2	SupplyMismatch	SENSORS	-	2	at the parse, before any gate	yes
+SupplyOutOfRange	ir	SupplyOutOfRange	U2	pin_devices[0].supplies.VM	2	SupplyOutOfRange	U2	pin_devices[0].supplies.VM	2	at the parse, before any gate	yes
+SupplyOutsidePart	ir	SupplyOutsidePart	U2	-	2	SupplyOutsidePart	U2	-	2	at the parse, before any gate	yes
+SupplyOutsideSpeedTable	ir	SupplyOutsideSpeedTable	FLASH	-	2	SupplyOutsideSpeedTable	FLASH	-	2	at the parse, before any gate	yes
+SupplyPinUndeclared	ir	SupplyPinUndeclared	U2	pin_devices[0].supplies	2	SupplyPinUndeclared	U2	pin_devices[0].supplies	2	at the parse, before any gate	yes
+TemperatureDeclaredTwice	ir	TemperatureDeclaredTwice	U9	pin_devices[0].temperature_celsius	2	TemperatureDeclaredTwice	U9	pin_devices[0].temperature_celsius	2	at the parse, before any gate	yes
+TemperatureUndeclared	ir	TemperatureUndeclared	U2	pin_devices[0].temperature_celsius	2	TemperatureUndeclared	U2	pin_devices[0].temperature_celsius	2	at the parse, before any gate	yes
+TestPointNetRepeated	ir	TestPointNetRepeated	I2C_SDA	-	2	TestPointNetRepeated	I2C_SDA	-	2	at the parse, before any gate	yes
+TestPointNetUnknown	ir	TestPointNetUnknown	TP1	-	2	TestPointNetUnknown	TP1	-	2	at the parse, before any gate	yes
+TestPointReferenceTaken	ir	TestPointReferenceTaken	U1	-	2	TestPointReferenceTaken	U1	-	2	at the parse, before any gate	yes
+ToleranceOutOfRange	ir	ToleranceOutOfRange	VDD_3V3	-	2	ToleranceOutOfRange	VDD_3V3	-	2	at the parse, before any gate	yes
+TripBelowFullScale	ir	TripBelowFullScale	U2	pin_devices[0].straps.VREF	2	TripBelowFullScale	U2	pin_devices[0].straps.VREF	2	at the parse, before any gate	yes
+TripReferenceGrounded	ir	TripReferenceGrounded	U2	pin_devices[0].straps.VREF	2	TripReferenceGrounded	U2	pin_devices[0].straps.VREF	2	at the parse, before any gate	yes
+TripSenseUnbound	ir	TripSenseUnbound	U2	pin_devices[0].analog	2	TripSenseUnbound	U2	pin_devices[0].analog	2	at the parse, before any gate	yes
+UnboundedPinCapacitance	ir	UnboundedPinCapacitance	U4	spi_devices[0].pin_capacitance	2	UnboundedPinCapacitance	U4	spi_devices[0].pin_capacitance	2	at the parse, before any gate	yes
+UnjudgedDomainConstraint	ir	UnjudgedDomainConstraint	VDD_3V3	-	2	UnjudgedDomainConstraint	VDD_3V3	-	2	at the parse, before any gate	yes
+UnjudgedMotorConstraint	ir	UnjudgedMotorConstraint	DRV_EN	-	2	UnjudgedMotorConstraint	DRV_EN	-	2	at the parse, before any gate	yes
+UnjudgedSerialConstraint	ir	UnjudgedSerialConstraint	CONSOLE_TX	-	2	UnjudgedSerialConstraint	CONSOLE_TX	-	2	at the parse, before any gate	yes
+UnjudgedSpiConstraint	ir	UnjudgedSpiConstraint	SPI_MISO	-	2	UnjudgedSpiConstraint	SPI_MISO	-	2	at the parse, before any gate	yes
+UnknownBus	ir	UnknownBus	NOPE	-	2	UnknownBus	NOPE	-	2	at the parse, before any gate	yes
+UnknownConnectorPart	ir	UnknownConnectorPart	J1	-	2	UnknownConnectorPart	J1	-	2	at the parse, before any gate	yes
+UnknownConnectorStandard	ir	UnknownConnectorStandard	J1	-	2	UnknownConnectorStandard	J1	-	2	at the parse, before any gate	yes
+UnknownDevicePin	ir	UnknownDevicePin	U2	pin_devices[0].signals[0].device_pin	2	UnknownDevicePin	U2	pin_devices[0].signals[0].device_pin	2	at the parse, before any gate	yes
+UnknownDomain	ir	UnknownDomain	NOPE	-	2	UnknownDomain	NOPE	-	2	at the parse, before any gate	yes
+UnknownNet	ir	UnknownNet	NOPE	-	2	UnknownNet	NOPE	-	2	at the parse, before any gate	yes
+UnknownPart	ir	UnknownPart	U2	-	2	UnknownPart	U2	-	2	at the parse, before any gate	yes
+UnknownSerialPeripheral	ir	UnknownSerialPeripheral	CONSOLE	-	2	UnknownSerialPeripheral	CONSOLE	-	2	at the parse, before any gate	yes
+UnsupportedI2cSpeed	ir	UnsupportedI2cSpeed	SENSORS	-	2	UnsupportedI2cSpeed	SENSORS	-	2	at the parse, before any gate	yes
+UnsupportedLayerCount	ir	UnsupportedLayerCount	-	-	2	UnsupportedLayerCount	-	-	2	at the parse, before any gate	yes
+UnsupportedSchemaVersion	ir	UnsupportedSchemaVersion	-	-	2	UnsupportedSchemaVersion	-	-	2	at the parse, before any gate	yes
+UnsupportedViaRule	ir	UnsupportedViaRule	-	board.rules.via_drill_um	2	UnsupportedViaRule	-	board.rules.via_drill_um	2	at the parse, before any gate	yes
+UnwitnessedAcknowledgedTwice	ir	UnwitnessedAcknowledgedTwice	PWR.CSR1	-	2	UnwitnessedAcknowledgedTwice	PWR.CSR1	-	2	at the parse, before any gate	yes
+UnwitnessedClassUnknown	ir	UnwitnessedClassUnknown	PWR.CSR1	-	2	UnwitnessedClassUnknown	PWR.CSR1	-	2	at the parse, before any gate	yes
+UnwitnessedFieldsEmpty	ir	UnwitnessedFieldsEmpty	PWR.CSR1	-	2	UnwitnessedFieldsEmpty	PWR.CSR1	-	2	at the parse, before any gate	yes
+UnwitnessedFieldTwice	ir	UnwitnessedFieldTwice	PWR.CSR1	-	2	UnwitnessedFieldTwice	PWR.CSR1	-	2	at the parse, before any gate	yes
+UnwitnessedRegisterMalformed	ir	UnwitnessedRegisterMalformed	bad	-	2	UnwitnessedRegisterMalformed	bad	-	2	at the parse, before any gate	yes
+ViaRingUnderRules	ir	ViaRingUnderRules	a	-	2	ViaRingUnderRules	a	-	2	at the parse, before any gate	yes
+ZeroCapacitance	ir	ZeroCapacitance	I2C_SDA	-	2	ZeroCapacitance	I2C_SDA	-	2	at the parse, before any gate	yes
+ZeroFanoutCap	ir	ZeroFanoutCap	VDD_3V3	-	2	ZeroFanoutCap	VDD_3V3	-	2	at the parse, before any gate	yes
+ZeroImpedance	ir	ZeroImpedance	I2C_SDA	-	2	ZeroImpedance	I2C_SDA	-	2	at the parse, before any gate	yes
+ZeroMotorRate	ir	ZeroMotorRate	DRV_EN	-	2	ZeroMotorRate	DRV_EN	-	2	at the parse, before any gate	yes
+ZeroNominalVoltage	ir	ZeroNominalVoltage	VDD_3V3	-	2	ZeroNominalVoltage	VDD_3V3	-	2	at the parse, before any gate	yes
+ZeroPullUp	ir	ZeroPullUp	SENSORS	-	2	ZeroPullUp	SENSORS	-	2	at the parse, before any gate	yes
+ZeroRiseTime	ir	ZeroRiseTime	I2C_SDA	-	2	ZeroRiseTime	I2C_SDA	-	2	at the parse, before any gate	yes
+ZeroSpiSpeed	ir	ZeroSpiSpeed	FLASH	-	2	ZeroSpiSpeed	FLASH	-	2	at the parse, before any gate	yes
+AlternateFunctionOutOfRange	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4965(validate))	-
+AnalogBusMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5569(validate_analog_lines))	-
+AnalogLineNotI2c	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5543(validate_analog_lines))	-
+AnalogPadPin	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5000(validate))	-
+CeilingNotDerived	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5598(validate_analog_lines); lib.rs:5613(validate_analog_lines))	-
+DuplicatePin	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4989(validate))	-
+FlashWaitStatesBelowTable	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5214(validate_motor_outputs))	-
+ForeignClockNotArduPilots	ir	-	-	-	-	-	-	-	-	unplantable: only from ardupilot_clock::hold (ardupilot_clock.rs:102(hold))	-
+ForeignClockOscillatorUnsupported	ir	-	-	-	-	-	-	-	-	unplantable: only from ardupilot_clock::hold (ardupilot_clock.rs:89(hold); ardupilot_clock.rs:97(hold))	-
+HseCopyNotSolved	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5258(validate_motor_outputs))	-
+I2cDeviceIndex	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5509(validate_i2c_devices))	-
+I2cDevicePeripheral	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5503(validate_i2c_devices))	-
+I2cTimingMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5185(validate_controllers))	-
+InvalidCeiling	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4973(validate))	-
+LoadAboveSpeedTable	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+MalformedSpecificationHash	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4867(validate))	-
+MissingAnalogLine	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5577(validate_analog_lines))	-
+MotorOutputMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5261(validate_motor_outputs))	-
+MotorPullMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5274(validate_motor_outputs))	-
+NetAssignedTwice	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:4977(validate))	-
+PinDeviceUndeclared	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (pin_devices.rs:2062(validate_solved); pin_devices.rs:2105(validate_solved))	-
+PinSpeedMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5104(validate_pin_speeds); lib.rs:5107(validate_pin_speeds))	-
+PinSpeedNotSolved	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5126(validate_pin_speeds))	-
+RateAbovePinSpeed	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+RiseTimeBelowPinSpeed	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))	-
+SenseAdcMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (pin_devices.rs:2073(validate_solved))	-
+SerialPortMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (serial.rs:839(validate_solved))	-
+SpeedBusMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5640(validate_i2c_speeds))	-
+SpiControllerMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5170(validate_controllers))	-
+SpiDeviceIndex	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5421(validate_spi_devices))	-
+SpiDevicePeripheral	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5410(validate_spi_devices))	-
+SpiDeviceSelect	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5415(validate_spi_devices))	-
+SpiLineMismatch	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5349(validate_spi_lines))	-
+TimerShared	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5307(validate_motor_outputs))	-
+UnsupportedClock	ir	-	-	-	-	-	-	-	-	unplantable: only from SolvedTopology::validate (lib.rs:5233(validate_motor_outputs))	-
+OutputSpeedTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (speeds.rs:255(refused))	-
+PartsTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (parts.rs:949(refused))	-
+PowerPartsTableInvalid	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (power_parts.rs:3147(refused))	-
+RadioTableMalformed	ir	-	-	-	-	-	-	-	-	unplantable: only from a malformed compiled-in table (radio.rs:316(table)*)	-
+AdcOutputCurrentExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1461: the only current_output row (DRV8876PWPR IPROPI, parts.json) sources at most 2.1 mA at its highest banded full scale (2000 mA) against output_max_ua 3000; a larger full_scale is P	-
+BatterySideUnmodelled	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: power.rs:5237 battery_side_against (via ground_split::check, ground_split.rs:184): each unmodelled guard sits behind an earlier refusal (battery-fed LDO is PowerPartUnknown, a buck with no junction is	-
+BridgeForbiddenState	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1894: no committed parts.json mode row declares a non-empty `forbidden` list, so no specification edit reaches it; the test (pin_devices.rs:580) edits a table copy.	-
+DcBiasBeyondCurve	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: the only curve-bearing capacitor GCM32EC71H106KA03's curve (data/power-parts.json) ends at 50000 mV, its rated voltage; power.rs:4594 needs a working voltage past it, which the 36 V regulator inputs a	-
+HseClockMismatch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: clock.rs:657,664,782 compare the solver's own tree with its declaration, derived in one pass by solve::solved_clock inside validate (lib.rs:4081); tried 8 external hz_num/hz_den pairs on hse8, each is	-
+HseGmCritExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: clock.rs:580 gm_crit(row) reads only the crystal's table row, and data/power-parts.json holds one crystal (ABM8AIG-16.000MHZ-12-2Z-T3) which holds; no spec field moves it, the test swaps the row (hse.	-
+ImuAxesNotCited	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: lib.rs:3809: needs an IMU row (ardupilot.kind=imu) with null axes or frame; the only such row, ICM42688P, cites both, and ICM20948 has ardupilot null so it refuses as OrientationOnNonImu first; the pa	-
+OnTimeTooShort	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: power.rs:3133-3137: LMR33630 ton_min_max is 108 ns, so VOUT,min/(VIN,max*fSW,max) < 108 ns needs VIN about 97 V on a 5 V output, or a VOUT under 0.86 V at 17.4 V; no spec edit reaches it (battery max 	-
+PllOutputDisabled	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllReferenceNotInsideRange	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllVcoOutOfRange	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllVcoSelectMismatch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+PllWordsUndecodable	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: clock.rs judge_tree judges words from solve.rs h1_words (hse_clock), which a spec edit cannot reach; the declared HSE only yields HseTreeUnreachable (7 of 22 frequenc	-
+SpiModeNotDriven	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: every SPI row of crates/aethelgard-ir/data/parts.json (ICM20948, ICM42688P, W25Q64JVxIQ) lists mode 0 and the parts table is compiled in; lib.rs:4831 fires only for a	-
+SupervisorBelowDeviceFloor	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: unreachable from a specification: supervisor.rs:1351 needs a device VCC minimum above the supervisor's falling minimum (TLV803S 2870, TPS3839G33 3003 mV, power-parts.json), but the highest device mini	-
+ThermalViaLayers	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: a validated board always has a GND plane (4 layers) or B.Cu (2 layers), so the joined layer list is never empty or invalid (thermal.rs:129; board.rs:565)	-
+ThermalViaPitch	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pitch and drill are the parts row's (1000/254), not a spec field (thermal.rs:118)	-
+ThermalViaRingUnderRules	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: board via rules are held to 300/600 um (board.rs:768), so the board ring is 150 um, equal to the table's 150 um ring (thermal.rs:109)	-
+ThermalViasUnsourced	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: sources are the parts row's, not a spec field (thermal.rs:95)	-
+ThermalViasZero	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: the rule is the buck row's thermal_vias in crates/aethelgard-ir/data/power-parts.json, not a spec field (thermal.rs:80 judges the table's row)	-
+UnheldDuringReset	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: pin_devices.rs:1255 needs an MCU-driven pin whose parts row lacks pull_down_ohms_typical; every driven pin of DRV8876/DRV8833 has one and other pins refuse as SignalKindMismatch; the committed test ed	-
+VosLimitExceeded	ir	-	-	-	-	-	-	-	-	unplantable from a committed table: only a SolvedTopology reaches lib.rs:5205; spec-side clock.rs:800 needs pll1_q fastest over 150 MHz but the solved tree is 64 MHz and the HSE budget is under 1e6 ppm (tried ppm to 999999 and hz 5-50 M	-
