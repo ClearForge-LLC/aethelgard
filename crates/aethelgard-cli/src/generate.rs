@@ -48,6 +48,10 @@ pub enum GenerateError {
     IdleHighNotSimulated {
         net: String,
     },
+    /// A part with a power-up wait on a rail below 3.3 V
+    /// ([`aethelgard_ir::power_up::held`], `AET-WO-4425`, roadmap §7.1 L1570),
+    /// refused by [`tree`] and [`board_tree`].
+    PowerUpRailBelowRamp(aethelgard_ir::power_up::RailBelowRamp),
 }
 
 /// The declarations this engine validates and solves but does not generate,
@@ -101,6 +105,18 @@ pub fn generable(topology: &SolvedTopology) -> Result<(), GenerateError> {
     Ok(())
 }
 
+/// `AET-WO-4425` (roadmap §7.1 L1570, ruled (b) and (ii)): the board crate
+/// waits each part's power-up time counted on a 3.3 V rail, and its devices
+/// carry no supply, so [`tree`] and [`board_tree`], the two entries that
+/// generate it, refuse a part with a wait on a lower rail
+/// ([`aethelgard_ir::power_up::held`], judged on `svd-hal`'s own wait table).
+/// `generate`, `verify` and `prove --spec` reach it; `validate` and `solve`
+/// accept such a board.
+fn power_up_held(spec: &Specification) -> Result<(), GenerateError> {
+    aethelgard_ir::power_up::held(spec, aethelgard_svd_hal::board::power_up_us)
+        .map_err(GenerateError::PowerUpRailBelowRamp)
+}
+
 /// What `simulate` (and so `verify` and `campaign`) refuses beyond
 /// [`generable`]. A pin device runs (`AET-WO-1211c`): what of one the twin
 /// cannot run is refused by the twin's plan, `PinDeviceNotSimulated`, naming
@@ -137,6 +153,7 @@ impl std::fmt::Display for GenerateError {
                 f,
                 "mcu.hse is declared and the board solves to the HSE tree {tree}, which is not H1 (PLL1 at 64 MHz, every prescaler 1, timpre off, VOS Scale 2), the only HSE tree the generator writes (AET-WO-4240b); validate and solve accept it, generate, emit and simulate do not"
             ),
+            Self::PowerUpRailBelowRamp(r) => r.fmt(f),
             Self::IdleHighNotSimulated { net } => write!(
                 f,
                 "motor output `{net}` idles high at a rate whose two periods exceed the boot's {} ns: the twin holds it low for a period (AET-WO-1211 §4 H2) and its static level is judged only after one (Q10), so no settled window remains; validate, solve and generate accept it, simulate does not",
@@ -155,6 +172,7 @@ impl GenerateError {
             Self::CoreSupplyNotGenerated => "CoreSupplyNotGenerated",
             Self::HseNotGenerated { .. } => "HseNotGenerated",
             Self::IdleHighNotSimulated { .. } => "IdleHighNotSimulated",
+            Self::PowerUpRailBelowRamp(_) => aethelgard_ir::power_up::RailBelowRamp::KIND,
         }
     }
 
@@ -162,6 +180,7 @@ impl GenerateError {
         match self {
             Self::Emit(e) => e.id(),
             Self::IdleHighNotSimulated { net } => Some(net),
+            Self::PowerUpRailBelowRamp(r) => Some(&r.reference),
             Self::Board(_)
             | Self::Twin(_)
             | Self::CoreSupplyNotGenerated
@@ -183,7 +202,8 @@ impl GenerateError {
             | Self::Twin(_)
             | Self::CoreSupplyNotGenerated
             | Self::HseNotGenerated { .. }
-            | Self::IdleHighNotSimulated { .. } => false,
+            | Self::IdleHighNotSimulated { .. }
+            | Self::PowerUpRailBelowRamp(_) => false,
         }
     }
 }
@@ -203,6 +223,7 @@ pub fn tree(
     table: &PinTable,
 ) -> Result<BTreeMap<String, String>, GenerateError> {
     generable(topology)?;
+    power_up_held(spec)?;
     let project = &spec.project_name;
     let emission = spec
         .board
@@ -242,6 +263,7 @@ pub fn board_tree(
     table: &PinTable,
 ) -> Result<BTreeMap<String, String>, GenerateError> {
     generable(topology)?;
+    power_up_held(spec)?;
     let project = &spec.project_name;
     let mut files = BTreeMap::new();
     for (path, text) in board_files(project, topology, table)? {

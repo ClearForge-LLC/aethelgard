@@ -527,6 +527,13 @@ fn bus_speed(solved: &SolvedTopology, peripheral: &str) -> Result<u32, BoardErro
 /// `i2c_ceilings` (`AET-WO-1202`) is only counted against the peripherals.
 /// Each I2C peripheral takes its own bus's declared speed, joined through the
 /// solved topology ([`bus_speed`], `AET-WO-3402` §1.3).
+///
+/// **Precondition** (`AET-WO-4425`, roadmap §7.1 L1570): each device with a
+/// power-up wait is on a rail of 3.3 V or more. [`power_up_us`] counts the
+/// ramp at 3.3 V, and this crate reads no domain, so a lower rail would be
+/// under-waited. The caller holds it with `aethelgard_ir::power_up::held`, as
+/// the cli's `generate::tree` and `generate::board_tree` do. The same holds
+/// for [`generate_with`].
 pub fn generate(
     crate_name: &str,
     solved: &SolvedTopology,
@@ -542,7 +549,8 @@ pub fn generate(
 /// (`AET-WO-4241`); a scripted part's configuration and data steps only where
 /// `answers` says the twin has a model (`AET-WO-2202`). This crate cannot
 /// depend on the twin, so the caller passes whether
-/// `aethelgard_twin::model::model(part)` is `Ok(Some(_))`.
+/// `aethelgard_twin::model::model(part)` is `Ok(Some(_))`. Its precondition
+/// is [`generate`]'s: no device with a power-up wait below 3.3 V.
 pub fn generate_with(
     crate_name: &str,
     solved: &SolvedTopology,

@@ -395,6 +395,68 @@ fn sense_keepout(z: &strict::Node<'_>) -> Result<Option<(Layer, String)>, String
     Ok(Some((layer, name.to_owned())))
 }
 
+/// `AET-WO-1325`: a top-level zone named `envelope ...` is a declared
+/// envelope's rule area exactly as the emitter writes it
+/// ([`crate::route::envelope_areas`]), or refused by name: a layer, a uuid,
+/// the name, a hatch, one rectangle inside the outline, and a keepout that
+/// forbids what a hole's or a rectangle's area forbids
+/// ([`EnvelopeArea::forbids`]); no net and nothing more. `None` for any
+/// other zone.
+fn envelope_keepout(z: &strict::Node<'_>, outline: Rect) -> Result<Option<EnvelopeArea>, String> {
+    let Some(name) = one(z, "name")?
+        .filter(|n| n.len() == 2)
+        .and_then(|n| n.arg(1))
+        .filter(|n| n.starts_with("envelope "))
+    else {
+        return Ok(None);
+    };
+    let what = format!("the envelope's rule area `{name}`");
+    for child in z.lists() {
+        let head = child.head().unwrap_or("");
+        if !matches!(
+            head,
+            "layer" | "uuid" | "name" | "hatch" | "keepout" | "polygon"
+        ) {
+            return Err(format!(
+                "{what} has `{head}`, which the emitter never writes"
+            ));
+        }
+    }
+    let layer = one(z, "layer")?
+        .filter(|l| l.len() == 2)
+        .and_then(|l| l.arg(1))
+        .ok_or_else(|| format!("{what} names no one layer"))?;
+    let region = zone_region(z, outline)?
+        .filter(|r| r.len() == 1)
+        .ok_or_else(|| format!("{what} is not one rectangle inside the board's outline"))?;
+    let kinds: Vec<_> = one(z, "keepout")?
+        .ok_or_else(|| format!("{what} is not a keep-out"))?
+        .lists()
+        .collect();
+    let area = |pads| EnvelopeArea {
+        name: name.to_owned(),
+        layer: layer.to_owned(),
+        rect: region[0],
+        pads,
+    };
+    let exact = |a: &EnvelopeArea| {
+        kinds.len() == 5
+            && a.forbids().iter().all(|&(kind, no)| {
+                let v = if no { "not_allowed" } else { "allowed" };
+                kinds
+                    .iter()
+                    .any(|c| c.head() == Some(kind) && c.len() == 2 && c.arg(1) == Some(v))
+            })
+    };
+    [area(false), area(true)]
+        .into_iter()
+        .find(exact)
+        .map(Some)
+        .ok_or_else(|| {
+            format!("{what} forbids other than a hole's or a keep-out rectangle's area forbids")
+        })
+}
+
 /// A footprint zone, which only a keepout may be: a rectangle on one copper
 /// layer, turned with the footprint, each of its five kinds `allowed` or
 /// `not_allowed`, no net. Anything else is refused by name, never dropped
@@ -736,6 +798,15 @@ pub fn declared(tree: &Tree, stack: &crate::stack::Stack) -> Result<(), Disagree
     }
     let mut zones = Vec::new();
     for z in board.all("zone") {
+        // `AET-WO-1325`: an envelope's rule area, judged by `envelope_agrees`
+        if one(&z, "name")
+            .ok()
+            .flatten()
+            .and_then(|n| n.arg(1))
+            .is_some_and(|n| n.starts_with("envelope "))
+        {
+            continue;
+        }
         // `AET-WO-4423` A3: a sense branch's pour keep-out is no plane or
         // pour; its form is judged here, its geometry by `read`.
         if sense_keepout(&z)
@@ -829,7 +900,7 @@ pub fn declared(tree: &Tree, stack: &crate::stack::Stack) -> Result<(), Disagree
         imu_agrees(&board, reference, seat)
             .map_err(|m| no("ImuOrientationDisagrees", format!("{reference}: {m}")))?;
     }
-    Ok(())
+    envelope_agrees(&board, stack)
 }
 
 /// `AET-WO-4400d` §5: a declared IMU's footprint holds the part's cited axes
@@ -932,6 +1003,188 @@ fn imu_agrees(
     Ok(())
 }
 
+/// The board's one `Edge.Cuts` rectangle.
+fn outline_of(board: &strict::Node<'_>) -> Result<Rect, String> {
+    let mut edges = Vec::new();
+    for r in board.all("gr_rect") {
+        if one(&r, "layer")?.and_then(|l| l.arg(1)) == Some("Edge.Cuts") {
+            edges.push(r);
+        }
+    }
+    let edge = match edges.as_slice() {
+        [edge] => edge,
+        [] => return Err("no outline".to_owned()),
+        _ => return Err(format!("{} outlines", edges.len())),
+    };
+    Ok(span(
+        xy_of(one(edge, "start")?, "outline")?,
+        xy_of(one(edge, "end")?, "outline")?,
+    ))
+}
+
+/// `AET-WO-1325`: a declared envelope, judged from the board file alone
+/// (`INV-07`), each disagreement by name: the outline exactly the declared
+/// size; each mounting hole's footprint the one its drill names, unturned,
+/// where it is declared from the outline's top-left corner, its pad drilled
+/// as declared, and no other; each fixed part's footprint on F.Cu where and
+/// as turned as declared; the board's envelope rule areas exactly the ones
+/// the declaration derives ([`crate::route::envelope_areas`]).
+fn envelope_agrees(board: &strict::Node<'_>, stack: &crate::stack::Stack) -> Result<(), Disagrees> {
+    let no = |kind: &'static str, message: String| Disagrees { kind, message };
+    let Some(e) = &stack.envelope else {
+        return Ok(());
+    };
+    let outline = outline_of(board).map_err(|m| no("OutlineDisagrees", m))?;
+    let (w, h) = (outline.x1 - outline.x0, outline.y1 - outline.y0);
+    let want = (nm_of(e.outline_um.width), nm_of(e.outline_um.height));
+    if (w, h) != want {
+        return Err(no(
+            "OutlineDisagrees",
+            format!(
+                "the board's outline is {w} x {h} nm; the envelope declares {} x {} nm exactly",
+                want.0, want.1
+            ),
+        ));
+    }
+    let at = |x: u32, y: u32| (outline.x0 + nm_of(x), outline.y0 + nm_of(y));
+    let mut by_ref = std::collections::BTreeMap::new();
+    for f in board.all("footprint") {
+        let r = f
+            .field("Reference")
+            .map_err(|m| no("FixedPartDisagrees", m.to_string()))?;
+        by_ref
+            .entry(r.unwrap_or("").to_owned())
+            .or_insert_with(Vec::new)
+            .push(f);
+    }
+    // a footprint's (lib id, origin, rotation, layer)
+    let seat = |kind: &'static str, reference: &str| {
+        let found = by_ref.get(reference).map_or(&[][..], Vec::as_slice);
+        let [fp] = found else {
+            return Err(no(
+                kind,
+                format!(
+                    "the board has {} footprints of `{reference}`; the envelope declares one",
+                    found.len()
+                ),
+            ));
+        };
+        let place = one(fp, "at").map_err(|m| no(kind, m))?;
+        let origin = xy_of(place.clone(), "a footprint").map_err(|m| no(kind, m))?;
+        let rotation = angle(place.as_ref().and_then(|p| p.arg(3)));
+        let layer = one(fp, "layer")
+            .map_err(|m| no(kind, m))?
+            .and_then(|l| l.arg(1).map(str::to_owned));
+        Ok((
+            fp.arg(1).map(str::to_owned),
+            origin,
+            rotation,
+            layer,
+            fp.clone(),
+        ))
+    };
+    let mut holes = 0;
+    for hole in e.holes() {
+        let kind = "MountingHoleDisagrees";
+        let (lib, origin, rotation, layer, fp) = seat(kind, &hole.reference)?;
+        let row = aethelgard_ir::envelope::mounting_hole_row(hole.drill_um).ok_or_else(|| {
+            no(
+                kind,
+                format!(
+                    "`{}`: no footprint drills {} um",
+                    hole.reference, hole.drill_um
+                ),
+            )
+        })?;
+        let drills: Vec<Option<i64>> = part(&fp)
+            .map_err(|m| no(kind, m))?
+            .pads
+            .iter()
+            .map(|p| p.drill_nm)
+            .collect();
+        let want = (
+            Some(row.footprint),
+            at(hole.x_um, hole.y_um),
+            Some(0),
+            Some("F.Cu"),
+        );
+        if (lib.as_deref(), origin, rotation, layer.as_deref()) != want
+            || drills != [Some(nm_of(hole.drill_um))]
+        {
+            return Err(no(
+                kind,
+                format!(
+                    "`{}` is {} at {origin:?} turned {rotation:?} on {}, its pads drilled {drills:?} nm; the envelope declares {} at {:?}, unturned on F.Cu, one pad drilled {} um",
+                    hole.reference,
+                    strict::echo(&lib),
+                    strict::echo(&layer),
+                    row.footprint,
+                    want.1,
+                    hole.drill_um
+                ),
+            ));
+        }
+        holes += 1;
+    }
+    let drawn = by_ref
+        .values()
+        .flatten()
+        .filter(|f| f.arg(1).is_some_and(|l| l.starts_with("MountingHole:")))
+        .count();
+    if drawn != holes {
+        return Err(no(
+            "MountingHoleDisagrees",
+            format!("the board draws {drawn} mounting holes; the envelope declares {holes}"),
+        ));
+    }
+    for f in e.fixed() {
+        let kind = "FixedPartDisagrees";
+        let (_, origin, rotation, layer, _) = seat(kind, &f.reference)?;
+        let want = (at(f.x_um, f.y_um), Some(f.rotation), Some("F.Cu"));
+        if (origin, rotation, layer.as_deref()) != want {
+            return Err(no(
+                kind,
+                format!(
+                    "`{}` is at {origin:?} turned {rotation:?} on {}; the envelope fixes it at {:?} turned {} on F.Cu",
+                    f.reference,
+                    strict::echo(&layer),
+                    want.0,
+                    f.rotation
+                ),
+            ));
+        }
+    }
+    let kind = "EnvelopeAreasDisagree";
+    let mut areas = Vec::new();
+    for z in board.all("zone") {
+        if let Some(a) = envelope_keepout(&z, outline).map_err(|m| no(kind, m))? {
+            areas.push(a);
+        }
+    }
+    let derived = crate::route::envelope_areas(outline, stack);
+    areas.sort();
+    if areas != derived {
+        let names = |v: &[EnvelopeArea]| {
+            let n: Vec<_> = v
+                .iter()
+                .map(|a| format!("{} on {}", a.name, a.layer))
+                .collect();
+            strict::echo(&n)
+        };
+        return Err(no(
+            kind,
+            format!(
+                "the board's {} envelope rule area(s), {}, are not the {} the envelope derives, {}",
+                areas.len(),
+                names(&areas),
+                derived.len(),
+                names(&derived)
+            ),
+        ));
+    }
+    Ok(())
+}
+
 fn layer_of(item: &strict::Node<'_>, what: &str) -> Result<Layer, String> {
     match one(item, "layer")?.and_then(|l| l.arg(1)) {
         Some("F.Cu") => Ok(Layer::F),
@@ -963,21 +1216,7 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             .all("footprint")
             .map(|fp| fp.all("pad").count())
             .sum::<usize>();
-    let mut edges = Vec::new();
-    for r in board.all("gr_rect") {
-        if one(&r, "layer")?.and_then(|l| l.arg(1)) == Some("Edge.Cuts") {
-            edges.push(r);
-        }
-    }
-    let edge = match edges.as_slice() {
-        [edge] => edge,
-        [] => return Err("no outline".to_owned()),
-        _ => return Err(format!("{} outlines", edges.len())),
-    };
-    let (a, b) = (
-        xy_of(one(edge, "start")?, "outline")?,
-        xy_of(one(edge, "end")?, "outline")?,
-    );
+    let outline = outline_of(&board)?;
     let parts = board
         .all("footprint")
         .map(|fp| part(&fp))
@@ -1158,11 +1397,15 @@ pub fn read(tree: &Tree, stack: &crate::stack::Stack) -> Result<(Board, Routed),
             at,
         });
     }
-    let outline = span(a, b);
     let split = split_read(&board, stack, outline)?;
     let stack: &crate::stack::Stack = &split;
     let mut keep_outs: Vec<(String, Layer, Vec<Rect>)> = Vec::new();
     for z in board.all("zone") {
+        // `AET-WO-1325`: an envelope's rule area, its form judged here and
+        // its set by `declared`; the router and the judge derive it.
+        if envelope_keepout(&z, outline)?.is_some() {
+            continue;
+        }
         if let Some((l, name)) = sense_keepout(&z)? {
             let region = zone_region(&z, outline)?.ok_or_else(|| {
                 format!(

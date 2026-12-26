@@ -62,6 +62,7 @@ crates/aethelgard-cli/src/generate.rs	const FOREIGN_PLATFORM_SUFFIX	2
 crates/aethelgard-cli/src/generate.rs	enum GenerateError	1
 crates/aethelgard-cli/src/generate.rs	fn board_files	1
 crates/aethelgard-cli/src/generate.rs	fn generable	11
+crates/aethelgard-cli/src/generate.rs	fn power_up_held	1
 crates/aethelgard-cli/src/generate.rs	impl std::fmt::Display for GenerateError :: fn fmt	1
 crates/aethelgard-cli/src/hwdef.rs	<file>	2
 crates/aethelgard-cli/src/hwdef.rs	fn defaults_path	2

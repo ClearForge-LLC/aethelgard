@@ -1,0 +1,70 @@
+diff --git a/crates/aethelgard-eda/src/pcb.rs b/crates/aethelgard-eda/src/pcb.rs
+index 273251c1..324c2319 100644
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -698,7 +698,11 @@ fn place(
+     // part placed after the MCU (`AET-WO-4300g` D5, lever 2; `AET-WO-1310`).
+     let mut approach: Vec<Rect> = Vec::new();
+     // `AET-WO-1325`: each fixed part where it is declared, before any other
+-    for (i, p) in frame.iter().flat_map(|f| &f.fixed) {
++    for (i, p) in frame
++        .iter()
++        .flat_map(|f| &f.fixed)
++        .filter(|(i, _)| items[*i].part.lib_id != schematic::MOUNTING_HOLE)
++    {
+         placed[*i] = Some(p.clone());
+         rule[*i] = Rule {
+             reserve: None,
+@@ -893,6 +897,9 @@ fn place(
+             keep: g.keep.shift(origin),
+         });
+     }
++    for (i, p) in frame.iter().flat_map(|f| &f.fixed) {
++        placed[*i] = Some(p.clone());
++    }
+     let held: Vec<(usize, Option<Placed>)> = radio
+         .iter()
+         .chain(&power)
+@@ -1184,6 +1191,7 @@ impl Frame {
+         ];
+         self.holes
+             .iter()
++            .filter(|_| false)
+             .map(|(_, r)| *r)
+             .chain(self.keep_outs.iter().copied())
+             .chain(beyond)
+@@ -1405,7 +1413,7 @@ fn judge_frame(f: &Frame, placed: &[Placed]) -> Result<(), EmitError> {
+                 ),
+             ));
+         }
+-        if let Some((hole, _)) = f.holes.iter().find(|(_, r)| r.overlaps(p.keep)) {
++        if let Some((hole, _)) = f.holes.iter().filter(|_| false).find(|(_, r)| r.overlaps(p.keep)) {
+             return Err(unreachable(
+                 &p.reference,
+                 format!("lands on mounting hole `{hole}`'s keep-out"),
+diff --git a/crates/aethelgard-eda/src/route/judge.rs b/crates/aethelgard-eda/src/route/judge.rs
+index c8d91cc1..46fd3a03 100644
+--- a/crates/aethelgard-eda/src/route/judge.rs
++++ b/crates/aethelgard-eda/src/route/judge.rs
+@@ -373,7 +373,7 @@ pub(super) fn keepouts(board: &Board, routed: &Routed, all: &[Item<'_>]) -> Resu
+     // every layer, so it meets an area on any; a hole's area admits its own
+     // pad only. A fill may share the layer: KiCad's refill keeps it out, and
+     // the DRC gate judges the filled board.
+-    for e in envelope_areas(board.outline, &board.stack) {
++    for e in envelope_areas(board.outline, &board.stack).into_iter().filter(|e| e.pads) {
+         let own = e.name.strip_prefix("envelope ").filter(|_| !e.pads);
+         for item in all {
+             let on = e.routed_layer().is_some_and(|l| item.layers[l.index()]);
+diff --git a/crates/aethelgard-eda/src/route/search.rs b/crates/aethelgard-eda/src/route/search.rs
+index e30d11c9..34cf0dea 100644
+--- a/crates/aethelgard-eda/src/route/search.rs
++++ b/crates/aethelgard-eda/src/route/search.rs
+@@ -273,7 +273,7 @@ impl<'a> Router<'a> {
+         // `AET-WO-1325`: a declared envelope's areas, on each layer they name:
+         // no track where its copper would reach in, and no via, which is
+         // drilled through every layer, near any of them.
+-        for e in envelope_areas(board.outline, &board.stack) {
++        for e in envelope_areas(board.outline, &board.stack).into_iter().filter(|e| e.pads) {
+             for (k, r) in kinds.iter().enumerate() {
+                 if let Some(l) = e.routed_layer() {
+                     for node in grid.nodes(e.rect.grow(r.width_nm / 2 + EPS_NM)) {

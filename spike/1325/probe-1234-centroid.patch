@@ -1,0 +1,19 @@
+diff --git a/crates/aethelgard-eda/src/pcb.rs b/crates/aethelgard-eda/src/pcb.rs
+index bad3a146..181d6ad1 100644
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -789,13 +789,8 @@ fn place(
+                 .pads
+                 .get(&row.supply.number)
+                 .map(|((x, _), _)| (at.0 + x, at.1 + items[anchor].geometry.courtyard.y1))
+-        } else if bounded {
+-            centroid_target(item, &items[anchor], at)
+         } else {
+-            item.shared(&items[anchor])
+-                .first()
+-                .and_then(|net| items[anchor].pad_on(net))
+-                .map(|(x, y)| (at.0 + x, at.1 + y))
++            centroid_target(item, &items[anchor], at)
+         }
+         .unwrap_or_else(|| {
+             placed[anchor]

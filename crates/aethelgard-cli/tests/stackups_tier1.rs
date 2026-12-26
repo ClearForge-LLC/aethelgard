@@ -469,6 +469,7 @@ fn the_reference_declares_todays_two_layer_board() {
             junction: None,
             regions: Vec::new(),
             power_ground: None,
+            envelope: None,
         }
     );
 }

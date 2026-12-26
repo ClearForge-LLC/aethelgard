@@ -12,7 +12,7 @@
 #![forbid(unsafe_code)]
 
 /// Every file: its path in the gate's library directory and its bytes.
-pub const FILES: [(&str, &[u8]); 70] = [
+pub const FILES: [(&str, &[u8]); 74] = [
     (
         "footprints/Capacitor_SMD.pretty/CP_Elec_8x10.kicad_mod",
         include_bytes!(
@@ -296,6 +296,30 @@ pub const FILES: [(&str, &[u8]); 70] = [
     (
         "symbols/Switch.kicad_symdir/SW_Push.kicad_sym",
         include_bytes!("../data/kicad-10.0.7/symbols/Switch.kicad_symdir/SW_Push.kicad_sym"),
+    ),
+    (
+        "footprints/MountingHole.pretty/MountingHole_2.2mm_M2_Pad.kicad_mod",
+        include_bytes!(
+            "../data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_2.2mm_M2_Pad.kicad_mod"
+        ),
+    ),
+    (
+        "footprints/MountingHole.pretty/MountingHole_2.7mm_M2.5_Pad.kicad_mod",
+        include_bytes!(
+            "../data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_2.7mm_M2.5_Pad.kicad_mod"
+        ),
+    ),
+    (
+        "footprints/MountingHole.pretty/MountingHole_3.2mm_M3_Pad.kicad_mod",
+        include_bytes!(
+            "../data/kicad-10.0.7/footprints/MountingHole.pretty/MountingHole_3.2mm_M3_Pad.kicad_mod"
+        ),
+    ),
+    (
+        "symbols/Mechanical.kicad_symdir/MountingHole_Pad.kicad_sym",
+        include_bytes!(
+            "../data/kicad-10.0.7/symbols/Mechanical.kicad_symdir/MountingHole_Pad.kicad_sym"
+        ),
     ),
     (
         "footprints/Diode_SMD.pretty/D_SOD-123.kicad_mod",
