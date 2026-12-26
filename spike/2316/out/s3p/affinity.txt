@@ -1,0 +1,5 @@
+2026-12-26T15:04:00+00:00
+pid 3731955: renode --config /cache/runs/s3p/r01/renode.config --disable-gui --console --plain
+pid 3731955's current affinity list: 0
+threads: 13
+     12 Cpus_allowed_list:	0

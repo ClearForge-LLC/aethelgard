@@ -1,0 +1,30 @@
+2026-12-26T03:02:12+00:00 build df /scratch avail 274G, cache fs avail 721G
+2026-12-26T03:02:12+00:00 build start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=all load=8.72 8.96 9.35 avail_gib=44 cmd: cd spike/2315/loop && cargo build --offline --locked --release --bin loop --bin tracediff \
+  --target-dir /repo/target/aet2316 2>&1 | grep -E "^(error|warning)|-->|Finished"; cd /repo/target/aet2316/release &&
+  sha256sum loop tracediff | tee /cache/kit/binaries.txt; cd /repo; bash /w/sh/plants.sh; bash /w/sh/smoke.sh base s1 s2
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2597250-i119956306.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T03:03:10+00:00 build end rc=0 wall_s=58.3 load=9.19 9.07 9.36
+2026-12-26T05:40:38+00:00 base-B1 df /scratch avail 295G, cache fs avail 720G
+2026-12-26T05:40:38+00:00 base-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=14.67 13.06 11.29 avail_gib=40 cmd: bash /w/sh/batch.sh base base-B1 10000000000 1500 r01 r02 r03 r04
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p4054465-i121481673.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T06:03:28+00:00 base-B1 end rc=0 wall_s=1370.0 load=11.20 11.97 12.65
+2026-12-26T06:32:16+00:00 base-B2 df /scratch avail 281G, cache fs avail 720G
+2026-12-26T06:32:16+00:00 base-B2 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=14.81 15.31 15.06 avail_gib=40 cmd: bash /w/sh/batch.sh base base-B2 10000000000 1500 r05 r06 r07 r08
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p542875-i122189091.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T06:55:05+00:00 base-B2 end rc=0 wall_s=1368.6 load=11.61 11.26 12.39
+2026-12-26T07:10:05+00:00 base-B3 df /scratch avail 346G, cache fs avail 719G
+2026-12-26T07:10:05+00:00 base-B3 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=8.36 9.31 10.98 avail_gib=42 cmd: bash /w/sh/batch.sh base base-B3 10000000000 1500 r09 r10 r11
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1303585-i122900222.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T07:25:06+00:00 base-B3 end rc=0 wall_s=901.3 load=11.89 11.27 10.87
+2026-12-26T08:06:37+00:00 s1-B1 df /scratch avail 334G, cache fs avail 717G
+2026-12-26T08:06:37+00:00 s1-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=8.12 9.73 11.44 avail_gib=42 cmd: bash /w/sh/batch.sh s1 s1-B1 10000000000 1500 r01 r02 r03 r04
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2408346-i124029029.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T08:23:10+00:00 s1-B1 end rc=0 wall_s=992.7 load=7.99 9.09 10.54
+2026-12-26T09:58:18+00:00 grow-B1 df /scratch avail 314G, cache fs avail 717G
+2026-12-26T09:58:18+00:00 grow-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0-5 load=14.93 14.03 13.88 avail_gib=41 cmd: bash /w/sh/batch.sh grow grow-B1 25000000000 3600 r01
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3165951-i124771457.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T10:21:16+00:00 grow-B1 end rc=0 wall_s=1377.4 load=10.37 11.69 12.15
+2026-12-26T15:03:23+00:00 s3p-B1 df /scratch avail 312G, cache fs avail 716G
+2026-12-26T15:03:23+00:00 s3p-B1 start image=ghcr.io/clearforge-llc/aethelgard-tools@sha256:5072d92ffbb36a08554d6ea6cd97f66f71cfe1bd262f2dabd5ccb91d8994ea38 mem=8G cpus=0 load=5.67 4.88 4.90 avail_gib=43 cmd: bash /w/sh/batch.sh s3p s3p-B1 10000000000 1500 r01 r02 r03 r04
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3731919-i125386818.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+2026-12-26T15:23:41+00:00 s3p-B1 end rc=0 wall_s=1217.1 load=10.55 10.51 9.28

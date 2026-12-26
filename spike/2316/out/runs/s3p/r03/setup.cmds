@@ -1,0 +1,57 @@
+emulation SetSeed 2100
+---
+emulation SetGlobalQuantum "0.000100000"
+---
+include @/cache/runs/s3p/r03/tool/models/AethelgardSTM32DMA.cs
+---
+include @/cache/runs/s3p/r03/tool/models/AethelgardSTM32Timer.cs
+---
+include @/cache/runs/s3p/r03/tool/models/BMP581.cs
+---
+include @/cache/runs/s3p/r03/tool/models/ICM42688P.cs
+---
+mach create
+---
+machine LoadPlatformDescription @/cache/runs/s3p/r03/tool/platform-booted.repl
+---
+sysbus LoadELF @/cache/runs/s3p/r03/tool/firmware.elf
+---
+sysbus WriteDoubleWord 0x580244d4 0x0
+---
+sysbus WriteDoubleWord 0x580244d8 0x0
+---
+sysbus WriteDoubleWord 0x580244dc 0x0
+---
+sysbus WriteDoubleWord 0x580244e0 0x0
+---
+sysbus WriteDoubleWord 0x580244e4 0x0
+---
+sysbus WriteDoubleWord 0x580244e8 0x0
+---
+sysbus WriteDoubleWord 0x580244ec 0x0
+---
+sysbus WriteDoubleWord 0x580244f0 0x0
+---
+sysbus WriteDoubleWord 0x580244f4 0x10000
+---
+cpu VectorTableOffset 0x08000000
+---
+include @/cache/runs/s3p/r03/tool/reset.resc
+---
+logLevel -1 sysbus.dma1
+---
+logLevel -1 sysbus.dma2
+---
+cpu AddHook 0x80c0eb0 "__import__('Antmicro.Renode.Logging').Renode.Logging.Logger.Log(self, __import__('Antmicro.Renode.Logging').Renode.Logging.LogLevel.Warning, 'AETHELGARD-PANIC %x' % pc)"
+---
+cpu AddHook 0x8000340 "r = lambda x: int(x.RawValue) if hasattr(x, 'RawValue') else int(x); v = self.Bus.ReadDoubleWord(0xe000ed04) & 0x1ff; ok = v in (3, ); lr = r(self.LR); f = r(self.OtherSP) if lr & 4 else r(self.SP); ok and __import__('Antmicro.Renode.Logging').Renode.Logging.Logger.Log(self, __import__('Antmicro.Renode.Logging').Renode.Logging.LogLevel.Warning, 'AETHELGARD-FAULT %d %x %x %x' % (v, pc, f + 24, self.Bus.ReadDoubleWord(f + 24))); ok and setattr(self, 'IsHalted', True)"
+---
+cpu AddHook 0x80c0e30 "r = lambda x: int(x.RawValue) if hasattr(x, 'RawValue') else int(x); v = self.Bus.ReadDoubleWord(0xe000ed04) & 0x1ff; ok = v in (4, ); lr = r(self.LR); f = r(self.OtherSP) if lr & 4 else r(self.SP); ok and __import__('Antmicro.Renode.Logging').Renode.Logging.Logger.Log(self, __import__('Antmicro.Renode.Logging').Renode.Logging.LogLevel.Warning, 'AETHELGARD-FAULT %d %x %x %x' % (v, pc, f + 24, self.Bus.ReadDoubleWord(f + 24))); ok and setattr(self, 'IsHalted', True)"
+---
+cpu AddHook 0x80c0e28 "r = lambda x: int(x.RawValue) if hasattr(x, 'RawValue') else int(x); v = self.Bus.ReadDoubleWord(0xe000ed04) & 0x1ff; ok = v in (5, ); lr = r(self.LR); f = r(self.OtherSP) if lr & 4 else r(self.SP); ok and __import__('Antmicro.Renode.Logging').Renode.Logging.Logger.Log(self, __import__('Antmicro.Renode.Logging').Renode.Logging.LogLevel.Warning, 'AETHELGARD-FAULT %d %x %x %x' % (v, pc, f + 24, self.Bus.ReadDoubleWord(f + 24))); ok and setattr(self, 'IsHalted', True)"
+---
+cpu AddHook 0x80c0e2c "r = lambda x: int(x.RawValue) if hasattr(x, 'RawValue') else int(x); v = self.Bus.ReadDoubleWord(0xe000ed04) & 0x1ff; ok = v in (6, ); lr = r(self.LR); f = r(self.OtherSP) if lr & 4 else r(self.SP); ok and __import__('Antmicro.Renode.Logging').Renode.Logging.Logger.Log(self, __import__('Antmicro.Renode.Logging').Renode.Logging.LogLevel.Warning, 'AETHELGARD-FAULT %d %x %x %x' % (v, pc, f + 24, self.Bus.ReadDoubleWord(f + 24))); ok and setattr(self, 'IsHalted', True)"
+---
+sysbus.i2c1.u7 Temperature 25
+---
+sysbus.spi2.spi2mux.u5 Temperature 29
