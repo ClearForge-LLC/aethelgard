@@ -1,0 +1,11 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2455176-i115701030.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+start 2026-12-25T19:18:11Z load 12.47 11.80 11.72 bin 3c1f92e4dc09bb0d probes: 
+emit 0 86 s
+board 1a1bad124c07bcf3
+drc 0
+fill-a3 0
+expect 0
+removed ['(name "sense U32.1")'] lines 59
+fill-base 0
+pieces 0 rows
+end 2026-12-25T19:19:57Z load 12.62 12.26 11.91

@@ -21,16 +21,24 @@
 //! to the ones its sense branches derive), so the rows carry its `sense` rows
 //! (`AET-WO-4424` F7). `--expect` judges the measured facts
 //! (`aethelgard_eda::fill::judge`); `--rows` writes the measured rows. That
-//! is how `ci/expect/s03-bound-fill.tsv`'s `a3` block is written. Its `base`
-//! block is held as `AET-WO-4424` stage 2 wrote it (`b74ca090`, #518): the
-//! `base` board has its sense keep-out stripped, so this reading refuses it,
-//! and restoring a `base` writer is `AET-WO-4427`'s (ruled 2026-12-25T20:10Z).
+//! is how `ci/expect/s03-bound-fill.tsv`'s `a3` block is written.
+//!
+//! `--base-rows` writes its `base` block (`AET-WO-4427`, ruled
+//! 2026-12-25T20:10Z and 2026-12-26T07:35Z). The board is handed in as emitted
+//! and read as `extract` reads it, so a board already stripped is refused
+//! before any tool runs. This gate then strips, from its own prepared copy
+//! alone, exactly the keep-outs the derived sense pins name
+//! (`aethelgard_eda::fill::strip`), and fills that copy both ways too. The
+//! base is the reference the keep-outs are judged against. Its rows carry no
+//! `sense` row, its DRC findings are not judged, and the stripped copy never
+//! leaves the scratch directory.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rustix::fs::OFlags;
 
@@ -69,6 +77,7 @@ pub fn check(
     spec: &Path,
     expect: Option<&Path>,
     rows_out: Option<&Path>,
+    base_out: Option<&Path>,
 ) -> Result<verdict::Verdict, Stop> {
     let original = input::file_check(board)?;
     let (spec, sha256) = read_spec(Some(spec)).map_err(|(refusal, code)| Stop {
@@ -102,10 +111,18 @@ pub fn check(
     };
     // Prepared as `check drc` prepares it, before any tool is looked for: the
     // hashed copy in `always/`, the never copy beside its own project files in
-    // `never/` (one stem each, so each run reads its own rules).
+    // `never/` (one stem each, so each run reads its own rules), and with
+    // `--base-rows` the stripped copy's two in `base-always/` and `base-never/`.
     let scratch = Scratch::new()?;
-    let dirs = [scratch.tool.join("always"), scratch.tool.join("never")];
-    let copies = dirs.clone().map(|d| d.join(Check::Drc.copy_name()));
+    let mut runs = vec!["always", "never"];
+    if base_out.is_some() {
+        runs.extend(["base-always", "base-never"]);
+    }
+    let dirs: Vec<PathBuf> = runs.iter().map(|r| scratch.tool.join(r)).collect();
+    let copies: Vec<PathBuf> = dirs
+        .iter()
+        .map(|d| d.join(Check::Drc.copy_name()))
+        .collect();
     for d in &dirs {
         fs::create_dir(d).map_err(|e| {
             Stop::tool_error("aethelgard", format!("cannot create {}: {e}", d.display()))
@@ -116,7 +133,7 @@ pub fn check(
         .ok_or_else(|| Stop::tool_error("aethelgard", "the DRC copy was not read".to_owned()))?;
     aethelgard_eda::route::declared(&tree, &stack).map_err(|d| Stop::refused(d.kind, d.message))?;
     let zones = fill::zones(&tree).map_err(unreadable("BoardUnreadable"))?;
-    let senses = if expected.is_some() || rows_out.is_some() {
+    let senses = if expected.is_some() || rows_out.is_some() || base_out.is_some() {
         let read = aethelgard_eda::extract::read_tree(&tree, &stack).map_err(|r| Stop {
             code: EXIT_UNREADABLE,
             kind: r.kind,
@@ -127,13 +144,26 @@ pub fn check(
     } else {
         Default::default()
     };
-    let never = fill::never(&text(&input.copy, "MalformedBoard")?, &zones)
-        .map_err(unreadable("BoardUnreadable"))?;
+    let prepared = text(&input.copy, "MalformedBoard")?;
+    let never = fill::never(&prepared, &zones).map_err(unreadable("BoardUnreadable"))?;
     let scratch_error = |e: std::io::Error| {
-        Stop::tool_error("aethelgard", format!("cannot write the never copy: {e}"))
+        Stop::tool_error("aethelgard", format!("cannot write a run's copy: {e}"))
     };
-    fs::write(&copies[1], never).map_err(scratch_error)?;
-    kicad::project(&dirs[1], &rules)?;
+    let mut written = vec![(1, never)];
+    let base_zones = match base_out {
+        Some(_) => {
+            let (stripped, left) =
+                fill::strip(&prepared, &zones, &senses).map_err(unreadable("BoardUnreadable"))?;
+            let kept = fill::never(&stripped, &left).map_err(unreadable("BoardUnreadable"))?;
+            written.extend([(2, stripped), (3, kept)]);
+            left
+        }
+        None => Vec::new(),
+    };
+    for (i, copy) in written {
+        fs::write(&copies[i], copy).map_err(scratch_error)?;
+        kicad::project(&dirs[i], &rules)?;
+    }
     // As root, the tool uid may add files to each run's directory, and is
     // given its board copy, which `--save-board` rewrites: `run.rs` gives it
     // by the descriptor held here, after the hand-over (ruled 18:33Z).
@@ -172,7 +202,8 @@ pub fn check(
     ))?;
     // One refill of a run's copy, saved over it: its exit code, sandbox,
     // findings, and the re-save's zones, which must be the emitted board's.
-    let refill = |i: usize, name: &str| -> Result<_, Stop> {
+    let refill = |i: usize, zones: &[fill::Zone]| -> Result<_, Stop> {
+        let name = runs[i];
         let report = dirs[i].join("report.json");
         let mut args = run::args([
             "pcb",
@@ -200,17 +231,31 @@ pub fn check(
             .map_err(|_| "the saved board is not UTF-8".to_owned())
             .and_then(|t| saved::zones(&t))
             .map_err(unreadable("SavedBoardUnreadable"))?;
-        fill::matched(&zones, &saved, name).map_err(unreadable("SavedBoardUnmatched"))?;
+        fill::matched(zones, &saved, name).map_err(unreadable("SavedBoardUnmatched"))?;
         Ok((code, out.sandbox, findings, saved))
     };
-    let (code, sandbox, mut findings, always) = refill(0, "always")?;
-    // Its findings are the islands kept on purpose (`isolated_copper`): not judged.
-    let (_, _, _, kept) = refill(1, "never")?;
-
-    let islands = fill::islands(&kept, &always).map_err(unreadable("SavedBoardUnreadable"))?;
-    let touches = fill::contacts(&tree, &zones, &always).map_err(unreadable("BoardUnreadable"))?;
-    let rows = fill::rows(&zones, &senses, &islands, &touches);
+    // One copy's two refills, run `i` (always) then `i + 1` (never, whose
+    // findings are the islands kept on purpose, `isolated_copper`: not
+    // judged), measured as rows.
+    let measure = |i: usize, zones: &[fill::Zone], senses: &BTreeSet<fill::Key>| {
+        let (code, sandbox, findings, always) = refill(i, zones)?;
+        let (_, _, _, kept) = refill(i + 1, zones)?;
+        let islands = fill::islands(&kept, &always).map_err(unreadable("SavedBoardUnreadable"))?;
+        let touches =
+            fill::contacts(&tree, zones, &always).map_err(unreadable("BoardUnreadable"))?;
+        let rows = fill::rows(zones, senses, &islands, &touches);
+        Ok::<_, Stop>((code, sandbox, findings, islands, rows))
+    };
+    let (code, sandbox, mut findings, islands, rows) = measure(0, &zones, &senses)?;
+    let mut out = Vec::new();
     if let Some(path) = rows_out {
+        out.push((path, rows.clone()));
+    }
+    if let Some(path) = base_out {
+        // the reference: its findings are not judged, and it derives no sense
+        out.push((path, measure(2, &base_zones, &BTreeSet::new())?.4));
+    }
+    for (path, rows) in out {
         let tsv: String = rows.iter().map(|r| r.join("\t") + "\n").collect();
         // Created, never overwritten (as `emit` and `init` write).
         fs::OpenOptions::new()
