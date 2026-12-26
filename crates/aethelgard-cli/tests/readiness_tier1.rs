@@ -1012,4 +1012,26 @@ fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_
         let e = refused(&board);
         assert!(e.starts_with(want), "{e}");
     }
+    // `check drc` refuses the moved stitch alike, before KiCad runs: its
+    // stitches cannot be judged on the fill (ruled (C), 19:00Z)
+    let dir = std::env::temp_dir().join(format!("aet-4427-stitch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let moved = dir.join("moved.kicad_pcb");
+    std::fs::write(&moved, with(&block.replace("(at 81.875 51)", "(at 82 51)"))).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+        .args(["check", "drc", "--board"])
+        .arg(&moved)
+        .arg("--spec")
+        .arg(bound_spec())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert_eq!(o.status.code(), Some(3), "{out}");
+    assert!(
+        out.contains("NetLabelsDisagree") && out.contains("is not one of the board's stitches"),
+        "{out}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }
