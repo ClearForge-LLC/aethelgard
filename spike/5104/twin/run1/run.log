@@ -1,0 +1,27 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3132530-i141538495.scope memory.max=6442450944 memory.swap.max=0 pids.max=4096
+== survey
+/usr/local/bin/renode
+/usr/bin/python3
+Renode v1.17.0
+  build: 1.17.0+20260907gitf1dd1b4af.aet1605
+  build type: Release
+renode dir: /opt/renode
+/opt/renode/tests/peripherals/LSM330.robot
+/usr/share/kicad/footprints/Inductor_SMD.pretty/L_Bourns_SRP2313AA.kicad_mod
+/usr/share/kicad/demos/tiny_tapeout/tinytapeout-kicad-libs/footprints/MCU_RaspberryPi_and_Boards.pretty/RP2040-QFN-56.kicad_mod
+/usr/share/kicad/demos/tiny_tapeout/rp2040.kicad_sch
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m7"
+    numberOfMPURegions: 16
+    nvic: nvic
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    -> cpu@0
+
+stub: no UART and no unmapped read to tag after 0 tags (pc: 0x1000010e 0x20001000 )
+hello-norom: 0xD0000000 already tagged, still stuck after 1 tags
+hello-rom: 0xD0000000 already tagged, still stuck after 1 tags
+boot: 0xD0000000 already tagged, still stuck after 1 tags
+== done
+exit=0

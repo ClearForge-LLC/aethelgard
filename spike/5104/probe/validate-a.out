@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"PowerPartUnknown","id":"RP2350A","path":"mcu.part","message":"`mcu.part`: `RP2350A` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or solved, are judged against it"}}
+exit=2

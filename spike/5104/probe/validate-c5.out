@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"PowerPartsTableInvalid","id":"RP2350A","message":"power parts table, part `RP2350A`: `kind.mcu.io.pins.GPIO0` is not a canonical pin with a structure of a held family on a page"}}
+exit=2

@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"SerialClock","id":"CONSOLE","claimants":["CONSOLE"],"message":"serial port `CONSOLE`: the solved clock gives no kernel clock for `UART1` (RM0433 Rev 9 §8.7.21, `RCC_D2CCIP2R` at reset)"}}
+exit=2

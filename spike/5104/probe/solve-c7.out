@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"NoI2cTiming","id":"SENSORS","claimants":["SENSORS"],"message":"I2C bus `SENSORS` on `I2C0`: its 0 Hz kernel clock gives any mode no TIMINGR (below the mode's least kernel at the source's slowest, or no PRESC fits at its fastest; RM0433 Rev 9 §47.4.9)"}}
+exit=2
