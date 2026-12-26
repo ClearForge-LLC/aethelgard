@@ -1,0 +1,48 @@
+locked=22:07Z mem=47 load=17.02 14.22 11.38
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p1598474-i144193103.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== cli 22:07:42Z
+-rwxr-xr-x 2 root root 133395744 Dec 26 22:08 /t/debug/aethelgard
+== build 22:08:28Z
+rc=0
+{"ok":true,"verdict":"pass","check":"build","input":{"path":"/runs/f405.gen/board","sha256":"0f0db0e5dae7d918f3e803b7db72728ab60f7c13f8ee72d3677b5d717b3de403"},"tool":{"name":"cargo","version":"cargo 1.99.1 (5f94df478 2026-08-27)","rustc":{"release":"1.99.1","commit_hash":"58cf8f9c35b355199727627d07ae34a4e2846d67"},"exit_code":0},"sandbox":{"landlock_abi":8,"tcp_confined":true,"scoped":true,"sockets_denied":true,"uid_boundary":false,"uid_boundary_unmet":"user_namespace"},"elf":{"path":"/runs/twin/f405-generated.elf","sha256":"ca26525231ea1b8639375a06573ee2b623ea1d6d141e6715b80f1b69b414e7e5"},"
+== simulate-generated 22:08:29Z
+rc=4
+{"ok":false,"error":{"kind":"BridgeUnavailable","id":"aethelgard-bridge","message":"aethelgard-bridge is not beside this executable, at /t/debug/aethelgard-bridge"}}
+
+== simulate-stock-f4 22:08:30Z
+rc=1
+{"ok":false,"verdict":"fail","check":"simulate","input":{"path":"/opt/renode/platforms/cpus/stm32f4.repl","sha256":"a78bb20f3e594fffa9aec25d2ee85a7b165e8a381c603303ee237e7ce67d1194"},"tool":{"name":"renode","version":"Renode v1.17.0","build":"1.17.0+20260907gitf1dd1b4af.aet1605","exit_code":0},"sandbox":{"landlock_abi":8,"tcp_confined":true,"scoped":true,"sockets_denied":true,"uid_boundary":false,"uid_boundary_unmet":"user_namespace"},"findings":[{"kind":"platform_load_error","severity":"error","message":"[00:00:00.000000000] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 1/5)","where":[]}]}
+
+stm32f4.repl
+stm32f412.repl
+stm32f429.repl
+/opt/renode/platforms/boards/stm32f4_discovery-additional_gpios.repl
+/opt/renode/platforms/boards/stm32f4_discovery-kit.repl
+/opt/renode/platforms/boards/stm32f4_discovery-bb.repl
+/opt/renode/platforms/boards/stm32f4_discovery.repl
+/opt/renode/platforms/cpus/stm32f429.repl
+/opt/renode/platforms/cpus/stm32f412.repl
+/opt/renode/platforms/cpus/stm32f4.repl
+== hello 22:08:33Z
+-rwxr-xr-x 1 root root 992 Dec 26 22:08 /runs/twin/hello.elf
+70a33197c83310824278fc8ab7f66a4a0516b8079dcbc069a02b70a28c31b77e  /runs/twin/hello.elf
+== simulate-hello-stock 22:08:33Z
+rc=3
+{"ok":false,"error":{"kind":"ForeignClockUndeclared","id":null,"message":"--foreign needs the firmware's clock declared in the specification (`mcu.foreign_clock`, AET-WO-4400g); without it the twin would build the timers and USARTs at the solved clock, which is the generated firmware's, not this firmware's (INV-06)"}}
+
+== simulate-hello-generated 22:08:34Z
+rc=3
+{"ok":false,"error":{"kind":"ForeignClockUndeclared","id":null,"message":"--foreign needs the firmware's clock declared in the specification (`mcu.foreign_clock`, AET-WO-4400g); without it the twin would build the timers and USARTs at the solved clock, which is the generated firmware's, not this firmware's (INV-06)"}}
+
+== renode-direct 22:08:34Z
+renode=/usr/local/bin/renode
+rc=0
+[22:08:36.5051] [WARNING] usart1: Trying to transmit a character, but the transmitter is not enabled. dropping. (20)
+Pausing emulation...
+[22:08:38.6369] [INFO] machine-0: Machine paused.
+Renode is quitting
+[22:08:38.6589] [INFO] machine-0: Disposed.
+uart:
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /runs/twin/uart.txt
+== end 22:08:38Z
+rc=0 end=22:08Z load=16.63 14.54 11.65
