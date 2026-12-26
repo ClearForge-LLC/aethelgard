@@ -24,6 +24,7 @@ use std::sync::OnceLock;
 use aethelgard_ir::IrValidationError as Ir;
 use aethelgard_ir::Specification;
 use aethelgard_ir::clock::HseRefusal as Hse;
+use aethelgard_ir::envelope::EnvelopeKind as Envelope;
 use aethelgard_ir::motor::PwmRefusal as Pwm;
 use aethelgard_ir::offboard::OffboardKind as Offboard;
 use aethelgard_ir::pin_devices::PinKindOfRefusal as PinDevice;
@@ -64,7 +65,7 @@ macro_rules! kinds {
 }
 
 /// Every module's keys, in the list's order.
-fn modules() -> [(&'static str, &'static [(&'static str, Plan)]); 8] {
+fn modules() -> [(&'static str, &'static [(&'static str, Plan)]); 9] {
     [
         ("ir", ir::KEYS),
         ("power", power::KEYS),
@@ -74,6 +75,7 @@ fn modules() -> [(&'static str, &'static [(&'static str, Plan)]); 8] {
         ("radio", radio::KEYS),
         ("offboard", offboard::KEYS),
         ("speeds", speeds::KEYS),
+        ("envelope", envelope::KEYS),
     ]
 }
 
@@ -406,6 +408,7 @@ kinds!(ir: Ir, nested {
     Ir::Radio(r) => radio::key(&r.kind),
     Ir::Offboard(r) => offboard::key(&r.kind),
     Ir::PinSpeedUnserved { refusal, .. } => speeds::key(refusal),
+    Ir::Envelope(r) => envelope::key(&r.kind),
 }, {
     UnsupportedSchemaVersion => parse,
     VariantMissing => parse,
@@ -774,4 +777,18 @@ kinds!(speeds: Speeds, nested {}, {
     LoadAboveTable => unplantable("unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))"),
     TooFastForPin => unplantable("unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))"),
     RiseFasterThanPin => unplantable("unplantable: only from SolvedTopology::validate (lib.rs:5115(validate_pin_speeds))"),
+});
+
+kinds!(envelope: Envelope, nested {}, {
+    OutlineExactBound => plant,
+    OutlineExactOverBound => plant,
+    EnvelopeOffBoard => plant,
+    MountingDrillUnsupported => plant,
+    MountingKeepOutUnderPad => plant,
+    MountingKeepOutsOverlap => plant,
+    MountingReference => plant,
+    FixedPartUnknown => plant,
+    FixedPartRotation => plant,
+    FixedPartSideUnsupported => plant,
+    KeepOutShape => plant,
 });
