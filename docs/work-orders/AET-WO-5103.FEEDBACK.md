@@ -56,7 +56,7 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 - **Wall time:** the kickoff was read at 17:22Z, and the records were ready at about 20:15Z.
   - **Measuring:** about 30 minutes for the probe, on host `cargo check`/`build` (14–31 s each, load about 10).
   - **The other 2½ hours:** the table, the citations against the owner's documents, and waiting.
-- **The suite lock:** 0 minutes held. The twin's job was queued from 17:33Z and never got the lock (`TWIN.md`).
+- **The suite lock:** under 1 minute held. The twin's job was queued from 17:33Z. It got the lock once, at 20:26Z, and failed on its network flag before running anything. It was re-queued and was still waiting at push time (`TWIN.md`).
 - **Disk:**
   - `/scratch/forge/aet-5103-target`: the probe's and main's debug targets;
   - `/scratch/forge/aet-5103-runs`: the gate outputs;

@@ -4,6 +4,8 @@
 
 **The job.** `twin.sh` was queued at 17:33Z on `~/.cache/aet-architect/full-suite.lock`, through `~/bin/capped-run` (16 GiB, swap 0), and kept in the queue. aethelgard-4420's `ci/prepush.sh` held the lock from before 17:33Z. By the architect's 20:12Z ruling the job runs only under the lock: not beside a live prepush, and with no other builder's queued job cleared.
 
+**One attempt.** At 20:26Z the job got the lock, with 49 GiB available, and failed at once: `--network slirp4netns`, which is not installed on Furnace. It ran nothing and released the lock the same minute. It was re-queued at 20:26Z with `--network pasta`, prepush's network. At 21:35Z, when the records were pushed, it was still queued.
+
 **What it will do when the lock reaches it.** The job stays queued. If it runs before this branch merges, its log goes beside this file. `twin.sh` holds the steps:
 1. build the probe CLI in the image;
 2. `aethelgard build` the generated "F405" board crate, which is the H7's firmware;
