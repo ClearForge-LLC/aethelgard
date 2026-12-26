@@ -76,8 +76,8 @@ Predictions under those arms:
 | P6 | **Wrong in kind.** | The AF numbers came from the F405's own table, and they are right. The lie was in the kernel clocks feeding the timings, not in the AF numbers. |
 | P7 | **Right, with one wrong detail.** | The H7's register words, header and platform, with no refusal. But the linker script's map is right for the F405 by coincidence: 1 MB of flash at `0x08000000`, and 128 KB at `0x20000000`, which is not AXI SRAM. The target triple is the same, and right for an M4F. |
 | P8 | **Right, and worse than predicted.** | Refused at `schematic.rs:1763` as predicted. Widened, it drew the H7's symbol and footprint, and wired the F405's pin positions onto the H7's pads. |
-| P9 | See `TWIN.md`. | |
-| P10 | See `TWIN.md`. | |
+| P9 | **Right, read statically** (`TWIN.md`). | The emitted platform is `stm32h753.repl` for any part. The twin's guard refuses by name. Not booted: the lock was held. |
+| P10 | **Half scored** (`TWIN.md`). | The engine's path cannot select stock F4, and Tviburi is absent for F4. That `stm32f4.repl` is in the image and that the hello prints on it is unscored: not run, lock held. |
 | P11 | **Right on M2, M3 and M4; M1 wider.** | M1 needed more A and D places than predicted (the loader, the one-MCU table). M5 was not reached by the four gates. |
 | P12 | **Right.** | The R places are all in M2, M3 and M4 (9). M1 is A and D only. |
 | P13 | **Kept, with the refusals widened.** | The first work order is the refusals, but at more places than the three `unwrap_or`s: everywhere that lied (`TABLE.md`, order 1). |

@@ -11,7 +11,7 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 
 **What refuses, and where.** `validate` refuses by name, but at data (`PowerPartUnknown`), not at the family. Only 4 places fail to compile for a second `Family` variant. The silent places outnumber them: `TABLE.md` has 33 places in all, 28 in `5101`'s baseline and 5 new. Of those, 9 are R, all in M2, M3 and M4.
 
-`RESULTS.md` has every gate's answer, `TABLE.md` the places, `TWIN.md` the twin, and `PREDICTIONS.md` the predictions, written first (`019a90b3`) and scored.
+`RESULTS.md` has every gate's answer, `CITATIONS.md` the F405 facts in the owner's DS8626 Rev 12 and RM0090 Rev 23,, `TABLE.md` the places, `TWIN.md` the twin, and `PREDICTIONS.md` the predictions, written first (`019a90b3`) and scored.
 
 ## Findings
 
@@ -22,7 +22,11 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 - **F5. `solve` and `generate` disagree on the output-speed table** · `ir/speeds.rs:340` against `svd-hal/board.rs:1937` · measured · `generate` refuses a table whose `mcu` is not the pin table's part. `solve` never compares them, so it solves `pin_speeds` from the H7's DS12117 for any part.
 - **F6. The witness ledger's refusal misnames its cause** · `cli/main.rs:4113` · measured · Every `pin_table` error, a hash mismatch included, reads as "the part has no pin table".
 - **F7. The `unwrap_or(Family::H7)` defaults** (`solve.rs:53`, `:64`, `offboard.rs:401`) are not reached by an F405 once `of` knows it. They still solve any unknown part as the H7. That is M2's stated plan, recorded and not re-measured.
-- **F8. The twin** · `TWIN.md`.
+- **F8. The twin: not run, the lock was held.** This is **the open item** · `TWIN.md` · read statically.
+  - The engine's run path cannot boot an F405 on Renode's F4 platform: `simulate --firmware` requires the emitted platform, and that is `stm32h753.repl` for any part.
+  - The twin's GPIO guard refuses the F405 by name (`guard.rs:239`).
+  - Tviburi has no F4 restate files.
+  - The boot job (`twin.sh`) stays queued. By the 20:12Z ruling it runs in the new week, as its own short PR or on this branch before it merges.
 
 ## The proposal: the first F4 work order
 
