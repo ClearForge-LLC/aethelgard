@@ -516,18 +516,16 @@ struct RefusalBody {
 }
 
 fn refuse(kind: &str, id: Option<&str>, message: String, code: u8) -> ExitCode {
-    crate::emit(
-        &Refusal {
-            ok: false,
-            error: RefusalBody {
-                kind: kind.to_owned(),
-                id: id.map(str::to_owned),
-                message,
-                entries: None,
-            },
+    let r = Refusal {
+        ok: false,
+        error: RefusalBody {
+            kind: kind.to_owned(),
+            id: id.map(str::to_owned),
+            message,
+            entries: None,
         },
-        code,
-    )
+    };
+    crate::refused_as(&r, &r.error.message, code)
 }
 
 fn mismatch(gate: &str, what: &str, want: &str, have: Option<&str>) -> ExitCode {
@@ -2268,7 +2266,7 @@ pub fn verify(
     };
     let (spec, spec_sha256) = match crate::parse_spec(&bytes) {
         Ok(s) => s,
-        Err((r, code)) => return crate::emit(&r, code),
+        Err((r, code)) => return crate::refused(&r, code),
     };
     // `AET-WO-4425` (Q2, ruled 2026-12-25T08:05Z): `validate`'s checks, the one
     // function both call, right after the parse and before anything is
@@ -2319,7 +2317,10 @@ pub fn verify(
             Ok((l, limits))
         }) {
             Ok(l) => l,
-            Err(e) => return refuse(e.kind(), e.id(), e.message(), EXIT_INTERNAL),
+            Err(e) => {
+                let (r, code) = crate::ledger_unbuilt(&e);
+                return crate::refused(&r, code);
+            }
         };
     // `AET-WO-4300k` (d): an acknowledged condition no condition produces is
     // refused as a stale ledger entry is, in every mode.

@@ -58,7 +58,7 @@ struct SagSolved {
 }
 
 pub(crate) fn refuse(kind: &'static str, id: Option<&str>, message: String, code: u8) -> ExitCode {
-    emit(&Refusal::new(kind, id, message), code)
+    crate::refused(&Refusal::new(kind, id, message), code)
 }
 
 pub(crate) fn digest(bytes: &[u8]) -> [u8; 32] {
@@ -732,7 +732,7 @@ pub(crate) fn droop_load_short(
 pub(crate) fn effective(scenario: &Scenario, base: &[u8]) -> Result<Effective, ExitCode> {
     let (mut spec, _) = crate::parse_spec(base).map_err(|(mut r, code)| {
         r.error.message = format!("scenario `{}`, base: {}", scenario.name, r.error.message);
-        emit(&r, code)
+        crate::refused(&r, code)
     })?;
     let Applied {
         held,
@@ -1106,7 +1106,7 @@ pub(crate) fn resolve_battery_sag(
 /// clauses; a solved minimum off the static point by more than the stated
 /// tolerance is an internal error, never a verdict.
 fn solve_battery_sag(s: &SagStatic, start_ns: u64, scenario: &str) -> Result<SagSolved, ExitCode> {
-    let stop = |e: run::Stop| emit(&Refusal::new(e.kind, e.id.as_deref(), e.message), e.code);
+    let stop = crate::stopped;
     // The clauses of its instant, now that the boot word placed it.
     aethelgard_chaos::battery::check_battery_sag(
         &s.sag,
@@ -1334,7 +1334,7 @@ pub fn run(scenarios: &[PathBuf], firmware: &Path, archive: &Path) -> ExitCode {
     // The host's toolchain, once for the campaign (`AET-WO-2310`, Q-T T1).
     let toolchain = match Scratch::new().and_then(|s| toolchain_entry(&s)) {
         Ok(t) => t,
-        Err(s) => return emit(&Refusal::new(s.kind, s.id.as_deref(), s.message), s.code),
+        Err(s) => return crate::stopped(s),
     };
     let (mut matched, mut total) = (0, 0u64);
     for p in prepared {
@@ -1372,10 +1372,7 @@ fn run_one(
     archive: &Path,
     toolchain: &(String, Option<[u8; 32]>),
 ) -> Result<(ScenarioLine, bool), ExitCode> {
-    let stop = |s: run::Stop| {
-        let code = s.code;
-        emit(&Refusal::new(s.kind, s.id.as_deref(), s.message), code)
-    };
+    let stop = crate::stopped;
     let scratch = Scratch::new().map_err(stop)?;
     let platform = scratch.tool.join("platform.repl");
     let text =
