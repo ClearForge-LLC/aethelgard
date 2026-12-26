@@ -11,7 +11,7 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 
 **What refuses, and where.** `validate` refuses by name, but at data (`PowerPartUnknown`), not at the family. Only 4 places fail to compile for a second `Family` variant. The silent places outnumber them: `TABLE.md` has 33 places in all, 28 in `5101`'s baseline and 5 new. Of those, 9 are R, all in M2, M3 and M4.
 
-`RESULTS.md` has every gate's answer, `CITATIONS.md` the F405 facts in the owner's DS8626 Rev 12 and RM0090 Rev 23,, `TABLE.md` the places, `TWIN.md` the twin, and `PREDICTIONS.md` the predictions, written first (`019a90b3`) and scored.
+`RESULTS.md` has every gate's answer, `CITATIONS.md` the F405 facts in the owner's DS8626 Rev 12 and RM0090 Rev 23, `TABLE.md` the places, `TWIN.md` the twin, and `PREDICTIONS.md` the predictions, written first (`019a90b3`) and scored.
 
 ## Findings
 
@@ -52,4 +52,13 @@ Builder `aet1325`, 2026-12-26. Branch `wo/aet-5103-f405-spike`, base `main` `10f
 
 ## Cost
 
-Wall time is in `TWIN.md`'s footer.
+- **Wall time:** the kickoff was read at 17:22Z, and the records were ready at about 20:15Z.
+  - **Measuring:** about 30 minutes for the probe, on host `cargo check`/`build` (14–31 s each, load about 10).
+  - **The other 2½ hours:** the table, the citations against the owner's documents, and waiting.
+- **The suite lock:** 0 minutes held. The twin's job was queued from 17:33Z and never got the lock (`TWIN.md`).
+- **Disk:**
+  - `/scratch/forge/aet-5103-target`: the probe's and main's debug targets;
+  - `/scratch/forge/aet-5103-runs`: the gate outputs;
+  - `/scratch/forge/aet-5103-probe`: the probe worktree.
+
+  All three are kept until the twin runs.
