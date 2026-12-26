@@ -1,0 +1,46 @@
+id	register	twin	verdict	note
+PKG-L-046	GPIOB.OTYPER (OT6)	0x00000000	disagree	differs in 0x00000040
+PKG-L-047	GPIOB.OTYPER (OT7)	0x00000000	disagree	differs in 0x00000080
+PKG-L-050	GPIOB.OTYPER (OT10)	0x00000000	disagree	differs in 0x00000400
+PKG-L-051	GPIOB.OTYPER (OT11)	0x00000000	disagree	differs in 0x00000800
+PKG-L-165	RCC.CR (D2CKRDY)	0x00000025	disagree	differs in 0x00008000
+PKG-L-166	FLASH.OPTSR_CUR (BOR_LEV)	0x0406aafc	unclear	not judged: needs BOR_LEV programmed by bor.sh first
+PKG-B2-27	RCC.D2CCIP1R	0x00000000	disagree	differs in 0x00004000
+PKG-B2-30	GPIOB.OTYPER	0x00000000	disagree	differs in 0x00000cc0
+PKG-B2-35	I2C1.TIMINGR	0x00000000	disagree	differs in 0x10c7123c
+PKG-B2-38	I2C2.TIMINGR	0x00000000	disagree	differs in 0x50d32a40
+PKG-B2-40	SPI1.CR1	0x00000000	disagree	differs in 0x00001000
+PKG-B2-41	SPI1.CFG1	0x00000007	disagree	differs in 0x10070000
+PKG-B2-42	SPI1.CFG2	0x00400000	disagree	differs in 0x84000000
+PKG-B2-43	RCC.CR	0x00000025	disagree	differs in 0x00008000
+PKG-W1	word 1: `FLASH_OPTSR_CUR` as read at boot (L183–185)	0x0406aafc	unclear	not judged: needs BOR_LEV programmed by bor.sh first
+PKG-L-154	USART1.CR1 (FIFOEN)	0x0000000d	disagree	differs in 0x20000000
+MIN-045	GPIOB.OTYPER (OT6)	0x00000000	disagree	differs in 0x00000040
+MIN-046	GPIOB.OTYPER (OT7)	0x00000000	disagree	differs in 0x00000080
+MIN-151	RCC.CR (D2CKRDY)	0x00000025	disagree	differs in 0x00008000
+MIN-152	FLASH.OPTSR_CUR (BOR_LEV)	0x0406aafc	unclear	not judged: needs BOR_LEV programmed by bor.sh first
+MIN-140	USART1.CR1 (FIFOEN)	0x0000000d	disagree	differs in 0x20000000
+S02-137	RCC.CR (D2CKRDY)	0x00000025	disagree	differs in 0x00008000
+S02-046	GPIOB.OTYPER (OT6)	0x00000000	disagree	differs in 0x00000040
+S02-047	GPIOB.OTYPER (OT7)	0x00000000	disagree	differs in 0x00000080
+3304-B2-24	RCC.D2CCIP1R (`SPI123SEL` = per_ck)	0x00000000	disagree	differs in 0x00004000
+3304-B2-25	SPI1.CR1 (idle after the last transfer: `SSI`, `SPE` 0)	0x00000000	disagree	differs in 0x00001000
+3304-B2-26	SPI1.CFG1 (`MBR` 4, i.e. /32; `DSIZE` 7, i.e. 8 bits)	0x00000007	disagree	differs in 0x40000000
+3304-B2-27	SPI1.CFG2 (`AFCNTR`, `SSM`, `MASTER`; `CPOL` 0, `CPHA` 0)	0x00400000	disagree	differs in 0x84000000
+3304-B2-OT	GPIOB.OTYPER (PB6, PB7 open-drain; PB5 push-pull)	0x00000000	disagree	differs in 0x000000c0
+3304-B2-TI	I2C1.TIMINGR (the solved Fast400k word)	0x00000000	disagree	differs in 0x10c7123c
+3304-B2-U7I.S	U7 BMP581 identity: status	0x22020000	disagree	differs in 0x00000001
+3304-B2-U7I.V	U7 BMP581 identity: value	0x00000050	disagree	differs in 0x00000050
+3304-B2-U7C.S	U7 configure: status	0x22020000	disagree	differs in 0x00000001
+3304-B2-U7D.S	U7 data: status	0x22020000	disagree	differs in 0x00000001
+3304-B2-U7D.V2	U7 data: value, word 2	0x1940f362	disagree	differs in 0x1940f362
+REF-045	GPIOB.OTYPER (OT6)	0x00000000	disagree	differs in 0x00000040
+REF-046	GPIOB.OTYPER (OT7)	0x00000000	disagree	differs in 0x00000080
+REF-140	USART1.CR1 (FIFOEN)	0x0000000d	disagree	differs in 0x20000000
+REF-151	RCC.CR (D2CKRDY)	0x00000025	disagree	differs in 0x00008000
+REF-152	FLASH.OPTSR_CUR (BOR_LEV)	0x0406aafc	unclear	not judged: needs BOR_LEV programmed by bor.sh first
+3310-C-U5C1.S	U5 configure 1: status	0x22020000	disagree	differs in 0x00000005
+3310-C-U5C2.S	U5 configure 2: status	0x22020000	disagree	differs in 0x00000005
+3310-C-U5C3.S	U5 configure 3: status	0x22020000	disagree	differs in 0x00000005
+3310-C-U5D.S	U5 data: status	0x22020000	disagree	differs in 0x00000005
+3310-C-SR	SPI1.SR (TXTF, bit 4) at halt	0x00001002	disagree	differs in 0x00000010
