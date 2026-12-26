@@ -277,7 +277,13 @@ pub fn bridge() -> Result<run::Tool, run::Stop> {
     match fs::metadata(&path) {
         Ok(m) if m.is_file() => {
             run::admit(NGSPICE_LIBRARY, None)?;
-            Ok(run::Tool { name: BRIDGE, path })
+            // Built per checkout, so recorded and not pinned (Q6), and only on per-command verdicts (Q10).
+            let sha256 = run::file_sha256(&path.to_string_lossy()).map_err(unavailable)?;
+            Ok(run::Tool {
+                name: BRIDGE,
+                path,
+                sha256: Some(sha256),
+            })
         }
         _ => Err(unavailable(format!(
             "{} is not beside this executable, at {}",

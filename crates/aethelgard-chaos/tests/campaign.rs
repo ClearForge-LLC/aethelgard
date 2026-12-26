@@ -2076,6 +2076,68 @@ mod archived {
         );
     }
 
+    /// `AET-WO-4420` B2 (BQ4 (a)): a test build's run that admitted a stand-in archives kind 42, and its header
+    /// names `stand-ins`; a run without kind 42 names no `stand-ins`, a run with it names it, and a run holds it once.
+    #[test]
+    fn a_stand_ins_archive_names_them_and_a_header_naming_them_alone_is_refused() {
+        use aethelgard_chaos::campaign::STAND_INS;
+        const TOOLS: &str = "the header's tools are not the ones its records say judged the run";
+        let kind42 = || Record::StandIns {
+            tools: vec!["kicad-cli".into(), "renode".into()],
+        };
+        let stood = || {
+            let mut r = records();
+            r.insert(2, kind42());
+            r
+        };
+        let mut h = header();
+        h.tools.push((STAND_INS.into(), "kicad-cli,renode".into()));
+        h.tools.sort();
+        let summary = {
+            let r = replayed_records("ca-stand-ok", &h, false, stood());
+            check_archived(&r.header, &r.state).unwrap()
+        };
+        assert!(summary.matched && summary.pass);
+        assert_eq!(
+            judged_records("ca-stand-row", &h, records()).unwrap_err(),
+            TOOLS
+        );
+        assert_eq!(
+            judged_records("ca-stand-unnamed", &header(), stood()).unwrap_err(),
+            TOOLS
+        );
+        let mut twice = stood();
+        twice.insert(2, kind42());
+        assert_eq!(
+            judged_records("ca-stand-twice", &h, twice).unwrap_err(),
+            "a run names its stand-ins more than once"
+        );
+    }
+
+    /// Kind 42's shape: at least one tool, sorted, each once, each a name; decided before the boot.
+    #[test]
+    fn kind_42_holds_sorted_tools_each_once() {
+        let k = |t: &[&str]| Record::StandIns {
+            tools: t.iter().map(|n| (*n).into()).collect(),
+        };
+        assert_eq!(k(&["renode"]).check(), Ok(()));
+        assert_eq!(k(&["renode"]).kind(), 42);
+        let two = k(&["kicad-cli", "renode"]);
+        assert_eq!(
+            Record::from_fields(two.kind(), &two.fields()).as_ref(),
+            Some(&two)
+        );
+        assert!(k(&["renode"]).before_boot());
+        assert_eq!(k(&[]).check(), Err("a stand-ins run names no tool"));
+        for t in [&["renode", "kicad-cli"][..], &["renode", "renode"][..]] {
+            assert_eq!(
+                k(t).check(),
+                Err("a stand-ins run's tools are not sorted, each once")
+            );
+        }
+        assert_eq!(k(&["a b"]).check(), Err("a stand-in's name is malformed"));
+    }
+
     /// Kind 41's shape: at least one instance, sorted, each once, each typed
     /// exactly `Tviburi.<guard>`.
     #[test]

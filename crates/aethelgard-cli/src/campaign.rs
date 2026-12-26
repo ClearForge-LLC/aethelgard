@@ -1484,6 +1484,16 @@ fn run_one(
     records.extend(serial);
     records.extend(pin_declared(&p.pins));
     records.extend(guarded_record(&verdict).map_err(internal)?);
+    // BQ4 (a): a test build's run that admitted a stand-in says so, in kind 42 and the header's row.
+    let stood: Vec<String> = crate::run::stood_in()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    if !stood.is_empty() {
+        records.push(Record::StandIns {
+            tools: stood.clone(),
+        });
+    }
     let mut boot = records_of(&verdict, p.scenario.droop()).map_err(internal)?;
     // Kind 31 sits with the declared rail, after the analog records and the
     // bus faults, before the boot's (`check_run`'s rank 6).
@@ -1562,13 +1572,19 @@ fn run_one(
         tools: Vec::new(),
         tool_sha256: Vec::new(),
     };
-    let header = header_tools(
+    let mut header = header_tools(
         header,
         &verdict.tools,
         sag.as_ref().map_or(&[][..], |s| &s.tools),
         toolchain,
     )
     .map_err(internal)?;
+    if !stood.is_empty() {
+        header
+            .tools
+            .push((rules::STAND_INS.to_owned(), stood.join(",")));
+        header.tools.sort();
+    }
     let observation_witness = observation_witness(&records);
     let dir = archive.join(hex(p.run_id));
     let archived = (|| {
@@ -2688,6 +2704,19 @@ pub(crate) fn checked(
             EXIT_UNREADABLE,
         ));
     }
+    let stood = crate::verify::stand_ins_archived(&replayed.state.records);
+    if let Err(m) = crate::run::refuse_stand_ins(
+        &format!("run {}", hex(replayed.header.run_id)),
+        stood,
+        cfg!(feature = "stand-ins"),
+    ) {
+        return Err(refuse(
+            "ToolUnbound",
+            None,
+            format!("{}: {m}", dir.display()),
+            crate::EXIT_TOOL_UNAVAILABLE,
+        ));
+    }
     match rules::check_archived(&replayed.header, &replayed.state) {
         Ok(summary) => Ok((replayed, summary)),
         Err(reason) => Err(refuse(
@@ -3454,6 +3483,8 @@ mod tests {
             &crate::run::Tool {
                 name: "renode",
                 path: "/renode".into(),
+
+                sha256: None,
             },
             "1".to_owned(),
             0,

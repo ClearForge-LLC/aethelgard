@@ -590,6 +590,9 @@ fn the_header_names_the_renode_build_the_stub_printed_and_replay_reports_it() {
         ("renode", BUILD),
         // `AET-WO-2310`: the stub's host has no rustc on PATH.
         ("rust-toolchain", "absent"),
+        // `AET-WO-4420` BQ4: the stub Renode and the stub library are
+        // stand-ins, and the header names them.
+        ("stand-ins", "ngspice-library,renode"),
     ];
     // The library's hash is of the file the bridge named (`AET-WO-2310`).
     let library: [u8; 32] = {

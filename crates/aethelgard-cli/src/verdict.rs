@@ -970,6 +970,10 @@ impl Ran {
 pub struct ToolReport {
     pub name: &'static str,
     pub version: String,
+    /// What the tool is (`AET-WO-4420` B2): its set's hash as `run::bind` records it, or a stand-in's own file's,
+    /// or the bridge's file's (Q6: recorded, not pinned). Absent for the engine.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
     /// The build the tool reported, on `simulate`'s verdicts: Renode's
     /// `build:` line (`AET-WO-4400g` §1.5), absent where none was named.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1201,11 +1205,12 @@ impl Verdict {
             tool: ToolReport {
                 name: tool.name,
                 version,
+                sha256: tool.sha256.clone(),
                 build: None,
                 rustc: None,
                 exit_code: code,
             },
-            stand_ins: crate::run::stood_in(),
+            stand_ins: !crate::run::stood_in().is_empty(),
             sandbox,
             included_severities: None,
             rules: None,

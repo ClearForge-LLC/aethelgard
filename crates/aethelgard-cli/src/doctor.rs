@@ -347,6 +347,7 @@ fn own(scratch: &Scratch) -> Result<Probed, Stop> {
     let tool = run::Tool {
         name: "aethelgard",
         path: me,
+        sha256: None,
     };
     ran(invocation(
         scratch,

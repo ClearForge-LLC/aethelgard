@@ -5063,6 +5063,8 @@ mod tests {
             &run::Tool {
                 name: "renode",
                 path: PathBuf::from("/renode"),
+
+                sha256: None,
             },
             "1".to_owned(),
             0,
@@ -5090,6 +5092,7 @@ mod tests {
                 &run::Tool {
                     name: "renode",
                     path: PathBuf::from("/renode"),
+                    sha256: None,
                 },
                 "1".to_owned(),
                 0,

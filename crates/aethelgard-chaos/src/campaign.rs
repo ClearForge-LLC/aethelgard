@@ -1901,7 +1901,8 @@ pub fn check_run(records: &[Record]) -> Result<RunSummary, &'static str> {
             | Record::SerialPortSolved { .. }
             | Record::PinGpioDeclared { .. }
             | Record::PinAdcDeclared { .. }
-            | Record::TviburiGuarded { .. } => 3,
+            | Record::TviburiGuarded { .. }
+            | Record::StandIns { .. } => 3,
             Record::RiseComputed { .. } | Record::LineStuckHigh { .. } => 4,
             Record::BusFault { .. } => 5,
             Record::RailDeclared { .. }
@@ -1961,6 +1962,15 @@ pub fn check_run(records: &[Record]) -> Result<RunSummary, &'static str> {
         > 1
     {
         return Err("a run names its Tviburi release more than once");
+    }
+    // Kind 42 too (`AET-WO-4420` B2).
+    if records
+        .iter()
+        .filter(|r| matches!(r, Record::StandIns { .. }))
+        .count()
+        > 1
+    {
+        return Err("a run names its stand-ins more than once");
     }
     // Kind 32 shares rank 6 after the rail; it is held to once by
     // `check_droop_records` (`AET-WO-2305` §1.2).
@@ -4746,6 +4756,9 @@ pub const TOOLCHAIN_ABSENT: &str = "absent";
 /// kind 41.
 pub const TVIBURI: &str = "tviburi";
 pub const TVIBURI_LEDGER: &str = "tviburi-ledger";
+/// A test build's run that admitted an unbound tool (`AET-WO-4420` B2, BQ4 (a)): named exactly when the run
+/// archived kind 42.
+pub const STAND_INS: &str = "stand-ins";
 
 /// The tools a campaign run's header names, sorted: every run names the
 /// host's Rust toolchain too (`AET-WO-2310`).
@@ -4775,6 +4788,10 @@ pub fn tools_of(records: &[Record]) -> Vec<&'static str> {
         tools.push(TVIBURI);
         tools.push(TVIBURI_LEDGER);
     }
+    if any(|r| matches!(r, Record::StandIns { .. })) {
+        tools.push(STAND_INS);
+    }
+    tools.sort_unstable();
     tools
 }
 
