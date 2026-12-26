@@ -539,6 +539,15 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - No board opts in, so the guarded path (`entries`, `stock_files`) runs in no tier-2 test. Its proof is the composition plants.
   - The campaign writer's `write_release` call site is reached by no test. Kind 41's writer site had the same gap before B2.
 
+### After review (#554)
+
+- **The bench package, re-derived:** the architect's `write` dispatch, run 52015554146 at `d243f416`. Of its artifact's 17 files only `MANIFEST.json` differs, at line 59: `verdict_sha256` `4cd1a5e6…00d3` → `abcd99a9…71fc`. Committed alone. `ORDERED.sha256` holds 10 of 10 on the artifact, and `bench_board_tier1` passes 14/14.
+- **F8: a tier-1 test held the host's stand-ins (a miss, caught by CI).** The same run failed `tools-shard (13)`: `campaign_tier1`'s `the_header_names_the_renode_build_the_stub_printed_and_replay_reports_it` wanted `stand-ins` = `ngspice-library,renode`, and the image wrote `renode`.
+  - **Why:** the library is admitted from the installed set (`run::TOOLS_MANIFEST`), not from the stub. The image's set binds, so only Renode stands in there.
+  - **Why Furnace missed it:** prepush ran `campaign_tier1` on the host, and my image tier 2 took the with-tools and tools-only targets, which leave it out.
+  - **The fix:** the test expects `ngspice-library` exactly where `/TOOLS-MANIFEST` is absent. It passes in the image (72/72) and on the host.
+  - **A lesson for a check that reads `stand-ins`:** it must be run in the image too, not on the host alone.
+
 ### RUL-23 (BQ6 (a))
 
 `rul23_ratchet` came with main (#531, after B2's rulings) and rose on B2's items. Its baseline is rewritten in one commit (`315cdb2c`). The rises, each with the ruling that placed it:
