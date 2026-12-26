@@ -116,7 +116,11 @@ mp code "the API answers 403" STUB_RUNS= STUB_HTTP=403
 mp code "the API answers 404" STUB_RUNS= STUB_HTTP=404
 mp code "the API answers 500" STUB_RUNS= STUB_HTTP=500
 mp code "no token" GH_TOKEN=
-mp code "a push of several commits (the before is not the parent)" PUSH_BEFORE="$(git rev-parse HEAD~1^)"
+# Several commits in one push: two docs commits on a green parent, so only `before` differs from the case that routes docs.
+base; echo m1 >>docs/a.md; git_ commit -qam m1; echo m2 >>docs/a.md; git_ commit -qam m2; parent=$(git rev-parse HEAD^); runs "$parent" completed success
+before=$(git rev-parse HEAD~2); [ -n "$before" ] && [ "$before" != "$parent" ] || bad "main push: the several-commits fixture has no before older than the parent"
+mp docs "several commits' control: the same tree pushed one commit at a time"
+mp code "a push of several commits (the before is not the parent)" PUSH_BEFORE="$before"
 mp code "a push with no before" PUSH_BEFORE=
 mp code "a push to another branch" GITHUB_REF=refs/heads/other
 git_ checkout -qb side HEAD^; echo s >docs/side.md; git_ add -A; git_ commit -qm side; git_ checkout -q main; git_ merge -q --no-ff -m merge-on-main side
