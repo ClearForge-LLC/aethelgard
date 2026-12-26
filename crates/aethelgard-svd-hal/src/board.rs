@@ -50,6 +50,9 @@ pub use ledger::{FieldAccess, FieldUse, register_fields};
 /// One variant per refusal (`INV-06`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum BoardError {
+    /// `AET-WO-5105`: an MCU part the board crate's generator does not model.
+    #[error(transparent)]
+    PartNotModelled(aethelgard_ir::family::NotModelled),
     #[error("`{name}` is not a crate name: lowercase ASCII letters, digits and single `-`")]
     InvalidCrateName { name: String },
     #[error("the solved topology is malformed: {0}")]
@@ -236,6 +239,7 @@ impl BoardError {
     /// The variant name, or the register error's.
     pub fn kind(&self) -> &'static str {
         match self {
+            Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::InvalidCrateName { .. } => "InvalidCrateName",
             Self::InvalidTopology(_) => "InvalidTopology",
             Self::ReservedPin { .. } => "ReservedPin",
@@ -1921,6 +1925,9 @@ impl Plan {
         solved: &SolvedTopology,
         table: &PinTable,
     ) -> Result<Self, BoardError> {
+        // `AET-WO-5105`: a part the generator does not model computes nothing.
+        aethelgard_ir::family::modelled(&solved.mcu, aethelgard_ir::family::Gate::Generate)
+            .map_err(BoardError::PartNotModelled)?;
         if !crate_name_ok(crate_name) {
             return Err(BoardError::InvalidCrateName {
                 name: crate_name.into(),

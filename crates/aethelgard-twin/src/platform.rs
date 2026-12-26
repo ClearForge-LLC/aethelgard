@@ -715,6 +715,9 @@ pub fn emit_opened(
     absent: &BTreeSet<String>,
     open: &BTreeSet<String>,
 ) -> Result<String, TwinError> {
+    // `AET-WO-5105`: a part the platform does not model computes nothing.
+    aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::Platform)
+        .map_err(TwinError::PartNotModelled)?;
     let instances = stock_instances(topology)?;
     let kept = present(topology, faulted)?;
     let (modelled, unmodelled) = split_devices(topology, &kept)?;

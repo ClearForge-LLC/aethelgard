@@ -81,6 +81,9 @@ pub enum Refusal {
         "the power parts table holds no `mcu` row for `{part}`, so FLASH_SIZE_KB and the MCU line have no source"
     )]
     UnknownMcu { part: String },
+    /// `AET-WO-5105`: an MCU part this generator does not model.
+    #[error(transparent)]
+    PartNotModelled(aethelgard_ir::family::NotModelled),
     #[error(
         "`{part}` is a `{series}` part; this generator knows the flash sectors of `STM32H7xx` alone"
     )]
@@ -225,6 +228,7 @@ impl Refusal {
             Self::MotorProtocolsMixed { .. } => "MotorProtocolsMixed",
             Self::PartsTable(e) => e.kind(),
             Self::UnknownMcu { .. } => "UnknownMcu",
+            Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::UnsupportedSeries { .. } => "UnsupportedSeries",
             Self::OscillatorNotCited { .. } => "OscillatorNotCited",
             Self::HseBypassNotGenerated => "HseBypassNotGenerated",
@@ -260,6 +264,7 @@ impl Refusal {
     pub fn id(&self) -> Option<&str> {
         match self {
             Self::UnknownMcu { part } | Self::UnsupportedSeries { part, .. } => Some(part),
+            Self::PartNotModelled(e) => Some(&e.part),
             Self::ConsoleTwice { second, .. }
             | Self::RcInputTwice { second, .. }
             | Self::SenseTwice { second, .. } => Some(second),
@@ -475,18 +480,13 @@ fn mcu_row(part: &str) -> Result<(i64, &'static McuArduPilot), Refusal> {
 
 /// Generates `hwdef.dat` from `t` and the embedded parts tables.
 pub fn generate(t: &SolvedTopology) -> Result<Hwdef, Refusal> {
+    // `AET-WO-5105`: a part this generator does not model computes nothing.
+    let mcu = aethelgard_ir::family::modelled(&t.mcu, aethelgard_ir::family::Gate::GenerateHwdef)
+        .map_err(Refusal::PartNotModelled)?;
     t.validate().map_err(Refusal::InvalidTopology)?;
     let parts_table = parts::table().map_err(Refusal::PartsTable)?;
-    // `AET-WO-5102`: the part's family, where `mcu_row` refused before it;
-    // no committed part but the H7's has an `mcu` row, so a part with no
-    // family is refused in `mcu_row`'s words.
-    let (flash_kb, ap) = match aethelgard_ir::family::of(&t.mcu) {
-        Some(aethelgard_ir::family::Family::H7) => mcu_row(&t.mcu)?,
-        None => {
-            return Err(Refusal::UnknownMcu {
-                part: t.mcu.clone(),
-            });
-        }
+    let (flash_kb, ap) = match mcu {
+        aethelgard_ir::family::Family::H7 => mcu_row(&t.mcu)?,
     };
     if ap.series != "STM32H7xx" {
         return Err(Refusal::UnsupportedSeries {

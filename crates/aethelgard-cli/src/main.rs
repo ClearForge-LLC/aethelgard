@@ -3859,29 +3859,10 @@ fn validate(file: Option<&Path>) -> ExitCode {
 /// `verify` call, so the two refuse alike (`INV-06`, `4424` F11).
 pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal, u8)> {
     let invalid = |r| (r, EXIT_INVALID_SPEC);
-    mcu_family(spec).map_err(invalid)?;
     drawable(spec).map_err(invalid)?;
     acknowledgements_current(spec, sha256).map_err(invalid)?;
     conditions_current(spec).map_err(invalid)?;
     drawing_holds(spec, sha256).map_err(invalid)
-}
-
-/// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
-/// `solve` and `generate` refuse it (`UnknownPart`, `id` the part), on every
-/// power path: `validate` said ok to `mcu.part: "BMP581"` and only `solve`
-/// refused it. The library's `validate` takes no pin table, so its solver
-/// tests may name a synthetic part with a table of their own.
-///
-/// `AET-WO-5102` (item 2, ruled (c)): the part's family is decided here,
-/// once, by [`aethelgard_ir::family::of`], in `pin_table`'s own words, so
-/// no refusal's kind, text, exit code or order moves.
-fn mcu_family(spec: &Specification) -> Result<aethelgard_ir::family::Family, Refusal> {
-    aethelgard_ir::family::of(&spec.mcu.part).ok_or_else(|| {
-        let err = aethelgard_svd_hal::PinTableError::UnknownPart {
-            part: spec.mcu.part.clone(),
-        };
-        Refusal::new(err.kind(), Some(&spec.mcu.part), err.to_string())
-    })
 }
 
 /// `AET-WO-1210` (`AET-WO-1209` §1.3, rule 3): on a drawn board, every

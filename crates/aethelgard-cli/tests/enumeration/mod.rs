@@ -410,6 +410,7 @@ kinds!(ir: Ir, nested {
     Ir::PinSpeedUnserved { refusal, .. } => speeds::key(refusal),
     Ir::Envelope(r) => envelope::key(&r.kind),
 }, {
+    PartNotModelled => plant,
     UnsupportedSchemaVersion => parse,
     VariantMissing => parse,
     UnsupportedLayerCount => plant,

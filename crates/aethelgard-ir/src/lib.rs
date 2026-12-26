@@ -1596,6 +1596,10 @@ fn ccr_shaped(m: &SolvedMotorOutput) -> bool {
 /// One variant per refusal. Each names what `id()` returns, or nothing.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum IrValidationError {
+    /// `AET-WO-5105` (Q3, ruled 2026-12-26T19:40Z): `mcu.part` is a part no
+    /// gate models ([`family::modelled`]), refused before anything else.
+    #[error("{0}")]
+    PartNotModelled(family::NotModelled),
     /// `changes` is every row of [`versions::CHANGES`] an older
     /// specification lacks (`AET-WO-1215`, [`versions::unsupported`]); empty
     /// for a newer one, for version 0, and for a `SolvedTopology`.
@@ -2643,6 +2647,7 @@ impl IrValidationError {
     /// The variant name, as callers see it in the CLI's error envelope.
     pub fn kind(&self) -> &'static str {
         match self {
+            Self::PartNotModelled(_) => family::NotModelled::KIND,
             Self::UnsupportedSchemaVersion { .. } => "UnsupportedSchemaVersion",
             Self::VariantMissing { .. } => "VariantMissing",
             Self::UnsupportedLayerCount { .. } => "UnsupportedLayerCount",
@@ -2877,6 +2882,7 @@ impl IrValidationError {
     /// empty list. Nothing is trimmed.
     pub fn id(&self) -> Option<&str> {
         match self {
+            Self::PartNotModelled(e) => Some(&e.part),
             Self::UnsupportedSchemaVersion { .. }
             | Self::VariantMissing { .. }
             | Self::UnsupportedLayerCount { .. }
@@ -3076,6 +3082,7 @@ impl IrValidationError {
     /// `i2c_buses[0].sda.net`.
     pub fn path(&self) -> Option<&str> {
         match self {
+            Self::PartNotModelled(_) => Some("mcu.part"),
             Self::PinDevice(r) => Some(&r.path),
             Self::Radio(r) => Some(&r.path),
             Self::Offboard(r) => Some(&r.path),
@@ -3460,8 +3467,10 @@ impl Specification {
 
     /// Refuses the first malformed value found, in the order of
     /// `crates/aethelgard-ir/README.md`, and in document order within each step.
-    /// It does not check that a part, peripheral or pin exists, nor that two
-    /// signals ask for one pin: both need the pin table (`AET-WO-1200`).
+    /// First, an `mcu.part` that no gate models is refused as
+    /// `PartNotModelled` (`AET-WO-5105` Q3). Past that, it does not check that
+    /// a peripheral or pin exists, nor that two signals ask for one pin: both
+    /// need the pin table (`AET-WO-1200`).
     ///
     /// Its last step reads the embedded parts table (`AET-WO-4200` D3): a
     /// malformed table is refused here, as JSON with a nonzero exit, never as
@@ -3481,6 +3490,9 @@ impl Specification {
         &self,
         injected: &BTreeSet<String>,
     ) -> Result<Vec<IrValidationError>, IrValidationError> {
+        // `AET-WO-5105`: first, a part no gate models computes nothing.
+        let family = family::modelled(&self.mcu.part, family::Gate::Validate)
+            .map_err(IrValidationError::PartNotModelled)?;
         self.validate_declared()?;
         let table = parts::table()?;
         self.validate_parts(table)?;
@@ -3521,7 +3533,7 @@ impl Specification {
         off_domain::validate(self)?;
         // 26 (`AET-WO-4300i`): the motor pulls, the declared reservations
         // and the hand pins at a connector
-        offboard::validate(self)?;
+        offboard::validate(self, family)?;
         // 27 (`AET-WO-4411`): each radio module
         radio::validate(self)?;
         // 28 (`AET-WO-1325`): the envelope's references, against every part

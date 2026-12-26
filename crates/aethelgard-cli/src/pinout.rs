@@ -54,8 +54,8 @@ fn refused(err: CheckRefusal) -> Stop {
         | CheckRefusal::NoPinSpeed { .. }
         | CheckRefusal::GpioNotJudged { .. }
         | CheckRefusal::SwdPinNamed { .. }
-        | CheckRefusal::PartMismatch { .. } => EXIT_INVALID_SPEC,
-        CheckRefusal::UnsupportedPart { .. } => EXIT_INTERNAL,
+        | CheckRefusal::PartMismatch { .. }
+        | CheckRefusal::PartNotModelled(_) => EXIT_INVALID_SPEC,
         CheckRefusal::Elf { .. }
         | CheckRefusal::Header { .. }
         | CheckRefusal::Conditional { .. }

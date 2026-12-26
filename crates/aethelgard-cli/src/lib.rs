@@ -31,8 +31,7 @@ pub mod check_kinds {
     pub const LOAD_PART_OFF_RAIL: &str = "LoadPartOffRail";
     /// A drop limit on a domain its load has no pin on (`extract`'s gate's kind).
     pub const SUPPLY_TERMINAL_MISSING: &str = "SupplyTerminalMissing";
-    pub const ALL: [&str; 8] = [
-        "UnknownPart",
+    pub const ALL: [&str; 7] = [
         "PartNotDrawable",
         crate::ledger::Stale::KIND,
         crate::readiness::DRIFTED,
