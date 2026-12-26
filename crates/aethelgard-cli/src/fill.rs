@@ -80,12 +80,7 @@ pub fn check(
     base_out: Option<&Path>,
 ) -> Result<verdict::Verdict, Stop> {
     let original = input::file_check(board)?;
-    let (spec, sha256) = read_spec(Some(spec)).map_err(|(refusal, code)| Stop {
-        code,
-        kind: refusal.error.kind,
-        id: refusal.error.id,
-        message: refusal.error.message,
-    })?;
+    let (spec, sha256) = read_spec(Some(spec)).map_err(crate::stop_of)?;
     let stack = aethelgard_eda::stack::Stack::of(&spec).map_err(undeclared)?;
     let rules = aethelgard_eda::rules::Rules::from_stack(&stack);
     let expected = match expect {
