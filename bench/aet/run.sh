@@ -3,16 +3,28 @@
 # result line per row in the sheets' result format, with the verdict agree, disagree or unclear (never a guess toward
 # agree), or `record` for a row the sheet does not predict.
 #
-#   run.sh --all-unattended   every row of rows.tsv, in its order (3304's, then the reference's)
+#   run.sh --all-unattended   every row of rows.tsv
 #   run.sh ROW...             the rows named (ids as rows.tsv writes them; `run.sh --list` prints them)
 #   run.sh --list
 #
-# Each ELF the rows need, once per run, in the order of its first row:
-#   1. its sha256 against SHA256SUMS beside this script (a mismatch refuses the ELF: its rows are `unclear`);
+# The rows run in rank order (AET-WO-3311 (C), rank.tsv beside this script: the bench decision a disagreement would
+# change; ruled 2026-12-25T11:10Z as an ordering, not passes): each ELF is flashed once, the ELFs ordered by their
+# highest-ranked row (ties in rows.tsv's order), and each ELF's rows are read R1, then R2, R3, then the rows rank.tsv
+# does not name, each in rows.tsv's order. Each result line carries its rank, and the header counts the rows per rank.
+# A rank naming no row, a row ranked twice, or a rank other than R1-R3 is refused. Each ELF the rows need:
+#   1. its sha256 against SHA256SUMS beside this script, or for the package ELF (PACKAGE below) against the copy of
+#      its MANIFEST.json the kit is delivered with, through manifest.sh: never a second copy of that sha. A mismatch,
+#      or no single sha, refuses the ELF: its rows are `unclear`;
 #   2. `probe-rs download`, with `--verify` when this probe-rs's `download --help` offers it, else `probe-rs verify`
 #      after it when that command exists (the header says which ran);
-#   3. `probe-rs reset`, then BENCH_SETTLE seconds (default 3: the sheets ask for at least 2 s after reset);
-#   4. one `probe-rs read b32 ADDRESS 1` per distinct address. A read halts nothing the firmware needs: probe-rs 0.32's
+#   3. the boot word written 0 (AET-WO-3311 adversarial pass: every ELF writes the same magic at the same SRAM word,
+#      `.aethelgard_boot` is NOLOAD, and a system reset keeps SRAM, so an image that parks before its last write would
+#      otherwise be gated in on the previous image's word); a failed write leaves the ELF's rows `unclear`;
+#   4. `probe-rs reset` (a system reset, SYSRESETREQ), then BENCH_SETTLE seconds (default 3: the sheets ask for at
+#      least 2 s after reset). A reset that fails leaves every row of the ELF `unclear`: this is the gate a BI-r row
+#      (rows.tsv's note: the firmware never writes the register, the row predicts its reset value) is judged behind,
+#      ruled 2026-12-25T10:00Z;
+#   5. one `probe-rs read b32 ADDRESS 1` per distinct address. A read halts nothing the firmware needs: probe-rs 0.32's
 #      `read` attaches, reads and resumes the core (cmd/read.rs, `resume_all_cores`).
 #   Every row is then judged from its address's word: agree only when a whole 32-bit word was parsed and
 #   (word & mask) equals the expected value; disagree when it was parsed and differs; unclear when no word was parsed,
@@ -31,7 +43,10 @@ set -uo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 ROWS=$here/rows.tsv
+RANKS=$here/rank.tsv
 SUMS=$here/SHA256SUMS
+PACKAGE=sentinel-01-bench.elf
+MANIFEST=$here/MANIFEST.json
 ELFDIR=${BENCH_ELF:-$here/elf}
 OUT=${BENCH_RESULTS:-$here}
 SETTLE=${BENCH_SETTLE:-3}
@@ -40,8 +55,11 @@ SETTLE=${BENCH_SETTLE:-3}
 # B2-01 predicts the same word, and the TXTF fix's ELF and its control write it too (spike/3310/TXTFC-PREDICTIONS.md,
 # CONTROL-PREDICTIONS.md).
 declare -A BOOT=([sentinel-02-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal.elf]="0x20000000 0x2100b007"
-  [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007")
+  [sentinel-02-bench-txtfc.elf]="0x20000000 0x2100b007" [sentinel-02-bench-main.elf]="0x20000000 0x2100b007"
+  [sentinel-01-bench.elf]="0x20000000 0x2100b007" [sentinel-01-minimal-main.elf]="0x20000000 0x2100b007")
+# The package ELF's word is BENCH.md's word 0 (row PKG-W0); main's minimal (AET-WO-3311) is the same firmware.rs.
 . "$here/probe.sh"
+. "$here/manifest.sh"
 die() { echo "run.sh: $*" >&2; exit 2; }
 
 [ -r "$ROWS" ] || die "no $ROWS"
@@ -49,15 +67,32 @@ mapfile -t ALL < <(tail -n +2 "$ROWS")
 row_ids() { printf '%s\n' "${ALL[@]}" | cut -f1; }
 # Lookups are arrays, never `... | grep -q` under pipefail: grep -q exits at its first match, the writer can die of
 # SIGPIPE, and the pipeline then reads false (a row of the self-test's first full run went missing so).
-declare -A KNOWN PICKED
-for r in "${ALL[@]}"; do KNOWN[${r%%$'\t'*}]=1; done
+declare -A KNOWN ROW_OF ELF_OF RANK
+for r in "${ALL[@]}"; do
+  IFS=$'\t' read -r id e _ <<< "$r"
+  [ -z "${KNOWN[$id]+x}" ] || die "rows.tsv has $id twice"
+  KNOWN[$id]=1; ROW_OF[$id]=$r; ELF_OF[$id]=$e
+done
+[ -r "$RANKS" ] || die "no $RANKS"
+while IFS=$'\t' read -r id k || [ -n "$id" ]; do  # a last line without its newline counts
+  [ -n "${KNOWN[$id]+x}" ] || die "rank.tsv ranks $id, which rows.tsv has not"
+  [[ $k =~ ^R[123]$ ]] || die "rank.tsv ranks $id $k, not R1, R2 or R3"
+  [ -z "${RANK[$id]+x}" ] || die "rank.tsv ranks $id twice"
+  RANK[$id]=$k
+done < <(tail -n +2 "$RANKS")
 case ${1:-} in
   --list) row_ids; exit 0 ;;
   --all-unattended) [ $# -eq 1 ] || die "--all-unattended takes nothing else"; mapfile -t PICK < <(row_ids) ;;
   ''|-*) die "usage: run.sh --all-unattended | run.sh ROW... | run.sh --list" ;;
   *) PICK=("$@"); for id in "${PICK[@]}"; do [ -n "${KNOWN[$id]+x}" ] || die "no row $id in rows.tsv"; done ;;
 esac
-for id in "${PICK[@]}"; do PICKED[$id]=1; done
+R1=() R2=() R3=() R0=()
+declare -A ONCE
+for id in "${PICK[@]}"; do [ -z "${ONCE[$id]+x}" ] || continue; ONCE[$id]=1; case ${RANK[$id]:-} in R1) R1+=("$id") ;; R2) R2+=("$id") ;; R3) R3+=("$id") ;; *) R0+=("$id") ;; esac; done
+# The read order; the ELFs in the order of their first row in it, which is their highest-ranked.
+ORDER=("${R1[@]}" "${R2[@]}" "${R3[@]}" "${R0[@]}")
+declare -A SEEN; ELFS=()
+for id in "${ORDER[@]}"; do [ -n "${SEEN[${ELF_OF[$id]}]+x}" ] || { SEEN[${ELF_OF[$id]}]=1; ELFS+=("${ELF_OF[$id]}"); }; done
 command -v "$PROBE" >/dev/null 2>&1 || die "no probe-rs ($PROBE)"
 [ -r "$SUMS" ] || die "no $SUMS"
 
@@ -77,36 +112,38 @@ results=$OUT/results-$stamp.md
 main() {
 idc=$(read_word 0x5C001000) || idc="unread ($(err))"
 optsr=$(read_word 0x5200201C) || optsr="unread ($(err))"
-echo "# AET-WO-3310 bench run, $stamp"
+echo "# AET-WO-3311 bench run, $stamp"
 echo
 echo "- probe-rs: $("$PROBE" --version </dev/null 2>/dev/null | head -n 1) ($PROBE); chip $CHIP; flash: $FLASH"
 echo "- DBGMCU_IDC: $idc; FLASH_OPTSR_CUR: $optsr; bor.sh: $BOR$([ "$BOR" = programmed ] && echo " ($(head -n 1 "$here/bor.done"))")"
 echo "- kit: $(cat "$here/KIT-COMMIT" 2>/dev/null || echo 'no KIT-COMMIT'); rows: $(sha256sum "$ROWS" | cut -c1-16)…; settle ${SETTLE} s"
+echo "- rows by rank: R1 ${#R1[@]}, R2 ${#R2[@]}, R3 ${#R3[@]}, unranked ${#R0[@]}"
 echo
-echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note |"
-echo "|---|---|---|---|---|---|---|---|---|"
+echo "| Row | Register | Address | Mask | Expected | Bench (raw) | Bench & mask | Verdict | Note | Rank |"
+echo "|---|---|---|---|---|---|---|---|---|---|"
 bad=0
 
-# group ELF: flash, reset, settle, read, judge every picked row of that ELF (and its boot-word row, as the gate).
+# group ELF: flash, reset, settle, read, judge every picked row of that ELF in the read order (and its boot-word row,
+# as the gate).
 group() {
   local elf=$1 path=$ELFDIR/$1 want have note= gate r f addr ex baddr= magic=
   read -r baddr magic <<< "${BOOT[$elf]:-}"
   [ -n "$baddr" ] && gate=agree || gate="no boot word known for $elf"
   local -A word
   local -a rows=()
-  for r in "${ALL[@]}"; do
-    IFS=$'\t' read -r -a f <<< "$r"
-    [ "${f[1]}" = "$elf" ] || continue
-    [ -n "${PICKED[${f[0]}]+x}" ] && rows+=("$r")
-  done
-  want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
-  if [ -z "$want" ]; then note="no sha256 for $elf in SHA256SUMS"
+  for r in "${ORDER[@]}"; do [ "${ELF_OF[$r]}" = "$elf" ] && rows+=("${ROW_OF[$r]}"); done
+  local src=SHA256SUMS
+  if [ "$elf" = "$PACKAGE" ]; then src=MANIFEST.json; want=$(manifest_sha "$MANIFEST" "$elf" 2>/dev/null)
+  else want=$(awk -v e="$elf" '$2 == e { print $1 }' "$SUMS")
+  fi
+  if [ -z "$want" ]; then note="no sha256 for $elf in $src"
   elif [ ! -r "$path" ]; then note="no ELF at $path"
-  elif have=$(sha256sum "$path" | cut -d' ' -f1); [ "$have" != "$want" ]; then note="refused: $elf sha256 ${have:0:12}… is not SHA256SUMS' ${want:0:12}…"
+  elif have=$(sha256sum "$path" | cut -d' ' -f1); [ "$have" != "$want" ]; then note="refused: $elf sha256 ${have:0:12}… is not $src's ${want:0:12}…"
   elif [ "$FLASH" = "download --verify" ]; then probe 180 download --verify --disable-progressbars "$path" >/dev/null || note="probe-rs download --verify failed: $(err)"
   else probe 180 download --disable-progressbars "$path" >/dev/null || note="probe-rs download failed: $(err)"
     [ -z "$note" ] && [ "$FLASH" = "download, then verify" ] && { probe 180 verify --disable-progressbars "$path" >/dev/null || note="probe-rs verify failed: $(err)"; }
   fi
+  [ -z "$note" ] && [ -n "$baddr" ] && { write_word "$baddr" 0x00000000 || note="probe-rs write of 0 to the boot word failed: $(err)"; }
   [ -z "$note" ] && { probe 30 reset >/dev/null || note="probe-rs reset failed: $(err)"; }
   [ -z "$note" ] && sleep "$SETTLE"
   if [ -z "$note" ]; then
@@ -141,10 +178,10 @@ judge() {
     fi
   fi
   [ "$v" = agree ] || [ "$v" = record ] || bad=1
-  printf '| %s | %s | `%s` | `%s` | `%s` | `%s` | `%s` | %s | %s |\n' "$id" "$reg" "$addr" "$mask" "$ex" "${raw:--}" "$masked" "$v" "$note"
+  printf '| %s | %s | `%s` | `%s` | `%s` | `%s` | `%s` | %s | %s | %s |\n' "$id" "$reg" "$addr" "$mask" "$ex" "${raw:--}" "$masked" \
+    "$v" "$note" "${RANK[$id]:--}"
 }
 
-mapfile -t ELFS < <(for id in "${PICK[@]}"; do printf '%s\n' "${ALL[@]}" | awk -F'\t' -v i="$id" '$1 == i { print $2 }'; done | awk '!s[$0]++')
 for e in "${ELFS[@]}"; do group "$e"; done
 echo
 echo "Results: $results"
