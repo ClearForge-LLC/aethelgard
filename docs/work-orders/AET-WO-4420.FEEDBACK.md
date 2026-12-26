@@ -450,6 +450,109 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
       on the pinless build: all checks passed. Clippy is clean for the workspace, and for the CLI with tier 2 on.
     - **Net, in this pass:** −209 test lines and −98 source lines (29 added, 127 removed).
 
+## Stage B2: what ran, recorded (Q2 (a), Q3, Q6, Q9, Q10, BQ1 to BQ5, FQ1, Amendment 1)
+
+- **Rulings (verbatim):**
+  - BQ1 (a), 2026-12-25T23:55Z: "kind 41 keeps the guarded instances and drops `release` and `ledger`. The two whole hashes go in one new run-directory member outside the chain, which the strict reader checks for form. An add-only release then moves no verify line (`INV-08`). Plant that."
+  - BQ2: "the header's `renode` sha256 is the set hash over its `file` lines minus every `*.repl`; one row per `RENODE_FILES` file follows, with `platform.rs`'s pin; admission still binds the whole set."
+  - BQ3: "`tviburi-file:<Class>`, `tviburi-rows:<Class>`, `tviburi-rows:GuardedSTM32H7_SPI`, `tviburi-overlay` and `tviburi-h7-group`; `twin` = `stock` or `tviburi`. The verdict's twin field lists the same entries in load order."
+  - BQ4 (a): "a record kind 42 `StandIns`, with its header row derived from it. A build without the feature refuses an archive holding it, and a verdict with `stand_ins`."
+  - FQ1 (a), 2026-12-26T07:35Z: "the foreign grammar admits kind 41 and kind 42 once each, before the first kind 38… The header's tools derive by the one function from the foreign run's rows… the foreign reader requires both rows. A foreign archive without them is refused by name, and a stand-ins foreign archive is refused in a release build."
+  - BQ5 (b), 08:30Z: "two entries, the overlay line's sha (the code) and the template's `file` sha. Both are bytes the pinned MANIFEST already names." The restate filter (the H7's expected set is the `restate` lines on a `RENODE_FILES` stock file) was accepted in the same note.
+- **Commits** (on `wo/aet-4420-b2`, from `c808f135`):
+  - `8af902ce`, `7ba52919`: `admit` notes a stand-in; a test build's verdict says `stand_ins`; kind 42 `StandIns`; each tool's recorded hash (`tool.sha256`).
+  - `9badf09d`: `tool.sha256` on doctor's lines and the fab export's report.
+  - `db6f42f8`: the verdict's `twin` (Q3, BQ3), on simulate's verdict, each campaign line and its summary. verify's readers refuse a twin verdict without it.
+  - `422b8987`: the header's `twin`, Renode's recorded hash (BQ2) and each `renode-file:<path>` at its pin; trace version 22. One `check_header` shared by `check_archived` and the foreign replay.
+  - `5836afbb`: Amendment 1: kind 41 reshaped, `release.cbor`, the per-class entries, the ledger attribution.
+  - `32b02237`, `cb252e5c`: the plants and their mutants.
+  - `aae9946d`: the READMEs.
+- **Q9, built as intended (FQ1's note):** `check_archived`'s header-tools and hash checks are one function, `campaign::check_header(header, records, release, run)`, which the foreign replay also calls. A `Run` says which rows a run may name: a foreign run names no toolchain, bridge or ngspice.
+- **"Both rows" (FQ1 (a)), as I read it:** the twin row and the Renode-file rows. The foreign reader requires `twin`, and each `RENODE_FILES` file at its pin, named for the Renode build. A foreign archive without them is refused `NotAForeignRun` by name (boot_tier1 plants).
+- **`RENODE_FILES`** moved to `aethelgard-chaos::campaign` and is re-exported from `aethelgard-twin::platform` (accepted 07:35Z). The row name `renode-file:<path>` was accepted.
+- **Foreign fixtures:** no committed fixture holds a foreign archive. `ci/foreign-judge.sh` compares `run_id` and the witness, never a state hash, so none needed regenerating.
+
+### Amendment 1, as built
+
+- **Kind 41** is `[[instance, Tviburi.<guard>]…]`, the guarded instances alone (BQ1 (a)).
+- **`release.cbor`:** `[1, release, ledger]`, deterministic CBOR, 70 bytes, written once by the campaign and foreign writers before they commit.
+  - It sits beside `trace.cbor`, outside the chain.
+  - Replay reads it through the run directory's descriptor, without following a link, at most 128 bytes, and refuses any other form (`MalformedRelease`).
+  - `check_header` requires it exactly when kind 41 is archived. A guarded archive without it, or a stock one with it, is refused by name.
+- **The entries**, in load order (the verdict's `twin`, and the header's rows):
+  - `tviburi-overlay`: the MANIFEST's `overlay` line sha, the code's.
+  - `tviburi-template`: the template's `file` line sha. The release stamp in `Tviburi.cs`'s tail binds nothing here; it goes in `release.cbor` (BQ5 (b)). The name `tviburi-template` is mine; BQ3's list had no slot for it.
+  - Per class the guard loaded, in its order (the consumer's retypes first, then the `MANIFEST`'s `file` order): `tviburi-file:<Class>`, versioned as its restate file, with its `file` line sha (none for a retype); and `tviburi-rows:<Class>`, the sha256 of its ledger rows, each line and its newline, in file order.
+  - `tviburi-h7-group`: the rows on the H7 platform's own registrations.
+  - Ledger line 1 (the head naming the release) is in no entry.
+- **The attribution** (`aethelgard::tviburi::attribute`), the probe's rules in Rust:
+  - A `field` or `bench` row falls to its `peripheral` guard class.
+  - A `model` row with `guarded_by` falls to that class; its file must cancel every instance.
+  - A `model` row without `guarded_by` falls to the H7 group if every instance is in the H7 stock files, and to another family if none is.
+  - A `tag` row falls to the H7 group if its register and range are a stock tag; a `canned` row if its register is a stock instance.
+  - Refused by name: a class no file or more than one declares and the consumer does not retype; an uncancelled guarded instance; instances on and off the H7, or none; an unguarded model or canned row on an instance a member cancels; an unknown row kind.
+  - Rows of a class the run did not load, and another family's, bind nothing.
+  - The three H7 stock files are read from the Renode root at their pins (`stock_files`). A guarded run whose release does not attribute stops `TviburiUnbound`, exit 4.
+- **Measured on v0.3.0** (the release tarball, extracted on Furnace, with the committed stock files), matching `spike/4420/probe-ledger.py` row for row in count: 1,956 rows. rcc 692, gpio 35, dmamux 27, timer 228, dma 140, flash 144, usart 142, i2c 100, adc 210, pwr 75 (1,793 to members); `GuardedSTM32H7_SPI` 97; the H7 group 66; another family 0.
+- **`guard()`:**
+  - It returns the classes it loaded, in load order, which is the entries' one home.
+  - It refuses a restate file declaring other than one guard class, and a class declared twice.
+  - Its expected guard set is the `restate` lines whose stock file is in `RENODE_FILES`. This assumes a second family's `restate` line names its own stock file, `restate <class> <instance> <stock file>`, as v0.3.0's lines do.
+  - Its load order still takes only `stm32h7-*` `file` lines.
+- **`restates()`, widened (bus 08:41Z):** `aethelgard_twin::tviburi::restates` now names every family's `*-restate.repl` `file` line. Without that, `bind` refuses a release whose `model/` holds a second family's file ("model/ holds other than the MANIFEST's restate files"), so plant (a)'s release could never bind. bind still holds every such file to its line. v0.3.0's count, as doctor reports it, is unchanged at 10.
+- **No board opts into the guarded twin yet:** `Opted` is built only in tests (`main.rs:2289`, `tviburi: None`). So no committed verdict is guarded, and Amendment 1's "every committed guarded verdict moves once" is an empty set. The plants are at composition level, on the committed v0.3.0 `MANIFEST` and restate files with a planted ledger and the committed H7 stock files, not through a Renode run.
+- **Plants** (each passes, each guard with a mutant):
+  - (a) An added second-family member, with its `file`, `class` and `restate` lines (on `platforms/cpus/stm32f4.repl`), its file, and five rows (a field and a guarded model on its class, an unguarded model, a tag and a canned row on names the H7 does not have). It moves no H7 entry, and the header the twin's rows make is byte-identical. The same `restate` line through `guard()` composes the platform byte-identically, and on `stm32h7.repl` it is refused.
+  - (b) An H7 member's file (its bytes and its `file` line), or one of its rows, moves that member's entry alone.
+  - (c) The overlay's code or its template moves its own entry. Every guarded run loads both, so every guarded verdict and header moves.
+  - (d) A row on an H7 class (by class, AQ2), and (d2) a stock model row on `usart1` guarded by the USART class, each move the USART rows alone.
+  - The second-family reuse plant (AQ2), its limit stated, not solved: a second family's file declaring an H7 guard class makes that class's rows fall to two members, and the release is refused by name.
+- **Mutants:** 23, each against the suite it lives in, all killed, each log read to the guard's own plant.
+  - guard(): the family filter, the one-class rule and the declared-twice rule.
+  - chaos: the release-present rule, the release form, the unfiled class, the twin version and the Renode-file pin.
+  - The foreign reader passing its release, and its 41/42 lead order (it survived first; the 42-before-41 plant was added).
+  - The attribution: cancels, the retype, the unknown class, the unguarded model, the tag, the canned row, the rows filter, the overlay line, the stock pin and the instance-less model.
+  - `Twin::read`'s empty array and hex, and `twinned`.
+- **What moves:** every campaign and foreign header gains `twin`, Renode's hash and the three Renode-file rows. Through `h0`, every `state_sequence_hash` moves, and with it each committed `verdict_sha256`: the bench package's MANIFEST line 59, re-derived by the architect's `write` dispatch. Every committed verify verdict gains `twin: "stock"`. `ORDERED.sha256` must still hold 10 of 10.
+- **The two limits, for the roadmap's §7.1** (the architect's line; my wording):
+  > - **One overlay for every family** (`AET-WO-4420` Amendment 1). A guarded verdict binds `Tviburi.cs` as its code and its template (`tviburi-overlay`, `tviburi-template`). Any family's change to either moves every guarded verdict of every family. Closing it takes a per-family overlay. This is a condition of P5's exit gate.
+  > - **A ledger row names no family** (schema 3). A second family's row on an H7 guard class or an H7 stock instance falls to that H7 member or to the H7 group and moves it. A second family whose file declares an H7 guard class is refused outright. Closing it takes rows that name their family, or a ledger per family. This is a condition of P5's exit gate.
+
+### Adversarial pass (B2)
+
+- **Change review** (one `security-reviewer`, read-only, on a frozen copy of `aae9946d`; 39 tool calls): 1 finding (low), 3 hardening, 5 threat-model updates. Nothing blocks.
+  - **F1 (low, fixed by documentation):** `release.cbor`'s hashes are bound to nothing. Only its form and its presence are checked, so an archive can claim any whole release without moving `run_id` or a state hash.
+    - That is BQ1 (a)'s design. What a run loaded stays bound in the chain, by kind 41 and the header's Tviburi entries, and no code reads the claimed values.
+    - `RELEASE`'s doc and the chaos README now say it is the writer's claim (`60f82bb7`).
+    - Comparing it to the replaying engine's pins would break the README's rule that replay never compares a run with the replaying host. **For the architect:** whether to bind it in `manifest.cbor`, a manifest format change beyond BQ1.
+  - **Hardening (backlog, not built):**
+    - The verdict's Renode hash leaves out every `.repl` (BQ2 as ruled). A stock `.repl` outside `RENODE_FILES` is bound by admission only. An H7 run loads the three in `RENODE_FILES` alone.
+    - verify compares the campaign runs' twins by kind, not by entries, and does not compare the simulate gate's twin with the campaign's. Today no run is guarded.
+    - `stock_files` reads through `tviburi::read`, a plain open of a file under the admitted Renode root, with no regular-file or non-blocking check. The release files share that pattern, which predates B2.
+  - **Focus answers, from the reviewer:**
+    - The reader of `release.cbor` cannot block, follow a link or load unbounded bytes.
+    - No attribution path an attacker can reach fails open. The silent "another family" paths are reachable only through the pinned release, as the second limit states.
+    - Widening `restates()` tightens bind, and loads no file outside the pin.
+- **My own pass:**
+  - The attribution's two fail-open paths were closed before the plants. A row on a class no file declares, and a model row without instances, are now refused by name, not skipped.
+  - No board opts in, so the guarded path (`entries`, `stock_files`) runs in no tier-2 test. Its proof is the composition plants.
+  - The campaign writer's `write_release` call site is reached by no test. Kind 41's writer site had the same gap before B2.
+
+### Reduction pass (B2)
+
+`Reduction pass (diff): −4 lines net · 2 duplicates removed · 1 dead path removed · 0 protected kept · 3 findings below`, in `043a6b04`. Proposals came from a fresh agent, read-only, on a frozen copy.
+- **Removed:**
+  - The CLI's copy of the twin's MANIFEST-line finder. It is now `aethelgard_twin::tviburi::manifest_line`, used by `bind` and by `entries`.
+  - `Falls::Other`, which nothing read. Another family's stock rows are skipped, and the doc says why.
+  - A second unwrap of the verdict's twin in `run_one`.
+  - Earlier, in `32b02237`: `release.cbor`'s explicit size check, since the capped read and the exact form cover it.
+  - The four affected mutants were rerun after the removals (the unguarded model, the tag, the canned row, the overlay line). All are still killed.
+- **Rejected:** deriving the attribution's retyped classes from the guard's `loaded`. Another family's retype is not loaded, so its rows would be refused, and plant (a) would fail. The second copy is load-bearing.
+- **Findings, not taken:**
+  - `guard()` rebuilds `stm32h7-<x>-restate.repl` from the stem it stripped. Keeping it whole would add as many lines as it saves.
+  - The twin's private `sha` helper duplicates `crate::input::hex(Sha256::digest(…))` across crates. Marginal.
+  - `TVIBURI_UNFILED` restates what `Guarded.loaded`'s `None` says. chaos cannot depend on the twin, and a twin test holds the two together. It looks deliberate.
+
 ## Adversarial pass (PR 1)
 
 Change review (`clearforge-security-audit`, one read-only `security-reviewer` on the diff at `45a3c6ce`): 2 findings
@@ -541,6 +644,10 @@ Made: the records test's `V` is `aethelgard_twin::tviburi::RELEASE_SHA256`, not 
   timer file, so TIM8's outputs are left unrouted (TIM1's are restated by the platform's own later lines, measured inert
   on S03). It is latent, since S03 drives no TIM8. Hygiene row: route a skipped unit's ports from the platform, or refuse
   a subset whose skipped unit carries routes a driven pin needs.
+- **B2: `release.cbor` bound outside the chain?** Today it is the writer's claim (change review F1). It could be bound by `manifest.cbor`, which is a manifest format change. The architect's call.
+- **B2: verify's twin comparison by entries.** verify compares the runs' twins by kind. Comparing entries across the campaign's runs and the simulate gate matters only once a board opts in.
+- **B2: `tviburi::read`'s opens.** The release and stock files under the admitted Renode root are opened without a regular-file or non-blocking check. `archive::open_entry` has both.
+- **B2: no test reaches the campaign writer's guarded path** (`write_release`, and kind 41's writer before it), because no board opts in. Once one does, add a tier-2 guarded campaign test.
 - **The published image is a rebuild (from slice H's change review):** `publish` rebuilds from the gha cache and
   pushes that, without comparing it with the image job's ID. It could compare the two, or push the image the shards
   tested (the `tools-image` artifact). Predates this WO.
