@@ -63,6 +63,9 @@ Concretely:
   - It judges a foreign firmware the way it judges unmodified ArduPilot today: by what the models witness, never by trusting the firmware's own report.
   - It generates board configuration only for firmware ecosystems it has added, one at a time (ArduPilot's hwdef is the first).
   - It writes no operating system (`NG-01`).
+- **The board is the builder's own, its shape included** (Scotty, 2026-12-26: a custom board "fed to Ethelgard and then populated" is "an addition that should be fundamental").
+  - The builder gives the board: its size and outline (lines, arcs, internal cutouts and slots), its mounting holes, its fixed parts and its keep-outs. Aethelgard places the specification's parts and wires them inside that board, and judges the result. It never resizes or reshapes the board to make the design fit.
+  - A refusal to fit says what was searched: the layouts tried, within a declared budget, and the nearest miss. One failed layout is never reported as "no layout fits".
 - **Families are added, not rewritten.** Each new chip family or firmware ecosystem arrives as data and adapters behind the one specification (`INV-08`). The intermediate representation never becomes one vendor's register map (§6).
 - **Aethelgard and Tviburi each stand alone, and fit together without glue** (Scotty, 2026-11-24: "functionally independent … but the seam between Aet and Tvi should be nearly seamless with cohesive integration").
   - Aethelgard runs without Tviburi, on the stock twin, and its verdict says so.
@@ -127,6 +130,7 @@ Each carries its reason, because the reason is what stops it being relitigated e
 | 2026-10-19 | status | Ratified | Scotty merged PR #1 with `INV-07`, `NG-04`, and `NG-05` called out in the review summary, and delegated the remaining open questions to Claude. No invariant text changed |
 | 2026-11-16 | §2 | The first scar written in: SPI1's `MODF` on first silicon, which the twin passed, and the H7's I2C clock-synchronisation threshold (`AET-WO-3302` B8, B3–B5) | Scotty ratified it on 2026-11-16, which lifts the specification freeze (roadmap §6) |
 | 2026-11-24 | §3.1 (new), §4, §6 | The destination: any firmware, a board of one's own, a chosen chip, judged as one combination for a cold-start user; Tviburi as the twin's floor; the agent-flown drone as the first application. `INV-08` (adding a family never moves a verdict). Three failure modes | Scotty, 2026-11-24, stating the end state both projects design towards. Proposed by Claude; ratified by Scotty's merge |
+| 2026-12-26 | §3.1 | The board is the builder's own, its shape included: Aethelgard populates, wires and judges inside a given outline, and a refusal to fit states what was searched | Scotty, 2026-12-26 ("both of those should be incorporated into the design and even in the steering document"), through his Duet chat. Worded by Claude |
 
 ## 8. Provenance
 
