@@ -893,3 +893,54 @@ fn a_configuration_above_the_scratch_directory_is_refused_by_name() {
         }
     }
 }
+
+/// `AET-WO-4425` (roadmap §7.1 L1570, ruled (b) and (ii)): a part with a
+/// power-up wait on a rail below 3.3 V is under-waited by the generated
+/// crate, so every command that generates it refuses it by name before any
+/// tool, writing nothing: `generate`, `prove --spec` and `verify`. The plant
+/// is `sentinel-01-ext-bmp581` with its one domain at 2,850 mV, the measured
+/// live window (step 0: BMP581 `U5` on the MCU's own rail). It is a true
+/// specification, so `validate` and `solve` accept it, as the 2026-11-15
+/// ruling keeps a lower rail valid; at 3,300 mV `generate` writes it.
+#[test]
+fn a_power_up_wait_on_a_rail_below_3v3_is_refused_by_every_command_that_generates() {
+    let dir = scratch("rail-2850");
+    fs::create_dir_all(&dir).unwrap();
+    let base = root().join("examples/sentinel-01-ext-bmp581.json");
+    let mut spec: Value = serde_json::from_slice(&fs::read(&base).unwrap()).unwrap();
+    assert_eq!(spec["voltage_domains"].as_array().unwrap().len(), 1);
+    assert_eq!(spec["voltage_domains"][0]["nominal_millivolts"], 3300);
+    spec["voltage_domains"][0]["nominal_millivolts"] = 2850.into();
+    let low = dir.join("rail-2850.json");
+    fs::write(&low, spec.to_string()).unwrap();
+    let (code, v) = run(&["validate", "--file", s(&low)], true);
+    assert_eq!((code, &v["ok"]), (Some(0), &Value::Bool(true)), "{v}");
+    let (code, v) = run(&["solve", "--file", s(&low)], true);
+    assert_eq!(code, Some(0), "{v}");
+    let out = dir.join("out");
+    let refused = |args: &[&str]| {
+        let (code, v) = run(args, true);
+        assert_eq!(code, Some(2), "{args:?}: {v}");
+        assert_eq!(v["error"]["kind"], "PowerUpRailBelowRamp", "{v}");
+        assert_eq!(v["error"]["id"], "U5", "{v}");
+        let message = v["error"]["message"].as_str().unwrap();
+        assert!(
+            message.contains("`VDD_3V3`, 2850 mV nominal") && message.contains("2341 us"),
+            "{message}"
+        );
+        assert!(!out.exists(), "{args:?}");
+    };
+    refused(&["generate", "--spec", s(&low), "--out", s(&out)]);
+    refused(&[
+        "prove",
+        "--crate",
+        "boards/sentinel-01",
+        "--harness",
+        "proofs::every_valid_sequence",
+        "--spec",
+        s(&low),
+    ]);
+    refused(&["verify", "--spec", s(&low)]);
+    let (code, v) = run(&["generate", "--spec", s(&base), "--out", s(&out)], true);
+    assert_eq!(code, Some(0), "{v}");
+}

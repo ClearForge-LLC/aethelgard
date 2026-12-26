@@ -259,6 +259,10 @@ pub struct Stack {
     /// never the specification's: until one splits the stack, the board
     /// must carry its zone beside `GND`'s ([`Stack::declared_planes`]).
     pub power_ground: Option<String>,
+    /// The declared mechanical envelope (`AET-WO-1325`, Q2 ruled): the
+    /// router routes around its holes and keep-outs, and `check drc --spec`
+    /// judges the board file against it. `None` with none declared.
+    pub envelope: Option<aethelgard_ir::envelope::Envelope>,
 }
 
 /// How a through-hole pad meets a fill of its own net.
@@ -417,6 +421,7 @@ impl Stack {
         let s = &b.stackup;
         let f = &s.finished_thickness_um;
         let mut st = Stack {
+            envelope: b.envelope.clone(),
             fanout: crate::route::Fanout::default(),
             via_nm: crate::route::VIA_NM,
             drill_nm: crate::route::DRILL_NM,
@@ -837,6 +842,7 @@ pub(crate) fn reference() -> Stack {
         junction: None,
         regions: Vec::new(),
         power_ground: None,
+        envelope: None,
     }
 }
 

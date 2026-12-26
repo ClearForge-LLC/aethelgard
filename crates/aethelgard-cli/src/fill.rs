@@ -16,11 +16,15 @@
 //!   and exit code must still agree.
 //!
 //! Each re-save is read for its fill alone (`aethelgard_eda::saved`) and
-//! refused unless its zones are the emitted board's. With `--expect`, the
-//! board is also read as `extract` reads it (its keep-outs held to the ones
-//! its sense branches derive), and the measured facts are judged
-//! (`aethelgard_eda::fill::judge`). `--rows` writes the measured rows, the
-//! one way `ci/expect/s03-bound-fill.tsv` is written.
+//! refused unless its zones are the emitted board's. With `--expect` or
+//! `--rows`, the board is also read as `extract` reads it (its keep-outs held
+//! to the ones its sense branches derive), so the rows carry its `sense` rows
+//! (`AET-WO-4424` F7). `--expect` judges the measured facts
+//! (`aethelgard_eda::fill::judge`); `--rows` writes the measured rows. That
+//! is how `ci/expect/s03-bound-fill.tsv`'s `a3` block is written. Its `base`
+//! block is held as `AET-WO-4424` stage 2 wrote it (`b74ca090`, #518): the
+//! `base` board has its sense keep-out stripped, so this reading refuses it,
+//! and restoring a `base` writer is `AET-WO-4427`'s (ruled 2026-12-25T20:10Z).
 
 use std::ffi::OsString;
 use std::fs;
@@ -112,17 +116,16 @@ pub fn check(
         .ok_or_else(|| Stop::tool_error("aethelgard", "the DRC copy was not read".to_owned()))?;
     aethelgard_eda::route::declared(&tree, &stack).map_err(|d| Stop::refused(d.kind, d.message))?;
     let zones = fill::zones(&tree).map_err(unreadable("BoardUnreadable"))?;
-    let senses = match &expected {
-        Some(_) => {
-            let read = aethelgard_eda::extract::read_tree(&tree, &stack).map_err(|r| Stop {
-                code: EXIT_UNREADABLE,
-                kind: r.kind,
-                id: r.id,
-                message: r.message,
-            })?;
-            fill::senses(&read.board, &read.routed).map_err(unreadable("BoardUnreadable"))?
-        }
-        None => Default::default(),
+    let senses = if expected.is_some() || rows_out.is_some() {
+        let read = aethelgard_eda::extract::read_tree(&tree, &stack).map_err(|r| Stop {
+            code: EXIT_UNREADABLE,
+            kind: r.kind,
+            id: r.id,
+            message: r.message,
+        })?;
+        fill::senses(&read.board, &read.routed).map_err(unreadable("BoardUnreadable"))?
+    } else {
+        Default::default()
     };
     let never = fill::never(&text(&input.copy, "MalformedBoard")?, &zones)
         .map_err(unreadable("BoardUnreadable"))?;
@@ -161,12 +164,12 @@ pub fn check(
         read_write: Vec::new(),
         writable,
     };
-    let version = kicad::pinned(version(invocation(
+    let version = version(invocation(
         run::args(["version"]),
         &scratch.tool,
         "status-version",
         Vec::new(),
-    ))?)?;
+    ))?;
     // One refill of a run's copy, saved over it: its exit code, sandbox,
     // findings, and the re-save's zones, which must be the emitted board's.
     let refill = |i: usize, name: &str| -> Result<_, Stop> {

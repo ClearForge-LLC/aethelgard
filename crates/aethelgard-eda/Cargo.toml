@@ -10,13 +10,21 @@ keywords = ["kicad","schematic","bom","hardware"]
 categories = ["development-tools","embedded"]
 # The fill judge's cases read the repository's ci/expect at run time; a published crate
 # carries no CI file, nor a test that needs one (AET-WO-4423 A3b, ruled 2026-12-17T22:46Z).
-exclude = ["tests/fill_judge.rs"]
+exclude = ["tests/fill_judge.rs", "tests/rename_1325.rs", "tests/envelope_1325.rs"]
 
 [dependencies]
 aethelgard-ir.workspace = true
 aethelgard-kicad-lib.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+# `AET-WO-1325` Q4, ruled: the rename guard's pin table and specification
+# bytes (`tests/rename_1325.rs`). Path-only, as `svd-hal`'s own: cargo strips
+# a dev-dependency that is path-only, so the first publish has no cycle
+# (AET-WO-1800).
+aethelgard-svd-hal = { path = "../aethelgard-svd-hal" }
+serde_json.workspace = true
 
 [lints]
 workspace = true

@@ -259,7 +259,8 @@ pub const BRIDGE_BOUNDS: run::Bounds = run::Bounds {
     rss_kib: 1024 * 1024,
 };
 
-/// The bridge beside this executable, or `BridgeUnavailable` (exit 4).
+/// The bridge beside this executable, or `BridgeUnavailable` (exit 4); and the ngspice library it loads, bound by
+/// its set (`ngspice-library`: the library, its code models and `spinit`), or `ToolUnbound` (exit 4).
 pub fn bridge() -> Result<run::Tool, run::Stop> {
     let unavailable = |message: String| run::Stop {
         code: crate::EXIT_TOOL_UNAVAILABLE,
@@ -274,7 +275,10 @@ pub fn bridge() -> Result<run::Tool, run::Stop> {
         .map(|d| d.join(BRIDGE))
         .ok_or_else(|| unavailable("this executable has no directory".to_owned()))?;
     match fs::metadata(&path) {
-        Ok(m) if m.is_file() => Ok(run::Tool { name: BRIDGE, path }),
+        Ok(m) if m.is_file() => {
+            run::admit(NGSPICE_LIBRARY, None)?;
+            Ok(run::Tool { name: BRIDGE, path })
+        }
         _ => Err(unavailable(format!(
             "{} is not beside this executable, at {}",
             BRIDGE,

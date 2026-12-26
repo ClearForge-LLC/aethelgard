@@ -85,9 +85,9 @@ $P reset --chip STM32H753ZITx
 - the ELF's sha256 against §1, before the download;
 - the boot word `0x2100b007` in B2, which only this image writes.
 
-`--verify` result (or "flag not offered"): ________
+`--verify` result (or "flag not offered"): offered; `download --verify` passed (2026-12-24T21:29Z, kit `eac50b4c`; B7)
 
-`probe-rs` version: ________ · chip reported: ________ · `DBGMCU_IDC` (`$P read --chip STM32H753ZITx b32 0x5C001000 1`): ________ (`3302`: `0x20036450`, rev V)
+`probe-rs` version: `0.32.0 (git commit: 48f5e4d)` · chip reported: not printed by the kit (`--chip STM32H753ZITx` given) · `DBGMCU_IDC` (`$P read --chip STM32H753ZITx b32 0x5C001000 1`): `0x20036450` (`3302`: `0x20036450`, rev V)
 
 ## B2. Register image and records, nothing wired
 
@@ -108,28 +108,28 @@ The other rows are one read each, for example `$P read --chip STM32H753ZITx b32 
 
 | Register | Address | Mask | Expected | Source | Bench raw | & mask | Agree? |
 |---|---|---|---|---|---|---|---|
-| boot word | `0x20000000` | `0xffffffff` | `0x2100b007` | twin | | | |
-| brown-out word (`FLASH_OPTSR_CUR` as read) | `0x20000004` | `0x0000000c` | `0x00000000` (`BOR_LEV` 00) | twin; **repeat** (`3302` B7 read `0x1BC6AAF0`; the twin's raw word is `0x0406aaf0`) | | | |
-| GPIOA.MODER | `0x58020000` | `0x00003c00` | `0x00002800` | generator | | | |
-| GPIOA.AFRL | `0x58020020` | `0x0ff00000` | `0x05500000` | generator | | | |
-| GPIOB.MODER | `0x58020400` | `0x0000fc00` | `0x0000a800` | generator | | | |
-| GPIOB.AFRL | `0x58020420` | `0xfff00000` | `0x44500000` | generator | | | |
-| GPIOD.MODER | `0x58020c00` | `0x30000000` | `0x10000000` | generator | | | |
-| RCC.AHB3ENR | `0x580244d4` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| RCC.AHB1ENR | `0x580244d8` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| RCC.AHB2ENR | `0x580244dc` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| RCC.AHB4ENR | `0x580244e0` | `0xffffffff` | `0x0000000b` (GPIOA, B, D) | twin (observed: GPIOA, GPIOB); generator (GPIOD) | | | |
-| RCC.APB3ENR | `0x580244e4` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| RCC.APB1LENR | `0x580244e8` | `0xffffffff` | `0x00200000` (I2C1) | twin (observed) | | | |
-| RCC.APB1HENR | `0x580244ec` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| RCC.APB2ENR | `0x580244f0` | `0xffffffff` | `0x00001000` (SPI1) | twin (observed) | | | |
-| RCC.APB4ENR | `0x580244f4` | `0xffffffff` | `0x00010000` | twin (Renode reset) | | | |
-| SysTick.CSR | `0xe000e010` | `0x00010003` | `0x00000000` | twin (Renode reset) | | | |
-| NVIC.ISER0 | `0xe000e100` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| NVIC.ISER1 | `0xe000e104` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| NVIC.ISER2 | `0xe000e108` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| NVIC.ISER3 | `0xe000e10c` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
-| NVIC.ISER4 | `0xe000e110` | `0xffffffff` | `0x00000000` | twin (Renode reset) | | | |
+| boot word | `0x20000000` | `0xffffffff` | `0x2100b007` | twin | `0x2100b007` | `0x2100b007` | agree |
+| brown-out word (`FLASH_OPTSR_CUR` as read) | `0x20000004` | `0x0000000c` | `0x00000000` (`BOR_LEV` 00) | twin; **repeat** (`3302` B7 read `0x1BC6AAF0`; the twin's raw word is `0x0406aaf0`) | `0x1bc6aaf0` | `0x00000000` | agree |
+| GPIOA.MODER | `0x58020000` | `0x00003c00` | `0x00002800` | generator | `0xabffebff` | `0x00002800` | agree |
+| GPIOA.AFRL | `0x58020020` | `0x0ff00000` | `0x05500000` | generator | `0x05500000` | `0x05500000` | agree |
+| GPIOB.MODER | `0x58020400` | `0x0000fc00` | `0x0000a800` | generator | `0xffffaabf` | `0x0000a800` | agree |
+| GPIOB.AFRL | `0x58020420` | `0xfff00000` | `0x44500000` | generator | `0x44500000` | `0x44500000` | agree |
+| GPIOD.MODER | `0x58020c00` | `0x30000000` | `0x10000000` | generator | `0xdfffffff` | `0x10000000` | agree |
+| RCC.AHB3ENR | `0x580244d4` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| RCC.AHB1ENR | `0x580244d8` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| RCC.AHB2ENR | `0x580244dc` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| RCC.AHB4ENR | `0x580244e0` | `0xffffffff` | `0x0000000b` (GPIOA, B, D) | twin (observed: GPIOA, GPIOB); generator (GPIOD) | `0x0000000b` | `0x0000000b` | agree |
+| RCC.APB3ENR | `0x580244e4` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| RCC.APB1LENR | `0x580244e8` | `0xffffffff` | `0x00200000` (I2C1) | twin (observed) | `0x00200000` | `0x00200000` | agree |
+| RCC.APB1HENR | `0x580244ec` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| RCC.APB2ENR | `0x580244f0` | `0xffffffff` | `0x00001000` (SPI1) | twin (observed) | `0x00001000` | `0x00001000` | agree |
+| RCC.APB4ENR | `0x580244f4` | `0xffffffff` | `0x00010000` | twin (Renode reset) | `0x00010000` | `0x00010000` | agree |
+| SysTick.CSR | `0xe000e010` | `0x00010003` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| NVIC.ISER0 | `0xe000e100` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| NVIC.ISER1 | `0xe000e104` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| NVIC.ISER2 | `0xe000e108` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| NVIC.ISER3 | `0xe000e10c` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
+| NVIC.ISER4 | `0xe000e110` | `0xffffffff` | `0x00000000` | twin (Renode reset) | `0x00000000` | `0x00000000` | agree |
 
 **The SPI controller: `3302` B8's rows after `4230`'s fix.**
 - The twin's boot judge reads none of these registers.
@@ -140,12 +140,12 @@ The other rows are one read each, for example `$P read --chip STM32H753ZITx b32 
 
 | Register | Address | Mask | Expected | Source | Bench raw | & mask | Agree? |
 |---|---|---|---|---|---|---|---|
-| RCC.D1CCIPR (`CKPERSEL` = HSI, left at reset) | `0x5802444c` | `0x30000000` | `0x00000000` | ignored-by-model | | | |
-| RCC.D2CCIP1R (`SPI123SEL` = per_ck) | `0x58024450` | `0x00007000` | `0x00004000` | rule | | | |
-| SPI1.CR1 (idle after the last transfer: `SSI`, `SPE` 0) | `0x40013000` | `0x00001201` | `0x00001000` | rule | | | |
-| SPI1.CFG1 (`MBR` 4, i.e. /32; `DSIZE` 7, i.e. 8 bits) | `0x40013008` | `0x7000001f` | `0x40000007` | rule | | | |
-| SPI1.CFG2 (`AFCNTR`, `SSM`, `MASTER`; `CPOL` 0, `CPHA` 0) | `0x4001300c` | `0x87400000` | `0x84400000` | rule | | | |
-| SPI1.SR (`MODF`, bit 9) | `0x40013014` | `0x00000200` | `0x00000000` | ignored-by-model: the scar's row | | | |
+| RCC.D1CCIPR (`CKPERSEL` = HSI, left at reset) | `0x5802444c` | `0x30000000` | `0x00000000` | ignored-by-model | `0x00000000` | `0x00000000` | agree |
+| RCC.D2CCIP1R (`SPI123SEL` = per_ck) | `0x58024450` | `0x00007000` | `0x00004000` | rule | `0x00004000` | `0x00004000` | agree |
+| SPI1.CR1 (idle after the last transfer: `SSI`, `SPE` 0) | `0x40013000` | `0x00001201` | `0x00001000` | rule | `0x00001000` | `0x00001000` | agree |
+| SPI1.CFG1 (`MBR` 4, i.e. /32; `DSIZE` 7, i.e. 8 bits) | `0x40013008` | `0x7000001f` | `0x40000007` | rule | `0x40070007` | `0x40000007` | agree |
+| SPI1.CFG2 (`AFCNTR`, `SSM`, `MASTER`; `CPOL` 0, `CPHA` 0) | `0x4001300c` | `0x87400000` | `0x84400000` | rule | `0x84400000` | `0x84400000` | agree |
+| SPI1.SR (`MODF`, bit 9) | `0x40013014` | `0x00000200` | `0x00000000` | ignored-by-model: the scar's row | `0x00070012` | `0x00000000` | agree |
 
 **Not stored by the twin** (its `unobservable` list). Read these for the record:
 - `GPIOB.OTYPER` (`0x58020404`): PB6 and PB7 open-drain, `& 0x000000e0` = `0x000000c0`.
@@ -157,7 +157,7 @@ The other rows are one read each, for example `$P read --chip STM32H753ZITx b32 
 
 | | GPIOB.OTYPER | I2C1.TIMINGR |
 |---|---|---|
-| Bench | | |
+| Bench | `0x000000c0` & mask `0x000000c0`: agree | `0x10c7123c` & mask `0x10c7123c`: agree |
 
 ### The records, nothing wired
 
@@ -171,12 +171,12 @@ Status `0x22020000` is OK, `0x22020001` is TXIS, `0x22020005` is RXP and `0x2202
 
 | Step | Status at | Value at | Predicted, nothing wired | Source | Bench status | Bench value |
 |---|---|---|---|---|---|---|
-| U7 BMP581 identity | `0x20000008` | `0x2000000c` | `0x22020001` (TXIS) / `0` | twin: S2 `unwired-47k` (`3a5de556…`) and `sda-held-low` (`a0396f68…`), the model's rendering of an absent bus (`AET-WO-2101` S6). **Repeat in kind:** `3302` read TXIS with no device on these pins and this driver | | |
-| U7 configure | `0x20000010` | `0x20000014` | `0x22020001` / `0` | twin, as above | | |
-| U5 ICM identity | `0x20000018` | `0x2000001c` | `0x22020000` (OK) / twin `0x000000ff`; silicon value not predicted | twin: S2 `spi-absent-u5` (`5d5029ba…`) gives OK / `0xff`. The `0xff` is Renode's mux dummy byte, a model convention. On silicon a master clocks with no slave, so the status is OK, and the value is whatever the floating PA6 (no pull) reads | | |
-| U5 configure 1, 2, 3 | `0x20000020`, `0x20000028`, `0x20000030` | `+4` each | `0x22020000` / `0` each | twin, as above; silicon, as above | | |
-| U7 data | `0x20000038` | `0x2000003c`, `0x20000040` | `0x22020001` / `0`, `0` | twin, as U7 identity | | |
-| U5 data | `0x20000044` | `0x20000048`, `0x2000004c` | `0x22020000` / twin `0x0000ffff`, `0xffffffff`; silicon value not predicted | twin `0x0000ffff`, `0xffffffff` (the mux dummy); silicon floats | | |
+| U7 BMP581 identity | `0x20000008` | `0x2000000c` | `0x22020001` (TXIS) / `0` | twin: S2 `unwired-47k` (`3a5de556…`) and `sda-held-low` (`a0396f68…`), the model's rendering of an absent bus (`AET-WO-2101` S6). **Repeat in kind:** `3302` read TXIS with no device on these pins and this driver | `0x22020001` agree | `0x00000000` (agree) |
+| U7 configure | `0x20000010` | `0x20000014` | `0x22020001` / `0` | twin, as above | `0x22020001` agree | `0x00000000` (agree) |
+| U5 ICM identity | `0x20000018` | `0x2000001c` | `0x22020000` (OK) / twin `0x000000ff`; silicon value not predicted | twin: S2 `spi-absent-u5` (`5d5029ba…`) gives OK / `0xff`. The `0xff` is Renode's mux dummy byte, a model convention. On silicon a master clocks with no slave, so the status is OK, and the value is whatever the floating PA6 (no pull) reads | `0x22020000` agree | `0x00000000` (record) |
+| U5 configure 1, 2, 3 | `0x20000020`, `0x20000028`, `0x20000030` | `+4` each | `0x22020000` / `0` each | twin, as above; silicon, as above | `0x22020005` **disagree** (differs in 0x00000005), `0x22020005` **disagree** (differs in 0x00000005), `0x22020005` **disagree** (differs in 0x00000005) | `0x00000000` (agree), `0x00000000` (agree), `0x00000000` (agree) |
+| U7 data | `0x20000038` | `0x2000003c`, `0x20000040` | `0x22020001` / `0`, `0` | twin, as U7 identity | `0x22020001` agree | `0x00000000` (agree), `0x00000000` (agree) |
+| U5 data | `0x20000044` | `0x20000048`, `0x2000004c` | `0x22020000` / twin `0x0000ffff`, `0xffffffff`; silicon value not predicted | twin `0x0000ffff`, `0xffffffff` (the mux dummy); silicon floats | `0x22020005` **disagree** (differs in 0x00000005) | `0x00000000` (record), `0x00000000` (record) |
 
 ## B3. The pull-ups
 
@@ -495,6 +495,19 @@ Read on the analyzer (in PulseView, from the same `.sr` file) or with the scope.
 ## B7. Results
 
 Filled at the bench. Send the `.sr` file, the three decoder outputs, the `probe-rs` output and the sheet to the architect. **Every disagreement is written beside its prediction, with its size.**
+
+### Silicon, 2026-12-24: AET-WO-3310's kit, no hands (B1 and B2 only)
+
+Run by the architect (t9o777) on the bench NUCLEO-H753ZI with `bench/aet/run.sh --all-unattended`, kit `eac50b4c`, 21:29:19Z, nothing wired. Results: `~/bench-kit-results/aet-eac50b4c/results-20261224T212919Z.md` on Furnace (`AET-WO-3310.FEEDBACK.md` F20). The cells above are copied from that file by `spike/3311/fill-3304.py`; no prediction is edited.
+
+- **The ELF:** sha256 `375fd31a…9c02` checked before the flash, against the kit's `SHA256SUMS`, which holds §1's sha; `download --verify` passed; the boot word reads `0x2100b007`.
+- **This sheet's 49 rows:** 41 agree, **4 disagree**, 4 record, 0 unclear.
+- **The four disagreements:** U5 configure 1, 2, 3 and U5 data status read `0x22020005` (`STATUS_RXP`) against `0x22020000` (OK), each differing in `0x00000005`. The cause is **F19** (`AET-WO-3310.FEEDBACK.md:180`): the generated SPI driver closed each transfer with `IFCR <- EOTC` and never `TXTFC`, so TXTF stayed set and every write to the TxFIFO after U5's identity was ignored (RM0433 Rev 9 §50.4.11). The twin's `STM32H7_SPI` has TXTF only as a tagged flag, so S1 and S2 could not show it. The predictions stand as written; these are the bench's findings against them.
+  - `SPI1.SR` read `0x00070012` (TXTF and TXP set, CTSIZE 7): the row's `MODF` bit is 0, and it agrees.
+  - F19's fix closes a transfer with `IFCR <- EOTC | TXTFC`. On the same silicon (kit `088a9220`, 22:52Z) its ELF read every U5 status OK and TXTF clear, while main's build of the same spec without the fix failed exactly as this ELF did (`AET-WO-3310.FEEDBACK.md` F19, F20).
+- **The records:** U5's identity and data values read `0x00000000` (PA6 floating; not predicted on silicon). `DBGMCU_IDC` `0x20036450` (rev V), as B1 records.
+- **The brown-out word** read `FLASH_OPTSR_CUR` `0x1bc6aaf0`, `BOR_LEV` 00, as predicted. `bor.sh` then programmed `BOR_LEV` to 11 (21:29Z; after: `0x1bc6aafc`, `bor.done`). From then on this part no longer matches B2-02's prediction, and the kit reads that row `unclear`.
+- **Not run:** B3–B6 need wiring and hands.
 
 ## Appendix: S1's twin records and witness lines, verbatim
 

@@ -688,8 +688,9 @@ fn the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_b
     assert!(keep_outs(board03_unbound()).is_empty());
 }
 
-/// `AET-WO-4423` A3b: `check fill --expect` reads the board as `extract`
-/// does before any tool runs, so a board whose keep-outs are not the ones its
+/// `AET-WO-4423` A3b: `check fill --expect` (and, since `AET-WO-4425`,
+/// `--rows`) reads the board as `extract` does before any tool runs, so a
+/// board whose keep-outs are not the ones its
 /// sense branches derive is refused (exit 3), as is an expectation file that
 /// states no `a3` board (the "extract refused" case `ci/test-s03-fill.sh` planted until A3b).
 #[test]
@@ -712,14 +713,14 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
             .join("\n"),
     )
     .unwrap();
-    let fill = |board: &std::path::Path, expect: &std::path::Path| {
+    let fill = |board: &std::path::Path, flag: &str, file: &std::path::Path| {
         let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
             .args(["check", "fill", "--board"])
             .arg(board)
             .arg("--spec")
             .arg(bound_spec())
-            .arg("--expect")
-            .arg(expect)
+            .arg(flag)
+            .arg(file)
             .stdin(Stdio::null())
             .output()
             .unwrap();
@@ -728,13 +729,20 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
             String::from_utf8_lossy(&o.stdout).into_owned(),
         )
     };
-    let (code, out) = fill(&board, &expect);
-    assert_eq!(code, Some(3), "{out}");
-    assert!(
-        out.contains("the board's 0 pour keep-out(s), [], are not the 1"),
-        "{out}"
-    );
-    let (code, out) = fill(&board, &no_a3);
+    // `AET-WO-4425` (`4424` F7): `--rows` alone reads the board as `extract`
+    // does too, so the rows it writes carry the sense rows `--expect` derives,
+    // and the same board is refused before any tool runs and before any row.
+    let rows = dir.join("rows.tsv");
+    for (flag, file) in [("--expect", &expect), ("--rows", &rows)] {
+        let (code, out) = fill(&board, flag, file);
+        assert_eq!(code, Some(3), "{flag}: {out}");
+        assert!(
+            out.contains("the board's 0 pour keep-out(s), [], are not the 1"),
+            "{flag}: {out}"
+        );
+    }
+    assert!(!rows.exists(), "a refused --rows wrote {}", rows.display());
+    let (code, out) = fill(&board, "--expect", &no_a3);
     assert_eq!(code, Some(3), "{out}");
     assert!(out.contains("states no `a3` board"), "{out}");
     // `AET-WO-4423` B, ruled (i): the flag works and `--help` does not offer it

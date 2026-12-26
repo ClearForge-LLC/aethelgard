@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use serde::Serialize;
 
 use crate::run::{self, SandboxReport, Stop};
-use crate::{EXIT_FAIL, Scratch, analog, firmware, kicad};
+use crate::{EXIT_FAIL, Scratch, analog, firmware};
 
 /// Every subcommand that makes a scratch directory and runs a tool in the
 /// sandbox (each caller of `Scratch::new`).
@@ -120,6 +120,11 @@ struct ToolLine {
     /// Where it was found; absent when it was not.
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
+    /// For a found tool, whether its set binds to this engine's pin (`run::bound`; AET-WO-4420): always true in a
+    /// release build, which refuses an unbound tool, and false for a test build's stand-in. For the bridge, the
+    /// ngspice library's set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bound: Option<bool>,
     /// What its probe reported; absent when it was not probed.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
@@ -188,8 +193,7 @@ const KICAD: [&str; 5] = [
     "check support",
     "verify",
 ];
-/// What a Renode missing, or other than the pinned version and build,
-/// blocks: every `simulate`, a plain load too (`AET-WO-4400g` §1.5).
+/// What a Renode missing or unbound blocks: every `simulate`, a plain load too (`AET-WO-4400g` §1.5).
 const RENODE: [&str; 3] = ["simulate", "campaign", "verify"];
 const BRIDGE: [&str; 3] = ["simulate --firmware", "campaign", "verify"];
 const CARGO: [&str; 3] = ["build", "prove", "verify"];
@@ -285,9 +289,6 @@ fn probe(missing: &mut Vec<Missing>) -> (Option<SandboxReport>, Vec<ToolLine>) {
 /// A probe that ran: the version its tool printed and the sandbox it ran in.
 struct Probed {
     version: String,
-    /// The `build:` line of the output, which only Renode prints
-    /// (`AET-WO-4400g` §1.5).
-    build: Option<String>,
     sandbox: SandboxReport,
 }
 
@@ -335,7 +336,6 @@ fn ran_renode(inv: run::Invocation<'_>) -> Result<Probed, Stop> {
 fn probed(name: &str, out: &run::Output) -> Result<Probed, Stop> {
     Ok(Probed {
         version: crate::version_of(name, out)?,
-        build: crate::renode::build(&out.stdout),
         sandbox: out.sandbox,
     })
 }
@@ -362,6 +362,13 @@ fn absent(tool: &'static str, path: Option<&run::Tool>) -> ToolLine {
     ToolLine {
         tool,
         path: path.map(|t| t.path.display().to_string()),
+        bound: path.map(|t| {
+            match t.name {
+                analog::BRIDGE => run::bound(analog::NGSPICE_LIBRARY, None),
+                name => run::bound(name, Some(&t.path)),
+            }
+            .is_ok()
+        }),
         version: None,
         sandbox: None,
         ngspice_loaded: None,
@@ -369,14 +376,13 @@ fn absent(tool: &'static str, path: Option<&run::Tool>) -> ToolLine {
     }
 }
 
-/// A found tool's line: its probe, then its pin. A probe that failed blocks
-/// `blocks`; a version off its pin blocks `pinned_for`.
+/// A found tool's line: its probe. A probe that failed blocks `blocks`. The tool's bytes were bound when it was
+/// found (`run::bound`), so its version is reported, not pinned (AET-WO-4420).
 fn finish(
     tool: &'static str,
     found: &run::Tool,
     probed: Result<Probed, Stop>,
-    pin: impl FnOnce(&str, Option<&str>) -> Result<(), Stop>,
-    (blocks, pinned_for): (&[&'static str], &[&'static str]),
+    blocks: &[&'static str],
     missing: &mut Vec<Missing>,
 ) -> ToolLine {
     match probed {
@@ -384,22 +390,16 @@ fn finish(
             note(missing, Missing::of(stop, blocks));
             absent(tool, Some(found))
         }
-        Ok(p) => {
-            if let Err(stop) = pin(&p.version, p.build.as_deref()) {
-                note(missing, Missing::of(stop, pinned_for));
-            }
-            ToolLine {
-                version: Some(p.version),
-                sandbox: Some(p.sandbox),
-                ..absent(tool, Some(found))
-            }
-        }
+        Ok(p) => ToolLine {
+            version: Some(p.version),
+            sandbox: Some(p.sandbox),
+            ..absent(tool, Some(found))
+        },
     }
 }
 
-/// `kicad-cli version`, as every subcommand that runs it asks and pins it:
-/// an unpinned version blocks all of [`KICAD`] (`check support` since
-/// `AET-WO-1607` (1)).
+/// `kicad-cli version`, as every subcommand that runs it asks it: an unbound or unusable KiCad blocks all of
+/// [`KICAD`] (`check support` since `AET-WO-1607` (1)).
 fn kicad_cli(missing: &mut Vec<Missing>) -> ToolLine {
     let tool = match run::Tool::find("kicad-cli") {
         Ok(t) => t,
@@ -420,19 +420,11 @@ fn kicad_cli(missing: &mut Vec<Missing>) -> ToolLine {
         tool.dirs(),
         "status-kicad-cli",
     ));
-    let pin = |v: &str| kicad::pinned(v.to_owned()).map(drop);
-    finish(
-        "kicad-cli",
-        &tool,
-        probed,
-        |v, _| pin(v),
-        (&KICAD, &KICAD),
-        missing,
-    )
+    finish("kicad-cli", &tool, probed, &KICAD, missing)
 }
 
 /// `renode --config <file> --version`, as `simulate` asks it, with its
-/// variables, grants and hang guard; pinned as a boot pins it.
+/// variables, grants and hang guard.
 fn renode(missing: &mut Vec<Missing>) -> ToolLine {
     let r = match crate::renode_tool() {
         Ok(r) => r,
@@ -457,14 +449,7 @@ fn renode(missing: &mut Vec<Missing>) -> ToolLine {
             "status-renode",
         ))
     });
-    finish(
-        "renode",
-        &r.tool,
-        probed,
-        crate::renode_pinned,
-        (&RENODE, &RENODE),
-        missing,
-    )
+    finish("renode", &r.tool, probed, &RENODE, missing)
 }
 
 /// The bridge's `--version`: it starts libngspice and prints its identity,
@@ -562,14 +547,7 @@ fn cargo(missing: &mut Vec<Missing>) -> ToolLine {
         t.read_only.clone(),
         "status-cargo",
     ));
-    finish(
-        "cargo",
-        &t.cargo,
-        probed,
-        |_, _| Ok(()),
-        (&CARGO, &[]),
-        missing,
-    )
+    finish("cargo", &t.cargo, probed, &CARGO, missing)
 }
 
 /// `cargo kani --version`, with `prove`'s variables and grants.
@@ -594,12 +572,5 @@ fn kani(missing: &mut Vec<Missing>) -> ToolLine {
         k.read_only.clone(),
         "status-kani",
     ));
-    finish(
-        "cargo-kani",
-        &k.cargo_kani,
-        probed,
-        |_, _| Ok(()),
-        (&KANI, &[]),
-        missing,
-    )
+    finish("cargo-kani", &k.cargo_kani, probed, &KANI, missing)
 }

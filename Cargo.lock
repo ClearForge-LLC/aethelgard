@@ -24,6 +24,7 @@ name = "aethelgard-cli"
 version = "0.4.0-dev"
 dependencies = [
  "aethelgard-chaos",
+ "aethelgard-cli",
  "aethelgard-eda",
  "aethelgard-evolve",
  "aethelgard-hwdef",
@@ -51,6 +52,8 @@ version = "0.4.0-dev"
 dependencies = [
  "aethelgard-ir",
  "aethelgard-kicad-lib",
+ "aethelgard-svd-hal",
+ "serde_json",
  "sha2",
  "thiserror",
 ]

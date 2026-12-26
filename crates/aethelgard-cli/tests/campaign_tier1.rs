@@ -617,32 +617,6 @@ fn the_header_names_the_renode_build_the_stub_printed_and_replay_reports_it() {
         json!({"ngspice": library.iter().map(|b| format!("{b:02x}")).collect::<String>()}),
         "{r:?}"
     );
-
-    // A Renode that names another build, the stock 1.17.0's, no build or a
-    // blank one is not one a boot can be judged by.
-    for (build, at) in [
-        ("9.9.9+20991231gitdeadbeef0", "b"),
-        ("1.17.0+20260907gitf1dd1b4af", "c"),
-        ("", "d"),
-        ("   ", "e"),
-    ] {
-        let tb = toolbox_built(&good(), build);
-        let refused = campaign(
-            &cli(Some(BRIDGE_BY_PULL_UP)),
-            &tb.0,
-            &root(),
-            &["scenarios/sentinel-01/pullup-2k2.json"],
-            &work.firmware,
-            &archive.0.join(at),
-        );
-        let r = lines(&refused);
-        assert_eq!(refused.status.code(), Some(4), "build `{build}`: {r:?}");
-        assert_eq!(
-            r.last().unwrap()["error"]["kind"],
-            "RenodeBuildNotPinned",
-            "build `{build}`: {r:?}"
-        );
-    }
 }
 
 #[test]

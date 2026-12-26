@@ -1,0 +1,12 @@
+# AET-WO-1325 step 1: route.rs at main 2d9f8337, by contiguous ranges (inclusive), each to one module.
+# Every non-blank line of the old file is in exactly one range; each module's ranges are in old order.
+1	467	route
+469	997	grid
+999	1082	search
+1084	1506	grid
+1508	3359	search
+3361	3551	grid
+3553	4011	route
+4013	5133	search
+5135	6103	judge
+6105	8729	route

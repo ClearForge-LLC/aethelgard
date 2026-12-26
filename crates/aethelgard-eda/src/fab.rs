@@ -40,6 +40,8 @@ pub enum Drilled {
     /// A part's plated through-hole pads of one number (empty for a pad with
     /// no number).
     Pad { reference: String, number: String },
+    /// A declared mounting hole's plated pad (`AET-WO-1325`).
+    MountingHole { reference: String },
 }
 
 /// One tool of the drill file, as the judged board predicts it: its
@@ -91,6 +93,7 @@ impl Drill {
                     Drilled::Pad { reference, number } => {
                         format!("through-hole pad {number} of {reference}")
                     }
+                    Drilled::MountingHole { reference } => format!("mounting hole {reference}"),
                 };
                 format!("{what} ({n})")
             })
@@ -108,7 +111,8 @@ impl Drill {
 ///   via to carry (`AET-WO-1308`: a class's declared via drill included);
 /// - each thermal array's vias at its declared rule's drill, never the
 ///   board's own, so an array drilled otherwise disagrees with KiCad's file;
-/// - each plated through-hole pad's drill, a pad with no number included.
+/// - each plated through-hole pad's drill, a pad with no number included,
+///   and a declared mounting hole's named as one (`AET-WO-1325`).
 ///
 /// `read` has already refused every other hole: an unplated one, an oval or
 /// offset drill, a hole with no copper. A drill that is not a whole
@@ -162,12 +166,22 @@ pub fn drills(board: &Board, routed: &Routed) -> Result<Vec<Drill>, String> {
                 // box from there as `c − w/2 .. c + w − w/2` (`AET-WO-1311`
                 // adversarial L: an odd width's centre is still exact).
                 let r = pad.rect;
+                let hole = board
+                    .stack
+                    .envelope
+                    .as_ref()
+                    .is_some_and(|e| e.holes().iter().any(|h| h.reference == part.reference));
+                let reference = part.reference.clone();
                 add(
                     d,
                     Hole::Pad,
-                    Drilled::Pad {
-                        reference: part.reference.clone(),
-                        number: pad.number.clone(),
+                    if hole {
+                        Drilled::MountingHole { reference }
+                    } else {
+                        Drilled::Pad {
+                            reference,
+                            number: pad.number.clone(),
+                        }
                     },
                     &[(r.x0 + (r.x1 - r.x0) / 2, r.y0 + (r.y1 - r.y0) / 2)],
                 );

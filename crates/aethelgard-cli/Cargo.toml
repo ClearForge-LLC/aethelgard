@@ -17,6 +17,10 @@ path = "src/main.rs"
 # Tier-2 tests that run the real tools; only the `tools` CI job, inside the
 # published image, enables it.
 with-tools = []
+# A tool that does not bind to the pinned image's set runs anyway (AET-WO-4420 Q2 (a)), so tier 1's stand-ins can
+# plant what no real tool does. Off by default, so no release or `cargo build` binary has it; only the self
+# dev-dependency below turns it on, in every `cargo test` build (gates and the shards alike).
+stand-ins = []
 
 [dependencies]
 aethelgard-chaos.workspace = true
@@ -39,6 +43,8 @@ tokio.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+# This crate itself, with `stand-ins`: cargo turns a dev-dependency's features on only when it builds tests.
+aethelgard-cli = { path = ".", features = ["stand-ins"] }
 # Used only by examples/sandbox_probe.rs, tier 1's stand-in tool: a safe
 # io_uring_setup (rustix's is an unsafe fn).
 io-uring = "0.7.15"

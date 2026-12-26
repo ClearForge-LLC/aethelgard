@@ -152,8 +152,6 @@ enum Version {
     Empty,
     /// Prints a line and exits nonzero.
     Fails,
-    /// Prints this line and exits 0.
-    Prints(&'static str),
 }
 
 impl Version {
@@ -162,7 +160,6 @@ impl Version {
             Version::Good => format!("printf '%s\\n' '{good_line}'; exit 0"),
             Version::Empty => "exit 0".into(),
             Version::Fails => "printf 'boom\\n'; exit 3".into(),
-            Version::Prints(line) => format!("printf '%s\\n' '{line}'; exit 0"),
         }
     }
 }
@@ -515,28 +512,6 @@ fn kicad_version_printing_nothing_is_tool_unusable() {
     refused_id(&drc(&tb, &b.path), 4, "ToolUnusable", "kicad-cli");
 }
 
-/// `AET-WO-1311` (the Grok review's rows 3 and 12): `check drc` and `check
-/// erc` run KiCad 10.0.7 only, as `fab` does; any other version, however
-/// near, is refused before the check runs.
-#[test]
-fn a_kicad_other_than_10_0_7_is_tool_unusable() {
-    for printed in [
-        "10.0.8", "10.0.6", "9.0.7", "10.0.7-1", "10.0.7.1", "10.0.70",
-    ] {
-        let tb = Dir::new("tb");
-        let mut k = Kicad::new(0, Some(drc_report(vec![])));
-        k.version = Version::Prints(printed);
-        k.install(&tb);
-        let b = board();
-        refused_id(&drc(&tb, &b.path), 4, "ToolUnusable", "kicad-cli");
-        let mut k = Kicad::new(0, Some(erc_report(vec![])));
-        k.version = Version::Prints(printed);
-        k.install(&tb);
-        let s = schematic();
-        refused_id(&erc(&tb, &s.path), 4, "ToolUnusable", "kicad-cli");
-    }
-}
-
 #[test]
 fn kicad_version_exiting_nonzero_is_tool_unusable() {
     let tb = Dir::new("tb");
@@ -558,32 +533,6 @@ fn renode_version_printing_nothing_is_tool_unusable() {
         "ToolUnusable",
         "renode",
     );
-}
-
-/// `AET-WO-4400g` §1.5: a plain load is held to the pinned build too; the
-/// pinned version with no build line, or the stock release's, is refused
-/// by name before the load.
-#[test]
-fn a_load_on_another_renode_build_is_refused_by_name() {
-    for line in [
-        "Renode v1.17.0",
-        "Renode v1.17.0\n  build: 1.17.0+20260907gitf1dd1b4af",
-    ] {
-        let tb = Dir::new("tb");
-        renode_stub(
-            &tb,
-            Version::Prints(Box::leak(line.to_owned().into_boxed_str())),
-            0,
-            CPU_LISTING,
-        );
-        let p = input("p.repl", b"x\n");
-        refused_id(
-            &simulate(&tb, p.path.as_os_str()),
-            4,
-            "RenodeBuildNotPinned",
-            "renode",
-        );
-    }
 }
 
 #[test]

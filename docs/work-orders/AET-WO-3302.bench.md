@@ -259,6 +259,10 @@ Filled by the architect from the session's own record. Scotty was at the bench. 
 - B6.
 - From `4230`'s ruling:
   - `D2CKRDY` after reset;
+    - **Ran 2026-12-24T21:29Z** (AET-WO-3310's kit `eac50b4c`, row REF-151): `RCC.CR` `0x0000c025`, `& 0x00008000` = `0x00008000`, **agree**.
   - programming `BOR_LEV` by `FAB-NOTES`' procedure;
+    - **Ran 2026-12-24T21:29Z** (`bench/aet/bor.sh`, AET-WO-3310 F16): `FLASH_OPTSR_CUR` `0x1bc6aaf0` before, `0x1bc6aafc` after (`BOR_LEV` 00 → 11); the reference's `BOR_LEV` row (REF-152) then reads `0x1bc6aafc`, **agree** (21:29:40Z). `bor.done` records it.
   - the 120 ledger bench rows `4230` generates.
+    - **Ran 2026-12-24T21:29Z** as part of main's 153 (`spike/3310/ref-bench-rows-153.md`, the 120 a subset by value; `spike/3310/README.md`), on main's `sentinel-01-minimal.elf` `6c08709b…aea8`: **153 agree** (the 120 among them), 0 disagree, REF-152 after `bor.sh`.
+    - Results: `~/bench-kit-results/aet-eac50b4c/results-20261224T212919Z.md` and `results-20261224T212940Z.md` on Furnace (`AET-WO-3310.FEEDBACK.md` F20).
 - The scars, written into `northstar.md` §2 and ratified by Scotty once the sensor rows have run: the SPI `MODF` and the H7's synchronisation threshold.

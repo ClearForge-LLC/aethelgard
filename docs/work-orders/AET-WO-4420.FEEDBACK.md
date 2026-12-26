@@ -346,6 +346,110 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
 - **Reduction pass (diff):** nothing to remove. The roots are new facts. `HEADERS` and `SETTINGS` are each stated
   once and named by every set that uses them.
 
+## Stage B1b: each executed tool bound by what it is (Q1 (a), Q2 (a))
+
+- **Rulings:**
+  - Q1 (a), 2026-12-24T14:48Z: set pins in the engine, held to the image manifest.
+  - Q2 (a): a `stand-ins` feature, off by default; the refusal is proven on the release binary.
+  - The split, accepted 15:35Z: B1b records nothing new. Every recorded field goes to B2.
+  - The 18:55Z fence: AET-WO-4426 owns `.github/workflows/` and `ci/`. B1b edits neither.
+- **The binder** (`run.rs`):
+  - `Tool::find` resolves on `PATH` as before, then calls `admit`, and `bound` (cached once per tool and entry in a
+    process) calls `bind`.
+  - `bind` reads the fixed `/TOOLS-MANIFEST` for the tool's paths, at most 4 MiB. The entry found on `PATH` must be
+    one of them.
+  - It hashes every listed regular file itself, at most to the length the file had when opened. Each hash must be
+    the one listed, and the set line must be the engine's `TOOL_SETS` pin.
+  - `TOOL_SETS` is held to `container/TOOLS` by `tool_sets_are_container_tools`.
+  - A refusal is `ToolUnbound`, exit 4, with the tool as its id. It names the first file that differs, or the set.
+- **libngspice:** `analog::bridge` binds the `ngspice-library` set: the library, its code models and `spinit`.
+- **doctor:** each found tool's line carries `bound`. For the bridge, that is the ngspice library's set.
+- **The switch (Q2 (a)):**
+  - `stand-ins` is turned on only by aethelgard-cli's dev-dependency on itself. cargo turns a dev-dependency's
+    features on only when it builds tests.
+  - Measured on a scratch crate first: `cargo test` builds the binary with the feature; `cargo build` and
+    `cargo build --release` build it without.
+  - So `gates` and the shards carry it without a `ci/` edit. Every CI step that runs real tools builds with `cargo
+    build` inside the image, so it runs the binding for real: bench-package, S03, s03-bound and the foreign judge.
+  - Cargo.lock gains one line (aethelgard-cli among its own dependencies) and no package.
+  - **Q7, ruled 19:25Z:** "the self dev-dependency is not a new dependency… Keep it", on one condition: the release
+    build must provably lack `stand-ins`.
+    - **That guard is `container/engine-smoke.sh`'s refusals,** which engine-image.yml runs on the release binary in
+      the engine image. Each stub is refused `ToolUnbound` by name, and the spinit byte refuses `ngspice-library`.
+      They sit in the smoke, not in a Dockerfile `RUN` step, because the smoke already runs that binary under
+      `--network none`. Its mutant, the `stand-ins` guard made `true`, is killed there.
+  - **A correction:** my 18:46Z bus note said Cargo.lock was unchanged. That was a misread; I took an empty output for
+    a pass. It gains the one line above, which my 18:52Z note corrected.
+- **Measured hash cost** in the image, warm: kicad-cli 0.21 s (574 MiB), renode 0.11 s, cargo 0.64 s (1.8 GiB),
+  cargo-kani 0.87 s (2.6 GiB).
+- **Plants** (run.rs, all pass):
+  - a set that binds;
+  - a stub of each of the 6 tools with the right `--version`, its own manifest naming it, refused by its hash
+    against the real pins;
+  - a tool found outside its set;
+  - a file changed after the manifest;
+  - a manifest rewritten for a stub;
+  - a file dropped;
+  - another format, an absent manifest, one over its cap, and a tool with no pin;
+  - a listed `/dev/zero`, refused without reading it (the device plant the 19:25Z ruling asks for);
+  - a test build admits a stand-in.
+- **doctor tests** (doctor_tier1, 17/17 on the host):
+  - a stand-in's line says `bound: false`;
+  - with-tools: every real tool in the image binds, the bridge's library included.
+- **On the release build** (`container/engine-smoke.sh`, run by engine-image.yml):
+  - doctor binds kicad-cli, renode, the bridge, cargo and cargo-kani.
+  - A stub of each, alone first on `PATH`, that runs the real tool (so its `--version` is the real one's) is refused
+    by name. They go one at a time: `prove` finds cargo before cargo-kani, so with all four on `PATH` the cargo
+    refusal names both.
+  - `check drc` with the kicad-cli stub exits 4 and names it.
+  - One byte appended to `spinit` refuses `ngspice-library`. spinit is then put back.
+  - Run locally on a `cargo build` binary in the pinned image, with B1a's manifest at `/TOOLS-MANIFEST` (B1a's image,
+    file for file): all checks passed.
+- **Mutants:** 11, one per guard added, all killed, each log read.
+  - On the smoke: `admit` removed from `Tool::find`, from `analog::bridge`, and the `stand-ins` guard made `true`.
+  - On the plants: the entry check, the per-file check, the set pin, the format line, the cap, a pin byte, and the
+    regular-file check (no hang).
+  - On doctor_tier1: doctor's `bound` forced true.
+- **B1a's prediction, scored:** tools-image run 51831019938 (main `17bf970f`) passed its build and `check`. The CI
+  image's sets equal `container/TOOLS`, so the sysroot did not move.
+- **The IMAGE bump:** `container/IMAGE` → `sha256:8fa6db49…0b44d3`. That is B1a's image, published by tools-image run
+  51831019938 from main `17bf970f` (publish job 160264383356).
+  - Only one layer was new, the `/TOOLS-MANIFEST` layer.
+  - The run's `source` job failed on a transient `curl: (16) Error in the HTTP2 framing layer`, fetching a pinned
+    Debian source. B1a touched nothing it reads; reported for a rerun.
+  - **Pulled on Furnace:** `tool-manifest.sh check` bound 6 sets and 2,974 files to `container/TOOLS`, and the image's
+    `/TOOLS-MANIFEST` is byte for byte the manifest the local smoke mounted.
+  - **In it:** doctor_tier1 with tier 2 passed 18/18 (`the_image_s_tools_bind_to_their_pinned_sets` included), and
+    engine-smoke passed on a `cargo build` binary with nothing mounted.
+  - **Predicted:** no verdict moves (the engine's recorded fields are unchanged, and the sysroot is the pinned one).
+    CI's bench-package jobs score it.
+- **Adversarial pass (B1b):**
+  - **Fixed:** a manifest listing a device or FIFO would have hashed forever. Only regular files are hashed, to their
+    opened length.
+  - **Fail-closed:** paths are compared as the manifest spells them. A `PATH` that reaches a tool through another
+    spelling (`/bin` for `/usr/bin`) is refused, not admitted.
+  - **Fail-closed:** a path `sha256sum` would escape (a backslash or newline) cannot hash to the pin.
+  - **Stated limit:** a file swapped between its hash and its exec, or after the first bind in a process, is not seen.
+  - **Stated limit:** rustc's refusal is proven by the plants and the shared `Tool::find`, not end to end. Only a
+    campaign's header finds rustc.
+- **Reduction pass (diff):** −4 lines net; 1 duplicate removed (a hex encoder; `input::hex` is the crate's); 0 dead
+  paths; 0 protected kept.
+  - **The version pins, removed (ruled 19:25Z):** "remove them, unless one of them gives a distinct, named refusal
+    before the hash would… A second check that can never fire alone is weight."
+    - Neither can fire alone. `Tool::find` binds a tool before any version probe runs, and the bound bytes print the
+      pinned version and build.
+    - **Gone:** `kicad::pinned` and its 4 callers (`check drc`/`erc`, `check support`, `check fill`, doctor),
+      `renode_pinned` and `Stop::renode_build_not_pinned` (`RenodeBuildNotPinned`), and doctor's `pin` and
+      `pinned_for` plumbing and `Probed.build`.
+    - **Kept:** `KICAD_VERSION`, which `fab` writes into the Gerbers, and `RENODE_VERSION` and `RENODE_BUILD`, which the
+      platform and the records name. The build is still read and recorded.
+    - **Tests removed with them:** six pin tests (tools_tier1 2, boot_tier1 2, cli_backlog_tier1 1, doctor_tier1 1),
+      the campaign test's build loop, and the `Version::Prints` stub variant.
+    - **README:** the exit-4 row names `ToolUnbound`, and a paragraph states the binding.
+    - Tier 1 on the host (the bin's unit tests, tools, cli_backlog, doctor, boot, campaign): 648 passed. engine-smoke
+      on the pinless build: all checks passed. Clippy is clean for the workspace, and for the CLI with tier 2 on.
+    - **Net, in this pass:** −209 test lines and −98 source lines (29 added, 127 removed).
+
 ## Adversarial pass (PR 1)
 
 Change review (`clearforge-security-audit`, one read-only `security-reviewer` on the diff at `45a3c6ce`): 2 findings
