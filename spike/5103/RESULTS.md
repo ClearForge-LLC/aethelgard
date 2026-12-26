@@ -41,7 +41,7 @@ The base is `main` `10f9e72e`.
 | Arm | Site | What it does | Honest? |
 |---|---|---|---|
 | A | `ir/family.rs` | `Family::F4`, and `of("STM32F405RGTx")` | the variant only |
-| B1 | `ir/solve.rs:31` `reserved_pins` | F4 joins the H7's arm | yes: the F405 reserves the same balls (SWD PA13/PA14, LSE PC14/PC15, HSE PH0/PH1; DS8626 pinout) |
+| B1 | `ir/solve.rs:31` `reserved_pins` | F4 joins the H7's arm | yes: the F405 reserves the same balls (SWD PA13/PA14, LSE PC14/PC15, HSE PH0/PH1; DS8626 Table 7, pp. 50 and 57) |
 | B2 | `svd-hal/lib.rs:68` `pin_table` | F4 builds from the fetched files | yes |
 | B2' | `svd-hal/lib.rs` `build` | the file names and sha256s are passed in, not the H7's constants | yes |
 | B2'' | `svd-hal/lib.rs` `parse` | the `RefName` check and `PinTable.part` read the F405's part, not `PART` | yes |

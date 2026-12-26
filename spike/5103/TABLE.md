@@ -41,7 +41,7 @@ The classes are `spike/5100/CLASSES.md`'s, applied to what was measured here:
 | 17 | `ir/src/silicon.rs:99` `per_ck_at_reset`, and `:190` `spi_kernel_on` | P350 S, P353 S | lied: SPI1 on `per_ck` at 64 MHz. On the F405, SPI1 is clocked by PCLK2 | R | no kernel select on F4: the bus clock |
 | 18 | `ir/src/solve.rs:1333` `synthesize_timingr` | P390 A | lied: `i2c_timings.timingr`. The F405's I2C (v1) has `CR2.FREQ`, `CCR` and `TRISE`, and no `TIMINGR` | **R** | an I2C v1 timing solve and its own serialised field |
 | 19 | `ir/src/serial.rs:220` `solve_brr` | P336 A | lied, through its kernel clock (BRR 556 at 64 MHz) | A | the formula holds (`USARTDIV`, oversampling 16). Its kernel comes from the F4 tree |
-| 20 | `ir/src/vos.rs:157` `limit_hz` and `:455` `flash_at_reset` | P404 S, P411 S | lied: `vos: scale2` and the H7's flash latency | R | F4's VOS scales and its `FLASH_ACR` table (RM0090 Table 10) |
+| 20 | `ir/src/vos.rs:157` `limit_hz` and `:455` `flash_at_reset` | P404 S, P411 S | lied: `vos: scale2` and the H7's flash latency | R | F4's VOS scales and its `FLASH_ACR` table (RM0090 Table 11, p. 81; `CITATIONS.md`) |
 | 21 | `ir/src/solve.rs:516` `core_supply` | P376 A | lied: `ldo`. The F405 has one regulator and no choice | A | an F4 refuses any declared mode but its own |
 | 22 | `ir/src/speeds.rs:340` `parse_output_speeds` | P400 A | lied in `solve`: `pin_speeds` from DS12117 Table 149. Refused in `generate` (row 25) | A + D | compare `mcu` with the part in `solve` too, and give it an F405 table (DS8626) |
 
