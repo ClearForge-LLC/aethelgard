@@ -1,0 +1,16 @@
+[22:13:53.2360] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/out2/rp2350-tz.repl;  sysbus Tag <0xD0000000 4> "SIO.CPUID" 0x0;  sysbus.uart0 CreateFileBackend @/work/out2/hello-rom-tz-0.uart true;  sysbus LoadBinary @/work/bootrom-combined.bin 0x0;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  emulation RunFor "0.5";  cpu PC;  quit
+[22:13:53.2613] [INFO] System bus created.
+[22:13:53.5292] [INFO] Configuring Security Attribution Unit regions to default: 8
+[22:13:53.5297] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[22:13:53.7075] [INFO] sysbus: Loading block of 32768 bytes length at 0x0.
+[22:13:53.7154] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[22:13:53.9718] [INFO] rp: Machine started.
+[22:13:53.9848] [WARNING] sysbus: [cpu: 0x1000015E] (tag: 'SIO.CPUID') ReadDoubleWord from non existing peripheral at 0xD0000000, returning 0x00000000.
+[22:13:54.4745] [INFO] rp: Machine paused.
+0xeffffffe
+Renode is quitting
+[22:13:54.4882] [INFO] rp: Disposed.
+exit=0

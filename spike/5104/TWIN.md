@@ -1,13 +1,30 @@
 # AET-WO-5104 item 4: the twin, measured not built
 
-**Status: NOT RUN, lock held.** The Renode run was queued on the full-suite lock at 17:54Z. It had not reached the head of the queue by the 21:15Z cut-off.
-- The architect ruled at 20:12Z: "don't run it outside the lock … If it doesn't [reach you], TWIN.md records 'not run: lock held', with the static facts, and FEEDBACK carries it as the open item. The boot then runs in the new week."
-- So there is no Renode boot log. Everything below is held statically, from the built ELF, the SVD and the bootrom release, and nothing in it is a boot result.
-- The 90-minute platform clock never started.
+**Status: RUN, DID NOT BOOT.** The lock reached the run at 20:26Z (run 1, `twin/run1/`); pass 2 waited again and ran at 22:13Z (`twin/run2/`). Neither printed a UART byte. The not-run text this file held at `e740951b` is replaced.
 
-## What is staged (unloaded, untested)
+## Measured
 
-Renode has never loaded the platform or run the driver. The driver is `twin/run-twin.sh`; the copy it runs is at `/scratch/forge/aet-5104-work/twin/`.
+- **Survey:** Renode v1.17.0 (build `1.17.0+20260907gitf1dd1b4af.aet1605`) at `/opt/renode`. It accepts `cpuType: "cortex-m33"`, but with TrustZone off unless `enableTrustZone: true` is set. No RP2040 or RP2350 platform file; the only "RP2" hits are KiCad footprints.
+- **`stub`:** Renode's `UART.PL011` refused the write: "DATA register cannot be written to; UARTEN is disabled!" The stub never set `UARTEN`. That is the stub's error, and the model behaves as a PL011 does.
+- **Every case's first unmapped read is SIO `CPUID` at `0xD0000000`**, from `crt0` at `0x1000015e` and from the bootrom at `0xa4`.
+  - Run 1 tagged it `0xFFFFFFFF`, which reads as "not core 0", so every case took the core-1 path.
+  - Pass 2 tagged it `0x0`.
+- **`hello-norom` with CPUID 0:** the only unmapped access is that read. Then the core faults, and its exception frame is pushed into unmapped space. It ends at PC `0xeffffffe`.
+- **`boot` (the A4 bootrom from its own vector):** after CPUID, the bootrom writes the non-secure SCB alias `0xE002ED88` (unmapped in Renode's NVIC), and NVIC `NonsecureAccessControl`. It then programs the SAU, which is ignored ("CPU without TrustZone implemented"). Then it faults the same way.
+- **`boot-tz`** (`enableTrustZone: true`): the SAU writes are accepted, and `0xE002ED88` is still unmapped. It faults the same way.
+- **Pass 2's tagger had a bug.** After iteration 0 it re-tagged CPUID over the 0, so only each case's iteration 0 (CPUID 0, nothing else tagged) is a measurement. Those logs are the ones kept in `twin/run2/`.
+- The fault itself was not diagnosed: no `CFSR` read, and no trace. That is the next step.
+
+**What boot needs, as measured so far:**
+1. SIO (`0xD0000000`): at least `CPUID`.
+2. Arm v8-M TrustZone on, plus the non-secure SCB alias at `0xE002xxxx`.
+3. Whatever the fault after `CPUID` is.
+
+So the RP2350's twin is not a tag-and-go platform: the blocker is the CPU model's Arm v8-M security state, not a status poll.
+
+## What was run
+
+The first driver is `twin/run-twin.sh`; the copy it runs is at `/scratch/forge/aet-5104-work/twin/`.
 - It has passed `bash -n`, and every `/work` input is present: `rp2350-min.repl`, `stub.bin`, `hello_uart.bin`, `bootrom-combined.bin`.
 - It runs four cases, each for 0.5 s of virtual time, in the pinned image under `capped-run --mem 6G`:
 
@@ -37,15 +54,15 @@ When a case prints nothing, the driver tags the last unmapped read as `0xFFFFFFF
 | TIMER0/1 | the alarm pool, `busy_wait_us`, `time_us_64` | a counter that must advance |
 | PADS_BANK0, PPB (NVIC, VTOR) | `gpio_set_function`, the IRQ setup | NVIC is modelled |
 
-The "likely stall" column is a reading of the SDK's init order, not a measurement. It is P3.3's prediction, and the run will score it.
+The "likely stall" column is a reading of the SDK's init order. The runs never reached any of these blocks.
 
 **What the bootrom is needed for on this path.**
 - `hello_uart` links `rom_func_lookup` (`0x10000e24`). It calls it from three `__preinit_array` entries: `runtime_init_bootrom_reset`, `_bootrom_locking_enable` and `_per_core_bootrom_reset` (INPUTS.md).
 - So a bootless load reaches the ROM table before `main`. The ROM's lookup table must be there, which is case `hello-rom`, or the calls must be answered.
 - Real boot (case `boot`) also needs the bootrom's own work: the `IMAGE_DEF` scan, flash QMI setup and the choice of Arm or RISC-V core. Renode's view of those blocks is unmodelled.
 
-**What the image holds.** The pinned image (`container/IMAGE`, `8fa6db49…`) carries Renode 1.17.0, per the repo's records. Whether it has a `cortex-m33` model and any RP2 file is the run's survey step, and is **not measured**. So P3.1 is open.
+**What the image holds:** measured, in the survey above.
 
-## Predictions this leaves open
+## Predictions
 
-P3.1, P3.2, P3.3 and P3.5 are scored "not run" in FEEDBACK. P3.4 (size) and P3.6 (the bootrom) are scored from the held facts above.
+Scored in FEEDBACK from the runs above.
