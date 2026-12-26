@@ -1434,12 +1434,7 @@ fn check_kicad(
     let mut read_spec_value = None;
     let (rules, spec_sha256) = match spec {
         Some(file) => {
-            let (spec, sha256) = read_spec(Some(file)).map_err(|(refusal, code)| run::Stop {
-                code,
-                kind: refusal.error.kind,
-                id: refusal.error.id,
-                message: refusal.error.message,
-            })?;
+            let (spec, sha256) = read_spec(Some(file)).map_err(stop_of)?;
             let stack = aethelgard_eda::stack::Stack::of(&spec).map_err(undeclared)?;
             let rules = aethelgard_eda::rules::Rules::from_stack(&stack);
             declared = Some(stack);
@@ -1593,12 +1588,7 @@ fn check_support(
     board: &Path,
     spec: &Path,
 ) -> Result<verdict::Verdict, run::Stop> {
-    let (spec, sha256) = read_spec(Some(spec)).map_err(|(refusal, code)| run::Stop {
-        code,
-        kind: refusal.error.kind,
-        id: refusal.error.id,
-        message: refusal.error.message,
-    })?;
+    let (spec, sha256) = read_spec(Some(spec)).map_err(stop_of)?;
     let unreadable = |kind: &'static str| {
         move |message: String| run::Stop {
             code: EXIT_UNREADABLE,
@@ -1733,8 +1723,7 @@ fn power_gate(
             message,
         }
     };
-    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part)
-        .map_err(|e| stop(EXIT_INVALID_SPEC, e.kind())(e.to_string()))?;
+    let table = mcu_pin_table(&spec.mcu.part).map_err(stop_of)?;
     let solved = aethelgard_ir::solve(spec, &table, sha256)
         .map_err(|e| stop(EXIT_INVALID_SPEC, e.kind())(e.to_string()))?;
     let rules = loops::rules(spec, &solved, &table)
@@ -1806,29 +1795,14 @@ fn power_gate(
 type GeneratedBoard = (std::collections::BTreeMap<String, String>, Vec<String>);
 
 fn generated_board(file: &Path) -> Result<GeneratedBoard, run::Stop> {
-    let (spec, sha256) = read_spec(Some(file)).map_err(|(refusal, code)| run::Stop {
-        code,
-        kind: refusal.error.kind,
-        id: refusal.error.id,
-        message: refusal.error.message,
-    })?;
+    let (spec, sha256) = read_spec(Some(file)).map_err(stop_of)?;
     let invalid = |kind: &'static str, id: Option<&str>, message: String| run::Stop {
         code: EXIT_INVALID_SPEC,
         kind,
         id: id.map(str::to_owned),
         message,
     };
-    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).map_err(|err| match err {
-        aethelgard_svd_hal::PinTableError::UnknownPart { .. } => {
-            invalid(err.kind(), Some(&spec.mcu.part), err.to_string())
-        }
-        _ => run::Stop {
-            code: EXIT_INTERNAL,
-            kind: err.kind(),
-            id: None,
-            message: format!("the pin table is unusable: {err}"),
-        },
-    })?;
+    let table = mcu_pin_table(&spec.mcu.part).map_err(stop_of)?;
     let topology = aethelgard_ir::solve(&spec, &table, &sha256)
         .map_err(|err| invalid(err.kind(), err.id(), err.to_string()))?;
     let files = aethelgard_cli::generate::board_tree(&spec, &topology, &table).map_err(|err| {
@@ -3866,12 +3840,52 @@ pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal,
 /// once, by [`aethelgard_ir::family::of`], in `pin_table`'s own words, so
 /// no refusal's kind, text, exit code or order moves.
 fn mcu_family(spec: &Specification) -> Result<aethelgard_ir::family::Family, Refusal> {
-    aethelgard_ir::family::of(&spec.mcu.part).ok_or_else(|| {
-        let err = aethelgard_svd_hal::PinTableError::UnknownPart {
-            part: spec.mcu.part.clone(),
-        };
-        Refusal::new(err.kind(), Some(&spec.mcu.part), err.to_string())
-    })
+    aethelgard_ir::family::of(&spec.mcu.part).ok_or_else(|| unknown_part(&spec.mcu.part))
+}
+
+/// `UnknownPart` for `part`, in `pin_table`'s own words, `id` the part.
+fn unknown_part(part: &str) -> Refusal {
+    let err = aethelgard_svd_hal::PinTableError::UnknownPart {
+        part: part.to_owned(),
+    };
+    Refusal::new(err.kind(), Some(part), err.to_string())
+}
+
+/// `AET-WO-4428` (3): the one mapping of `pin_table`'s refusals, for every
+/// path that loads the MCU's table; each caller keeps its own surface. An
+/// unknown part is the specification's (exit `2`, `id` the part, D3-i); any
+/// other kind is the vendored table failing its own check, which only a
+/// corrupted build causes (exit `70`).
+pub(crate) fn mcu_pin_table(part: &str) -> Result<aethelgard_ir::PinTable, (Refusal, u8)> {
+    aethelgard_svd_hal::pin_table(part).map_err(|err| pin_table_refusal(part, &err))
+}
+
+/// [`mcu_pin_table`]'s refusal for `err`, apart so a test can hand it the
+/// kinds only a corrupted build produces.
+fn pin_table_refusal(part: &str, err: &aethelgard_svd_hal::PinTableError) -> (Refusal, u8) {
+    match err {
+        aethelgard_svd_hal::PinTableError::UnknownPart { .. } => {
+            (unknown_part(part), EXIT_INVALID_SPEC)
+        }
+        _ => (
+            Refusal::new(
+                err.kind(),
+                None,
+                format!("the pin table is unusable: {err}"),
+            ),
+            EXIT_INTERNAL,
+        ),
+    }
+}
+
+/// A refusal and its exit code, as a tool subcommand's `Stop`.
+pub(crate) fn stop_of((refusal, code): (Refusal, u8)) -> run::Stop {
+    run::Stop {
+        code,
+        kind: refusal.error.kind,
+        id: refusal.error.id,
+        message: refusal.error.message,
+    }
 }
 
 /// `AET-WO-1210` (`AET-WO-1209` §1.3, rule 3): on a drawn board, every
@@ -3937,9 +3951,10 @@ fn drawing_holds(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
 /// emitted and read. The load and its pins are the drawing's, as the emitter
 /// draws them, so `validate` names it first, with the gate's kind and
 /// message, on a drawn board (only a drawn board reaches the gate); the gate
-/// stays as the late guard. The load is the gate's (`load_of` in
-/// `aethelgard_eda::supply`): a radio module on its own rail, apart from the
-/// MCU's, is the load there; on any other domain, the MCU.
+/// stays as the late guard. The load and the message are the gate's own
+/// (`aethelgard_eda::supply::load_of` and `no_pin_message`, `AET-WO-4428`): a
+/// radio module on its own rail, apart from the MCU's, is the load there; on
+/// any other domain, the MCU. The MCU is found in the drawing, not the board.
 fn limits_loaded(
     spec: &Specification,
     drawing: &aethelgard_eda::schematic::Drawing,
@@ -3958,19 +3973,13 @@ fn limits_loaded(
     };
     for (i, limit) in power.drop_limits.iter().enumerate() {
         let d = &limit.domain;
-        let load = spec
-            .declared_radio_modules()
-            .iter()
-            .find(|m| &m.supply == d && m.supply != spec.mcu.supply)
-            .map_or(mcu.as_str(), |m| m.reference.as_str());
+        let load = aethelgard_eda::supply::load_of(spec, d, mcu);
         for side in [d.as_str(), "GND"] {
-            if !drawn.get(load).is_some_and(|nets| nets.contains(side)) {
+            if !drawn.get(&load).is_some_and(|nets| nets.contains(side)) {
                 return Err(Refusal::new(
                     aethelgard_cli::check_kinds::SUPPLY_TERMINAL_MISSING,
                     Some(d),
-                    format!(
-                        "the load {load} has no pin on `{side}`, so the drop limit on `{d}` judges nothing"
-                    ),
+                    aethelgard_eda::supply::no_pin_message(&load, side, d),
                 )
                 .at(Some(&format!("power.drop_limits[{i}].domain"))));
             }
@@ -4109,7 +4118,7 @@ fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Re
     // Why no ledger exists, by the step that failed, never by that step's
     // text: a solve refusal quotes the specification's own strings, which
     // must not reach this message (`AET-WO-1610` (5), adversarial review 1).
-    let built = aethelgard_svd_hal::pin_table(&spec.mcu.part)
+    let built = mcu_pin_table(&spec.mcu.part)
         .map_err(|_| "the part has no pin table")
         .and_then(|table| {
             let topology = aethelgard_ir::solve(spec, &table, sha256)
@@ -4386,18 +4395,15 @@ fn solve_spec_admitting(
     sha256: &str,
     injected: &std::collections::BTreeSet<String>,
 ) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
-    let table = match aethelgard_svd_hal::pin_table(&spec.mcu.part) {
+    let table = match mcu_pin_table(&spec.mcu.part) {
         Ok(table) => table,
-        Err(err @ aethelgard_svd_hal::PinTableError::UnknownPart { .. }) => {
-            let refusal = Refusal::new(err.kind(), Some(&spec.mcu.part), err.to_string());
-            return Err(emit(&refusal, EXIT_INVALID_SPEC));
-        }
         // The vendored table failed its own check: a corrupted build, not a
         // bad specification. Nothing on stdout, as for exit 70.
-        Err(err) => {
-            diagnose(&format!("the pin table is unusable: {err}"));
+        Err((refusal, EXIT_INTERNAL)) => {
+            diagnose(&refusal.error.message);
             return Err(ExitCode::from(EXIT_INTERNAL));
         }
+        Err((refusal, code)) => return Err(emit(&refusal, code)),
     };
     match aethelgard_ir::solve_admitting(spec, &table, sha256, injected) {
         Ok(topology) => Ok((topology, table)),
@@ -4726,6 +4732,53 @@ fn diagnose(message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `AET-WO-4428` (3), D3-i: every path's unknown MCU part is refused with
+    /// the part as `id`, exit 2, in `pin_table`'s words. `check drc --spec`
+    /// gave `id: null` through its own mapping; with `power` declared the
+    /// library refuses such a part first (`PowerPartUnknown`: the only `mcu`
+    /// row has a table), so the one mapping is what holds it.
+    #[test]
+    fn an_unknown_part_is_the_specifications_with_the_part_as_id() {
+        let Err((r, code)) = mcu_pin_table("NOTAPART") else {
+            panic!("NOTAPART has no table")
+        };
+        assert_eq!(code, EXIT_INVALID_SPEC);
+        assert_eq!(r.error.kind, "UnknownPart");
+        assert_eq!(r.error.id.as_deref(), Some("NOTAPART"));
+        assert_eq!(
+            r.error.message,
+            "no pin table for part `NOTAPART`; only `STM32H753ZITx` is known"
+        );
+        let u = unknown_part("NOTAPART");
+        assert_eq!(
+            (u.error.kind, u.error.id, u.error.message),
+            (r.error.kind, r.error.id, r.error.message),
+            "mcu_family's refusal is the table's"
+        );
+        assert!(mcu_pin_table("STM32H753ZITx").is_ok());
+    }
+
+    /// `AET-WO-4428` (3): a table failing its own check is a corrupted build,
+    /// exit 70, never the specification's 2, on every path the mapping serves.
+    #[test]
+    fn a_table_failing_its_own_check_is_internal() {
+        use aethelgard_svd_hal::PinTableError as E;
+        for err in [
+            E::SourceHashMismatch {
+                file: "f",
+                expected: "e",
+                actual: "a".into(),
+            },
+            E::MalformedSource { detail: "d".into() },
+        ] {
+            let (r, code) = pin_table_refusal("STM32H753ZITx", &err);
+            assert_eq!(code, EXIT_INTERNAL, "{err}");
+            assert_eq!(r.error.kind, err.kind());
+            assert_eq!(r.error.id, None);
+            assert_eq!(r.error.message, format!("the pin table is unusable: {err}"));
+        }
+    }
 
     /// `AET-WO-4418` T9 (ruled Q8): a model's copy that does not hash to its
     /// pin is refused `ModelPinMismatch`; its pin passes.

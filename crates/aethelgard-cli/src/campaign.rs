@@ -518,8 +518,9 @@ fn prepare_droop(
                 format!("the specification has no domain `{}`", droop.domain),
             )
         })?;
-    let table = aethelgard_svd_hal::pin_table(&spec.mcu.part)
-        .map_err(|e| refuse(e.kind(), format!("the pin table is unusable: {e}")))?;
+    // After the solve, so only the table's own check can fail here.
+    let table = crate::mcu_pin_table(&spec.mcu.part)
+        .map_err(|(r, _)| refuse(r.error.kind, r.error.message))?;
     let decoupling = aethelgard_eda::schematic::decoupling_picofarads(spec, topology, &table)
         .map_err(|e| refuse(e.kind(), format!("the emitter's decoupling: {e}")))?;
     let decoupling_picofarads = decoupling.get(&droop.domain).copied().unwrap_or(0);
