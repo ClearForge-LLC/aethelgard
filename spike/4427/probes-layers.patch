@@ -1,0 +1,443 @@
+diff --git a/crates/aethelgard-cli/src/fill.rs b/crates/aethelgard-cli/src/fill.rs
+index f714c2d8..759fe80b 100644
+--- a/crates/aethelgard-cli/src/fill.rs
++++ b/crates/aethelgard-cli/src/fill.rs
+@@ -203,6 +203,12 @@ pub fn check(
+     let (code, sandbox, mut findings, always) = refill(0, "always")?;
+     // Its findings are the islands kept on purpose (`isolated_copper`): not judged.
+     let (_, _, _, kept) = refill(1, "never")?;
++    // PROBE-4427-KEEP (kit only, reverted): the two re-saves, copied out.
++    if let Some(d) = std::env::var_os("AET_PROBE_KEEP") {
++        let d = std::path::PathBuf::from(d);
++        let _ = fs::copy(&copies[0], d.join("always.kicad_pcb"));
++        let _ = fs::copy(&copies[1], d.join("never.kicad_pcb"));
++    }
+ 
+     let islands = fill::islands(&kept, &always).map_err(unreadable("SavedBoardUnreadable"))?;
+     let touches = fill::contacts(&tree, &zones, &always).map_err(unreadable("BoardUnreadable"))?;
+diff --git a/crates/aethelgard-eda/src/pcb.rs b/crates/aethelgard-eda/src/pcb.rs
+index bad3a146..a52344ce 100644
+--- a/crates/aethelgard-eda/src/pcb.rs
++++ b/crates/aethelgard-eda/src/pcb.rs
+@@ -610,21 +610,26 @@ fn place(
+     };
+     let mut grouped = Vec::with_capacity(order.len());
+     for &i in order.iter().filter(|&&i| anchored(i).is_none()) {
+-        grouped.push(i);
+-        let reference = items[i].part.reference.as_str();
+-        // `seq` is unique among one IC's anchored parts (the emitter counts
+-        // them), so the reference never decides here: it only keeps a
+-        // hand-built design that repeats a `seq` deterministic.
+-        let mut own: Vec<(bool, usize, &str, usize)> = (0..items.len())
+-            .filter_map(|j| match anchored(j) {
+-                Some((ic, unbounded, seq)) if ic == reference => {
+-                    Some((unbounded, seq, items[j].part.reference.as_str(), j))
+-                }
+-                _ => None,
+-            })
+-            .collect();
+-        own.sort_unstable();
+-        grouped.extend(own.into_iter().map(|(_, _, _, j)| j));
++        // `AET-WO-4423` A2: an anchored part may own anchored parts in turn
++        // (a bound monitor's bypass), which follow it straight after.
++        let mut next = vec![i];
++        while let Some(k) = next.pop() {
++            grouped.push(k);
++            let reference = items[k].part.reference.as_str();
++            // `seq` is unique among one IC's anchored parts (the emitter counts
++            // them), so the reference never decides here: it only keeps a
++            // hand-built design that repeats a `seq` deterministic.
++            let mut own: Vec<(bool, usize, &str, usize)> = (0..items.len())
++                .filter_map(|j| match anchored(j) {
++                    Some((ic, unbounded, seq)) if ic == reference => {
++                        Some((unbounded, seq, items[j].part.reference.as_str(), j))
++                    }
++                    _ => None,
++                })
++                .collect();
++            own.sort_unstable();
++            next.extend(own.into_iter().rev().map(|(_, _, _, j)| j));
++        }
+     }
+     if grouped.len() != order.len() {
+         return Err(EmitError::Internal(
+@@ -652,6 +657,14 @@ fn place(
+     // in the group's own order (a regulator the module owns before its
+     // block), each IC's anchored parts in their draw sequence as grouped
+     let key = |i: &usize| {
++        // `AET-WO-4423` A2: a part anchored to an anchored IC (a bound
++        // monitor's bypass) sorts as that IC does, so it follows it straight.
++        let up = |i: usize| {
++            let o = items[i].part.owner.as_ref()?;
++            let k = (0..items.len()).find(|&k| items[k].part.reference == o.ic)?;
++            anchored(k).is_some().then_some(k)
++        };
++        let i = &up(*i).unwrap_or(*i);
+         let o = items[*i].part.owner.as_ref();
+         let ic = o.map_or(items[*i].part.reference.as_str(), |o| o.ic.as_str());
+         let head = radio
+@@ -722,15 +735,19 @@ fn place(
+         // largest anchored part, plus [`IC_GAP_NM`], so that part can sit on
+         // any side of the pins it serves. ICs packed at [`IC_GAP_NM`] took
+         // that room on the Sentinel-02 fixture (measured: FEEDBACK §1.4).
++        // `AET-WO-4423` A2: a part that is itself anchored keeps none, so it
++        // can reach the pin it is anchored to, and an anchored IC (a bound
++        // monitor) takes no room from the IC it serves.
+         let reference = item.part.reference.as_str();
+         let reserve = items
+             .iter()
+-            .filter(|x| anchored_to(x.part, reference))
++            .filter(|x| anchored_to(x.part, reference) && !is_ic(x.part))
+             .map(|x| {
+                 let k = x.geometry.keep;
+                 (k.x1 - k.x0).max(k.y1 - k.y0) + IC_GAP_NM
+             })
+-            .max();
++            .max()
++            .filter(|_| anchored(i).is_none());
+         anchor_of[i] = Some(anchor);
+         rule[i] = Rule {
+             reserve,
+@@ -1377,13 +1394,28 @@ fn compact(
+         return Ok(());
+     };
+     // Connectors are not placed yet, so none is a group.
++    // `AET-WO-4423` A2: an IC anchored to another (a bound monitor) moves
++    // with that IC's group, its own parts with it, and heads none.
++    let held = |j: usize| {
++        !is_ic(items[j].part)
++            || items[j]
++                .part
++                .owner
++                .as_ref()
++                .is_some_and(|o| o.anchor.is_some())
++    };
+     let mut groups: Vec<Vec<usize>> = (0..items.len())
+-        .filter(|&i| Some(i) != mcu && is_ic(items[i].part) && placed[i].is_some())
++        .filter(|&i| Some(i) != mcu && !held(i) && placed[i].is_some())
+         .map(|i| {
+             let mut members = vec![i];
+-            members.extend(
+-                (0..items.len()).filter(|&j| anchor_of[j] == Some(i) && !is_ic(items[j].part)),
+-            );
++            let mut k = 0;
++            while k < members.len() {
++                let head = members[k];
++                members.extend(
++                    (0..items.len()).filter(|&j| anchor_of[j] == Some(head) && held(j)),
++                );
++                k += 1;
++            }
+             members
+         })
+         .collect();
+@@ -2939,7 +2971,18 @@ fn radio_band_at(
+     // nothing, so the block never deepens the strip the corner sets across
+     // the board; it spreads sideways instead.
+     let module = &items[anchor].part.reference;
+-    let own = |j: usize| j == anchor || anchored_to(items[j].part, module);
++    // `AET-WO-4423` A2: and a part anchored to one of those (a bound
++    // monitor's bypass).
++    let own = |j: usize| {
++        let to = |x: usize, ic: &str| anchored_to(items[x].part, ic);
++        j == anchor
++            || to(j, module)
++            || items[j]
++                .part
++                .owner
++                .as_ref()
++                .is_some_and(|o| (0..items.len()).any(|k| items[k].part.reference == o.ic && to(k, module)) && to(j, &o.ic))
++    };
+     let below = (!own(i))
+         .then(|| {
+             (0..items.len())
+@@ -2997,11 +3040,21 @@ fn radio_group(items: &[Item<'_>]) -> Result<Vec<usize>, EmitError> {
+     let owned_by = |ic: &str, i: usize| items[i].part.owner.as_ref().is_some_and(|o| o.ic == ic);
+     let mut out = vec![m];
+     out.extend((0..items.len()).filter(|&i| anchored_to(items[i].part, reference)));
++    // `AET-WO-4423` A2: and the parts anchored to those (a bound monitor's
++    // bypass), so they move with the module too.
++    let mut k = 1;
++    while k < out.len() {
++        let ic = items[out[k]].part.reference.as_str();
++        out.extend((0..items.len()).filter(|&i| anchored_to(items[i].part, ic)));
++        k += 1;
++    }
+     // `AET-WO-4411` (a): the regulator the module owns (its supply's), then
+     // the parts that regulator owns, anchored ones first, so the block is
+     // placed beside the module and moves with it. A board whose module
+-    // owns no IC gains nothing here.
+-    for r in (0..items.len()).filter(|&i| owned_by(reference, i) && is_ic(items[i].part)) {
++    // owns no IC gains nothing here; an IC anchored to it is above.
++    for r in (0..items.len()).filter(|&i| {
++        owned_by(reference, i) && is_ic(items[i].part) && !anchored_to(items[i].part, reference)
++    }) {
+         out.push(r);
+         let ic = items[r].part.reference.as_str();
+         let (anchored, loose): (Vec<usize>, Vec<usize>) = (0..items.len())
+@@ -3574,6 +3627,24 @@ fn copper(
+             uuid_sx(&format!("{project}/via/{}/{} {}", v.net, v.at.0, v.at.1)),
+         ]));
+     }
++    // PROBE-4427-A (kit only, reverted): a `GND` through via at each point of
++    // `AET_PROBE_STITCH` (`x_mm,y_mm;…`), written on the final board alone.
++    if let Ok(list) = std::env::var("AET_PROBE_STITCH") {
++        let mm_nm = |v: &str| (v.trim().parse::<f64>().expect("mm") * 1e6).round() as i64;
++        for p in list.split(';').filter(|p| !p.trim().is_empty()) {
++            let (x, y) = p.split_once(',').expect("x,y");
++            let at = (mm_nm(x), mm_nm(y));
++            out.push(Sx::List(vec![
++                Sx::atom("via"),
++                at_sx("at", at),
++                Sx::node("size", &[&mm(stack.rule("GND").via_nm)]),
++                Sx::node("drill", &[&mm(stack.rule("GND").drill_nm)]),
++                Sx::List(vec![Sx::atom("layers"), Sx::str("F.Cu"), Sx::str("B.Cu")]),
++                net("GND"),
++                uuid_sx(&format!("{project}/via/GND/{} {}", at.0, at.1)),
++            ]));
++        }
++    }
+     for a in &routed.arrays {
+         for &at in &a.at {
+             out.push(Sx::List(vec![
+diff --git a/crates/aethelgard-eda/src/route.rs b/crates/aethelgard-eda/src/route.rs
+index b79b00ae..f6f0c25c 100644
+--- a/crates/aethelgard-eda/src/route.rs
++++ b/crates/aethelgard-eda/src/route.rs
+@@ -198,6 +198,8 @@ const BANS: usize = 16;
+ const SOFT_COST: u32 = 400;
+ /// What a contested node costs every later search, each time contested.
+ const HISTORY_COST: u32 = 40;
++/// PROBE-4427-B: what a dear node costs a sense branch.
++const PROBE_DEAR: u32 = 2_000;
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+ pub enum Layer {
+@@ -1040,6 +1042,11 @@ struct Router<'a> {
+     banned: BTreeSet<usize>,
+     /// Whether searches may not change layer: a pair's breakouts (§1.3).
+     no_vias: bool,
++    /// PROBE-4427-B (kit only, reverted): F.Cu nodes a sense branch pays
++    /// [`PROBE_DEAR`] more for (`AET_PROBE_DEAR`, `x0,y0,x1,y1;…` mm), and
++    /// whether a branch is being searched.
++    probe_dear: Vec<bool>,
++    in_branch: bool,
+     /// By net: laid with no via (`AET-WO-4240c`, an oscillator net).
+     via_free: Vec<bool>,
+     /// Each net's price for a via (`AET-WO-1314`).
+@@ -1823,6 +1830,21 @@ impl<'a> Router<'a> {
+             history: [vec![0; n], vec![0; n]],
+             banned: BTreeSet::new(),
+             no_vias: false,
++            probe_dear: {
++                let mut dear = vec![false; n];
++                if let Ok(list) = std::env::var("AET_PROBE_DEAR") {
++                    let mm = |v: &str| (v.trim().parse::<f64>().expect("mm") * 1e6).round() as i64;
++                    for r in list.split(';').filter(|r| !r.trim().is_empty()) {
++                        let v: Vec<i64> = r.split(',').map(mm).collect();
++                        let rect = Rect { x0: v[0], y0: v[1], x1: v[2], y1: v[3] };
++                        for m in grid.nodes(rect) {
++                            dear[m] = true;
++                        }
++                    }
++                }
++                dear
++            },
++            in_branch: false,
+             via_cost: vec![VIA_COST; count],
+             via_free: vec![false; count],
+             cuts,
+@@ -2124,7 +2146,8 @@ impl<'a> Router<'a> {
+                     } else {
+                         0
+                     };
+-                    let seen = self.history[l.index()][m];
++                    let seen = self.history[l.index()][m]
++                        + if self.in_branch && l == Layer::F && self.probe_dear[m] { PROBE_DEAR } else { 0 };
+                     let tc = c + step + bend + corridor + seen + extra;
+                     moves.push((id(l, m, dir), m, tc, from));
+                 }
+@@ -2737,7 +2760,9 @@ impl<'a> Router<'a> {
+             self.fence = Some(self.fence_of(net, &rest));
+             let no_vias = self.no_vias;
+             self.no_vias |= !vias;
++            self.in_branch = true;
+             let done = self.route_net(net, &mine);
++            self.in_branch = false;
+             self.no_vias = no_vias;
+             done?;
+         }
+@@ -6047,7 +6072,21 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
+         let met = via_layers
+             .get(&v.at)
+             .map_or(0, |m| m.iter().filter(|&&b| b).count());
+-        if met < 2 {
++        // PROBE-4427-A (kit only, reverted): a listed stitch meets its plane
++        // and the outer fill, which this judge does not model.
++        let stitch = v.net == "GND"
++            && std::env::var("AET_PROBE_STITCH").is_ok_and(|l| {
++                l.split(';').any(|p| {
++                    p.split_once(',').is_some_and(|(x, y)| {
++                        let mm = |s: &str| (s.trim().parse::<f64>().unwrap_or(f64::NAN) * 1e6).round() as i64;
++                        (mm(x), mm(y)) == v.at
++                    })
++                })
++            });
++        if stitch {
++            eprintln!("PROBE-4427-A-LAYERS {:?} F-track,B,plane = {:?}", v.at, via_layers.get(&v.at));
++        }
++        if met < 2 && !(stitch && met == 1) {
+             return Err(format!(
+                 "via {:?} is not joined on two of the layers it crosses",
+                 v.at
+diff --git a/crates/aethelgard-eda/src/schematic.rs b/crates/aethelgard-eda/src/schematic.rs
+index 95dc72ed..43bcf242 100644
+--- a/crates/aethelgard-eda/src/schematic.rs
++++ b/crates/aethelgard-eda/src/schematic.rs
+@@ -1955,6 +1955,8 @@ pub(crate) fn design(
+     radio::draw(&mut b)?;
+     // `AET-WO-4415` g2: after it, for the same reason.
+     ground_tie(&mut b)?;
++    // `AET-WO-4423` A2: after every part, so no reference or sequence moves.
++    power::bind_monitors(&mut b)?;
+     Ok((b.parts, b.rails))
+ }
+ 
+diff --git a/crates/aethelgard-eda/src/schematic_power.rs b/crates/aethelgard-eda/src/schematic_power.rs
+index a5c3bcc2..2919ebd2 100644
+--- a/crates/aethelgard-eda/src/schematic_power.rs
++++ b/crates/aethelgard-eda/src/schematic_power.rs
+@@ -613,6 +613,55 @@ fn rail_monitor(
+     Ok(())
+ }
+ 
++/// PROBE-4427-C (kit only, reverted; from `AET-WO-4423` A2's WIP): with
++/// `AET_PROBE_ANCHOR` set, each bound monitor's `GND` pin is anchored to its
++/// anchor part's ground pad (`9` when it has one), so its ground branch is
++/// short; its bypass follows it (the WIP's placer hunks). No loop rule.
++pub(super) fn bind_monitors(b: &mut Builder<'_>) -> Result<(), EmitError> {
++    if std::env::var_os("AET_PROBE_ANCHOR").is_none() {
++        return Ok(());
++    }
++    let bindings =
++        aethelgard_ir::supervisor::bindings(b.spec).map_err(EmitError::InvalidSpecification)?;
++    let mut done = BTreeSet::new();
++    for bound in bindings.into_iter().filter(aethelgard_ir::supervisor::Binding::is_anchor) {
++        if !done.insert(bound.monitor.clone()) {
++            continue;
++        }
++        let ground = bound
++            .tap_ground
++            .iter()
++            .find(|g| g.as_str() == "9")
++            .or_else(|| bound.tap_ground.first())
++            .cloned()
++            .ok_or_else(|| refuse(&bound.monitor, "an anchor part with no ground pin"))?;
++        let seq = b
++            .parts
++            .iter()
++            .filter(|p| {
++                p.owner
++                    .as_ref()
++                    .is_some_and(|o| o.ic == bound.tap_part && o.anchor.is_some())
++            })
++            .count();
++        let monitor = b
++            .parts
++            .iter_mut()
++            .find(|p| p.reference == bound.monitor)
++            .ok_or_else(|| refuse(&bound.monitor, "a bound monitor that is not drawn"))?;
++        monitor.owner = Some(crate::schematic::Owner {
++            ic: bound.tap_part,
++            anchor: Some(crate::schematic::Anchor {
++                pads: vec![(bound.monitor_gnd, ground)],
++                loop_rule: None,
++                seq,
++            }),
++            decouples: false,
++        });
++    }
++    Ok(())
++}
++
+ /// A rail monitor's tie beside its part's supply pad (`AET-WO-4424`).
+ const TIE_NM: i64 = 3_000_000;
+ const TIE_RULE: &str = "AET-WO-4424, ruled 2026-12-24T09:53Z R2, R3: the tie beside the bound part's supply pad (3.0 mm, an engine choice: the credit rests on the leg's drop bounded from the copper by `extract`, never on this distance)";
+diff --git a/spike/4427/STOP.md b/spike/4427/STOP.md
+index 63889ace..e6462ca9 100644
+--- a/spike/4427/STOP.md
++++ b/spike/4427/STOP.md
+@@ -6,7 +6,7 @@ Measured 2026-12-25 19:18Z–23:49Z, **parked at the 01:00Z window with the full
+ 
+ ## The answer
+ 
+-**Status: parked, not yet the stop.** Every screen is measured: emit, `check drc`, both fills, KiCad's pieces, the engine's pours, branch length. The full runs (`extract` and `verify --fab-out`: credits, windows, package) did not get the suite lock before the window. They are queued overnight for (c) then (a), and they need no ruling or push to finish. The stop proper comes once they land.
++**Status:** the screens and both `extract` runs are measured. `verify --fab-out` is being rerun: the first attempt couldn't find the bridge, which was my setup error.
+ 
+ **Provisional recommendation: (c), U32's ground pin anchored to U30's ground pad, if its full run credits both sense branches and `verify --fab-out` writes the package.** It wins back the most copper against main (449.0 mm²) and cuts the keep-out from 62.1 to 5.8 mm². It needs no new check and no exemption, and it is the cheapest to build. The price is a re-placed board: `ci/expect/` moves broadly, and U10's F.Cu margin narrows to 20 mm². **(a) is second:** 379.5 mm² with the board otherwise byte-identical, but only through a via-judge exemption (§7). **(b) is none.**
+ 
+@@ -38,8 +38,8 @@ Two measures of what each option wins back, both kept, because they disagree for
+ | Option | Change (probe) | Islands, mm² own: `base` → `a3` | Won back, own / abs | Predicted won | U11 F.Cu engine / KiCad (R5 ≥ 700) | Engine < KiCad, all 9 | drc | Emit (n = 1), rung | Branch | `ci/expect/` moves | Cost if built (production + tests) |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+ | main | none | 135 / 709.915 → 147 / 1,092.916 (loss 12, 383.001) | – | – | 1,597 / 1,706.0 | yes (tightest U13 F: 941 < 1,024.0) | 0 | 86 s, 3 | 100.0 mm | – | – |
+-| **(a)** stitch | 8 `GND` through vias, one in each stranded piece that fits one, written in `pcb.rs`; judge exemption | 135 / 709.915 → 139 / 713.464 (loss 4, 3.549) | 8 islands, 379.452 / 379.452 | 9 islands, 381–382 (**missed**: 8 fit; the 2.494 mm² piece has no room) | 1,597 / 1,706.0 (unmoved) | yes; U13.9 F still 1,024.0, **the split isn't recovered** | 0; board = main + 8 vias, nothing else moves | 45 s (unexplained, see notes), 3 | 100.0 | `s03-bound-fill.tsv` `a3` block (8 rows, totals, sha); `sentinel-03.json`: full run pending | 350–600 + 250–350 (raised from 250–450: an engine island finder after the last rung, grid placement, a judge that models the F.Cu fill join) |
+-| **(c)** move U32 | `bind_monitors`: U32.1 anchored to U30.9; A2's `pcb.rs` chain hunks | 139 / 642.106 → 140 / 643.945 (loss 1, 1.839) | own 381.2 of 383.0; abs 7 islands, 448.971 | ≥ 10 islands, ≥ 345 | 1,732 / 1,824.7 | yes; U10 F 1,520 (need 1,500; main 1,549), U13 F 1,179 < 1,286.5 | 0 | 31 s, **2** | **4.12 mm** (pred. 3–12); keep-out 62.055 → 5.797 mm², 41 → 15 points | both fill blocks; `sentinel-03.json` broadly (outline, windows, credits' figures: full run pending) | 150–250 + 100–200 (probe: `schematic_power.rs` +49, A2's `pcb.rs` +123/−24) |
++| **(a)** stitch | 8 `GND` through vias, one in each stranded piece that fits one, written in `pcb.rs`; judge exemption | 135 / 709.915 → 139 / 713.464 (loss 4, 3.549) | 8 islands, 379.452 / 379.452 | 9 islands, 381–382 (**missed**: 8 fit; the 2.494 mm² piece has no room) | 1,597 / 1,706.0 (unmoved) | yes; U13.9 F still 1,024.0, **the split isn't recovered** | 0; board = main + 8 vias, nothing else moves | 45 s (unexplained, see notes), 3 | 100.0 | `s03-bound-fill.tsv` `a3` block (8 rows, totals, sha); `sentinel-03.json`: `tap`, `ground`, `bottom` and U31.B's credit, by 7–34 µΩ/µV | 350–600 + 250–350 (raised from 250–450: an engine island finder after the last rung, grid placement, a judge that models the F.Cu fill join) |
++| **(c)** move U32 | `bind_monitors`: U32.1 anchored to U30.9; A2's `pcb.rs` chain hunks | 139 / 642.106 → 140 / 643.945 (loss 1, 1.839) | own 381.2 of 383.0; abs 7 islands, 448.971 | ≥ 10 islands, ≥ 345 | 1,732 / 1,824.7 | yes; U10 F 1,520 (need 1,500; main 1,549), U13 F 1,179 < 1,286.5 | 0 | 31 s, **2** | **4.12 mm** (pred. 3–12); keep-out 62.055 → 5.797 mm², 41 → 15 points | both fill blocks; `sentinel-03.json` broadly: every window bound, both credits' figures | 150–250 + 100–200 (probe: `schematic_power.rs` +49, A2's `pcb.rs` +123/−24) |
+ | (b) round 2 | branch-only cost 2,000 on F.Cu nodes in 27 grown island boxes | 152 / 761.697 → 160 / 897.986 (loss 8, 136.289) | own 246.7; **abs 194.9** (+13 islands) | 150–270 own | 1,677 / 1,820.1 | yes | 0 | 67 s, 3 | 124.5 (+24.5; pred. +5–25) | both fill blocks; `sentinel-03.json` `branch` bounds | 300–600 + 200–300 |
+ | (b) round 3 | 33 boxes | 156 / 856.809 → 164 / 882.613 (loss 8, 25.804) | own 357.2; **abs 210.3** (+17 islands) | – | 1,429 / 1,533.5 | yes | 0 | 109 s (+27%), **6** | 115.6 | as round 2 | as round 2 |
+ 
+@@ -59,25 +59,40 @@ The predictions this departs from, besides those marked above:
+ - **(c) is the A2 WIP's `pcb.rs` hunks, plus a new `bind_monitors`** (`schematic_power.rs`) that anchors a bound monitor's ground pin to its tap part's ground pad (U32.1 to U30.9). It emitted at the first try, at seed 0.
+ - **Emit times are n = 1, and some are unexplained.** The stitched board (`aw`), routed exactly as main, emitted in 45 s against main's 86 s at load 13–16. The probe sets nothing for the router there, so the difference is the box, not the option. Read emit times as provisional (±50% on this box today).
+ 
+-## The full runs: queued, not yet run
++## The full runs
+ 
+-- **Queued as** `fulls2.sh` (kit), under `~/.cache/aet-architect/full-suite.lock` with `flock -o`: (c) then (a). Each runs `extract` and `verify --fab-out` side by side in one container, at 24 GiB with swap 0. Results land in the kit as `s-c1/x.json`, `fab.json` and `package/`, and the same for `s-aw/`.
+-- **The lock** was held 19:43–23:08Z. My first batch then failed at once: an unquoted heredoc expanded the image path to empty, so it ran nothing, on the host or in the image.
+-- **To judge on landing:**
+-  - `ci/s03-expect.py` on each `x.json`: windows, credits by name, and fab;
+-  - the engine pours from `extract` against `pieces.tsv`. For (a), U13 F inverts if `extract` credits the stitched islands to U13.9's piece;
+-  - (a)'s FAB-NOTES credits.
+-- **Not run:**
+-  - the other-board hash list for the recommended option;
+-  - the inertness re-check of the current probe binary (`b92c36a5`, no env, expect board `1a1bad12`; last checked on `ebb913d1`);
+-  - repeat emit timings;
+-  - the per-stitch judged layer above.
++**`extract`** ran 2026-12-26 03:03–03:55Z, under the suite lock, in the image, on probe build `b92c36a5`: (c) took 1,188 s and (a) 1,294 s, at load 7–14. Both exit 0 with verdict pass and no findings. Each is judged by `ci/s03-expect.py … windows` and leaf by leaf (`kit/wdiff.py`).
++
++| | (a) stitch (`s-aw`) | (c) move U32 (`s-c1`) |
++|---|---|---|
++| U30 credited, by name | yes, **word for word** as committed | yes, figures moved: leg drop 2.533 → 2.159 mV |
++| U31.B credited, by name | yes, **figures moved**: ground leg 129.568 → 129.602 mV, total 236.666 → 236.700 mV | yes, figures moved: tie 63.2 → 64.3 mm, leg 107.098 → 86.389 mV, ground leg 129.332 mV, total 215.721 mV |
++| Windows against `ci/expect/sentinel-03.json` | **differ by 7–34 µΩ / µV**: `tap` 27,199 → 27,206 µΩ, `ground` 44,073 → 44,081 µV, `bottom` 3,205,325 → 3,205,317 µV, U31.B ground leg 26,367 → 26,374 µΩ. `branch`, `sense`, `rail` and U30's leg are unmoved | **differ broadly**: `branch` 765,901 → 19,298 µΩ (40× less), `sense` 967,182 → 308,127, `rail` 104,554 → 93,279, `bottom` 3,205,325 → 3,212,137 µV (+6.8 mV) |
++| `s03-expect.py windows` | exit 1 (the exact comparison) | exit 1 (the exact comparison) |
++| Engine pours (`extract`'s `thermal`) | U10/U11/U13 F 1,549 / 1,597 / 941, as emit: below KiCad's 2,207.8 / 1,706.0 / 1,024.0 | 1,520 / 1,732 / 1,179, as emit: below KiCad's 2,224.3 / 1,824.7 / 1,286.5 |
++
++- **(a) misses a.6.** I predicted the windows as committed and both credits word for word. Instead the stitch vias raise the ground bounds by a few µΩ. A bound that rises when copper is added is unexpected; my reading is that `extract`'s ground graph takes the new vias into a path it bounds. Not investigated: it is a §7 "value the predictions did not state", flagged.
++- **`extract` doesn't credit the stitched islands to any pad's pour,** so (a)'s U13 F stays at 941, below KiCad. The inversion I feared didn't happen.
++
++**`verify --fab-out`** failed for both at its first gate, `simulate`: `aethelgard-bridge is not beside this executable`. I had copied the probe binary into the kit without the bridge. That is my setup error, and no board was judged by it. It is rerun on the probe build in `target/img/debug`, which has the bridge beside it (`kit/verify2.sh`), under the suite lock.
++
++**The rerun** ran 06:03–06:32Z, (c) and (a) side by side, at load 11–15:
++- (c): exit 0 in 1,711 s. Verdict pass, every gate passes, and the package is written (`s-c1/package/`).
++- (a): exit 0 in 1,728 s. The same, `s-aw/package/`.
++- **FAB-NOTES carries both credits by name in both packages,** with the same figures as each one's `extract`.
++- `s03-expect.py … fab` exits 1 for both, only on the exact credit strings. Those are the figures above, so the expectation file must be re-pinned, which is under `ci/`.
++
++**Still not run:**
++- the other-board hash list with (c) set;
++- the inertness re-check of `b92c36a5` with no env;
++- repeat emit timings;
++- the per-stitch judged layer.
+ 
+ ## Recommendation
+ 
+ Provisional, as in the answer: **(c)**, if its full run holds, against "pays for its code":
+ 1. ≥ 192 mm²: 449.0, held.
+-2. Credits and package: pending.
++2. Credits: both by name in `extract` (their figures move with the re-placement, as c.8 predicted). Package: written, every gate passes, both credits in FAB-NOTES.
+ 3. R5: 1,732, held.
+ 4. Engine below KiCad: held.
+ 5. drc 0: held. Other boards: not yet measured.
