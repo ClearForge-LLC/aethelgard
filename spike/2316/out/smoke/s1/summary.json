@@ -1,0 +1,58 @@
+{
+  "a1_at_ns": null,
+  "a2": false,
+  "bytes_injected": 0,
+  "dshot_period": 0,
+  "dshot_width": 0,
+  "end_ns": 500000000,
+  "end_reads": [
+    135300844,
+    19564724,
+    133
+  ],
+  "events_counted": 13,
+  "first_transfer_end_ns": null,
+  "late_transfers": 0,
+  "log_bytes": 705382,
+  "loop_peak_rss_kib": 3988,
+  "malformed_frames": 0,
+  "manifest": {
+    "events": 13,
+    "state_hash": "8f68c8b8795baf0da336d26443e97b0260c47550029c1208376f9993a95cf0c6",
+    "trace_bytes": 367,
+    "trace_sha256": "a55d5eced45d0d0a9ce66eefcf199012752d9dc6f376d4a48aeff60474f8a785"
+  },
+  "mode": "a",
+  "monitor_lines_other": 5194,
+  "quantum_ns": 100000,
+  "renode_peak_rss_kib": 620004,
+  "renode_rss_samples": [
+    [
+      100000000,
+      603720
+    ],
+    [
+      200000000,
+      607560
+    ],
+    [
+      300000000,
+      610756
+    ],
+    [
+      400000000,
+      614172
+    ],
+    [
+      500000000,
+      620004
+    ]
+  ],
+  "replay_err": null,
+  "replay_ok": true,
+  "sensor_writes": 13,
+  "trace_bytes_counted": 199,
+  "trace_full_at_ns": null,
+  "transfers": 0,
+  "wall_s": 6.70013474
+}

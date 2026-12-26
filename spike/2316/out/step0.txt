@@ -1,0 +1,45 @@
+capped-run: scope=SCOPE memory.max=8589934592 memory.swap.max=0 pids.max=8192
+    Finished `release` profile [optimized] target(s) in 22.52s
+a5050510ce0fc9b7438bc815254c1315a867d3ff4042d455c51a81df91ae6385  loop
+a8d9762ff605fbbdbede9c4950dbd23591c3170dcd3cea189dc3a43710670009  tracediff
+15952  30  31
+## tracediff F1 F1b
+events: 108351 and 380732
+first difference at event 19900:
+  a: AnalogSample { timestamp: 8137749890, net: "m1", microvolts: 0 }
+  b: AnalogSample { timestamp: 8137748419, net: "m1", microvolts: 0 }
+events differing in place: 84001
+## tracediff t1 t2
+events: 1183 and 1183
+identical
+## tracediff t1 t1x
+events: 1183 and 1183
+first difference at event 1182:
+  a: AnalogSample { timestamp: 1999200000, net: "baro.p", microvolts: 101325080 }
+  b: AnalogSample { timestamp: 1999200000, net: "baro.p", microvolts: 101325081 }
+events differing in place: 1
+## base rc=0 "replay_ok":true
+setup.cmds against F1b's, paths normalised:
+read-back:
+## s1 rc=0 "replay_ok":true
+setup.cmds against F1b's, paths normalised:
+16a17,20
+> emulation SetGlobalSerialExecution true
+> ---
+> machine SetSerialExecution true
+> ---
+read-back:
+emulation SetGlobalSerialExecution true
+=> (machine-0) emulation SetGlobalSerialExecution true; echo "AET2315-Q"
+machine SetSerialExecution true
+=> (machine-0) machine SetSerialExecution true; echo "AET2315-Q" | True
+sysbus LoadELF @/cache/smoke/s1/tool/firmware.elf
+## s2 rc=0 "replay_ok":true
+setup.cmds against F1b's, paths normalised:
+16a17,18
+> cpu PerformanceInMips
+> ---
+read-back:
+cpu PerformanceInMips
+=> (machine-0) cpu PerformanceInMips; echo "AET2315-Q" | 0x00000064
+sysbus LoadELF @/cache/smoke/s2/tool/firmware.elf
