@@ -323,6 +323,20 @@ The plants are `sentinel-01-ext-bmp581` with BMP581 `U5` (a power-up wait); for 
 - **Fixed** (`299b9cdc`): the doc names "the pin-table crate's `PinTableError`". That is what `mcu_family` (`main.rs:3900`) builds, so the claim is unchanged. No baseline row is added. The ratchet passes 10/10.
 - **Main `51f6c82e` merged** (#537, #538, #539) with no conflict. The hash list holds 86/86 with no fab file moved (its header stays at `01c898f4`), and ORDERED holds 10/10. `validate_cli` passes 27/27.
 
+### F23. Main red after #536 and #540 merged: the enumeration did not list #540's `Envelope` (fixed on `wo/aet-4425-envelope-fix`)
+
+- **Cause:** two green PRs, merged in order and never tested together. #536 (this work order) added the enumeration, whose `kinds!` matches are exhaustive by design (Q4). #540 (`AET-WO-1325`) added `IrValidationError::Envelope` (`aethelgard-ir/src/lib.rs:2639`, wrapping `envelope::EnvelopeKind`). Each PR's CI ran without the other's change, so main `18e8aa4f` failed to compile `validate_cli`: E0004 at `tests/enumeration/mod.rs`, `&IrValidationError::Envelope(_)` not covered.
+  - This is the exhaustive match working as meant: a variant added to the enum fails to compile until it is listed. What failed is the merge order, which ran neither PR's tests on the merged tree.
+- **Fix:**
+  - `Ir::Envelope(r) => envelope::key(&r.kind)` is added to the `ir` list's nested arms, with a new `envelope` list holding `EnvelopeKind`'s 11 kinds, each `plant`. `modules()` now holds 9 lists.
+  - There are 11 plants in `refusal-plants.jsonl` (now 317 rows). Each adds one `board.envelope` to `examples/sentinel-01-minimal.json`, taken from `aethelgard-ir/tests/envelope.rs`'s `declared()` envelope with that test's own edit for its kind (`OutlineExactOverBound` also adds `board.max_outline_um`).
+  - They are written by hand from that test, not by `spike/4425/plants/enumerate.py`. `kinds.tsv`, step 0's measured table, is not extended: these are no unplantable arms, and the test now holds them.
+- **Held:** `validate` and `verify` refuse all 11 alike, by the same kind, id, path, message and exit 2. Both refuse at the parse, since `Board::validate` (`board.rs:800`) and `Specification::validate` step 28 (`lib.rs:3529`) both run before any check. No kind differs between them.
+  - **Proved:** with the `KeepOutShape` plant broken (`x1_um` 5000), `every_other_nested_variant_planted_is_refused_alike` fails with "validate accepts its plant". Restored, it passes.
+- **`check_kinds::ALL`** is unchanged: #540 changed no CLI source.
+- **Counts:** 302 variants planted (299 plant, 2 parse, 1 check), 62 unplantable, 364 in all.
+- **Gate (by ruling, CI decides):** `validate_cli` 27/27, `clippy -p aethelgard-cli --all-targets -D warnings` clean, fmt ok, `rul23_ratchet` 10/10.
+
 ## Parked (2026-12-26T01:2xZ, the phone window closed)
 
 > **Architect, 2026-12-26 (at the merge of #536):** this section is superseded. #536 merged at `1750c458` with the push it describes as next.
