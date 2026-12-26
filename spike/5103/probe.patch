@@ -1,0 +1,184 @@
+diff --git a/crates/aethelgard-eda/src/schematic.rs b/crates/aethelgard-eda/src/schematic.rs
+index e20a1834..4cf89714 100644
+--- a/crates/aethelgard-eda/src/schematic.rs
++++ b/crates/aethelgard-eda/src/schematic.rs
+@@ -1761,7 +1761,8 @@ pub(crate) fn design(
+ ) -> Result<(Vec<Part>, BTreeSet<String>), EmitError> {
+     let drawn = matches!(
+         aethelgard_ir::family::of(&spec.mcu.part),
+-        Some(aethelgard_ir::family::Family::H7)
++        // probe B7: widened to the F4
++        Some(aethelgard_ir::family::Family::H7 | aethelgard_ir::family::Family::F4)
+     );
+     if !drawn || table.part != spec.mcu.part {
+         return Err(EmitError::UnknownPart {
+diff --git a/crates/aethelgard-hwdef/src/lib.rs b/crates/aethelgard-hwdef/src/lib.rs
+index 8832d2ec..96b70a1a 100644
+--- a/crates/aethelgard-hwdef/src/lib.rs
++++ b/crates/aethelgard-hwdef/src/lib.rs
+@@ -481,7 +481,8 @@ pub fn generate(t: &SolvedTopology) -> Result<Hwdef, Refusal> {
+     // no committed part but the H7's has an `mcu` row, so a part with no
+     // family is refused in `mcu_row`'s words.
+     let (flash_kb, ap) = match aethelgard_ir::family::of(&t.mcu) {
+-        Some(aethelgard_ir::family::Family::H7) => mcu_row(&t.mcu)?,
++        // probe B4: COPIED from the H7's arm (mcu_row refuses a part with no row)
++        Some(aethelgard_ir::family::Family::H7 | aethelgard_ir::family::Family::F4) => mcu_row(&t.mcu)?,
+         None => {
+             return Err(Refusal::UnknownMcu {
+                 part: t.mcu.clone(),
+diff --git a/crates/aethelgard-ir/data/output-speeds.json b/crates/aethelgard-ir/data/output-speeds.json
+index 13409f23..3f7b273f 100644
+--- a/crates/aethelgard-ir/data/output-speeds.json
++++ b/crates/aethelgard-ir/data/output-speeds.json
+@@ -1,6 +1,6 @@
+ {
+   "schema_version": 1,
+-  "mcu": "STM32H753ZITx",
++  "mcu": "STM32F405RGTx",
+   "citations": {
+     "rev_v": {
+       "document": "STMicroelectronics DS12117 STM32H753xI",
+diff --git a/crates/aethelgard-ir/data/power-parts.json b/crates/aethelgard-ir/data/power-parts.json
+index 4bb1322a..0c070c8b 100644
+--- a/crates/aethelgard-ir/data/power-parts.json
++++ b/crates/aethelgard-ir/data/power-parts.json
+@@ -1453,10 +1453,10 @@
+       }
+     },
+     {
+-      "part": "STM32H753ZITx",
++      "part": "STM32F405RGTx",
+       "lifecycle": "active",
+-      "symbol": "MCU_ST_STM32H7:STM32H753ZITx",
+-      "footprint": "Package_QFP:LQFP-144_20x20mm_P0.5mm",
++      "symbol": "MCU_ST_STM32F4:STM32F405RGTx",
++      "footprint": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+       "pins": {},
+       "temperature_celsius": {
+         "min": -40,
+diff --git a/crates/aethelgard-ir/src/family.rs b/crates/aethelgard-ir/src/family.rs
+index 1b0677ad..911ee6d1 100644
+--- a/crates/aethelgard-ir/src/family.rs
++++ b/crates/aethelgard-ir/src/family.rs
+@@ -11,6 +11,8 @@
+ pub enum Family {
+     /// STMicroelectronics' STM32H7, held as one part, `STM32H753ZITx`.
+     H7,
++    /// AET-WO-5103 probe: STMicroelectronics' STM32F4, as `STM32F405RGTx`.
++    F4,
+ }
+ 
+ /// The family of `part`, compared byte for byte; `None` for any part the
+@@ -18,6 +20,7 @@ pub enum Family {
+ pub fn of(part: &str) -> Option<Family> {
+     match part {
+         "STM32H753ZITx" => Some(Family::H7),
++        "STM32F405RGTx" => Some(Family::F4),
+         _ => None,
+     }
+ }
+diff --git a/crates/aethelgard-ir/src/solve.rs b/crates/aethelgard-ir/src/solve.rs
+index f34a3038..b1583748 100644
+--- a/crates/aethelgard-ir/src/solve.rs
++++ b/crates/aethelgard-ir/src/solve.rs
+@@ -29,7 +29,8 @@ pub const RESERVED_PINS: [&str; 4] = ["PA13", "PA14", "PC14", "PC15"];
+ /// `AET-WO-5102`: the family's arm; the H7's is the list above.
+ pub fn reserved_pins(family: Family, hse: Option<&crate::clock::Hse>) -> Vec<&'static str> {
+     match family {
+-        Family::H7 => {
++        // probe B1: the F405 reserves the same balls: SWD PA13/PA14, LSE PC14/PC15, HSE PH0/PH1 (DS8626 Table 7)
++        Family::H7 | Family::F4 => {
+             let mut pins = RESERVED_PINS.to_vec();
+             match hse {
+                 None => {}
+diff --git a/crates/aethelgard-pincheck/src/lib.rs b/crates/aethelgard-pincheck/src/lib.rs
+index b94f4c0c..9154cdb1 100644
+--- a/crates/aethelgard-pincheck/src/lib.rs
++++ b/crates/aethelgard-pincheck/src/lib.rs
+@@ -481,7 +481,8 @@ fn topology_pin(net: &str, pin: &str) -> Result<PinId, Refusal> {
+ 
+ fn named(topology: &SolvedTopology, package: &PinTable) -> Result<Named, Refusal> {
+     match aethelgard_ir::family::of(&package.part) {
+-        Some(aethelgard_ir::family::Family::H7) => {}
++        // probe B3: COPIED from the H7's arm
++        Some(aethelgard_ir::family::Family::H7 | aethelgard_ir::family::Family::F4) => {}
+         None => {
+             return Err(Refusal::UnsupportedPart {
+                 part: package.part.clone(),
+diff --git a/crates/aethelgard-svd-hal/src/lib.rs b/crates/aethelgard-svd-hal/src/lib.rs
+index 08c6ea59..fa30c450 100644
+--- a/crates/aethelgard-svd-hal/src/lib.rs
++++ b/crates/aethelgard-svd-hal/src/lib.rs
+@@ -67,6 +67,15 @@ fn malformed<T>(detail: impl Into<String>) -> Result<T, PinTableError> {
+ pub fn pin_table(part: &str) -> Result<PinTable, PinTableError> {
+     match aethelgard_ir::family::of(part) {
+         Some(aethelgard_ir::family::Family::H7) => build(MCU_BYTES, GPIO_BYTES),
++        // probe B2: the F405's own fetched files (spike/5103/pins)
++        Some(aethelgard_ir::family::Family::F4) => build_as(
++            "STM32F405RGTx.xml",
++            "3e965c28403876ea586deaf403f5cff069bb127341913fadb58985ddc135b6d3",
++            "GPIO-STM32F417_gpio_v1_0_Modes.xml",
++            "8ccd37f14a82da3b2acbe858e687f8e8b2df8b18fd8e5a711cfff11ad834ee6e",
++            include_bytes!("../data/st-open-pin-data/STM32F405RGTx.xml"),
++            include_bytes!("../data/st-open-pin-data/GPIO-STM32F417_gpio_v1_0_Modes.xml"),
++        ),
+         None => Err(PinTableError::UnknownPart { part: part.into() }),
+     }
+ }
+@@ -99,12 +108,24 @@ fn check_hash(
+ 
+ /// Checks both hashes against the pinned constants, then parses.
+ fn build(mcu: &[u8], gpio: &[u8]) -> Result<PinTable, PinTableError> {
+-    let mcu_hash = check_hash(MCU_FILE, MCU_SHA256, mcu)?;
+-    let gpio_hash = check_hash(GPIO_FILE, GPIO_SHA256, gpio)?;
++    build_as(MCU_FILE, MCU_SHA256, GPIO_FILE, GPIO_SHA256, mcu, gpio)
++}
++
++// probe B2': the file names and pins are the H7's constants; the F405's are passed in
++fn build_as(
++    mcu_file: &'static str,
++    mcu_sha: &'static str,
++    gpio_file: &'static str,
++    gpio_sha: &'static str,
++    mcu: &[u8],
++    gpio: &[u8],
++) -> Result<PinTable, PinTableError> {
++    let mcu_hash = check_hash(mcu_file, mcu_sha, mcu)?;
++    let gpio_hash = check_hash(gpio_file, gpio_sha, gpio)?;
+     let source = PinSource {
+         repository: REPOSITORY.into(),
+         commit: COMMIT.into(),
+-        files: BTreeMap::from([(MCU_FILE.into(), mcu_hash), (GPIO_FILE.into(), gpio_hash)]),
++        files: BTreeMap::from([(mcu_file.into(), mcu_hash), (gpio_file.into(), gpio_hash)]),
+     };
+     parse(mcu, gpio, source)
+ }
+@@ -159,6 +180,8 @@ fn af_number(value: &str, pin: &str, signal: &str) -> Result<u8, PinTableError>
+ }
+ 
+ fn parse(mcu: &[u8], gpio: &[u8], source: PinSource) -> Result<PinTable, PinTableError> {
++    // probe B2'': the parser's part is the H7's constant; the F405's when its file is the source
++    let part: &str = if source.files.contains_key("STM32F405RGTx.xml") { "STM32F405RGTx" } else { PART };
+     let (mcu_text, gpio_text) = (text(mcu, MCU_FILE)?, text(gpio, GPIO_FILE)?);
+     let (mcu_doc, gpio_doc) = (
+         document(&mcu_text, MCU_FILE)?,
+@@ -166,8 +189,8 @@ fn parse(mcu: &[u8], gpio: &[u8], source: PinSource) -> Result<PinTable, PinTabl
+     );
+ 
+     let root = mcu_doc.root_element();
+-    if root.tag_name().name() != "Mcu" || root.attribute("RefName") != Some(PART) {
+-        return malformed(format!("{MCU_FILE} is not the <Mcu> of {PART}"));
++    if root.tag_name().name() != "Mcu" || root.attribute("RefName") != Some(part) {
++        return malformed(format!("{MCU_FILE} is not the <Mcu> of {part}"));
+     }
+     let Some(package) = root.attribute("Package") else {
+         return malformed(format!("{MCU_FILE} has no Package"));
+@@ -245,7 +268,7 @@ fn parse(mcu: &[u8], gpio: &[u8], source: PinSource) -> Result<PinTable, PinTabl
+     }
+ 
+     let table = PinTable {
+-        part: PART.into(),
++        part: part.into(),
+         package: package.into(),
+         source,
+         pins,
