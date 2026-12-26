@@ -171,16 +171,6 @@ impl Stop {
             message,
         }
     }
-    /// Renode at the pinned version but another build, or none named: exit
-    /// 4, as an unusable tool, under its own name (`AET-WO-4400g` §1.5).
-    pub fn renode_build_not_pinned(message: String) -> Self {
-        Self {
-            code: EXIT_TOOL_UNAVAILABLE,
-            kind: "RenodeBuildNotPinned",
-            id: Some("renode".to_owned()),
-            message,
-        }
-    }
     /// A required sandbox layer that cannot be enforced: exit 4,
     /// `SandboxUnavailable`, never a run without it (`INV-06`).
     pub fn sandbox(layer: &str, message: String) -> Self {
@@ -237,6 +227,7 @@ impl Tool {
                     format!("{} is not executable", candidate.display()),
                 ));
             }
+            admit(name, Some(&candidate))?;
             return Ok(Self {
                 name,
                 path: candidate,
@@ -259,6 +250,174 @@ impl Tool {
         }
         dirs
     }
+}
+
+/// The tools image's manifest of every file each executed tool runs or loads, written at image build by
+/// `container/tool-manifest.sh` (AET-WO-4420, Q1 (a)). A fixed path: no caller names another (Q2).
+pub const TOOLS_MANIFEST: &str = "/TOOLS-MANIFEST";
+
+/// The manifest's cap (`RUL-13`): the pinned image's is 0.4 MiB.
+const MAX_TOOLS_MANIFEST: u64 = 4 * 1024 * 1024;
+
+/// Each tool's set as the image this engine is pinned to holds it (`container/IMAGE`): its sha256 and file count,
+/// `container/TOOLS`'s set lines, held to that file by `tool_sets_are_container_tools`. Any change to a tool in the
+/// image is an engine change (Q1 (a)), as `RENODE_BUILD` is.
+pub const TOOL_SETS: [(&str, &str, usize); 6] = [
+    (
+        "kicad-cli",
+        "bb9ec40fbccec9b355366d4d1089c314faceff2eb767e4df1f46c8cdffe16a51",
+        285,
+    ),
+    (
+        "renode",
+        "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
+        1970,
+    ),
+    (
+        "cargo",
+        "6b46df4f825020128323a115a6a5ec34085e9faabe1e570c9714c3181aec5e5a",
+        189,
+    ),
+    (
+        "rustc",
+        "a9f38ad0566ce1c8e178f76ce4e61be5ce84f8980122a83d94cce7dc398600d0",
+        189,
+    ),
+    (
+        "cargo-kani",
+        "9644c45cf00210a220bda9826dabc576efd220c4a07dc7a02b31757ebd5df4f9",
+        327,
+    ),
+    (
+        "ngspice-library",
+        "20a763b43e0e6f6c7a41e0753b50481715829adc72c33adf853500e025e0386a",
+        14,
+    ),
+];
+
+/// `tool` bound by what it is, or `ToolUnbound` (exit 4) naming it: `entry`, the path found on `PATH`, is one of its
+/// set's files, and the set's files, hashed now, are the pinned set ([`bind`]). A test build (the `stand-ins`
+/// feature, which only `cargo test` turns on) runs an unbound tool, so its stand-ins can plant what no real tool
+/// does; a release build never does (Q2 (a)).
+pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<(), Stop> {
+    match bound(tool, entry) {
+        Ok(()) => Ok(()),
+        Err(_) if cfg!(feature = "stand-ins") => Ok(()),
+        Err(message) => Err(Stop {
+            code: EXIT_TOOL_UNAVAILABLE,
+            kind: "ToolUnbound",
+            id: Some(tool.to_owned()),
+            message,
+        }),
+    }
+}
+
+/// [`bind`] against [`TOOLS_MANIFEST`] and [`TOOL_SETS`], once per tool and entry in a process: a set is up to
+/// 2.6 GiB, hashed in about a second.
+pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<(), String> {
+    use std::collections::BTreeMap;
+    use std::sync::{Mutex, OnceLock};
+    type Seen = BTreeMap<(&'static str, Option<PathBuf>), Result<(), String>>;
+    static SEEN: OnceLock<Mutex<Seen>> = OnceLock::new();
+    let key = (tool, entry.map(Path::to_path_buf));
+    let mut seen = SEEN
+        .get_or_init(|| Mutex::new(BTreeMap::new()))
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    seen.entry(key)
+        .or_insert_with(|| bind(tool, entry, Path::new(TOOLS_MANIFEST), &TOOL_SETS))
+        .clone()
+}
+
+/// Whether `tool`'s set binds: `manifest` names its files (`file <tool> <sha256> <path>` lines, in the order they
+/// are hashed), `entry` (when given) is one of them, and their bytes now, as `sha256sum` lines, hash to the set line
+/// `pins` holds for `tool`. Only the paths are taken from the manifest; every hash is computed here. The reason,
+/// when it does not bind, names the first file that differs from the manifest, or the set.
+pub fn bind(
+    tool: &str,
+    entry: Option<&Path>,
+    manifest: &Path,
+    pins: &[(&str, &str, usize)],
+) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let Some(&(_, pin, count)) = pins.iter().find(|(t, _, _)| *t == tool) else {
+        return Err(format!("this engine pins no set for `{tool}`"));
+    };
+    let text = read_capped(manifest, MAX_TOOLS_MANIFEST)
+        .map_err(|e| format!("{}: {e}", manifest.display()))?;
+    let mut lines = text.lines();
+    if lines.next() != Some("aethelgard-tools-manifest 1") {
+        return Err(format!(
+            "{}'s first line is not the format",
+            manifest.display()
+        ));
+    }
+    let mut files = Vec::new();
+    for l in lines {
+        let mut f = l.splitn(4, ' ');
+        if (f.next(), f.next()) == (Some("file"), Some(tool))
+            && let (Some(listed), Some(path)) = (f.next(), f.next())
+        {
+            files.push((listed, path));
+        }
+    }
+    if let Some(e) = entry
+        && !files.iter().any(|(_, p)| Path::new(p) == e)
+    {
+        return Err(format!(
+            "{} is not a file of the image's `{tool}` set ({})",
+            e.display(),
+            manifest.display()
+        ));
+    }
+    let mut set = Sha256::new();
+    for (listed, path) in &files {
+        // A device, FIFO or other non-file would never end its read: only a regular file is hashed, and only as far
+        // as the length it had when opened.
+        let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+        let len = file.metadata().map_err(|e| format!("{path}: {e}"))?;
+        if !len.is_file() {
+            return Err(format!(
+                "{path}, listed in the image's `{tool}` set, is not a regular file"
+            ));
+        }
+        let mut file = file.take(len.len());
+        let mut h = Sha256::new();
+        let mut buf = vec![0u8; 1 << 20];
+        loop {
+            match file.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => h.update(&buf[..n]),
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(format!("{path}: {e}")),
+            }
+        }
+        let got = crate::input::hex(h.finalize());
+        if got != *listed {
+            return Err(format!(
+                "{path}'s bytes hash to {got}, not the {listed} the image's manifest lists for `{tool}`"
+            ));
+        }
+        set.update(format!("{got}  {path}\n"));
+    }
+    let got = crate::input::hex(set.finalize());
+    if (got.as_str(), files.len()) != (pin, count) {
+        return Err(format!(
+            "the image's `{tool}` set is {got} ({} files), not the {pin} ({count} files) this engine pins",
+            files.len()
+        ));
+    }
+    Ok(())
+}
+
+/// A file's text, refused past `cap` bytes.
+fn read_capped(path: &Path, cap: u64) -> io::Result<String> {
+    let mut text = String::new();
+    File::open(path)?.take(cap + 1).read_to_string(&mut text)?;
+    if text.len() as u64 > cap {
+        return Err(io::Error::other(format!("over its {cap}-byte cap")));
+    }
+    Ok(text)
 }
 
 /// What the sandbox achieved, as the verdict reports it.
@@ -2235,6 +2394,182 @@ where
 
 #[cfg(test)]
 mod tests {
+    /// `AET-WO-4420` Q1 (a): the engine's pins are `container/TOOLS`'s set lines, in its order, so the engine binds
+    /// exactly the image `container/IMAGE` names (tools-image.yml holds that image to the same file).
+    #[test]
+    fn tool_sets_are_container_tools() {
+        let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../container/TOOLS");
+        let text = fs::read_to_string(&at).unwrap();
+        let mut lines = text.lines();
+        assert_eq!(lines.next(), Some("aethelgard-tools-manifest 1"));
+        let sets: Vec<(String, String, usize)> = lines
+            .map(|l| {
+                let f: Vec<&str> = l.split(' ').collect();
+                assert!(f.len() == 4 && f[0] == "set", "{l}");
+                (f[1].to_owned(), f[2].to_owned(), f[3].parse().unwrap())
+            })
+            .collect();
+        let pins: Vec<(String, String, usize)> = TOOL_SETS
+            .iter()
+            .map(|(t, s, n)| ((*t).to_owned(), (*s).to_owned(), *n))
+            .collect();
+        assert_eq!(pins, sets, "run::TOOL_SETS against {}", at.display());
+    }
+
+    /// A manifest of `files` for `tool` in a fresh directory, as `tool-manifest.sh write` writes one, and the pin
+    /// its set line would be.
+    fn planted_set(tool: &str, files: &[(&str, &[u8])]) -> (PathBuf, PathBuf, String, usize) {
+        use sha2::{Digest, Sha256};
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("aet-bind-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let mut set = Sha256::new();
+        let mut manifest = String::from("aethelgard-tools-manifest 1\n");
+        for (name, bytes) in files {
+            let path = dir.join(name);
+            fs::write(&path, bytes).unwrap();
+            let sha = crate::input::hex(Sha256::digest(bytes));
+            set.update(format!("{sha}  {}\n", path.display()));
+            manifest += &format!("file {tool} {sha} {}\n", path.display());
+        }
+        let m = dir.join("TOOLS-MANIFEST");
+        fs::write(&m, manifest).unwrap();
+        (dir, m, crate::input::hex(set.finalize()), files.len())
+    }
+
+    /// A stub that answers `--version` as the real tool would.
+    const STUB_VERSION: &[u8] = b"#!/bin/sh\necho 10.0.7\n";
+
+    #[test]
+    fn a_set_whose_files_hash_to_its_pin_binds() {
+        let (dir, m, pin, n) =
+            planted_set("kicad-cli", &[("kicad-cli", b"real"), ("lib.so", b"lib")]);
+        let pins = [("kicad-cli", pin.as_str(), n)];
+        assert_eq!(
+            bind("kicad-cli", Some(&dir.join("kicad-cli")), &m, &pins),
+            Ok(())
+        );
+        assert_eq!(bind("kicad-cli", None, &m, &pins), Ok(()));
+    }
+
+    /// The plant per tool (WO §2): a stub with the right `--version`, its own manifest naming it, is refused by its
+    /// hash against each of this engine's real pins.
+    #[test]
+    fn a_stub_of_each_tool_is_refused_by_its_hash() {
+        for (tool, pin, _) in TOOL_SETS {
+            let (dir, m, _, _) = planted_set(tool, &[(tool, STUB_VERSION)]);
+            let why = bind(tool, Some(&dir.join(tool)), &m, &TOOL_SETS).unwrap_err();
+            assert!(why.contains(&format!("not the {pin}")), "{tool}: {why}");
+        }
+    }
+
+    #[test]
+    fn a_tool_found_outside_its_set_is_refused_before_any_hash() {
+        let (dir, m, pin, n) = planted_set("kicad-cli", &[("kicad-cli", b"real")]);
+        let stub = dir.join("elsewhere");
+        fs::write(&stub, STUB_VERSION).unwrap();
+        let why = bind(
+            "kicad-cli",
+            Some(&stub),
+            &m,
+            &[("kicad-cli", pin.as_str(), n)],
+        )
+        .unwrap_err();
+        assert!(
+            why.contains("is not a file of the image's `kicad-cli` set"),
+            "{why}"
+        );
+    }
+
+    #[test]
+    fn a_file_changed_after_the_manifest_is_named() {
+        let (dir, m, pin, n) =
+            planted_set("renode", &[("renode", b"real"), ("Renode.dll", b"dll")]);
+        fs::write(dir.join("Renode.dll"), b"planted").unwrap();
+        let why = bind("renode", None, &m, &[("renode", pin.as_str(), n)]).unwrap_err();
+        assert!(why.contains("Renode.dll's bytes hash to"), "{why}");
+    }
+
+    /// A manifest rewritten to list a stub's own hash still hashes to a set that is not the pin.
+    #[test]
+    fn a_manifest_rewritten_for_a_stub_is_refused_by_the_pin() {
+        let (_, _, pin, n) = planted_set("cargo", &[("cargo", b"real")]);
+        let (dir, m, _, _) = planted_set("cargo", &[("cargo", STUB_VERSION)]);
+        let why = bind(
+            "cargo",
+            Some(&dir.join("cargo")),
+            &m,
+            &[("cargo", pin.as_str(), n)],
+        )
+        .unwrap_err();
+        assert!(why.contains(&format!("not the {pin} (1 files)")), "{why}");
+    }
+
+    #[test]
+    fn a_file_dropped_from_the_manifest_is_refused_by_the_pin() {
+        let (dir, m, pin, n) = planted_set("rustc", &[("rustc", b"real"), ("std.rlib", b"std")]);
+        let text = fs::read_to_string(&m).unwrap();
+        let kept: Vec<&str> = text.lines().filter(|l| !l.ends_with("std.rlib")).collect();
+        fs::write(&m, kept.join("\n") + "\n").unwrap();
+        let why = bind(
+            "rustc",
+            Some(&dir.join("rustc")),
+            &m,
+            &[("rustc", pin.as_str(), n)],
+        )
+        .unwrap_err();
+        assert!(why.contains("(1 files), not the"), "{why}");
+    }
+
+    #[test]
+    fn a_manifest_of_another_format_absent_or_over_its_cap_is_refused() {
+        let (dir, m, pin, n) = planted_set("cargo-kani", &[("cargo-kani", b"real")]);
+        let pins = [("cargo-kani", pin.as_str(), n)];
+        let text = fs::read_to_string(&m).unwrap();
+        fs::write(&m, text.replacen(" 1\n", " 2\n", 1)).unwrap();
+        assert!(
+            bind("cargo-kani", None, &m, &pins)
+                .unwrap_err()
+                .contains("first line is not the format")
+        );
+        let why = bind("cargo-kani", None, &dir.join("absent"), &pins).unwrap_err();
+        assert!(why.contains("absent"), "{why}");
+        fs::write(&m, vec![b'#'; MAX_TOOLS_MANIFEST as usize + 1]).unwrap();
+        assert!(
+            bind("cargo-kani", None, &m, &pins)
+                .unwrap_err()
+                .contains("cap")
+        );
+        assert!(
+            bind("ngspice", None, &m, &pins)
+                .unwrap_err()
+                .contains("pins no set for `ngspice`")
+        );
+    }
+
+    #[test]
+    fn a_manifest_listing_a_device_is_refused_without_reading_it() {
+        let (_, m, pin, n) = planted_set("renode", &[("renode", b"real")]);
+        let text = fs::read_to_string(&m).unwrap() + "file renode 00 /dev/zero\n";
+        fs::write(&m, text).unwrap();
+        let why = bind("renode", None, &m, &[("renode", pin.as_str(), n)]).unwrap_err();
+        assert!(
+            why.contains("/dev/zero, listed in the image's `renode` set, is not a regular file"),
+            "{why}"
+        );
+    }
+
+    /// Q2 (a): only a test build runs an unbound tool. This is one, so `admit` lets the stand-in through; the
+    /// release build's refusal is proven on its binary (`container/engine-smoke.sh`).
+    #[test]
+    fn a_test_build_admits_an_unbound_tool() {
+        const { assert!(cfg!(feature = "stand-ins")) };
+        assert!(bound("kicad-cli", Some(Path::new("/nowhere/kicad-cli"))).is_err());
+        assert!(admit("kicad-cli", Some(Path::new("/nowhere/kicad-cli"))).is_ok());
+    }
+
     const FILTER: LogFilter = LogFilter {
         budget: 64,
         keep: &["aborted", "locked"],
