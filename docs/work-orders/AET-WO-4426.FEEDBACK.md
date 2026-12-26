@@ -71,7 +71,24 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 - **`tools`** failed on "tools-shard failure" alone.
 - **The other 19 shards, route, tools-build and the three bench-package jobs were green.** One push showed every red.
 
-- **OWED:** the after-measurement on the head's last 3 green runs; full CI green at the final head.
+**Push 3, `eac6c752`, run 51906694831 (06:03:59Z to 07:04:24Z): green, 27 of 27 jobs.**
+- The aggregate printed `ANSWER tools_total_passed=3921 names=3913`, `ANSWER tier2_tests_passed=235 floor=226` and "weights: every unit within its row's threshold".
+- **R1 held.** `entries.tsv` differs from push 1's only by main's own commits: 6 tests removed by #537's version-pin removal, and 16 added by #537 and #539. 3,911 − 6 + 16 = 3,921. No `ci/*.tsv` row names a removed test.
+
+**The after-measurement, N = 1.** Ruled 06:35Z: "Take the after-measurement from: 1. this head's run, 51906694831; 2. the merge's own main push run, after #534 merges; 3. the next code PR's run after that, as it lands. State N = 1 at READY … The exit gate reads 'N stated' for this one, by this ruling." The record is `spike/4426/out/after/` (`runs.sh`).
+
+| Measure (PREDICTIONS §6) | Predicted | Measured, N = 1 |
+|---|---|---|
+| wall | 45–56 min | **60.4** (base median 64.8) |
+| slowest shard test step | 20–28 min | **29.4** (shard 1: `each_size_sample` alone, 1,758.1 s against its 1,965.7 s row) |
+| the job that ends last | `bench-package-s03` on at least 1 of 3, else a shard | `bench-package-s03`, 07:03:46Z |
+| median shard queue | 0–16 min | 11.9 (worst 15.6) |
+
+- **F9. STOP: two measured values fall outside the predictions.**
+  - **The wall:** 60.4 min. The last shard ended at 06:55:26Z, 51.5 min into the run, inside 45–56. `bench-package-s03` ended last: it queued 8.5 min, then ran 48.9 min. That is longer than any of its 15 runs in the step-0 table (20.7–44.2). The WO changes nothing in that job.
+  - **The slowest shard step:** 29.4 min. It is the one test whose 1,965.7 s row was ruled at 21:30Z, after the predictions (`fb7fc5e6`) were committed. A 32.8 min row cannot plan under 28, so the prediction no longer held once the row was ruled. It ran under its row.
+  - · PREDICTIONS §6 · a stop · lean: accept both as measured, READY at N = 1 · architect.
+- **OWED:** the two later runs, appended in the architect's docs PR (06:35Z).
 
 ### Where it stopped, and what's next
 
@@ -82,10 +99,9 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   - main `51f6c82e` (#539) merged; it adds 4 `bench_board_tier1` tests, held at the default row;
   - the refit from push 1's run;
   - this FEEDBACK and the mutants log.
-- **OWED after push 3:**
-  - push 3's run green;
-  - the after-measurement (`spike/4426/runs.sh`) on the head's last 3 green runs. One push gives one run. The other two need re-runs, which a contents-only token cannot start.
-  - #534's title and body. The text is on the bus, for the architect to set, since #534 was opened before the switch.
+- **Push 3's run is green** and is read above (F9 stops on it).
+- **#534's title and body** go on the bus for the architect to set. #534 was opened before the switch.
+- **Main moved to `4303649d`** (#541, #536) after `51f6c82e`. The merge is clean (`git merge-tree`). #536's `ci.yml` change is its own `check fill --rows` step in the S03 bound job, and it touches no line this WO changes. Merging it would be a push that touches `.github/workflows`, so it needs `workflows=true`. Not done: the architect's call.
 
 ### Adversarial pass
 

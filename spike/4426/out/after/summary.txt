@@ -1,0 +1,10 @@
+runs: 1 (1 ci pull_request code)
+runs with no job started (cancelled while pending): 
+most jobs waiting at once: 23 at 2026-12-26T06:13:07Z; running at once: 23 at 2026-12-26T06:28:40Z (this repository's sampled runs only)
+ci, green code runs: 1
+  wall: 60.4-60.4 min, median 60.4, mean 60.4
+  last to end, the aggregating job aside: bench-package-s03 1;
+  slowest shard test step: 29.4-29.4 min; median shard step: 19.1-19.1; ratio 1.54-1.54
+  tools-build: 5.5-5.5 min
+  median shard queue per run: 11.9-11.9 min, median 11.9, mean 11.9; worst single shard 15.6
+tools-image: no green code run in the sample
