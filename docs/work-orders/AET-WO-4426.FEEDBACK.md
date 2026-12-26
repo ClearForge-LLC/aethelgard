@@ -105,6 +105,11 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 - **#534's title and body** go on the bus for the architect to set. #534 was opened before the switch.
 - **Main `18e8aa4f`** (#541, #536, #540) is merged in the review push (07:45Z: #540 made #534 conflict). That push touches `.github/workflows`, so its token is `workflows=true`.
 
+- **Parked 2026-12-26 ~08:35Z (the phone window closing):**
+  - #534 is at `b7726374` (the review push). Its run 51916763736 is red only on main `18e8aa4f`'s `validate_cli` E0004 (#536's enumeration against #540's `Envelope`), not on this WO.
+  - The docs-only main `a96e4d6d` is merged locally (`1b9fad40`); the guards pass.
+  - **Next:** when main has "AET-WO-4425 fix: the enumeration covers #540's Envelope kinds" (#543), merge it, run the route guard, `test-route.sh` and `test-shard.sh`, and push once. Use `workflows=true` only if the range touches `.github/workflows`. The run then is the one CI ran against the main it merges into (`docs/process.md` §7).
+
 ### Independent review (architect, 2026-12-26T07:45Z): four fixes and main, in one push
 
 The review read and ran `ci/test-route.sh`, `ci/test-shard.sh`, and `shard.sh aggregate` over run 51906694831's 20 artifacts (pass; the closest unit at 0.63 of its limit). It "found no path that routes a main push docs-only wrongly or turns CI falsely green". Fixed:
