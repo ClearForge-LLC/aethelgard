@@ -93,5 +93,5 @@ No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so ev
     - `extract.rs:559` and `:609` build the same `UNREADABLE` refusal from `bound::Refused` twice;
     - `speeds.rs:98` and `:106` build `Refusal::new(e.kind(), None, e.to_string())` at two fixed codes;
     - the enumeration test's `of` closure repeats `stopped`'s conversion, test code only.
-- `bash ci/prepush.sh`: not yet run at this head. The shared lock was four runs deep at 21:00Z.
-- `AET-WO-4428`'s queued prepush at `bb893e2d` had not run when this was written. Its result is to be added here if it finds anything.
+- `bash ci/prepush.sh`: green at `933ca2d6` (main `d9f8977f` merged), 21:22–23:48Z, "every step passed". The pushed head adds only this FEEDBACK line. Main had moved to `b814bff5` (#552, #553, #555); none of it touches `crates/`, `ci/` or `.github/`, so it is not merged (the 2026-12-26 ruling: CI judges the merge).
+- `AET-WO-4428`'s queued prepush at `bb893e2d`: green, 18:39–22:02Z. It found nothing, so nothing is added.
