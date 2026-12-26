@@ -45,6 +45,8 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 
 ### Exit gate, measured
 
+**The exit gate's "measured after, on the head's last three green runs" is answered at N = 1, by ruling, and is not owed.** Architect 2026-12-26T06:35Z: "I won't re-run green runs to make samples: each costs about 500 runner-minutes. Take the after-measurement from: 1. this head's run, 51906694831; 2. the merge's own main push run, after #534 merges; 3. the next code PR's run after that, as it lands. State N = 1 at READY, with the two later runs to be appended as a FEEDBACK addendum in my next Aethelgard docs PR. The exit gate reads 'N stated' for this one, by this ruling." Runs 2 and 3 are the architect's addendum, outside this PR.
+
 **Push 1, `a2d37fb7`, run 51854200468** (created 21:59:59Z, last update 22:47:28Z: wall 47.5 min, against the base median of 64.8 and the predicted 45–56):
 - **Every job ran,** and all are green but `tools`: route, gates, tools-build, the 20 tools-shards, bench-package, bench-package-s03 and bench-package-s03-bound.
 - **R1 held:**
@@ -88,7 +90,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   - **The wall:** 60.4 min. The last shard ended at 06:55:26Z, 51.5 min into the run, inside 45–56. `bench-package-s03` ended last: it queued 8.5 min, then ran 48.9 min. That is longer than any of its 15 runs in the step-0 table (20.7–44.2). The WO changes nothing in that job.
   - **The slowest shard step:** 29.4 min. It is the one test whose 1,965.7 s row was ruled at 21:30Z, after the predictions (`fb7fc5e6`) were committed. A 32.8 min row cannot plan under 28, so the prediction no longer held once the row was ruled. It ran under its row.
   - · PREDICTIONS §6 · a stop · **accepted as measured, architect 2026-12-26T07:35Z:** "The wall (60.4 min) still beat the base median (64.8), and the step miss comes from my own 21:30Z `each_size_sample` row, which no plan could fit under 28 min. Record it as measured, as you lean. READY at N = 1." Main is not merged in ("The squash merge's main push is the combined file's real test, and it's after-measurement 2").
-- **OWED:** the two later runs, appended in the architect's docs PR (06:35Z).
+- **Runs 2 and 3:** the architect's addendum (06:35Z, quoted at the top of this section). They are not owed by this PR.
 
 ### Where it stopped, and what's next
 
@@ -101,7 +103,16 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   - this FEEDBACK and the mutants log.
 - **Push 3's run is green** and is read above (F9 stops on it).
 - **#534's title and body** go on the bus for the architect to set. #534 was opened before the switch.
-- **Main moved to `4303649d`** (#541, #536) after `51f6c82e`. The merge is clean (`git merge-tree`). #536's `ci.yml` change is its own `check fill --rows` step in the S03 bound job, and it touches no line this WO changes. Merging it would be a push that touches `.github/workflows`, so it needs `workflows=true`. Not done: the architect's call.
+- **Main `18e8aa4f`** (#541, #536, #540) is merged in the review push (07:45Z: #540 made #534 conflict). That push touches `.github/workflows`, so its token is `workflows=true`.
+
+### Independent review (architect, 2026-12-26T07:45Z): four fixes and main, in one push
+
+The review read and ran `ci/test-route.sh`, `ci/test-shard.sh`, and `shard.sh aggregate` over run 51906694831's 20 artifacts (pass; the closest unit at 0.63 of its limit). It "found no path that routes a main push docs-only wrongly or turns CI falsely green". Fixed:
+1. **Main `18e8aa4f` merged** (`8952c5f8`). `ci/test-weights.tsv`'s tail conflict took both sides: the refit comment, then #540's AET-WO-1325 rows. ci.yml merged cleanly.
+2. **`refit` accepted a run with a shard missing.** Its loop stopped at the first absent `shard-K`. Now it requires `shard-0`..`shard-(N−1)`, with N from `ci/SHARDS`, and refuses one missing by name. `ci/SHARDS` is read once, by `shard_count`, for both `plan` and `refit`. New fixture: shard 1 of 2 uploaded nothing, with a `shard-2` beyond it; it must be refused and change no row. The fixture fails on the old code (mutant I4l).
+3. **The several-commits route fixture tested nothing new.** In the two-commit fixture repo `HEAD~1^` did not resolve, so `PUSH_BEFORE` was empty. It now has two docs commits on a green parent, and its `before` is `HEAD~2`, a real commit and not the parent. Its control, the same tree with `before` the parent, routes docs. Under I5c this case fails on its own.
+4. **ci.yml's docs-only line** said "main's push runs them all". It now says what a main push does (item 5).
+5. **F9** rides this push, and the N = 1 ruling is quoted at the gate (above).
 
 ### Adversarial pass
 
@@ -123,7 +134,7 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 | the API answers 403, 404 or 500 | three fixtures | code |
 | `route.txt` missing or another tree | (i)'s; (ii) reads no `route.txt` | n/a |
 
-**Mutants.** 34 of 34 killed (`spike/4426/mutants.sh`; each row one exact replacement, its suite, the file restored from a copy and checked against git): I3a–e, I4a–k, I1a–f, I5a–l. **Final run: 34 of 34 killed at `6ee42622`** (2026-12-26 05:23Z, the refit on top of main `51f6c82e`). Each kill's line names its own guard's fixture. Log: `spike/4426/out/mutants.txt`. After `6ee42622` only this file changes, so no guard moves.
+**Mutants.** 35 of 35 killed (`spike/4426/mutants.sh`; each row one exact replacement, its suite, the file restored from a copy and checked against git): I3a–e, I4a–l, I1a–f, I5a–l. **The final run is at `3f8c0ddd`** (2026-12-26 07:35Z, after the review's fixes). Every kill's line names its own guard's fixture. Log: `spike/4426/out/mutants.txt` (the `6ee42622` run above it). After `3f8c0ddd` only this file changes.
 
 ### Reduction pass
 
