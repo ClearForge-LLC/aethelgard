@@ -57,6 +57,7 @@ After the adversarial pass, remove what the change does not need: dead code, dup
 The architect reviews every PR against its work order and the rulings, reading the diff, not only the summary. A PR merges only when:
 - CI on its current head is green (a failure is root-caused, never waved through);
 - it has no merge conflict;
+- its CI ran against the `main` it merges into, or `main`'s moves since touch nothing its code or tests compile against. GitHub's "mergeable" checks text, not types: on 2026-12-26 #536 (an exhaustive match over the IR's refusals) and #540 (a new refusal variant) were each green alone, and merged in order they broke `main`'s build. When in doubt, the builder merges `main` and CI runs again;
 - the review passes.
 
 **Merge body:** the builder's PR body, then a section `## Architect's review (<date>)` saying what was checked, what is accepted, anything corrected, and anything owed to a later stage. Merges are squash merges, and each needs the owner's out-of-band approval.

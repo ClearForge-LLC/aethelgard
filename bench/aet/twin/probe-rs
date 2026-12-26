@@ -34,6 +34,7 @@ COLD+="sysbus WriteDoubleWord 0x580244f4 0x10000; "
 cmd=${1:-}; [ $# -gt 0 ] && shift
 echo "$cmd $*" >> "$S/log"
 echo "${PROBE_RS_NON_INTERACTIVE:-unset}" >> "$S/env"   # selftest checks run.sh never prompts for a probe
+readlink /proc/$$/fd/0 >> "$S/stdin"   # and that no probe-rs call is handed run.sh's stdin (P06, AET-WO-3311 (F))
 [ "$cmd" = --version ] && { echo "probe-rs 0.32.0 (the twin's stand-in, bench/aet/twin)"; exit 0; }
 help=0; args=()
 while [ $# -gt 0 ]; do

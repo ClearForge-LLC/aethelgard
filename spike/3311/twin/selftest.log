@@ -1,0 +1,78 @@
+ok   list prints every row
+ok   no argument is a usage error
+ok   an unknown row is refused
+ok   --all-unattended takes nothing else
+ok   the full run exits 1 (the twin cannot tell every row)
+ok   every row printed exactly once
+ok   the header names download --verify
+ok   each ELF flashed once, the ELFs by their highest-ranked row
+ok   the TXTF fix's rows are judged on its own ELF
+ok   the control's rows are judged on its own ELF (RXP and TXTF the twin cannot show)
+ok   the boot word agrees in the twin
+ok   the brown-out word is judged before bor.sh
+ok   the reference's BOR_LEV row waits for bor.sh
+ok   record rows are never judged
+ok   every verdict follows from its raw word
+ok   each ELF's rows are read R1, R2, R3, then unranked
+ok   the header counts the rows per rank
+ok   each result line carries rank.tsv's rank
+ok   the package ELF's rows are judged behind its boot word (BOOT names it)
+ok   every ELF of the kit has its boot word (BOOT names each)
+ok   each download is followed by the boot word written 0, then the reset
+ok   every bor-programmed row waits for bor.sh
+ok   a package ELF off MANIFEST.json's sha is refused, never flashed
+ok   a MANIFEST.json one character off refuses the package ELF
+ok   a MANIFEST.json naming the package ELF twice refuses it
+ok   no MANIFEST.json: the package ELF is never flashed
+ok   SHA256SUMS never vouches for the package ELF
+ok   rank.tsv with nope is refused before any probe-rs call
+ok   rank.tsv with twice is refused before any probe-rs call
+ok   rank.tsv with r4 is refused before any probe-rs call
+ok   rank.tsv's last line counts without its newline
+ok   a row id twice in rows.tsv is refused
+ok   a failed clear of the boot word leaves the ELF's rows unclear
+ok   no rank.tsv is refused
+ok   a failed reset leaves a BI-r row unclear, never judged
+ok   a BI-r row fed a non-reset value disagrees
+ok   a live stdin reaches no probe-rs call
+ok   one row runs alone, on its own ELF
+ok   every probe-rs call ran non-interactive
+ok   PROBE_RS_DRY_RUN set: refused, no probe-rs call
+ok   no --verify flag: download, then verify
+ok   no verify at all is said, not hidden
+ok   an ELF off its sha is refused, never flashed
+ok   a read printing garbage is unclear, and the note quotes it
+ok   a read printing wrong-address is unclear, and the note quotes it
+ok   a read printing two-lines is unclear, and the note quotes it
+ok   a failed download is unclear
+ok   no boot word: the boot row disagrees and the rest are not judged
+ok   the reference's rows are gated on its own boot word, which no row names
+ok   an ELF with no boot word known is never judged
+ok   T1-T8: bor.sh programs BOR_LEV and exits 0
+ok   T5: OPTSR_PRG got the word as read, with bits 3:2 set
+ok   T7: OPTCR reads locked after OPTLOCK
+ok   G1: a second run is refused
+ok   G2: --again at 11 writes nothing
+ok   after bor.sh the reference's BOR_LEV row is judged
+ok   after bor.sh the as-delivered row is not
+ok   G3: RDP 0xBB is refused, nothing written
+ok   G4: OPTCR unlocked at the start is refused
+ok   G5: a _PRG off its _CUR is refused
+ok   G6: an unreadable OPTSR_CUR is refused
+ok   a failed key write stops before OPTSTART
+ok   keys the part holds locked until reset: refused before any option write
+ok   a failed OPTSTART write still leaves bor.done, and a rerun is refused
+ok   OPT_BUSY at the start is refused, nothing written
+ok   OPTCHANGEERR at the start is refused, nothing written
+ok   a _PRG off its _CUR after the keys: refused, relocked, OPTSR_PRG untouched
+ok   OPTSR_PRG reading back otherwise: refused, relocked, no OPTSTART
+ok   OPT_BUSY that never clears: exit 1, relocked, bor.done kept
+ok   a bit other than BOR_LEV moved: exit 1
+ok   OPTCR unlocked after OPTLOCK: exit 3
+ok   BOR_LEV 01 at the start is programmed to 11 (only bits 3:2 change)
+ok   BOR_LEV not 11 after the change: exit 1
+ok   the last OPT_BUSY poll failing: exit 1, refused, relocked once, no arithmetic on a failed read
+bench/aet/selftest.sh: line 243: 38882 Hangup                  TWIN_WORD=0x5200201C:0x0406aafd:2 setsid bash -c 'echo $$ > "$1"; exec "$2"' _ "$OUT/p2.pgid" "$K/bor.sh" < /dev/null > "$OUT/p2.log" 2>&1
+ok   a hang-up mid-wait (the link or the terminal lost): relocked once by the EXIT trap
+ok   bor.sh refuses an unknown argument
+selftest: 76 ok, 0 FAIL

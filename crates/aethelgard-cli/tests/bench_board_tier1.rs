@@ -712,3 +712,473 @@ fn a_bench_sheet_naming_another_elf_fails() {
         );
     }
 }
+
+/// `AET-WO-3311` (D): the Nucleo bench kit (`bench/aet/`) held to the
+/// generator. Each set of the kit's rows that is cut from a ledger equals
+/// `ledger::bench_rows` of its specification at HEAD, row for row and in
+/// order (register and field, address, mask, expected). And the kit reads the
+/// package ELF's sha256 only from a copy of `MANIFEST.json` made at delivery,
+/// which says what [`package_elf`] says. Appended under the shared-file rule:
+/// no line above this module is changed.
+///
+/// With `AET_KIT_DUMP=<dir>`, each bound specification's bench rows are
+/// written there as `<spec>.bench-rows.md`: the input `spike/3311/collect.sh`
+/// cuts the kit's sets from (`spike/3311/dumps/`).
+mod kit_binding {
+    use std::fs;
+    use std::path::Path;
+    use std::process::{Command, Stdio};
+
+    use sha2::{Digest, Sha256};
+
+    use super::{package_elf, root};
+
+    const KIT: &str = "bench/aet";
+    /// The kit's name for the package ELF: the key `package_elf` reads in
+    /// `MANIFEST.json`'s `files`.
+    const PACKAGE_ELF: &str = "sentinel-01-bench.elf";
+
+    /// The kit's ledger-cut sets on its main-built ELFs: the id prefix, the
+    /// ELF its rows run on, and the specification whose `ledger::bench_rows`
+    /// they are. `REF-` is not bound: its ELF (`6c08709b`) is no longer
+    /// main's, and its rows stay as the record of what ran (`MIN-` re-cuts
+    /// them on main's build). main's `sentinel-02-bench` is byte-identical to
+    /// the kit's `-txtfc` ELF, so `S02-` runs on that file.
+    const SETS: [(&str, &str, &str); 3] = [
+        ("PKG-L-", PACKAGE_ELF, super::SPEC),
+        (
+            "MIN-",
+            "sentinel-01-minimal-main.elf",
+            "examples/sentinel-01-minimal.json",
+        ),
+        (
+            "S02-",
+            "sentinel-02-bench-txtfc.elf",
+            "examples/sentinel-02-bench.json",
+        ),
+    ];
+
+    /// A row of the kit's `rows.tsv`, as the binding compares it.
+    #[derive(Clone, Debug, PartialEq)]
+    struct Row {
+        id: String,
+        elf: String,
+        register: String,
+        address: String,
+        mask: String,
+        expected: String,
+        kind: String,
+        pre: String,
+    }
+
+    fn kit_rows(tsv: &str) -> Vec<Row> {
+        tsv.lines()
+            .skip(1)
+            .map(|l| {
+                let f: Vec<&str> = l.split('\t').collect();
+                Row {
+                    id: f[0].to_owned(),
+                    elf: f[1].to_owned(),
+                    register: f[3].to_owned(),
+                    address: f[4].to_owned(),
+                    mask: f[5].to_owned(),
+                    expected: f[6].to_owned(),
+                    kind: f[7].to_owned(),
+                    pre: f[8].to_owned(),
+                }
+            })
+            .collect()
+    }
+
+    fn bench_rows_of(spec: &str) -> String {
+        let bytes = fs::read(root().join(spec)).unwrap();
+        let s: aethelgard_ir::Specification = serde_json::from_slice(&bytes).unwrap();
+        let sha: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let table = aethelgard_svd_hal::pin_table(&s.mcu.part).unwrap();
+        let topology = aethelgard_ir::solve(&s, &table, &sha).unwrap();
+        aethelgard_cli::ledger::bench_rows(
+            &aethelgard_cli::ledger::build(&topology, &table).unwrap(),
+        )
+    }
+
+    /// The sheet's rows as (register (field), address, mask, expected), the
+    /// field's backticks dropped as the kit writes it.
+    fn sheet_rows(sheet: &str) -> Vec<[String; 4]> {
+        sheet
+            .lines()
+            .skip(2)
+            .map(|l| {
+                let c: Vec<String> = l.split('|').map(|c| c.trim().replace('`', "")).collect();
+                [c[1].clone(), c[2].clone(), c[3].clone(), c[4].clone()]
+            })
+            .collect()
+    }
+
+    /// The kit's rows of the set `prefix` against the sheet, in order: the
+    /// first difference is named, by the kit row's id or the sheet's row.
+    fn bound(kit: &[Row], prefix: &str, elf: &str, sheet: &str) -> Result<(), String> {
+        let set: Vec<&Row> = kit.iter().filter(|r| r.id.starts_with(prefix)).collect();
+        let want = sheet_rows(sheet);
+        for r in &set {
+            if r.elf != elf {
+                return Err(format!("{}: runs on {}, not the set's {elf}", r.id, r.elf));
+            }
+        }
+        for (i, w) in want.iter().enumerate() {
+            let Some(r) = set.get(i) else {
+                return Err(format!(
+                    "{prefix}: the ledger's row {} ({}) is not in the kit",
+                    i + 1,
+                    w[0]
+                ));
+            };
+            let have = [&r.register, &r.address, &r.mask, &r.expected];
+            if have.iter().zip(w).any(|(h, w)| *h != w) {
+                return Err(format!(
+                    "{}: {have:?} is not the ledger's row {} {w:?}",
+                    r.id,
+                    i + 1
+                ));
+            }
+            // Every ledger row is judged, but BOR_LEV, ruled 10:00Z: 11 waits
+            // for bor.sh, and 00 is `record` on this bor-programmed Nucleo.
+            let (kind, pre) = match (w[0] == "FLASH.OPTSR_CUR (BOR_LEV)", w[3].as_str()) {
+                (true, "0x0000000c") => ("judge", "bor-programmed"),
+                (true, _) => ("record", "none"),
+                _ => ("judge", "none"),
+            };
+            if r.kind != kind || r.pre != pre {
+                return Err(format!(
+                    "{}: kind {} and precondition {}, not the ruled {kind} and {pre}",
+                    r.id, r.kind, r.pre
+                ));
+            }
+        }
+        if let Some(r) = set.get(want.len()) {
+            return Err(format!(
+                "{}: in the kit, but the ledger has {} rows",
+                r.id,
+                want.len()
+            ));
+        }
+        Ok(())
+    }
+
+    /// What `bench/aet/manifest.sh` reads from `manifest` for `elf`, and that
+    /// `SHA256SUMS` does not bind the package ELF a second time.
+    fn package_binding(sums: &str, manifest: &Path, want: &str) -> Result<(), String> {
+        if sums
+            .lines()
+            .any(|l| l.ends_with(&format!("  {PACKAGE_ELF}")))
+        {
+            return Err(format!(
+                "SHA256SUMS names {PACKAGE_ELF}: a second binding beside MANIFEST.json"
+            ));
+        }
+        let out = Command::new("bash")
+            .arg("-c")
+            .arg(r#". "$1/manifest.sh" && manifest_sha "$2" "$3""#)
+            .arg("bash")
+            .arg(root().join(KIT))
+            .arg(manifest)
+            .arg(PACKAGE_ELF)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let have = String::from_utf8(out.stdout).unwrap();
+        if !out.status.success() || have.trim_end() != want {
+            return Err(format!(
+                "manifest.sh reads {PACKAGE_ELF} as {:?} (exit {:?}) from {}, not package_elf()'s {want}",
+                have.trim_end(),
+                out.status.code(),
+                manifest.display()
+            ));
+        }
+        Ok(())
+    }
+
+    fn kit(file: &str) -> String {
+        fs::read_to_string(root().join(KIT).join(file)).unwrap()
+    }
+
+    /// The kit's rows cut from `BENCH.md` by line: each names its line, and
+    /// that line still says what the row does, so a row whose line moved under
+    /// an edit above it is refused. A B2 row's four cells must equal its own,
+    /// judged; a word's line must carry its address, a supply row's its
+    /// register, and each the kind, mask and expected value step 0 item 2
+    /// gave it (ruled 10:00Z), read from the line where the line states it.
+    fn sheet_lines(kit: &[Row], sheet: &str) -> Result<usize, String> {
+        let lines: Vec<&str> = sheet.lines().collect();
+        let mut n = 0;
+        for r in kit
+            .iter()
+            .filter(|r| r.id.starts_with("PKG-") && !r.id.starts_with("PKG-L-"))
+        {
+            let src = kit_source(&r.id);
+            let at: usize = src
+                .strip_prefix(&format!("{}:", super::BENCH))
+                .and_then(|l| l.parse().ok())
+                .ok_or(format!(
+                    "{}: source {src} is not a line of {}",
+                    r.id,
+                    super::BENCH
+                ))?;
+            let line = lines.get(at - 1).copied().unwrap_or("");
+            let cells: Vec<String> = line
+                .split('|')
+                .map(|c| c.trim().replace('`', "").to_lowercase().replace('_', ""))
+                .collect();
+            let cell = |i: usize| cells.get(i).map_or("", String::as_str);
+            let judged =
+                |mask: &str, ex: &str| r.kind == "judge" && r.mask == mask && r.expected == ex;
+            let record = r.kind == "record" && r.mask == "-" && r.expected == "-";
+            let ok = if r.elf != PACKAGE_ELF {
+                false
+            } else if r.id.starts_with("PKG-B2-") {
+                cells.len() > 4
+                    && cells[1] == r.register.to_lowercase().replace('_', "")
+                    && r.address == cells[2]
+                    && judged(cell(3), cell(4))
+                    && r.pre == "none"
+            } else if r.id.starts_with("PKG-W") {
+                cell(2) == r.address
+                    && match r.id.as_str() {
+                        "PKG-W0" => judged("0xffffffff", cell(4)) && r.pre == "none",
+                        "PKG-W1" => {
+                            judged("0x0000000c", "0x0000000c")
+                                && r.pre == "bor-programmed"
+                                && cell(4).starts_with("bits 3:2 = 11")
+                        }
+                        "PKG-W2" | "PKG-W3" | "PKG-W4" | "PKG-W6" | "PKG-W7" => record,
+                        _ => false,
+                    }
+            } else {
+                let name = r
+                    .register
+                    .split(' ')
+                    .next()
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .replace('_', "");
+                cell(1).starts_with(&name)
+                    && cell(2).starts_with("after the boot")
+                    && match r.id.as_str() {
+                        "PKG-CSR1" => {
+                            cell(1).contains("under 0x0000e000") && judged("0x0000e000", cell(3))
+                        }
+                        "PKG-D3CR" => judged("0xffffffff", cell(3)),
+                        "PKG-CR3" => record,
+                        _ => false,
+                    }
+            };
+            if !ok {
+                return Err(format!(
+                    "{}: {}:{at} no longer says this row: {line:?}",
+                    r.id,
+                    super::BENCH
+                ));
+            }
+            n += 1;
+        }
+        Ok(n)
+    }
+
+    /// Across the kit: no judged row under a mask that judges nothing, and
+    /// rank.tsv ranks exactly the new rows (`PKG-`, `MIN-`, `S02-`), so none
+    /// of them runs unranked and no rank names a row the kit lacks.
+    fn kit_wide(rows: &[Row], rank: &str) -> Result<(), String> {
+        for r in rows.iter().filter(|r| r.kind == "judge") {
+            match u32::from_str_radix(r.mask.trim_start_matches("0x"), 16) {
+                Ok(m) if m != 0 => {}
+                _ => return Err(format!("{}: judged under mask {}", r.id, r.mask)),
+            }
+        }
+        let mut ranked: Vec<&str> = rank
+            .lines()
+            .skip(1)
+            .map(|l| l.split('\t').next().unwrap())
+            .collect();
+        let mut new: Vec<&str> = rows
+            .iter()
+            .filter(|r| ["PKG-", "MIN-", "S02-"].iter().any(|p| r.id.starts_with(p)))
+            .map(|r| r.id.as_str())
+            .collect();
+        ranked.sort_unstable();
+        new.sort_unstable();
+        if ranked != new {
+            let odd = new
+                .iter()
+                .find(|i| !ranked.contains(i))
+                .or(ranked.iter().find(|i| !new.contains(i)));
+            return Err(format!("rank.tsv and the new rows differ at {odd:?}"));
+        }
+        Ok(())
+    }
+
+    fn kit_source(id: &str) -> String {
+        kit("rows.tsv")
+            .lines()
+            .find(|l| l.split('\t').next() == Some(id))
+            .map(|l| l.split('\t').nth(2).unwrap().to_owned())
+            .unwrap()
+    }
+
+    #[test]
+    fn the_kit_s_bench_md_rows_are_the_lines_they_name() {
+        let rows = kit_rows(&kit("rows.tsv"));
+        let sheet = fs::read_to_string(root().join(super::BENCH)).unwrap();
+        // 48 B2 rows, 7 record words, 3 supply rows (step 0 item 2, ruled 10:00Z).
+        assert_eq!(sheet_lines(&rows, &sheet), Ok(58));
+        // A line inserted above B2 shifts every row: the first is refused by name.
+        let shifted = sheet.replacen(
+            "## B2. The register image",
+            "an edit above\n## B2. The register image",
+            1,
+        );
+        let e = sheet_lines(&rows, &shifted).unwrap_err();
+        assert!(e.contains("PKG-B2-01"), "{e}");
+        // A B2 row's expected word edited in the sheet: refused by name.
+        let edited = sheet.replacen("| `0x10c7123c` |", "| `0x10c7123d` |", 1);
+        assert_ne!(edited, sheet);
+        let e = sheet_lines(&rows, &edited).unwrap_err();
+        assert!(e.contains("PKG-B2-"), "{e}");
+        // A row's cut changed against what its line says: refused by name.
+        for (id, field, v) in [
+            ("PKG-D3CR", "mask", "0x00000000"),
+            ("PKG-W0", "expected", "0x2100b008"),
+            ("PKG-W4", "kind", "judge"),
+            ("PKG-W1", "pre", "none"),
+            ("PKG-B2-01", "kind", "record"),
+        ] {
+            let mut planted = rows.clone();
+            let r = planted.iter_mut().find(|r| r.id == id).unwrap();
+            match field {
+                "mask" => r.mask = v.to_owned(),
+                "expected" => r.expected = v.to_owned(),
+                "kind" => r.kind = v.to_owned(),
+                _ => r.pre = v.to_owned(),
+            }
+            let e = sheet_lines(&planted, &sheet).unwrap_err();
+            assert!(e.starts_with(&format!("{id}:")), "{e}");
+        }
+        // A sheet row moved onto another ELF: refused by name.
+        let mut elsewhere = rows.clone();
+        let i = elsewhere.iter().position(|r| r.id == "PKG-W1").unwrap();
+        elsewhere[i].elf = "sentinel-01-minimal.elf".to_owned();
+        let e = sheet_lines(&elsewhere, &sheet).unwrap_err();
+        assert!(e.starts_with("PKG-W1:"), "{e}");
+    }
+
+    #[test]
+    fn the_kit_s_ledger_rows_are_the_ledger_s_at_head() {
+        let rows = kit_rows(&kit("rows.tsv"));
+        let dump = std::env::var_os("AET_KIT_DUMP");
+        for (prefix, elf, spec) in SETS {
+            let sheet = bench_rows_of(spec);
+            if let Some(dir) = &dump {
+                let name = Path::new(spec).file_stem().unwrap().to_str().unwrap();
+                fs::write(Path::new(dir).join(format!("{name}.bench-rows.md")), &sheet).unwrap();
+            }
+            assert_eq!(
+                bound(&rows, prefix, elf, &sheet),
+                Ok(()),
+                "{prefix} against {spec}"
+            );
+        }
+        assert_eq!(kit_wide(&rows, &kit("rank.tsv")), Ok(()));
+    }
+
+    #[test]
+    fn a_kit_row_dropped_added_changed_or_moved_is_named() {
+        let (prefix, elf, spec) = SETS[0];
+        let sheet = bench_rows_of(spec);
+        let rows = kit_rows(&kit("rows.tsv"));
+        let set: Vec<Row> = rows
+            .iter()
+            .filter(|r| r.id.starts_with(prefix))
+            .cloned()
+            .collect();
+        assert!(set.len() > 3);
+        let named = |plant: Vec<Row>, id: &str| {
+            let e = bound(&plant, prefix, elf, &sheet).expect_err(id);
+            assert!(e.contains(id), "{e}");
+        };
+        let mut dropped = set.clone();
+        dropped.remove(1);
+        named(dropped, &set[2].id);
+        let mut added = set.clone();
+        let mut extra = set[0].clone();
+        extra.id = format!("{prefix}999");
+        added.push(extra);
+        named(added, &format!("{prefix}999"));
+        let mut masked = set.clone();
+        masked[2].mask = "0xffffffff".to_owned();
+        named(masked, &set[2].id);
+        let mut moved = set.clone();
+        moved.swap(0, 1);
+        named(moved, &set[1].id);
+        let mut elsewhere = set.clone();
+        elsewhere[3].elf = "sentinel-01-minimal.elf".to_owned();
+        named(elsewhere, &set[3].id);
+        let bor = set
+            .iter()
+            .position(|r| r.register == "FLASH.OPTSR_CUR (BOR_LEV)")
+            .unwrap();
+        let mut unbor = set.clone();
+        unbor[bor].pre = "none".to_owned();
+        named(unbor, &set[bor].id);
+        let mut recorded = set.clone();
+        recorded[5].kind = "record".to_owned();
+        named(recorded, &set[5].id);
+        let mut zero = rows.clone();
+        zero[0].mask = "0x00000000".to_owned();
+        let e = kit_wide(&zero, &kit("rank.tsv")).unwrap_err();
+        assert!(e.starts_with(&format!("{}:", rows[0].id)), "{e}");
+        let unranked =
+            kit("rank.tsv").replacen(&format!("\n{}\t", set[7].id), "\nNO-SUCH-ROW\t", 1);
+        let e = kit_wide(&rows, &unranked).unwrap_err();
+        assert!(e.contains(&set[7].id), "{e}");
+        let mut short = set.clone();
+        short.pop();
+        let e = bound(&short, prefix, elf, &sheet).unwrap_err();
+        assert!(e.contains("is not in the kit"), "{e}");
+    }
+
+    #[test]
+    fn the_kit_reads_the_package_elf_s_sha_only_from_manifest_json() {
+        // The kit's name and path for it: package_elf()'s key, in the copy of
+        // MANIFEST.json delivered beside run.sh.
+        let run = kit("run.sh");
+        for want in [
+            format!("\nPACKAGE={PACKAGE_ELF}\n"),
+            "\nMANIFEST=$here/MANIFEST.json\n".to_owned(),
+        ] {
+            assert!(run.contains(&want), "run.sh lacks {want:?}");
+        }
+        let manifest = root().join(super::PACKAGE).join("MANIFEST.json");
+        assert_eq!(
+            package_binding(&kit("SHA256SUMS"), &manifest, &package_elf()),
+            Ok(())
+        );
+        let dir = std::env::temp_dir().join(format!("aet-3311-kit-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let text = fs::read_to_string(&manifest).unwrap();
+        let elf = package_elf();
+        let off = format!(
+            "{}{}",
+            if elf.starts_with('0') { '1' } else { '0' },
+            &elf[1..]
+        );
+        let planted = dir.join("MANIFEST.json");
+        fs::write(&planted, text.replace(&elf, &off)).unwrap();
+        let e = package_binding(&kit("SHA256SUMS"), &planted, &elf).unwrap_err();
+        assert!(e.contains(&off) && e.contains(&elf), "{e}");
+        let twice = format!("{}{elf}  {PACKAGE_ELF}\n", kit("SHA256SUMS"));
+        let e = package_binding(&twice, &manifest, &elf).unwrap_err();
+        assert!(e.contains("second binding"), "{e}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}

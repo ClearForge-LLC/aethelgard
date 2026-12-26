@@ -6,6 +6,8 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::Value;
 
+mod enumeration;
+
 fn example(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples")
@@ -623,4 +625,75 @@ fn an_acknowledgement_whose_condition_changed_is_refused() {
         m.contains("`buck_junction_screened:U10` expects condition_sha256 "),
         "{m}"
     );
+}
+
+/// `AET-WO-4425` (roadmap §7.1 L1446, Q5): a drop limit on a domain its load
+/// has no pin on judges nothing, and `validate` names it from the drawing, as
+/// `extract`'s supply gate names it after the board (`supply_tier1` holds the
+/// two equal), and on a board that declares no outline bound and names no
+/// load too. Undrawn, nothing judges the limit, so it is not refused here.
+/// The plant is the power fixture down to its MCU, its regulators and its
+/// debug port (`SM06B`), which `validate` accepts, plus a limit on `VDD_5V`.
+#[test]
+fn a_drop_limit_on_a_domain_its_load_has_no_pin_on_is_refused_from_the_drawing() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../aethelgard-ir/tests/fixtures/sentinel-02-power.json");
+    let mut v: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    for key in [
+        "i2c_buses",
+        "i2c_devices",
+        "spi_buses",
+        "spi_devices",
+        "serial_ports",
+        "motor_outputs",
+        "diff_pairs",
+        "net_constraints",
+        "acknowledge_unwitnessed",
+        "accept_lifecycle",
+    ] {
+        v[key] = serde_json::json!([]);
+    }
+    let p = &mut v["power"];
+    p["crossings"] = serde_json::json!([]);
+    for (key, field, keep) in [
+        ("loads", "domain", "VDD_5V"),
+        ("regulators", "output", "VDD_5V"),
+    ] {
+        let rows = p[key].as_array_mut().unwrap();
+        rows.retain(|r| r[field] != "VDD_1V8" && (key != "loads" || r[field] == keep));
+    }
+    v["voltage_domains"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|d| d["id"] != "VDD_1V8");
+    assert!(v["board"]["max_outline_um"].is_null());
+    assert!(
+        v["power"]["loads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|l| l["reference"].is_null())
+    );
+    let valid = v.to_string();
+    let output = run(&["validate"], valid.as_bytes());
+    assert_eq!(output.status.code(), Some(0), "{}", report(&output));
+    v["power"]["drop_limits"].as_array_mut().unwrap().push(
+        serde_json::json!({"domain": "VDD_5V", "max_millivolts": 250, "source": "test: the limit"}),
+    );
+    let output = run(&["validate"], v.to_string().as_bytes());
+    let r = assert_refused(&output, 2, "SupplyTerminalMissing");
+    assert_eq!(r["error"]["id"], "VDD_5V", "{r}");
+    assert_eq!(r["error"]["path"], "power.drop_limits[1].domain", "{r}");
+    assert_eq!(
+        r["error"]["message"],
+        "the load U1 has no pin on `VDD_5V`, so the drop limit on `VDD_5V` judges nothing",
+        "{r}"
+    );
+    v["board"]["drawn"] = false.into();
+    let output = run(&["validate"], v.to_string().as_bytes());
+    assert_eq!(output.status.code(), Some(0), "{}", report(&output));
+    // undrawn with an outline bound, which `validate` draws for: still not refused
+    v["board"]["max_outline_um"] = serde_json::json!({"width": 100_000, "height": 100_000});
+    let output = run(&["validate"], v.to_string().as_bytes());
+    assert_eq!(output.status.code(), Some(0), "{}", report(&output));
 }

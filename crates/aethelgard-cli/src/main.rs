@@ -3843,11 +3843,7 @@ fn bytes(write: &[u8]) -> String {
 
 fn validate(file: Option<&Path>) -> ExitCode {
     match read_spec(file).and_then(|(spec, sha256)| {
-        mcu_family(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        drawable(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        acknowledgements_current(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        conditions_current(&spec).map_err(|r| (r, EXIT_INVALID_SPEC))?;
-        drawing_holds(&spec, &sha256).map_err(|r| (r, EXIT_INVALID_SPEC))?;
+        checks(&spec, &sha256)?;
         Ok((spec, sha256))
     }) {
         Ok((spec, _)) => emit(
@@ -3863,6 +3859,18 @@ fn validate(file: Option<&Path>) -> ExitCode {
         ),
         Err((refusal, code)) => emit(&refusal, code),
     }
+}
+
+/// `AET-WO-4425`: the checks `validate` runs after the parse, in its order,
+/// each refusal with its exit code. The one function both `validate` and
+/// `verify` call, so the two refuse alike (`INV-06`, `4424` F11).
+pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal, u8)> {
+    let invalid = |r| (r, EXIT_INVALID_SPEC);
+    mcu_family(spec).map_err(invalid)?;
+    drawable(spec).map_err(invalid)?;
+    acknowledgements_current(spec, sha256).map_err(invalid)?;
+    conditions_current(spec).map_err(invalid)?;
+    drawing_holds(spec, sha256).map_err(invalid)
 }
 
 /// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
@@ -3921,7 +3929,11 @@ pub(crate) fn draws_a_board(spec: &Specification, command: &str) -> Result<(), R
 /// `validate` always has.
 fn drawing_holds(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
     let loads = spec.power.iter().flat_map(|p| &p.loads);
-    if spec.board.max_outline_um.is_none() && loads.clone().all(|l| l.reference.is_none()) {
+    let limits = spec.board.drawn && spec.power.iter().any(|p| !p.drop_limits.is_empty());
+    if spec.board.max_outline_um.is_none()
+        && !limits
+        && loads.clone().all(|l| l.reference.is_none())
+    {
         return Ok(());
     }
     let Some((table, topology)) = quiet_solve(spec, sha256) else {
@@ -3931,7 +3943,57 @@ fn drawing_holds(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
         return Ok(());
     };
     outline_holds(&drawing)?;
-    loads_drawn(spec, &drawing)
+    loads_drawn(spec, &drawing)?;
+    limits_loaded(spec, &drawing)
+}
+
+/// `AET-WO-4425` (roadmap §7.1 L1446, Q5 ruled 2026-12-25T08:05Z): a
+/// `power.drop_limits` entry on a domain its load has no pin on (or no `GND`
+/// pin) judges nothing, and `extract`'s supply gate refuses it by name
+/// (`aethelgard_eda::supply`, `SupplyTerminalMissing`), after the board is
+/// emitted and read. The load and its pins are the drawing's, as the emitter
+/// draws them, so `validate` names it first, with the gate's kind and
+/// message, on a drawn board (only a drawn board reaches the gate); the gate
+/// stays as the late guard. The load is the gate's (`load_of` in
+/// `aethelgard_eda::supply`): a radio module on its own rail, apart from the
+/// MCU's, is the load there; on any other domain, the MCU.
+fn limits_loaded(
+    spec: &Specification,
+    drawing: &aethelgard_eda::schematic::Drawing,
+) -> Result<(), Refusal> {
+    let Some(power) = spec.power.as_ref().filter(|_| spec.board.drawn) else {
+        return Ok(());
+    };
+    let drawn = drawing.drawn_nets();
+    // the gate refuses a design with no MCU by its own name
+    let Some(mcu) = drawn.keys().find(|r| {
+        drawing
+            .pins(r)
+            .is_some_and(|p| p.symbol.starts_with("MCU_"))
+    }) else {
+        return Ok(());
+    };
+    for (i, limit) in power.drop_limits.iter().enumerate() {
+        let d = &limit.domain;
+        let load = spec
+            .declared_radio_modules()
+            .iter()
+            .find(|m| &m.supply == d && m.supply != spec.mcu.supply)
+            .map_or(mcu.as_str(), |m| m.reference.as_str());
+        for side in [d.as_str(), "GND"] {
+            if !drawn.get(load).is_some_and(|nets| nets.contains(side)) {
+                return Err(Refusal::new(
+                    aethelgard_cli::check_kinds::SUPPLY_TERMINAL_MISSING,
+                    Some(d),
+                    format!(
+                        "the load {load} has no pin on `{side}`, so the drop limit on `{d}` judges nothing"
+                    ),
+                )
+                .at(Some(&format!("power.drop_limits[{i}].domain"))));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// `AET-WO-1313` §2.1: a declared `board.max_outline_um` that cannot hold
@@ -3995,7 +4057,7 @@ fn loads_drawn(
         match drawn.get(r) {
             None => {
                 return refuse(
-                    "LoadNamesUndrawnPart",
+                    aethelgard_cli::check_kinds::LOAD_NAMES_UNDRAWN_PART,
                     format!(
                         "{path} on `{}` names `{r}`, which the emitter does not draw for this specification",
                         l.domain
@@ -4007,7 +4069,7 @@ fn loads_drawn(
             {
                 let on: Vec<String> = nets.iter().map(|n| format!("`{n}`")).collect();
                 return refuse(
-                    "LoadPartOffRail",
+                    aethelgard_cli::check_kinds::LOAD_PART_OFF_RAIL,
                     format!(
                         "{path} on `{d}` names `{r}`, which the emitter draws with no pin on `{d}`: its pins are on {}",
                         on.join(", "),

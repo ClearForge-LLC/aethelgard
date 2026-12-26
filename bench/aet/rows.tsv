@@ -225,3 +225,520 @@ REF-153	sentinel-01-minimal.elf	spike/3310/ref-bench-rows-153.md:155	SPI1.SR (MO
 3310-C-U5D.V1	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:43	U5 data: value, word 1 (silicon not predicted)	0x20000048	-	-	record	none	-	PA6 floating: recorded
 3310-C-U5D.V2	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:44	U5 data: value, word 2 (silicon not predicted)	0x2000004c	-	-	record	none	-	PA6 floating: recorded
 3310-C-SR	sentinel-02-bench-main.elf	spike/3310/CONTROL-PREDICTIONS.md:45	SPI1.SR (TXTF, bit 4) at halt	0x40013014	0x00000010	0x00000010	judge	none	-	never cleared (held: `0x00070012`, set)
+PKG-L-001	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:3	SCB.CPACR (CP10)	0xe000ed88	0x00300000	0x00300000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-002	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:4	SCB.CPACR (CP11)	0xe000ed88	0x00c00000	0x00c00000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-003	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:5	RCC.CR (HSIKERON)	0x58024400	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-004	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:6	RCC.CR (CSIKERON)	0x58024400	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-005	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:7	RCC.CR (HSEBYP)	0x58024400	0x00040000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-006	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:8	RCC.CR (CSSHSEON)	0x58024400	0x00080000	0x00000000	judge	none	-	no model: the twin presents the declared value
+PKG-L-007	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:9	RCC.APB1LENR (I2C2EN)	0x580244e8	0x00400000	0x00400000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-008	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:10	GPIOA.OTYPER (OT0)	0x58020004	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-009	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:11	GPIOA.OTYPER (OT1)	0x58020004	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-010	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:12	GPIOA.OTYPER (OT2)	0x58020004	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-011	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:13	GPIOA.OTYPER (OT3)	0x58020004	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-012	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:14	GPIOA.OTYPER (OT4)	0x58020004	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-013	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:15	GPIOA.OTYPER (OT5)	0x58020004	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-014	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:16	GPIOA.OTYPER (OT6)	0x58020004	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-015	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:17	GPIOA.OTYPER (OT7)	0x58020004	0x00000080	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-016	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:18	GPIOA.OTYPER (OT8)	0x58020004	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-017	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:19	GPIOA.OTYPER (OT9)	0x58020004	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-018	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:20	GPIOA.OTYPER (OT10)	0x58020004	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-019	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:21	GPIOA.OTYPER (OT11)	0x58020004	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-020	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:22	GPIOA.OTYPER (OT12)	0x58020004	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-021	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:23	GPIOA.OTYPER (OT13)	0x58020004	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-022	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:24	GPIOA.OTYPER (OT14)	0x58020004	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-023	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:25	GPIOA.OTYPER (OT15)	0x58020004	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-024	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:26	GPIOA.PUPDR (PUPD0)	0x5802000c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-025	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:27	GPIOA.PUPDR (PUPD1)	0x5802000c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-026	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:28	GPIOA.PUPDR (PUPD2)	0x5802000c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-027	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:29	GPIOA.PUPDR (PUPD3)	0x5802000c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-028	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:30	GPIOA.PUPDR (PUPD4)	0x5802000c	0x00000300	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-029	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:31	GPIOA.PUPDR (PUPD5)	0x5802000c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-030	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:32	GPIOA.PUPDR (PUPD6)	0x5802000c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-031	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:33	GPIOA.PUPDR (PUPD7)	0x5802000c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-032	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:34	GPIOA.PUPDR (PUPD8)	0x5802000c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-033	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:35	GPIOA.PUPDR (PUPD9)	0x5802000c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-034	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:36	GPIOA.PUPDR (PUPD10)	0x5802000c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-035	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:37	GPIOA.PUPDR (PUPD11)	0x5802000c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-036	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:38	GPIOA.PUPDR (PUPD12)	0x5802000c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-037	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:39	GPIOA.PUPDR (PUPD13)	0x5802000c	0x0c000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-038	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:40	GPIOA.PUPDR (PUPD14)	0x5802000c	0x30000000	0x20000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-039	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:41	GPIOA.PUPDR (PUPD15)	0x5802000c	0xc0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-040	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:42	GPIOB.OTYPER (OT0)	0x58020404	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-041	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:43	GPIOB.OTYPER (OT1)	0x58020404	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-042	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:44	GPIOB.OTYPER (OT2)	0x58020404	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-043	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:45	GPIOB.OTYPER (OT3)	0x58020404	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-044	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:46	GPIOB.OTYPER (OT4)	0x58020404	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-045	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:47	GPIOB.OTYPER (OT5)	0x58020404	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-046	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:48	GPIOB.OTYPER (OT6)	0x58020404	0x00000040	0x00000040	judge	none	-	the model stores or acts on none of it
+PKG-L-047	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:49	GPIOB.OTYPER (OT7)	0x58020404	0x00000080	0x00000080	judge	none	-	the model stores or acts on none of it
+PKG-L-048	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:50	GPIOB.OTYPER (OT8)	0x58020404	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-049	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:51	GPIOB.OTYPER (OT9)	0x58020404	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-050	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:52	GPIOB.OTYPER (OT10)	0x58020404	0x00000400	0x00000400	judge	none	-	the model stores or acts on none of it
+PKG-L-051	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:53	GPIOB.OTYPER (OT11)	0x58020404	0x00000800	0x00000800	judge	none	-	the model stores or acts on none of it
+PKG-L-052	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:54	GPIOB.OTYPER (OT12)	0x58020404	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-053	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:55	GPIOB.OTYPER (OT13)	0x58020404	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-054	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:56	GPIOB.OTYPER (OT14)	0x58020404	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-055	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:57	GPIOB.OTYPER (OT15)	0x58020404	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-056	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:58	GPIOB.PUPDR (PUPD0)	0x5802040c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-057	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:59	GPIOB.PUPDR (PUPD1)	0x5802040c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-058	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:60	GPIOB.PUPDR (PUPD2)	0x5802040c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-059	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:61	GPIOB.PUPDR (PUPD3)	0x5802040c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-060	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:62	GPIOB.PUPDR (PUPD4)	0x5802040c	0x00000300	0x00000100	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-061	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:63	GPIOB.PUPDR (PUPD5)	0x5802040c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-062	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:64	GPIOB.PUPDR (PUPD6)	0x5802040c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-063	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:65	GPIOB.PUPDR (PUPD7)	0x5802040c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-064	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:66	GPIOB.PUPDR (PUPD8)	0x5802040c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-065	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:67	GPIOB.PUPDR (PUPD9)	0x5802040c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-066	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:68	GPIOB.PUPDR (PUPD10)	0x5802040c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-067	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:69	GPIOB.PUPDR (PUPD11)	0x5802040c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-068	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:70	GPIOB.PUPDR (PUPD12)	0x5802040c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-069	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:71	GPIOB.PUPDR (PUPD13)	0x5802040c	0x0c000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-070	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:72	GPIOB.PUPDR (PUPD14)	0x5802040c	0x30000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-071	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:73	GPIOB.PUPDR (PUPD15)	0x5802040c	0xc0000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-072	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:74	GPIOA.OSPEEDR (OSPEED0)	0x58020008	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-073	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:75	GPIOA.OSPEEDR (OSPEED5)	0x58020008	0x00000c00	0x00000400	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-074	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:76	GPIOA.OSPEEDR (OSPEED6)	0x58020008	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-075	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:77	GPIOA.OSPEEDR (OSPEED7)	0x58020008	0x0000c000	0x00004000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-076	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:78	GPIOA.OSPEEDR (OSPEED9)	0x58020008	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-077	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:79	GPIOA.OSPEEDR (OSPEED10)	0x58020008	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-078	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:80	GPIOA.MODER (MODER0)	0x58020000	0x00000003	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-079	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:81	GPIOA.MODER (MODER5)	0x58020000	0x00000c00	0x00000800	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-080	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:82	GPIOA.MODER (MODER6)	0x58020000	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-081	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:83	GPIOA.MODER (MODER7)	0x58020000	0x0000c000	0x00008000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-082	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:84	GPIOA.MODER (MODER9)	0x58020000	0x000c0000	0x00080000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-083	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:85	GPIOA.MODER (MODER10)	0x58020000	0x00300000	0x00200000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-084	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:86	GPIOA.AFRH (AFSEL9)	0x58020024	0x000000f0	0x00000070	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-085	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:87	GPIOA.AFRH (AFSEL10)	0x58020024	0x00000f00	0x00000700	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-086	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:88	GPIOA.AFRL (AFSEL5)	0x58020020	0x00f00000	0x00500000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-087	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:89	GPIOA.AFRL (AFSEL6)	0x58020020	0x0f000000	0x05000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-088	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:90	GPIOA.AFRL (AFSEL7)	0x58020020	0xf0000000	0x50000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-089	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:91	GPIOB.OSPEEDR (OSPEED6)	0x58020408	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-090	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:92	GPIOB.OSPEEDR (OSPEED7)	0x58020408	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-091	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:93	GPIOB.OSPEEDR (OSPEED10)	0x58020408	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-092	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:94	GPIOB.OSPEEDR (OSPEED11)	0x58020408	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-093	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:95	GPIOB.AFRH (AFSEL10)	0x58020424	0x00000f00	0x00000400	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-094	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:96	GPIOB.AFRH (AFSEL11)	0x58020424	0x0000f000	0x00004000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-095	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:97	GPIOB.MODER (MODER6)	0x58020400	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-096	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:98	GPIOB.MODER (MODER7)	0x58020400	0x0000c000	0x00008000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-097	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:99	GPIOB.MODER (MODER10)	0x58020400	0x00300000	0x00200000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-098	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:100	GPIOB.MODER (MODER11)	0x58020400	0x00c00000	0x00800000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-099	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:101	GPIOB.AFRL (AFSEL6)	0x58020420	0x0f000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-100	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:102	GPIOB.AFRL (AFSEL7)	0x58020420	0xf0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-101	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:103	I2C1.CR1 (PE)	0x40005400	0x00000001	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-102	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:104	I2C1.CR2 (ADD10)	0x40005404	0x00000800	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-103	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:105	I2C1.CR2 (HEAD10R)	0x40005404	0x00001000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-104	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:106	I2C1.CR2 (STOP)	0x40005404	0x00004000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-105	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:107	I2C1.CR2 (NACK)	0x40005404	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-106	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:108	I2C1.CR2 (RELOAD)	0x40005404	0x01000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-107	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:109	I2C1.CR2 (PECBYTE)	0x40005404	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-108	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:110	I2C2.CR1 (PE)	0x40005800	0x00000001	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-109	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:111	I2C2.CR2 (ADD10)	0x40005804	0x00000800	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-110	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:112	I2C2.CR2 (HEAD10R)	0x40005804	0x00001000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-111	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:113	I2C2.CR2 (STOP)	0x40005804	0x00004000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-112	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:114	I2C2.CR2 (NACK)	0x40005804	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-113	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:115	I2C2.CR2 (RELOAD)	0x40005804	0x01000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-114	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:116	I2C2.CR2 (PECBYTE)	0x40005804	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-115	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:117	SPI1.CR2 (TSER)	0x40013004	0xffff0000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-116	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:118	USART1.CR2 (SLVEN)	0x40011004	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-117	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:119	USART1.CR2 (DIS_NSS)	0x40011004	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-118	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:120	USART1.CR2 (ADDM7)	0x40011004	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-119	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:121	USART1.CR2 (LBDL)	0x40011004	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-120	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:122	USART1.CR2 (LBDIE)	0x40011004	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-121	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:123	USART1.CR2 (LBCL)	0x40011004	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-122	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:124	USART1.CR2 (CPHA)	0x40011004	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-123	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:125	USART1.CR2 (CPOL)	0x40011004	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-124	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:126	USART1.CR2 (CLKEN)	0x40011004	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-125	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:127	USART1.CR2 (STOP)	0x40011004	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-126	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:128	USART1.CR2 (LINEN)	0x40011004	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-127	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:129	USART1.CR2 (SWAP)	0x40011004	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-128	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:130	USART1.CR2 (RXINV)	0x40011004	0x00010000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-129	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:131	USART1.CR2 (TXINV)	0x40011004	0x00020000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-130	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:132	USART1.CR2 (DATAINV)	0x40011004	0x00040000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-131	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:133	USART1.CR2 (MSBFIRST)	0x40011004	0x00080000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-132	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:134	USART1.CR2 (ABREN)	0x40011004	0x00100000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-133	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:135	USART1.CR2 (ABRMODE)	0x40011004	0x00600000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-134	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:136	USART1.CR2 (RTOEN)	0x40011004	0x00800000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-135	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:137	USART1.CR2 (ADD)	0x40011004	0xff000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-136	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:138	USART1.CR1 (UESM)	0x40011000	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-137	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:139	USART1.CR1 (IDLEIE)	0x40011000	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-138	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:140	USART1.CR1 (RXNEIE_RXFNEIE)	0x40011000	0x00000020	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-139	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:141	USART1.CR1 (TCIE)	0x40011000	0x00000040	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-140	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:142	USART1.CR1 (TXEIE_TXFNFIE)	0x40011000	0x00000080	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-141	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:143	USART1.CR1 (PEIE)	0x40011000	0x00000100	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-142	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:144	USART1.CR1 (PS)	0x40011000	0x00000200	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-143	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:145	USART1.CR1 (PCE)	0x40011000	0x00000400	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-144	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:146	USART1.CR1 (WAKE)	0x40011000	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-145	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:147	USART1.CR1 (M0)	0x40011000	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-146	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:148	USART1.CR1 (MME)	0x40011000	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-147	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:149	USART1.CR1 (CMIE)	0x40011000	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-148	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:150	USART1.CR1 (OVER8)	0x40011000	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-149	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:151	USART1.CR1 (DEDT)	0x40011000	0x001f0000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-150	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:152	USART1.CR1 (DEAT)	0x40011000	0x03e00000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-151	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:153	USART1.CR1 (RTOIE)	0x40011000	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+PKG-L-152	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:154	USART1.CR1 (EOBIE)	0x40011000	0x08000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-153	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:155	USART1.CR1 (M1)	0x40011000	0x10000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-154	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:156	USART1.CR1 (FIFOEN)	0x40011000	0x20000000	0x20000000	judge	none	-	the model stores or acts on none of it
+PKG-L-155	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:157	USART1.CR1 (TXFEIE)	0x40011000	0x40000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-156	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:158	USART1.CR1 (RXFFIE)	0x40011000	0x80000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-157	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:159	PWR.CSR1 (ACTVOSRDY)	0x58024804	0x00002000	0x00002000	judge	none	-	no model: the twin presents the declared value
+PKG-L-158	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:160	RCC.CR (PLL1RDY)	0x58024400	0x02000000	0x00000000	judge	none	-	no model: the twin presents the declared value
+PKG-L-159	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:161	FLASH.ACR (LATENCY)	0x52002000	0x0000000f	0x00000007	judge	none	-	no model: the twin presents the declared value
+PKG-L-160	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:162	FLASH.ACR (WRHIGHFREQ)	0x52002000	0x00000030	0x00000030	judge	none	-	no model: the twin presents the declared value
+PKG-L-161	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:163	RCC.D1CCIPR (CKPERSEL)	0x5802444c	0x30000000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-162	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:164	RCC.D2CCIP2R (USART16SEL)	0x58024454	0x00000038	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-163	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:165	RCC.D2CCIP2R (USART28SEL)	0x58024454	0x00000007	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-164	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:166	RCC.D2CCIP2R (I2C123SEL)	0x58024454	0x00003000	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-L-165	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:167	RCC.CR (D2CKRDY)	0x58024400	0x00008000	0x00008000	judge	none	-	the model stores or acts on none of it
+PKG-L-166	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:168	FLASH.OPTSR_CUR (BOR_LEV)	0x5200201c	0x0000000c	0x0000000c	judge	bor-programmed	-	no model: the twin presents the declared value
+PKG-L-167	sentinel-01-bench.elf	spike/3311/dumps/sentinel-01.bench-rows.md:169	SPI1.SR (MODF)	0x40013014	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+PKG-B2-01	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:170	USART1.CR1	0x40011000	0x040087ed	0x0000000d	judge	none	-	BI: twin; generator
+PKG-B2-02	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:171	USART1.CR2	0x40011004	0x00003000	0x00000000	judge	none	-	BI: generator
+PKG-B2-03	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:172	USART1.CR3	0x40011008	0x000000c0	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-04	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:173	USART1.BRR	0x4001100c	0x0000ffff	0x0000022c	judge	none	-	BI: rule
+PKG-B2-05	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:174	GPIOA.MODER	0x58020000	0x003cfc03	0x0028a801	judge	none	-	BI: generator
+PKG-B2-06	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:175	GPIOA.AFRL	0x58020020	0xfff00000	0x55500000	judge	none	-	BI: generator
+PKG-B2-07	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:176	GPIOA.AFRH	0x58020024	0x00000ff0	0x00000770	judge	none	-	BI: generator
+PKG-B2-08	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:177	GPIOB.MODER	0x58020400	0x00f0f000	0x00a0a000	judge	none	-	BI: generator
+PKG-B2-09	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:178	GPIOB.AFRL	0x58020420	0xff000000	0x44000000	judge	none	-	BI: generator
+PKG-B2-10	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:179	GPIOB.AFRH	0x58020424	0x0000ff00	0x00004400	judge	none	-	BI: generator
+PKG-B2-11	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:180	RCC.AHB3ENR	0x580244d4	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-12	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:181	RCC.AHB1ENR	0x580244d8	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-13	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:182	RCC.AHB2ENR	0x580244dc	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-14	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:183	RCC.AHB4ENR	0x580244e0	0xffffffff	0x00000003	judge	none	-	BI: twin
+PKG-B2-15	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:184	RCC.APB3ENR	0x580244e4	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-16	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:185	RCC.APB1LENR	0x580244e8	0xffffffff	0x00600000	judge	none	-	BI: twin; generator
+PKG-B2-17	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:186	RCC.APB1HENR	0x580244ec	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-18	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:187	RCC.APB2ENR	0x580244f0	0xffffffff	0x00001010	judge	none	-	BI: twin
+PKG-B2-19	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:188	RCC.APB4ENR	0x580244f4	0xffffffff	0x00010000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-20	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:189	SysTick.CSR	0xe000e010	0x00010003	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-21	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:190	NVIC.ISER0	0xe000e100	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-22	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:191	NVIC.ISER1	0xe000e104	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-23	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:192	NVIC.ISER2	0xe000e108	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-24	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:193	NVIC.ISER3	0xe000e10c	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-25	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:194	NVIC.ISER4	0xe000e110	0xffffffff	0x00000000	judge	none	-	BI-r: twin (Renode's reset value: the firmware never writes it)
+PKG-B2-26	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:195	SCB.CPACR	0xe000ed88	0x00f00000	0x00f00000	judge	none	-	BI: generator
+PKG-B2-27	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:196	RCC.D2CCIP1R	0x58024450	0xb13771c7	0x00004000	judge	none	-	BI: rule
+PKG-B2-28	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:197	GPIOA.OTYPER	0x58020004	0x0000ffff	0x00000000	judge	none	-	BI: not predicted (no model reacts)
+PKG-B2-29	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:198	GPIOA.PUPDR	0x5802000c	0xffffffff	0x64000000	judge	none	-	BI: generator
+PKG-B2-30	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:199	GPIOB.OTYPER	0x58020404	0x0000ffff	0x00000cc0	judge	none	-	BI: not predicted (no model reacts)
+PKG-B2-31	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:200	GPIOB.PUPDR	0x5802040c	0xffffffff	0x00000100	judge	none	-	BI: generator
+PKG-B2-32	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:201	GPIOA.OSPEEDR	0x58020008	0x003cfc03	0x00004400	judge	none	-	BI: generator
+PKG-B2-33	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:202	GPIOB.OSPEEDR	0x58020408	0x00f0f000	0x00000000	judge	none	-	BI: generator
+PKG-B2-34	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:203	I2C1.CR1	0x40005400	0x00ffdfff	0x00000001	judge	none	-	BI: generator; rule
+PKG-B2-35	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:204	I2C1.TIMINGR	0x40005410	0xf0ffffff	0x10c7123c	judge	none	-	BI: generator, read back (the rule holds the fields by inequalities, not the word)
+PKG-B2-36	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:205	I2C1.CR2	0x40005404	0x0500d800	0x00000000	judge	none	-	BI: generator
+PKG-B2-37	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:206	I2C2.CR1	0x40005800	0x00ffdfff	0x00000001	judge	none	-	BI: generator; rule
+PKG-B2-38	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:207	I2C2.TIMINGR	0x40005810	0xf0ffffff	0x50d32a40	judge	none	-	BI: generator, read back (the rule holds the fields by inequalities, not the word)
+PKG-B2-39	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:208	I2C2.CR2	0x40005804	0x0500d800	0x00000000	judge	none	-	BI-r: generator
+PKG-B2-40	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:209	SPI1.CR1	0x40013000	0x0001ff01	0x00001000	judge	none	-	BI: rule
+PKG-B2-41	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:210	SPI1.CFG1	0x40013008	0x705fdfff	0x10070007	judge	none	-	BI: rule
+PKG-B2-42	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:211	SPI1.CFG2	0x4001300c	0xf7fe80ff	0x84400000	judge	none	-	BI: rule
+PKG-B2-43	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:212	RCC.CR	0x58024400	0x00008018	0x00008000	judge	none	-	BI: twin; not predicted (no model reacts)
+PKG-B2-44	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:213	RCC.CFGR	0x58024410	0x00008038	0x00000000	judge	none	-	BI-r: twin
+PKG-B2-45	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:214	RCC.D1CFGR	0x58024418	0x00000f7f	0x00000000	judge	none	-	BI-r: twin
+PKG-B2-46	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:215	RCC.D2CFGR	0x5802441c	0x00000770	0x00000000	judge	none	-	BI-r: twin
+PKG-B2-47	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:216	RCC.D1CCIPR	0x5802444c	0x30000000	0x00000000	judge	none	-	BI-r: not predicted (no model reacts)
+PKG-B2-48	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:217	RCC.D2CCIP2R	0x58024454	0x0000303f	0x00000000	judge	none	-	BI-r: not predicted (no model reacts)
+PKG-W0	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:83	word 0: boot word, written last (L260)	0x20000000	0xffffffff	0x2100b007	judge	none	-	BI: the gate
+PKG-W1	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:84	word 1: `FLASH_OPTSR_CUR` as read at boot (L183–185)	0x20000004	0x0000000c	0x0000000c	judge	bor-programmed	-	BOR_LEV bits 3:2 = 11 after B3's procedure (bor.sh, AET-WO-3310 F16)
+PKG-W2	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:85	word 2: record 0 status: I2C1, address `0x76`, register `0xD0` (U2's identity; L223–234)	0x20000008	-	-	record	none	-	record: board-dependent (nothing answers 0x76 on the Nucleo)
+PKG-W3	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:86	word 3: record 0 value	0x2000000c	-	-	record	none	-	record: board-dependent (as word 2)
+PKG-W4	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:87	word 4: record 1 status: SPI1 `0x9F` to U4 (L235–245)	0x20000010	-	-	record	none	-	record: unclear on the Nucleo, ruled 10:00Z (record 1 OK is [inferred]; PA7 meets the PHY)
+PKG-W6	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:89	word 6: record 2 status: I2C1, address `0x48`, register `0x0F`, two bytes (U3's `Device_ID`; L246–258)	0x20000018	-	-	record	none	-	record: board-dependent (U3 absent: nothing answers 0x48)
+PKG-W7	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:90	word 7: record 2 value	0x2000001c	-	-	record	none	-	record: board-dependent (as word 6)
+PKG-CSR1	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:235	PWR_CSR1 after the boot	0x58024804	0x0000e000	0x0000a000	judge	none	-	BI: rule for ACTVOSRDY; ACTVOS 10 inferred (the sheet)
+PKG-D3CR	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:236	PWR_D3CR after the boot	0x58024818	0xffffffff	0x0000a000	judge	none	-	BI: rule
+PKG-CR3	sentinel-01-bench.elf	fab/sentinel-01-bench/BENCH.md:234	PWR_CR3 after the boot	0x5802480c	-	-	record	none	-	record: write-once since power-on, the first writer's word (ruled 10:00Z)
+MIN-001	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:3	SCB.CPACR (CP10)	0xe000ed88	0x00300000	0x00300000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-002	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:4	SCB.CPACR (CP11)	0xe000ed88	0x00c00000	0x00c00000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-003	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:5	RCC.CR (HSIKERON)	0x58024400	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-004	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:6	RCC.CR (CSIKERON)	0x58024400	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-005	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:7	RCC.CR (HSEBYP)	0x58024400	0x00040000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-006	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:8	RCC.CR (CSSHSEON)	0x58024400	0x00080000	0x00000000	judge	none	-	no model: the twin presents the declared value
+MIN-007	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:9	GPIOA.OTYPER (OT0)	0x58020004	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-008	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:10	GPIOA.OTYPER (OT1)	0x58020004	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-009	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:11	GPIOA.OTYPER (OT2)	0x58020004	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-010	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:12	GPIOA.OTYPER (OT3)	0x58020004	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-011	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:13	GPIOA.OTYPER (OT4)	0x58020004	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-012	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:14	GPIOA.OTYPER (OT5)	0x58020004	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-013	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:15	GPIOA.OTYPER (OT6)	0x58020004	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-014	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:16	GPIOA.OTYPER (OT7)	0x58020004	0x00000080	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-015	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:17	GPIOA.OTYPER (OT8)	0x58020004	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-016	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:18	GPIOA.OTYPER (OT9)	0x58020004	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-017	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:19	GPIOA.OTYPER (OT10)	0x58020004	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-018	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:20	GPIOA.OTYPER (OT11)	0x58020004	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-019	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:21	GPIOA.OTYPER (OT12)	0x58020004	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-020	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:22	GPIOA.OTYPER (OT13)	0x58020004	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-021	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:23	GPIOA.OTYPER (OT14)	0x58020004	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-022	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:24	GPIOA.OTYPER (OT15)	0x58020004	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-023	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:25	GPIOA.PUPDR (PUPD0)	0x5802000c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-024	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:26	GPIOA.PUPDR (PUPD1)	0x5802000c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-025	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:27	GPIOA.PUPDR (PUPD2)	0x5802000c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-026	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:28	GPIOA.PUPDR (PUPD3)	0x5802000c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-027	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:29	GPIOA.PUPDR (PUPD4)	0x5802000c	0x00000300	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-028	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:30	GPIOA.PUPDR (PUPD5)	0x5802000c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-029	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:31	GPIOA.PUPDR (PUPD6)	0x5802000c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-030	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:32	GPIOA.PUPDR (PUPD7)	0x5802000c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-031	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:33	GPIOA.PUPDR (PUPD8)	0x5802000c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-032	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:34	GPIOA.PUPDR (PUPD9)	0x5802000c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-033	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:35	GPIOA.PUPDR (PUPD10)	0x5802000c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-034	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:36	GPIOA.PUPDR (PUPD11)	0x5802000c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-035	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:37	GPIOA.PUPDR (PUPD12)	0x5802000c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-036	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:38	GPIOA.PUPDR (PUPD13)	0x5802000c	0x0c000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-037	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:39	GPIOA.PUPDR (PUPD14)	0x5802000c	0x30000000	0x20000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-038	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:40	GPIOA.PUPDR (PUPD15)	0x5802000c	0xc0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-039	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:41	GPIOB.OTYPER (OT0)	0x58020404	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-040	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:42	GPIOB.OTYPER (OT1)	0x58020404	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-041	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:43	GPIOB.OTYPER (OT2)	0x58020404	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-042	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:44	GPIOB.OTYPER (OT3)	0x58020404	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-043	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:45	GPIOB.OTYPER (OT4)	0x58020404	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-044	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:46	GPIOB.OTYPER (OT5)	0x58020404	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-045	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:47	GPIOB.OTYPER (OT6)	0x58020404	0x00000040	0x00000040	judge	none	-	the model stores or acts on none of it
+MIN-046	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:48	GPIOB.OTYPER (OT7)	0x58020404	0x00000080	0x00000080	judge	none	-	the model stores or acts on none of it
+MIN-047	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:49	GPIOB.OTYPER (OT8)	0x58020404	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-048	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:50	GPIOB.OTYPER (OT9)	0x58020404	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-049	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:51	GPIOB.OTYPER (OT10)	0x58020404	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-050	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:52	GPIOB.OTYPER (OT11)	0x58020404	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-051	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:53	GPIOB.OTYPER (OT12)	0x58020404	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-052	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:54	GPIOB.OTYPER (OT13)	0x58020404	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-053	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:55	GPIOB.OTYPER (OT14)	0x58020404	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-054	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:56	GPIOB.OTYPER (OT15)	0x58020404	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-055	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:57	GPIOB.PUPDR (PUPD0)	0x5802040c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-056	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:58	GPIOB.PUPDR (PUPD1)	0x5802040c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-057	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:59	GPIOB.PUPDR (PUPD2)	0x5802040c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-058	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:60	GPIOB.PUPDR (PUPD3)	0x5802040c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-059	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:61	GPIOB.PUPDR (PUPD4)	0x5802040c	0x00000300	0x00000100	judge	none	-	no independent rule judges it, and the model does not react
+MIN-060	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:62	GPIOB.PUPDR (PUPD5)	0x5802040c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-061	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:63	GPIOB.PUPDR (PUPD6)	0x5802040c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-062	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:64	GPIOB.PUPDR (PUPD7)	0x5802040c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-063	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:65	GPIOB.PUPDR (PUPD8)	0x5802040c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-064	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:66	GPIOB.PUPDR (PUPD9)	0x5802040c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-065	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:67	GPIOB.PUPDR (PUPD10)	0x5802040c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-066	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:68	GPIOB.PUPDR (PUPD11)	0x5802040c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-067	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:69	GPIOB.PUPDR (PUPD12)	0x5802040c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-068	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:70	GPIOB.PUPDR (PUPD13)	0x5802040c	0x0c000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-069	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:71	GPIOB.PUPDR (PUPD14)	0x5802040c	0x30000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-070	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:72	GPIOB.PUPDR (PUPD15)	0x5802040c	0xc0000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-071	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:73	GPIOA.OSPEEDR (OSPEED0)	0x58020008	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-072	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:74	GPIOA.OSPEEDR (OSPEED5)	0x58020008	0x00000c00	0x00000400	judge	none	-	no independent rule judges it, and the model does not react
+MIN-073	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:75	GPIOA.OSPEEDR (OSPEED6)	0x58020008	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-074	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:76	GPIOA.OSPEEDR (OSPEED7)	0x58020008	0x0000c000	0x00004000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-075	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:77	GPIOA.OSPEEDR (OSPEED9)	0x58020008	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-076	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:78	GPIOA.OSPEEDR (OSPEED10)	0x58020008	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-077	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:79	GPIOA.MODER (MODER0)	0x58020000	0x00000003	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+MIN-078	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:80	GPIOA.MODER (MODER5)	0x58020000	0x00000c00	0x00000800	judge	none	-	no independent rule judges it, and the model does not react
+MIN-079	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:81	GPIOA.MODER (MODER6)	0x58020000	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-080	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:82	GPIOA.MODER (MODER7)	0x58020000	0x0000c000	0x00008000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-081	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:83	GPIOA.MODER (MODER9)	0x58020000	0x000c0000	0x00080000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-082	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:84	GPIOA.MODER (MODER10)	0x58020000	0x00300000	0x00200000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-083	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:85	GPIOA.AFRH (AFSEL9)	0x58020024	0x000000f0	0x00000070	judge	none	-	no independent rule judges it, and the model does not react
+MIN-084	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:86	GPIOA.AFRH (AFSEL10)	0x58020024	0x00000f00	0x00000700	judge	none	-	no independent rule judges it, and the model does not react
+MIN-085	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:87	GPIOA.AFRL (AFSEL5)	0x58020020	0x00f00000	0x00500000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-086	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:88	GPIOA.AFRL (AFSEL6)	0x58020020	0x0f000000	0x05000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-087	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:89	GPIOA.AFRL (AFSEL7)	0x58020020	0xf0000000	0x50000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-088	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:90	GPIOB.OSPEEDR (OSPEED6)	0x58020408	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-089	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:91	GPIOB.OSPEEDR (OSPEED7)	0x58020408	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-090	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:92	GPIOB.AFRL (AFSEL6)	0x58020420	0x0f000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-091	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:93	GPIOB.AFRL (AFSEL7)	0x58020420	0xf0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-092	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:94	GPIOB.MODER (MODER6)	0x58020400	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-093	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:95	GPIOB.MODER (MODER7)	0x58020400	0x0000c000	0x00008000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-094	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:96	I2C1.CR1 (PE)	0x40005400	0x00000001	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+MIN-095	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:97	I2C1.CR2 (ADD10)	0x40005404	0x00000800	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-096	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:98	I2C1.CR2 (HEAD10R)	0x40005404	0x00001000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-097	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:99	I2C1.CR2 (STOP)	0x40005404	0x00004000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-098	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:100	I2C1.CR2 (NACK)	0x40005404	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-099	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:101	I2C1.CR2 (RELOAD)	0x40005404	0x01000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-100	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:102	I2C1.CR2 (PECBYTE)	0x40005404	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-101	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:103	SPI1.CR2 (TSER)	0x40013004	0xffff0000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-102	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:104	USART1.CR2 (SLVEN)	0x40011004	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-103	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:105	USART1.CR2 (DIS_NSS)	0x40011004	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-104	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:106	USART1.CR2 (ADDM7)	0x40011004	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-105	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:107	USART1.CR2 (LBDL)	0x40011004	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-106	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:108	USART1.CR2 (LBDIE)	0x40011004	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-107	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:109	USART1.CR2 (LBCL)	0x40011004	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-108	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:110	USART1.CR2 (CPHA)	0x40011004	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-109	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:111	USART1.CR2 (CPOL)	0x40011004	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-110	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:112	USART1.CR2 (CLKEN)	0x40011004	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-111	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:113	USART1.CR2 (STOP)	0x40011004	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-112	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:114	USART1.CR2 (LINEN)	0x40011004	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-113	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:115	USART1.CR2 (SWAP)	0x40011004	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-114	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:116	USART1.CR2 (RXINV)	0x40011004	0x00010000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-115	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:117	USART1.CR2 (TXINV)	0x40011004	0x00020000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-116	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:118	USART1.CR2 (DATAINV)	0x40011004	0x00040000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-117	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:119	USART1.CR2 (MSBFIRST)	0x40011004	0x00080000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-118	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:120	USART1.CR2 (ABREN)	0x40011004	0x00100000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-119	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:121	USART1.CR2 (ABRMODE)	0x40011004	0x00600000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-120	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:122	USART1.CR2 (RTOEN)	0x40011004	0x00800000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-121	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:123	USART1.CR2 (ADD)	0x40011004	0xff000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-122	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:124	USART1.CR1 (UESM)	0x40011000	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-123	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:125	USART1.CR1 (IDLEIE)	0x40011000	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-124	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:126	USART1.CR1 (RXNEIE_RXFNEIE)	0x40011000	0x00000020	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-125	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:127	USART1.CR1 (TCIE)	0x40011000	0x00000040	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-126	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:128	USART1.CR1 (TXEIE_TXFNFIE)	0x40011000	0x00000080	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-127	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:129	USART1.CR1 (PEIE)	0x40011000	0x00000100	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-128	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:130	USART1.CR1 (PS)	0x40011000	0x00000200	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-129	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:131	USART1.CR1 (PCE)	0x40011000	0x00000400	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-130	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:132	USART1.CR1 (WAKE)	0x40011000	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-131	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:133	USART1.CR1 (M0)	0x40011000	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-132	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:134	USART1.CR1 (MME)	0x40011000	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-133	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:135	USART1.CR1 (CMIE)	0x40011000	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-134	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:136	USART1.CR1 (OVER8)	0x40011000	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-135	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:137	USART1.CR1 (DEDT)	0x40011000	0x001f0000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-136	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:138	USART1.CR1 (DEAT)	0x40011000	0x03e00000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-137	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:139	USART1.CR1 (RTOIE)	0x40011000	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+MIN-138	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:140	USART1.CR1 (EOBIE)	0x40011000	0x08000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-139	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:141	USART1.CR1 (M1)	0x40011000	0x10000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-140	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:142	USART1.CR1 (FIFOEN)	0x40011000	0x20000000	0x20000000	judge	none	-	the model stores or acts on none of it
+MIN-141	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:143	USART1.CR1 (TXFEIE)	0x40011000	0x40000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-142	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:144	USART1.CR1 (RXFFIE)	0x40011000	0x80000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-143	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:145	PWR.CSR1 (ACTVOSRDY)	0x58024804	0x00002000	0x00002000	judge	none	-	no model: the twin presents the declared value
+MIN-144	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:146	RCC.CR (PLL1RDY)	0x58024400	0x02000000	0x00000000	judge	none	-	no model: the twin presents the declared value
+MIN-145	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:147	FLASH.ACR (LATENCY)	0x52002000	0x0000000f	0x00000007	judge	none	-	no model: the twin presents the declared value
+MIN-146	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:148	FLASH.ACR (WRHIGHFREQ)	0x52002000	0x00000030	0x00000030	judge	none	-	no model: the twin presents the declared value
+MIN-147	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:149	RCC.D1CCIPR (CKPERSEL)	0x5802444c	0x30000000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-148	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:150	RCC.D2CCIP2R (USART16SEL)	0x58024454	0x00000038	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-149	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:151	RCC.D2CCIP2R (USART28SEL)	0x58024454	0x00000007	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-150	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:152	RCC.D2CCIP2R (I2C123SEL)	0x58024454	0x00003000	0x00000000	judge	none	-	the model stores or acts on none of it
+MIN-151	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:153	RCC.CR (D2CKRDY)	0x58024400	0x00008000	0x00008000	judge	none	-	the model stores or acts on none of it
+MIN-152	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:154	FLASH.OPTSR_CUR (BOR_LEV)	0x5200201c	0x0000000c	0x0000000c	judge	bor-programmed	-	no model: the twin presents the declared value
+MIN-153	sentinel-01-minimal-main.elf	spike/3311/dumps/sentinel-01-minimal.bench-rows.md:155	SPI1.SR (MODF)	0x40013014	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-001	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:3	SCB.CPACR (CP10)	0xe000ed88	0x00300000	0x00300000	judge	none	-	no independent rule judges it, and the model does not react
+S02-002	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:4	SCB.CPACR (CP11)	0xe000ed88	0x00c00000	0x00c00000	judge	none	-	no independent rule judges it, and the model does not react
+S02-003	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:5	RCC.CR (HSIKERON)	0x58024400	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-004	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:6	RCC.CR (CSIKERON)	0x58024400	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-005	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:7	RCC.CR (HSEBYP)	0x58024400	0x00040000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-006	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:8	RCC.CR (CSSHSEON)	0x58024400	0x00080000	0x00000000	judge	none	-	no model: the twin presents the declared value
+S02-007	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:9	RCC.AHB4ENR (GPIODEN)	0x580244e0	0x00000008	0x00000008	judge	none	-	no independent rule judges it, and the model does not react
+S02-008	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:10	GPIOA.OTYPER (OT0)	0x58020004	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-009	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:11	GPIOA.OTYPER (OT1)	0x58020004	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-010	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:12	GPIOA.OTYPER (OT2)	0x58020004	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-011	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:13	GPIOA.OTYPER (OT3)	0x58020004	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-012	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:14	GPIOA.OTYPER (OT4)	0x58020004	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-013	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:15	GPIOA.OTYPER (OT5)	0x58020004	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-014	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:16	GPIOA.OTYPER (OT6)	0x58020004	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-015	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:17	GPIOA.OTYPER (OT7)	0x58020004	0x00000080	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-016	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:18	GPIOA.OTYPER (OT8)	0x58020004	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-017	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:19	GPIOA.OTYPER (OT9)	0x58020004	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-018	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:20	GPIOA.OTYPER (OT10)	0x58020004	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-019	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:21	GPIOA.OTYPER (OT11)	0x58020004	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-020	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:22	GPIOA.OTYPER (OT12)	0x58020004	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-021	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:23	GPIOA.OTYPER (OT13)	0x58020004	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-022	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:24	GPIOA.OTYPER (OT14)	0x58020004	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-023	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:25	GPIOA.OTYPER (OT15)	0x58020004	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-024	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:26	GPIOA.PUPDR (PUPD0)	0x5802000c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-025	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:27	GPIOA.PUPDR (PUPD1)	0x5802000c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-026	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:28	GPIOA.PUPDR (PUPD2)	0x5802000c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-027	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:29	GPIOA.PUPDR (PUPD3)	0x5802000c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-028	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:30	GPIOA.PUPDR (PUPD4)	0x5802000c	0x00000300	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-029	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:31	GPIOA.PUPDR (PUPD5)	0x5802000c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-030	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:32	GPIOA.PUPDR (PUPD6)	0x5802000c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-031	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:33	GPIOA.PUPDR (PUPD7)	0x5802000c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-032	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:34	GPIOA.PUPDR (PUPD8)	0x5802000c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-033	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:35	GPIOA.PUPDR (PUPD9)	0x5802000c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-034	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:36	GPIOA.PUPDR (PUPD10)	0x5802000c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-035	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:37	GPIOA.PUPDR (PUPD11)	0x5802000c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-036	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:38	GPIOA.PUPDR (PUPD12)	0x5802000c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-037	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:39	GPIOA.PUPDR (PUPD13)	0x5802000c	0x0c000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-038	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:40	GPIOA.PUPDR (PUPD14)	0x5802000c	0x30000000	0x20000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-039	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:41	GPIOA.PUPDR (PUPD15)	0x5802000c	0xc0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-040	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:42	GPIOB.OTYPER (OT0)	0x58020404	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-041	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:43	GPIOB.OTYPER (OT1)	0x58020404	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-042	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:44	GPIOB.OTYPER (OT2)	0x58020404	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-043	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:45	GPIOB.OTYPER (OT3)	0x58020404	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-044	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:46	GPIOB.OTYPER (OT4)	0x58020404	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-045	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:47	GPIOB.OTYPER (OT5)	0x58020404	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-046	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:48	GPIOB.OTYPER (OT6)	0x58020404	0x00000040	0x00000040	judge	none	-	the model stores or acts on none of it
+S02-047	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:49	GPIOB.OTYPER (OT7)	0x58020404	0x00000080	0x00000080	judge	none	-	the model stores or acts on none of it
+S02-048	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:50	GPIOB.OTYPER (OT8)	0x58020404	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-049	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:51	GPIOB.OTYPER (OT9)	0x58020404	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-050	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:52	GPIOB.OTYPER (OT10)	0x58020404	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-051	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:53	GPIOB.OTYPER (OT11)	0x58020404	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-052	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:54	GPIOB.OTYPER (OT12)	0x58020404	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-053	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:55	GPIOB.OTYPER (OT13)	0x58020404	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-054	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:56	GPIOB.OTYPER (OT14)	0x58020404	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-055	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:57	GPIOB.OTYPER (OT15)	0x58020404	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-056	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:58	GPIOB.PUPDR (PUPD0)	0x5802040c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-057	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:59	GPIOB.PUPDR (PUPD1)	0x5802040c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-058	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:60	GPIOB.PUPDR (PUPD2)	0x5802040c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-059	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:61	GPIOB.PUPDR (PUPD3)	0x5802040c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-060	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:62	GPIOB.PUPDR (PUPD4)	0x5802040c	0x00000300	0x00000100	judge	none	-	no independent rule judges it, and the model does not react
+S02-061	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:63	GPIOB.PUPDR (PUPD5)	0x5802040c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-062	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:64	GPIOB.PUPDR (PUPD6)	0x5802040c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-063	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:65	GPIOB.PUPDR (PUPD7)	0x5802040c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-064	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:66	GPIOB.PUPDR (PUPD8)	0x5802040c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-065	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:67	GPIOB.PUPDR (PUPD9)	0x5802040c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-066	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:68	GPIOB.PUPDR (PUPD10)	0x5802040c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-067	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:69	GPIOB.PUPDR (PUPD11)	0x5802040c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-068	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:70	GPIOB.PUPDR (PUPD12)	0x5802040c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-069	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:71	GPIOB.PUPDR (PUPD13)	0x5802040c	0x0c000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-070	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:72	GPIOB.PUPDR (PUPD14)	0x5802040c	0x30000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-071	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:73	GPIOB.PUPDR (PUPD15)	0x5802040c	0xc0000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-072	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:74	GPIOD.OTYPER (OT0)	0x58020c04	0x00000001	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-073	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:75	GPIOD.OTYPER (OT1)	0x58020c04	0x00000002	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-074	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:76	GPIOD.OTYPER (OT2)	0x58020c04	0x00000004	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-075	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:77	GPIOD.OTYPER (OT3)	0x58020c04	0x00000008	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-076	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:78	GPIOD.OTYPER (OT4)	0x58020c04	0x00000010	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-077	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:79	GPIOD.OTYPER (OT5)	0x58020c04	0x00000020	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-078	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:80	GPIOD.OTYPER (OT6)	0x58020c04	0x00000040	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-079	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:81	GPIOD.OTYPER (OT7)	0x58020c04	0x00000080	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-080	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:82	GPIOD.OTYPER (OT8)	0x58020c04	0x00000100	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-081	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:83	GPIOD.OTYPER (OT9)	0x58020c04	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-082	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:84	GPIOD.OTYPER (OT10)	0x58020c04	0x00000400	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-083	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:85	GPIOD.OTYPER (OT11)	0x58020c04	0x00000800	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-084	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:86	GPIOD.OTYPER (OT12)	0x58020c04	0x00001000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-085	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:87	GPIOD.OTYPER (OT13)	0x58020c04	0x00002000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-086	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:88	GPIOD.OTYPER (OT14)	0x58020c04	0x00004000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-087	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:89	GPIOD.OTYPER (OT15)	0x58020c04	0x00008000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-088	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:90	GPIOD.PUPDR (PUPD0)	0x58020c0c	0x00000003	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-089	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:91	GPIOD.PUPDR (PUPD1)	0x58020c0c	0x0000000c	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-090	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:92	GPIOD.PUPDR (PUPD2)	0x58020c0c	0x00000030	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-091	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:93	GPIOD.PUPDR (PUPD3)	0x58020c0c	0x000000c0	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-092	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:94	GPIOD.PUPDR (PUPD4)	0x58020c0c	0x00000300	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-093	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:95	GPIOD.PUPDR (PUPD5)	0x58020c0c	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-094	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:96	GPIOD.PUPDR (PUPD6)	0x58020c0c	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-095	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:97	GPIOD.PUPDR (PUPD7)	0x58020c0c	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-096	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:98	GPIOD.PUPDR (PUPD8)	0x58020c0c	0x00030000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-097	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:99	GPIOD.PUPDR (PUPD9)	0x58020c0c	0x000c0000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-098	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:100	GPIOD.PUPDR (PUPD10)	0x58020c0c	0x00300000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-099	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:101	GPIOD.PUPDR (PUPD11)	0x58020c0c	0x00c00000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-100	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:102	GPIOD.PUPDR (PUPD12)	0x58020c0c	0x03000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-101	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:103	GPIOD.PUPDR (PUPD13)	0x58020c0c	0x0c000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-102	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:104	GPIOD.PUPDR (PUPD14)	0x58020c0c	0x30000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-103	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:105	GPIOD.PUPDR (PUPD15)	0x58020c0c	0xc0000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-104	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:106	GPIOA.OSPEEDR (OSPEED5)	0x58020008	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-105	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:107	GPIOA.OSPEEDR (OSPEED6)	0x58020008	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-106	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:108	GPIOA.AFRL (AFSEL5)	0x58020020	0x00f00000	0x00500000	judge	none	-	no independent rule judges it, and the model does not react
+S02-107	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:109	GPIOA.AFRL (AFSEL6)	0x58020020	0x0f000000	0x05000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-108	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:110	GPIOA.MODER (MODER5)	0x58020000	0x00000c00	0x00000800	judge	none	-	no independent rule judges it, and the model does not react
+S02-109	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:111	GPIOA.MODER (MODER6)	0x58020000	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+S02-110	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:112	GPIOB.OSPEEDR (OSPEED5)	0x58020408	0x00000c00	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-111	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:113	GPIOB.OSPEEDR (OSPEED6)	0x58020408	0x00003000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-112	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:114	GPIOB.OSPEEDR (OSPEED7)	0x58020408	0x0000c000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-113	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:115	GPIOB.AFRL (AFSEL5)	0x58020420	0x00f00000	0x00500000	judge	none	-	no independent rule judges it, and the model does not react
+S02-114	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:116	GPIOB.AFRL (AFSEL6)	0x58020420	0x0f000000	0x04000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-115	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:117	GPIOB.AFRL (AFSEL7)	0x58020420	0xf0000000	0x40000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-116	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:118	GPIOB.MODER (MODER5)	0x58020400	0x00000c00	0x00000800	judge	none	-	no independent rule judges it, and the model does not react
+S02-117	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:119	GPIOB.MODER (MODER6)	0x58020400	0x00003000	0x00002000	judge	none	-	no independent rule judges it, and the model does not react
+S02-118	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:120	GPIOB.MODER (MODER7)	0x58020400	0x0000c000	0x00008000	judge	none	-	no independent rule judges it, and the model does not react
+S02-119	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:121	GPIOD.OSPEEDR (OSPEED14)	0x58020c08	0x30000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-120	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:122	GPIOD.MODER (MODER14)	0x58020c00	0x30000000	0x10000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-121	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:123	I2C1.CR1 (PE)	0x40005400	0x00000001	0x00000001	judge	none	-	no independent rule judges it, and the model does not react
+S02-122	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:124	I2C1.CR2 (ADD10)	0x40005404	0x00000800	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-123	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:125	I2C1.CR2 (HEAD10R)	0x40005404	0x00001000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-124	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:126	I2C1.CR2 (STOP)	0x40005404	0x00004000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-125	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:127	I2C1.CR2 (NACK)	0x40005404	0x00008000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-126	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:128	I2C1.CR2 (RELOAD)	0x40005404	0x01000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-127	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:129	I2C1.CR2 (PECBYTE)	0x40005404	0x04000000	0x00000000	judge	none	-	no independent rule judges it, and the model does not react
+S02-128	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:130	SPI1.CR2 (TSER)	0x40013004	0xffff0000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-129	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:131	PWR.CSR1 (ACTVOSRDY)	0x58024804	0x00002000	0x00002000	judge	none	-	no model: the twin presents the declared value
+S02-130	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:132	RCC.CR (PLL1RDY)	0x58024400	0x02000000	0x00000000	judge	none	-	no model: the twin presents the declared value
+S02-131	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:133	FLASH.ACR (LATENCY)	0x52002000	0x0000000f	0x00000007	judge	none	-	no model: the twin presents the declared value
+S02-132	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:134	FLASH.ACR (WRHIGHFREQ)	0x52002000	0x00000030	0x00000030	judge	none	-	no model: the twin presents the declared value
+S02-133	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:135	RCC.D1CCIPR (CKPERSEL)	0x5802444c	0x30000000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-134	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:136	RCC.D2CCIP2R (USART16SEL)	0x58024454	0x00000038	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-135	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:137	RCC.D2CCIP2R (USART28SEL)	0x58024454	0x00000007	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-136	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:138	RCC.D2CCIP2R (I2C123SEL)	0x58024454	0x00003000	0x00000000	judge	none	-	the model stores or acts on none of it
+S02-137	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:139	RCC.CR (D2CKRDY)	0x58024400	0x00008000	0x00008000	judge	none	-	the model stores or acts on none of it
+S02-138	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:140	FLASH.OPTSR_CUR (BOR_LEV)	0x5200201c	0x0000000c	0x00000000	record	none	-	record: bor-programmed Nucleo (ruled 10:00Z): the row predicts the part as delivered; no model: the twin presents the declared value
+S02-139	sentinel-02-bench-txtfc.elf	spike/3311/dumps/sentinel-02-bench.bench-rows.md:141	SPI1.SR (MODF)	0x40013014	0x00000200	0x00000000	judge	none	-	the model stores or acts on none of it

@@ -1,0 +1,13 @@
+T01 killed the row compare
+T02 killed the order compare
+T03 killed the sha compare
+T04 killed a set's rows on its own ELF
+T05 killed no row past the ledger's
+T06 killed a sheet row's line
+T07 killed no second binding in SHA256SUMS
+T08 killed a ledger row's kind and precondition (ruled 10:00Z)
+T09 killed a supply row's mask and expected (adversarial pass)
+T10 killed no judged row under a zero mask
+T11 killed rank.tsv ranks exactly the new rows
+T12 killed run.sh's package name is package_elf()'s
+killed 12 of 12

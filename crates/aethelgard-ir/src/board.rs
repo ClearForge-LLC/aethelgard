@@ -96,6 +96,16 @@ pub struct Board {
     /// refuses it.
     #[serde(default = "drawn", skip_serializing_if = "is_drawn")]
     pub drawn: bool,
+    /// The mechanical envelope (`AET-WO-1325`, [`crate::envelope`]): an
+    /// exact outline, mounting holes, fixed parts and keep-outs. Optional,
+    /// as `max_outline_um` is: its absence is today's board, judged as such;
+    /// an explicit `null` is refused.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub envelope: Option<crate::envelope::Envelope>,
 }
 
 fn drawn() -> bool {
@@ -785,6 +795,10 @@ impl Board {
                     });
                 }
             }
+        }
+        if let Some(e) = &self.envelope {
+            e.validate(self.max_outline_um, self.copper_layers)
+                .map_err(E::Envelope)?;
         }
         Ok(())
     }

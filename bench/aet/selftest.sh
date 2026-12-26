@@ -2,18 +2,22 @@
 # AET-WO-3310 (4): every path of run.sh and bor.sh against the twin, with no silicon, inside the pinned image
 # (Renode 1.17.0), through twin/probe-rs. It prints `ok`/`FAIL` per check and exits non-zero on any FAIL.
 #
-#   selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT
+#   selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT PKG_REPL
 # ELF_DIR holds sentinel-02-bench.elf (the held one), sentinel-01-minimal.elf, sentinel-02-bench-txtfc.elf (the TXTF
-# fix's) and sentinel-02-bench-main.elf (its control); HELD_REPL is 3304's platform (051883e2…, with the repository's
+# fix's, and main's sentinel-02-bench), sentinel-02-bench-main.elf (its control) and sentinel-01-minimal-main.elf
+# (main's minimal, AET-WO-3311; on REF_REPL); HELD_REPL is 3304's platform (051883e2…, with the repository's
 # models/renode/*.cs), REF_REPL main's sentinel-01.repl and FIX_REPL the platform generated beside the fix's ELF
-# (spike/3310/build-txtfc.sh), byte-identical to the control's. OUT receives every run's
+# (spike/3310/build-txtfc.sh), byte-identical to the control's. PKG_REPL is the package ELF's platform
+# (boards/sentinel-01-bench/sentinel-01-bench.repl); the package ELF and its MANIFEST.json come from the repository's
+# fab/sentinel-01-bench/package/, as delivery copies them (AET-WO-3311). OUT receives every run's
 # output, the journals and the twin's logs (the evidence FEEDBACK cites). Bash and coreutils (RUL-12).
 # No pipefail: each check is `... | grep -q`, whose own status must decide (see run.sh on SIGPIPE).
 set -u
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-ELFS=${1:?usage: selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT}; HELD=${2:?}; REFP=${3:?}; FIXP=${4:?}; OUT=${5:?}
+ELFS=${1:?usage: selftest.sh ELF_DIR HELD_REPL REF_REPL FIX_REPL OUT PKG_REPL}; HELD=${2:?}; REFP=${3:?}; FIXP=${4:?}; OUT=${5:?}
+PKGP=${6:?}; PKG=$root/fab/sentinel-01-bench/package
 mkdir -p "$OUT"
 pass=0 failed=0 skip=0 K=$OUT/none S=$OUT/none
 # ONLY="NAME ..." runs just the cases fresh names so (the adversarial pass runs one mutant against the case that
@@ -25,12 +29,15 @@ fresh() {
   skip=0; [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || { skip=1; return 0; }
   K=$OUT/$1/kit S=$OUT/$1/twin
   rm -rf "$OUT/$1"; mkdir -p "$K/elf" "$S/home"
-  cp "$here"/run.sh "$here"/bor.sh "$here"/probe.sh "$here"/rows.tsv "$here"/SHA256SUMS "$K/"
+  cp "$here"/run.sh "$here"/bor.sh "$here"/probe.sh "$here"/manifest.sh "$here"/rows.tsv "$here"/rank.tsv \
+    "$here"/SHA256SUMS "$PKG/MANIFEST.json" "$K/"
+  cp "$PKG/sentinel-01-bench.elf" "$K/elf/"
   cp "$ELFS/sentinel-02-bench.elf" "$ELFS/sentinel-01-minimal.elf" "$ELFS/sentinel-02-bench-txtfc.elf" \
-    "$ELFS/sentinel-02-bench-main.elf" "$K/elf/"
+    "$ELFS/sentinel-02-bench-main.elf" "$ELFS/sentinel-01-minimal-main.elf" "$K/elf/"
   local models="$root/models/renode/BMP581.cs $root/models/renode/ICM42688P.cs"
   printf 'sentinel-02-bench.elf\t%s\t%s\nsentinel-01-minimal.elf\t%s\n' "$HELD" "$models" "$REFP" > "$S/map"
   printf 'sentinel-02-bench-%s.elf\t%s\t%s\n' txtfc "$FIXP" "$models" main "$FIXP" "$models" >> "$S/map"
+  printf 'sentinel-01-bench.elf\t%s\nsentinel-01-minimal-main.elf\t%s\n' "$PKGP" "$REFP" >> "$S/map"
   { tail -n +2 "$here/rows.tsv" | cut -f5; printf '0x%08x\n' 0x5c001000 0x52002018 0x5200201c 0x52002020 \
       0x52002028 0x5200202c 0x52002030 0x52002034 0x52002038 0x5200203c 0x52002040 0x52002044 \
       0x52002128 0x5200212c 0x52002130 0x5200213c 0x52002134 0x52002138; } | sort -u > "$S/addrs"
@@ -56,25 +63,99 @@ check "the full run exits 1 (the twin cannot tell every row)" '[ $rc -eq 1 ]'
 check "every row printed exactly once" \
   '[ -z "$(tail -n +2 "$here/rows.tsv" | cut -f1 | while read -r i; do [ "$(grep -cF "| $i |" "$OUT/all.md")" -eq 1 ] || echo "$i"; done)" ]'
 check "the header names download --verify" 'grep -q "flash: download --verify" "$OUT/all.md"'
-check "3304's ELF flashed, then the reference's, then the TXTF fix's, then its control" \
-  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-txtfc.elf sentinel-02-bench-main.elf " ]'
+# AET-WO-3311 (C), ruled 11:10Z: each ELF once, ordered by its highest-ranked row (rows.tsv's order breaks a tie).
+check "each ELF flashed once, the ELFs by their highest-ranked row" \
+  '[ "$(grep "^E " "$S/journal" | sed "s#.*/##" | tr "\n" " ")" = "$(printf "%s " sentinel-01-bench.elf sentinel-01-minimal-main.elf sentinel-02-bench-txtfc.elf sentinel-02-bench.elf sentinel-01-minimal.elf sentinel-02-bench-main.elf)" ]'
 check "the TXTF fix's rows are judged on its own ELF" \
   '[ "$(verdict all 3310-T-U5C2.S)" = agree ] && [ "$(verdict all 3310-T-SR)" = agree ] && [ "$(verdict all 3310-T-U5I.V)" = record ]'
 check "the control's rows are judged on its own ELF (RXP and TXTF the twin cannot show)" \
   '[ "$(verdict all 3310-C-U5I.S)" = agree ] && [ "$(verdict all 3310-C-U5C2.S)" = disagree ] && [ "$(verdict all 3310-C-SR)" = disagree ]'
 check "the boot word agrees in the twin" '[ "$(verdict all 3304-B2-01)" = agree ]'
 check "the brown-out word is judged before bor.sh" '[ "$(verdict all 3304-B2-02)" = agree ]'
-ref_bor=$(awk -F'\t' '$4 ~ /^FLASH\.OPTSR_CUR/ { print $1 }' "$here/rows.tsv")
+ref_bor=$(awk -F'\t' '$1 ~ /^REF-/ && $4 ~ /^FLASH\.OPTSR_CUR/ { print $1 }' "$here/rows.tsv")
 check "the reference's BOR_LEV row waits for bor.sh" '[ "$(verdict all "$ref_bor")" = unclear ] && line all "$ref_bor" | grep -q "needs BOR_LEV programmed"'
 check "record rows are never judged" \
   '[ -z "$(awk -F"\t" "\$8 == \"record\" { print \$1 }" "$here/rows.tsv" | while read -r i; do [ "$(verdict all "$i")" = record ] || echo "$i"; done)" ]'
 # Re-judge every printed row from its own raw word, mask and expected value: agree exactly when they match.
-check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF|3310)-/ {
+check "every verdict follows from its raw word" '[ -z "$(awk -F"|" "NR > 0 && \$2 ~ /^ (3304|REF|3310|PKG|MIN|S02)-/ {
     v = \$9; gsub(/ /, \"\", v); if (v != \"agree\" && v != \"disagree\") next
     for (i = 4; i <= 7; i++) { x[i] = \$i; gsub(/[ \`]/, \"\", x[i]) }
     print x[7], x[5], x[6], v }" "$OUT/all.md" | while read -r raw mask ex v; do
       [ $((raw & mask)) -eq $((ex)) ] && w=agree || w=disagree; [ "$w" = "$v" ] || echo "$raw $mask $ex $v"; done)" ]'
 [ $skip = 1 ] || grep -E '^\| (3304|REF|3310)-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.counts"
+
+# --- AET-WO-3311: the rank order, the package ELF, the BI-r reset gate, a live stdin ----------------------------------
+# ranked RANK: how many rows rank.tsv gives it. printed: each result line's id, ELF (from rows.tsv) and Rank cell.
+ranked() { awk -F'\t' -v k="$1" '$2 == k' "$here/rank.tsv" | wc -l; }
+printed() { awk -F'|' 'FILENAME != ARGV[2] { split($0, f, "\t"); elf[f[1]] = f[2]; next }
+  /^\| [A-Z0-9]+-/ { i = $2; r = $11; gsub(/ /, "", i); gsub(/ /, "", r); print i, elf[i], r }' "$here/rows.tsv" "$OUT/$1.md"; }
+check "each ELF's rows are read R1, R2, R3, then unranked" \
+  '[ -z "$(printed all | awk "{ k = (\$3 == \"-\") ? 4 : substr(\$3, 2) + 0; if (k < m[\$2]) print \$1; m[\$2] = k }")" ]'
+check "the header counts the rows per rank" \
+  'grep -qx -- "- rows by rank: R1 $(ranked R1), R2 $(ranked R2), R3 $(ranked R3), unranked $(($(wc -l < "$here/rows.tsv") - $(wc -l < "$here/rank.tsv")))" "$OUT/all.md"'
+check "each result line carries rank.tsv's rank" \
+  '[ -z "$(printed all | while read -r i e r; do w=$(awk -F"\t" -v i="$i" "\$1 == i { r = \$2 } END { print (r == \"\" ? \"-\" : r) }" "$here/rank.tsv"); [ "$r" = "$w" ] || echo "$i"; done)" ]'
+check "the package ELF's rows are judged behind its boot word (BOOT names it)" \
+  '[ "$(verdict all PKG-W0)" = agree ] && [ "$(verdict all PKG-B2-01)" = agree ]'
+check "every ELF of the kit has its boot word (BOOT names each)" '! grep -q "no boot word known" "$OUT/all.md"'
+check "each download is followed by the boot word written 0, then the reset" \
+  '[ "$(awk "/^E /{ e = 1; next } e { printf \"%s;\", \$0; e = 0 }" "$S/journal")" = "$(for i in 1 2 3 4 5 6; do printf "W 0x20000000 0x00000000;"; done)" ] && [ "$(grep -A1 "^W 0x20000000 0x00000000" "$S/journal" | grep -c "^R$")" -eq 6 ]'
+check "every bor-programmed row waits for bor.sh" \
+  '[ -z "$(awk -F"\t" "\$9 == \"bor-programmed\" { print \$1 }" "$here/rows.tsv" | while read -r i; do line all "$i" | grep -q "needs BOR_LEV programmed" || echo "$i"; done)" ]'
+[ $skip = 1 ] || grep -E '^\| PKG-' "$OUT/all.md" | awk -F'|' '{ v = $9; gsub(/ /, "", v); print v }' | sort | uniq -c > "$OUT/all.pkg-counts"
+
+fresh pkgsha; [ $skip = 1 ] || printf x >> "$K/elf/sentinel-01-bench.elf"; run pkgsha PKG-W0
+check "a package ELF off MANIFEST.json's sha is refused, never flashed" \
+  '[ "$(verdict pkgsha PKG-W0)" = unclear ] && line pkgsha PKG-W0 | grep -q "is not MANIFEST.json" && ! grep -q "^E " "$S/journal"'
+fresh pkgman
+[ $skip = 1 ] || { e=$(sha256sum "$K/elf/sentinel-01-bench.elf" | cut -d" " -f1); f=${e%?}$([ "${e: -1}" = 0 ] && echo 1 || echo 0); sed -i "s/$e/$f/" "$K/MANIFEST.json"; }
+run pkgman PKG-W0
+check "a MANIFEST.json one character off refuses the package ELF" \
+  '! grep -q "$e" "$K/MANIFEST.json" && [ "$(verdict pkgman PKG-W0)" = unclear ] && line pkgman PKG-W0 | grep -q refused && ! grep -q "^E " "$S/journal"'
+fresh pkgdup
+[ $skip = 1 ] || sed -i 's/^\(    "sentinel-01-bench.elf": "[0-9a-f]*"\)\(,\?\)$/\1,\n    "sentinel-01-bench.elf": "'"$(printf '%064d' 0)"'"\2/' "$K/MANIFEST.json"
+run pkgdup PKG-W0
+check "a MANIFEST.json naming the package ELF twice refuses it" \
+  '[ "$(grep -c "\"sentinel-01-bench.elf\": " "$K/MANIFEST.json")" -eq 2 ] && [ "$(verdict pkgdup PKG-W0)" = unclear ] && line pkgdup PKG-W0 | grep -q "no sha256 for sentinel-01-bench.elf in MANIFEST.json"'
+fresh pkgnoman; [ $skip = 1 ] || rm "$K/MANIFEST.json"; run pkgnoman PKG-W0
+check "no MANIFEST.json: the package ELF is never flashed" \
+  '[ "$(verdict pkgnoman PKG-W0)" = unclear ] && line pkgnoman PKG-W0 | grep -q "no sha256 for sentinel-01-bench.elf in MANIFEST.json" && ! grep -q "^E " "$S/journal"'
+fresh pkgsums
+[ $skip = 1 ] || { cp "$K/elf/sentinel-01-bench.elf" "$K/elf/x" && printf x >> "$K/elf/x" && mv "$K/elf/x" "$K/elf/sentinel-01-bench.elf"
+  printf '%s  sentinel-01-bench.elf\n' "$(sha256sum "$K/elf/sentinel-01-bench.elf" | cut -d" " -f1)" >> "$K/SHA256SUMS"; }
+run pkgsums PKG-W0
+check "SHA256SUMS never vouches for the package ELF" '[ "$(verdict pkgsums PKG-W0)" = unclear ] && line pkgsums PKG-W0 | grep -q "is not MANIFEST.json"'
+for m in nope twice r4; do
+  fresh "rank-$m"
+  # r4 plants an unranked row, so that only the rank's own check can refuse it (adversarial pass).
+  [ $skip = 1 ] || case $m in nope) printf 'NO-SUCH-ROW\tR1\n' ;; twice) printf 'PKG-W0\tR1\n' ;; r4) printf '3304-B2-01\tR4\n' ;; esac >> "$K/rank.tsv"
+  why=$(case $m in nope) echo "which rows.tsv has not" ;; twice) echo "twice" ;; r4) echo "not R1, R2 or R3" ;; esac)
+  run "rank-$m" PKG-W0
+  check "rank.tsv with $m is refused before any probe-rs call" '[ $rc -eq 2 ] && grep -q "^run.sh: rank.tsv ranks .*$why" "$OUT/rank-$m.md" && [ ! -s "$S/log" ]'
+done
+fresh rank-nonl; last=$(tail -n 1 "$here/rank.tsv" | cut -f1)
+[ $skip = 1 ] || { head -c -1 "$here/rank.tsv" > "$K/rank.tsv"; [ "$(tail -c 1 "$K/rank.tsv" | od -An -c | tr -d ' ')" != '\n' ]; }
+run rank-nonl "$last"
+check "rank.tsv's last line counts without its newline" '[ "$(line rank-nonl "$last" | awk -F"|" "{ gsub(/ /, \"\", \$11); print \$11 }")" = "$(tail -n 1 "$here/rank.tsv" | cut -f2)" ]'
+fresh rows-twice; [ $skip = 1 ] || tail -n 1 "$here/rows.tsv" >> "$K/rows.tsv"; run rows-twice PKG-W0
+check "a row id twice in rows.tsv is refused" '[ $rc -eq 2 ] && grep -q "^run.sh: rows.tsv has .* twice" "$OUT/rows-twice.md" && [ ! -s "$S/log" ]'
+# The boot word is cleared after each download and before its reset (adversarial pass: SRAM outlives a system reset).
+fresh bootclr-fail; TWIN_FAIL_WRITE=0x20000000 run bootclr-fail PKG-W0 PKG-B2-44
+check "a failed clear of the boot word leaves the ELF's rows unclear" \
+  '[ "$(verdict bootclr-fail PKG-B2-44)" = unclear ] && line bootclr-fail PKG-B2-44 | grep -q "write of 0 to the boot word failed"'
+
+fresh norank; [ $skip = 1 ] || rm "$K/rank.tsv"; run norank PKG-W0
+check "no rank.tsv is refused" '[ $rc -eq 2 ] && grep -q "^run.sh: no .*/rank.tsv" "$OUT/norank.md"'
+# The BI-r gate (ruled 2026-12-25T10:00Z), with the boot word forced to the magic so that only the reset decides.
+fresh bir-reset; TWIN_FAIL=reset TWIN_WORD=0x20000000:0x2100b007:1 run bir-reset PKG-W0 PKG-B2-44
+check "a failed reset leaves a BI-r row unclear, never judged" \
+  '[ "$(verdict bir-reset PKG-B2-44)" = unclear ] && line bir-reset PKG-B2-44 | grep -q "probe-rs reset failed"'
+fresh bir-plant; TWIN_WORD=0x58024410:0x00000018:1 run bir-plant PKG-B2-44 PKG-W0
+check "a BI-r row fed a non-reset value disagrees" '[ "$(verdict bir-plant PKG-W0)" = agree ] && [ "$(verdict bir-plant PKG-B2-44)" = disagree ]'
+# P06 (AET-WO-3310's survivor): run.sh given a live stdin; the twin records each probe-rs call's fd 0.
+fresh stdin
+[ $skip = 1 ] || { yes | "$K/run.sh" REF-001 > "$OUT/stdin.md" 2>&1; rc=${PIPESTATUS[1]}; }
+check "a live stdin reaches no probe-rs call" '[ -s "$S/stdin" ] && [ "$(sort -u "$S/stdin")" = /dev/null ] && [ -n "$(verdict stdin REF-001)" ]'
 
 fresh one; run one REF-001
 check "one row runs alone, on its own ELF" \

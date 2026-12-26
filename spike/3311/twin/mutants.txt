@@ -1,0 +1,18 @@
+M01 killed (selftest: 0 ok, 1 FAIL) exactly one MANIFEST.json entry
+P06 killed (selftest: 0 ok, 1 FAIL) stdin /dev/null (3310's survivor)
+R01 killed (selftest: 20 ok, 2 FAIL) the rank order (C), ruled 11:10Z
+R02 killed (selftest: 0 ok, 4 FAIL) the package ELF's sha is MANIFEST.json's
+R03 killed (selftest: 17 ok, 6 FAIL) the package ELF is never checked against SHA256SUMS
+R04 killed (selftest: 18 ok, 4 FAIL) the package ELF's BOOT entry
+R04b killed (selftest: 19 ok, 3 FAIL) main's minimal's BOOT entry
+R05 killed (selftest: 0 ok, 1 FAIL) the BI-r reset gate (ruled 10:00Z)
+R06 killed (selftest: 20 ok, 2 FAIL) every bor-programmed row waits for bor.sh
+R07 killed (selftest: 0 ok, 1 FAIL) a rank naming no row is refused
+R08 killed (selftest: 0 ok, 1 FAIL) a rank other than R1-R3 is refused
+R09 killed (selftest: 0 ok, 1 FAIL) a row ranked twice is refused
+R10 killed (selftest: 0 ok, 1 FAIL) no rank.tsv is refused
+R11 killed (selftest: 21 ok, 1 FAIL) the boot word cleared before each reset (adversarial pass)
+R12 killed (selftest: 0 ok, 1 FAIL) a failed clear leaves the rows unclear
+R13 killed (selftest: 0 ok, 1 FAIL) a row id twice in rows.tsv is refused
+R14 killed (selftest: 0 ok, 1 FAIL) rank.tsv's last line without a newline
+killed 17, survived 0

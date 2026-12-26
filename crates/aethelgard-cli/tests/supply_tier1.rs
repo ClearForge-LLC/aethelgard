@@ -17,7 +17,7 @@ use std::sync::OnceLock;
 use serde_json::{Value, json};
 
 use common::supply::{
-    S03, UNSPLIT, emitted, extract, gated, part, pins, root, s03, unsplit, write,
+    S03, UNSPLIT, emitted, extract, gated, part, pins, root, run, s03, unsplit, write,
 };
 
 /// Sentinel-03's own drop limit (`AET-WO-4300k` D6, ruled at most 110 mV):
@@ -236,7 +236,9 @@ fn each_input_the_gate_reads_is_refused_by_name_when_absent() {
 /// refused by name rather than passed. On the unsplit board: Sentinel-03's
 /// one such domain is `VDD_5V`, whose regulator U10 is a member of the
 /// adopted split, and `validate` refuses a limit there first
-/// (`GroundSplitGateReturn`, `readiness_4300k`).
+/// (`GroundSplitGateReturn`, `readiness_4300k`). Since `AET-WO-4425` (Q5),
+/// `validate` names this one too, from the drawing, before any board: the
+/// same kind and message as the gate, which stays as the late guard.
 #[test]
 fn a_limit_on_a_domain_the_load_does_not_use_is_refused() {
     let mut v = gated(unsplit(), S03_LIMIT_MV);
@@ -246,9 +248,25 @@ fn a_limit_on_a_domain_the_load_does_not_use_is_refused() {
         .as_array_mut()
         .unwrap()
         .push(json!({"domain": "VDD_5V", "max_millivolts": 250, "source": "test: the limit"}));
-    let (code, r) = extract(unsplit_board(), &write("five", &v));
+    // `gated` rewrites the stackup, so the conditions' texts move and
+    // `validate` would name `ConditionAcknowledgementDrifted` first (`extract`
+    // judges no acknowledgement): dropped, both judge the one defect.
+    v["acknowledge_conditions"] = json!([]);
+    let spec = write("five", &v);
+    let (code, r) = extract(unsplit_board(), &spec);
     assert_eq!(code, 2, "{r}");
     assert_eq!(r["error"]["kind"], "SupplyTerminalMissing", "{r}");
+    let (code, early) = run(&["validate", "--file", spec.to_str().unwrap()]);
+    assert_eq!(code, 2, "{early}");
+    for key in ["kind", "message"] {
+        assert_eq!(early["error"][key], r["error"][key], "{key}: {early}");
+    }
+    let last = v["power"]["drop_limits"].as_array().unwrap().len() - 1;
+    assert_eq!(
+        early["error"]["path"],
+        format!("power.drop_limits[{last}].domain"),
+        "{early}"
+    );
 }
 
 /// Sentinel-03 on the ring rule's vias (`AET-WO-1314`, ruling 6982875594

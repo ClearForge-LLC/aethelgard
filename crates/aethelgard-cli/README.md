@@ -278,7 +278,7 @@ Each re-save is read for its fill alone (`aethelgard_eda::saved`): every top-lev
 - the filled pads are the base's;
 - fill contact is lost at exactly the sense pins the board derives.
 
-Each failure is a `fill` finding (exit `1`). **`--rows`** writes the measured rows, tab-separated, to a file it creates and never overwrites (`UnwritableOutput`, exit `3`); it is how `ci/expect/s03-bound-fill.tsv` is written. The verdict's `fill` carries the zone count, the islands (count, exact mm² and per net and layer), the sense pins, and on a pass the contacts lost and gained.
+Each failure is a `fill` finding (exit `1`). **`--rows`** writes the measured rows, tab-separated, to a file it creates and never overwrites (`UnwritableOutput`, exit `3`); it is how `ci/expect/s03-bound-fill.tsv`'s `a3` block is written (its `base` block is held as AET-WO-4424 stage 2 wrote it; a `base` writer is AET-WO-4427's). The verdict's `fill` carries the zone count, the islands (count, exact mm² and per net and layer), the sense pins, and on a pass the contacts lost and gained.
 
 ### The sandbox
 
