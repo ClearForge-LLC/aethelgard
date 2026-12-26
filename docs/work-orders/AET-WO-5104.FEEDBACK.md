@@ -33,7 +33,7 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | `pins.tsv`, `pins.py` | the held pin table: 48 GPIOs, both packages; datasheet Tables 1674 and 677, cross-checked against `RP2350.svd` |
 | `INPUTS.md` | every fetched input and relayed document, by URL, tag and sha256; `hello_uart.elf`'s sha256 |
 | `pdftext.py` | a minimal PDF text reader, because no PDF tool is installed on Furnace. Text goes to `/scratch` and is never committed |
-| `TWIN.md`, `twin/` | the twin measurement (below) |
+| `TWIN.md`, `twin/` | the twin: not run (lock held), the static facts, and the platform and driver ready to run |
 
 ## Predictions, scored
 
@@ -48,11 +48,11 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | P2.2 | refused first at the part gate, then an ST fact | **partial** | first refused by a data table (`PowerPartUnknown`), then by ST facts |
 | P2.3 | at least one lie | **hit** | step 10, exit 0 on ST words |
 | P2.4 | every stubbed arm is itself an ST answer | **hit** | PROBE.md; aet1325's F405 needed fewer |
-| P3.1 | `cortex-m33`, no RP2 file | TWIN | |
-| P3.2 | PL011 serves `stdio_uart` | TWIN | |
-| P3.3 | bootless boot needs 3–6 tagged status bits | TWIN | |
+| P3.1 | `cortex-m33`, no RP2 file | **not run** | the survey is the run's first step |
+| P3.2 | PL011 serves `stdio_uart` | **not run** | |
+| P3.3 | bootless boot needs 3–6 tagged status bits | **not run** | `TWIN.md` lists four candidate polls, held statically |
 | P3.4 | 40–90 lines of `.repl` | **miss** | 22 lines (`twin/rp2350-min.repl`); no `.resc`, because the driver passes the commands inline |
-| P3.5 | boots within 90 min, 60 % | TWIN | |
+| P3.5 | boots within 90 min, 60 % | **not run** | the clock never started |
 | P3.6 | the bootrom is needed for nothing before `main` | **miss, before any run** | `hello_uart` links `rom_func_lookup`, called from three `__preinit_array` entries (INPUTS.md). So a bootless load must answer the ROM table |
 | P4.1 | the radio is a CYW43439 module on a PIO bus; no Farfield change | **partial** | PIO and no change at the seam: hit (pico-sdk `cyw43_bus_pio_spi.c`). Not a certified module: the CYW43439 is chip-down with a licensed antenna (Pico 2 W datasheet p. 5) |
 | P5.1 | 25–60 places, R ≤ 5 | **miss** | 22 places, R 7 |
@@ -70,11 +70,11 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | `PROBE.md` | 40–90 | 99 | miss |
 | `.repl` + `.resc` | 45–110 | 22 | miss |
 | `TABLE.md` | 50–120 | 99 | hit |
-| `FEEDBACK.md` | 90–160 | (this file) | |
+| `FEEDBACK.md` | 90–160 | 132 | hit |
 
 **Tally:**
-- P1–P5: 3 hits, 5 partials, 6 misses, and 4 rows (P3.1, P3.2, P3.3, P3.5) open on the twin.
-- P6: 3 hits and 4 misses.
+- P1–P5: 3 hits, 5 partials, 6 misses, and 4 rows (P3.1, P3.2, P3.3, P3.5) not run.
+- P6: 4 hits and 4 misses.
 
 Two misses are structural:
 - R 7, not ≤ 5: ST's meanings sit in the solved schema itself, not only in name-keyed functions.
@@ -82,7 +82,15 @@ Two misses are structural:
 
 ## The twin (item 4)
 
-TWIN_SECTION
+**Not run: lock held.** The run was queued on the full-suite lock at 17:54Z and had not reached it by the 21:15Z cut-off. Three jobs were ahead of it, led by another builder's live pre-push. The architect ruled at 20:12Z: "don't run it outside the lock … FEEDBACK carries it as the open item. The boot then runs in the new week."
+- So there is **no Renode boot log**, which is one acceptance item, open as ruled.
+- `TWIN.md` holds what is known statically:
+  - the 22-line platform;
+  - the four cases, ready to run;
+  - the blocks `hello_uart` touches before `main`;
+  - the ROM-table calls that make a bootless load reach the bootrom.
+- The 90-minute platform clock never started.
+- **The open item:** run `twin/run-twin.sh` under the lock, then write the logs, tags and the P3 scores into `TWIN.md`.
 
 ## Adversarial pass
 
@@ -120,5 +128,5 @@ A second check, by the advisor, covered the claims added with `pins.tsv` (commit
 - **F1, the headline:** propose the refusal of ST meanings for families other than the H7 as the first WO (TABLE.md, order 1).
 - **F2:** `io.families` has no field for a limit stated at one supply. The RP2350's FT needs one (TABLE place 10). Its pad erratum (datasheet PDF page 1360) says errata will need to be data too.
 - **F3:** the probe's `GPIO<n>` arm took n ≤ 47, the QFN-80 range. A real arm takes the range from the package (0–29 on QFN-60, `pins.tsv`).
-- **F4:** the full-suite lock queue held this WO's 15-minute Renode run for TWIN_WAIT (holder: another builder's live pre-push). A records-only spike's short capped container has no lane of its own.
+- **F4:** the full-suite lock queue held this WO's 15-minute Renode run for more than 3 h 20 min (17:54Z to past 21:15Z) (holder: another builder's live pre-push). A records-only spike's short capped container has no lane of its own.
 - **Not held:** the Pico 2 (non-W) schematic (no PDF at its URL). *Hardware design with RP2350*, the Pico 2 datasheet and the Pico 2 W schematic were relayed and not needed.
