@@ -325,6 +325,9 @@ enum CheckCommand {
         /// Also write the measured rows to this new file (never overwritten), tab-separated: how the expectation file is written.
         #[arg(long)]
         rows: Option<PathBuf>,
+        /// Also write the base rows to this new file: the same board filled without the sense keep-outs it derives, stripped from this check's own copy (the board is handed in as emitted).
+        #[arg(long)]
+        base_rows: Option<PathBuf>,
     },
     /// The MCU's support network (AET-WO-4300g): KiCad's netlist of the schematic (kicad-cli sch export netlist) judged against the MCU's row and the specification, each bounded capacitor measured on the board. Never reads the emitter's choices.
     Support {
@@ -626,8 +629,15 @@ fn main() -> ExitCode {
                     spec,
                     expect,
                     rows,
+                    base_rows,
                 },
-        } => fill::check(&board, &spec, expect.as_deref(), rows.as_deref()),
+        } => fill::check(
+            &board,
+            &spec,
+            expect.as_deref(),
+            rows.as_deref(),
+            base_rows.as_deref(),
+        ),
         Command::Check {
             check:
                 CheckCommand::Support {

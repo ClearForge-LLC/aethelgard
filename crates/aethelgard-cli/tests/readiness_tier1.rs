@@ -689,7 +689,8 @@ fn the_bound_board_carries_one_pour_keep_out_named_for_its_sense_pin_and_reads_b
 }
 
 /// `AET-WO-4423` A3b: `check fill --expect` (and, since `AET-WO-4425`,
-/// `--rows`) reads the board as `extract` does before any tool runs, so a
+/// `--rows`, and since `AET-WO-4427`, `--base-rows`, which strips the
+/// keep-outs itself) reads the board as `extract` does before any tool runs, so a
 /// board whose keep-outs are not the ones its
 /// sense branches derive is refused (exit 3), as is an expectation file that
 /// states no `a3` board (the "extract refused" case `ci/test-s03-fill.sh` planted until A3b).
@@ -733,7 +734,12 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
     // does too, so the rows it writes carry the sense rows `--expect` derives,
     // and the same board is refused before any tool runs and before any row.
     let rows = dir.join("rows.tsv");
-    for (flag, file) in [("--expect", &expect), ("--rows", &rows)] {
+    let base = dir.join("base.tsv");
+    for (flag, file) in [
+        ("--expect", &expect),
+        ("--rows", &rows),
+        ("--base-rows", &base),
+    ] {
         let (code, out) = fill(&board, flag, file);
         assert_eq!(code, Some(3), "{flag}: {out}");
         assert!(
@@ -741,7 +747,9 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
             "{flag}: {out}"
         );
     }
-    assert!(!rows.exists(), "a refused --rows wrote {}", rows.display());
+    for f in [&rows, &base] {
+        assert!(!f.exists(), "a refused run wrote {}", f.display());
+    }
     let (code, out) = fill(&board, "--expect", &no_a3);
     assert_eq!(code, Some(3), "{out}");
     assert!(out.contains("states no `a3` board"), "{out}");
@@ -752,7 +760,7 @@ fn check_fill_refuses_a_board_extract_refuses_and_a_file_with_no_a3_board() {
         .unwrap();
     let help = String::from_utf8_lossy(&help.stdout);
     assert!(
-        help.contains("--rows") && !help.contains("--expect"),
+        help.contains("--rows") && help.contains("--base-rows") && !help.contains("--expect"),
         "{help}"
     );
     let _ = std::fs::remove_dir_all(&dir);

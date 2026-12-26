@@ -54,6 +54,11 @@
 - **U13.9's F.Cu split** (2,105.5 → 1,024.0 mm² under the keep-out, unpredicted, restored only by (c)) is a finding in FEEDBACK. The prediction misses go into FEEDBACK as failed predictions with their measured values.
 - **The `ci/expect/` re-pin is this work order's,** as data its change moves (`RUL-22`); `AET-WO-4426` owns `ci/`'s scripts, not the expectation files. Every moved byte is named in FEEDBACK, and aet1325 is told (`AET-WO-1325`'s byte gate covers `ci/expect/*`).
 
+**Re-ruled 2026-12-26T15:10Z (architect, at (c)'s §7 flag, aet4415 10:00Z).**
+- **(c) is not built.** Built, it grew Sentinel-03 by 0.8 mm in height (97.70 → 98.50 mm). That pushed five bounded variants out of the 100 mm bound and moved eleven tests, among them a planted refusal changing kind. That is too high a price for the fill, and re-pinning those tests is refused.
+- **(a), stitching, is ruled,** judged as an extension that fails closed. A stitch via's F.Cu join is credited only from KiCad's fill as measured on `check drc`'s prepared copy, never assumed, and a stitch via whose join isn't in the measured fill is refused by name (`INV-07`). §5's stitching plants stand.
+- **Commit 1, the `base` writer, landed alone as #545** (`ec065eb2`). (a) follows in its own PR.
+
 ## 1. Build
 
 1. **(1).** Stop once with the table, the recommendation and the staging proposal.

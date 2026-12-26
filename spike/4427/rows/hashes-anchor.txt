@@ -1,0 +1,15 @@
+d8b4ea6e8a24cdb95782f86f38bd8d6f9fed6b1c1a72d17520340f83db7c772f  ./sentinel-01-ext-bmp581/sentinel-01-ext-bmp581.bom.csv
+a03f95dca8fdba950bfae2e9a075228472ef2aca9a02dc7caaf819c2ba1342b9  ./sentinel-01-ext-bmp581/sentinel-01-ext-bmp581.kicad_pcb
+9bef375eb6fbeb639f015f4de1f108553f15f835218c8d8f8dd914139915d66f  ./sentinel-01-ext-bmp581/sentinel-01-ext-bmp581.kicad_sch
+6dfa951e4cb9a614fff7ce2fca64097fea8dd7c96ee8fffad35758a59b7988a1  ./sentinel-01-minimal/sentinel-01.bom.csv
+ee75d595e3ac623bef6248a9485456173803ef0638955949601a28c46f1007e6  ./sentinel-01-minimal/sentinel-01.kicad_pcb
+21c3275f87bf69d0c8d4518cf3001eff11af5657acebd833267f73dd997a6b4b  ./sentinel-01-minimal/sentinel-01.kicad_sch
+a0ff99dd7d61429f63d2f199cf3444d70c6cbc1b3a09771f3fa07621bc11747f  ./sentinel-01/sentinel-01-bench.bom.csv
+465568c92d36865538932d23a0aa32847018b3410dff324d05103488ff679382  ./sentinel-01/sentinel-01-bench.kicad_pcb
+d18ffb8232fb8d5dc97202902b78a86cee74ea4bb19ac583929ca8c3bf6156d4  ./sentinel-01/sentinel-01-bench.kicad_sch
+0f3caa7bc70cfe6aea6bcc50918c53259960b4cd0c4beaeb382eb1897968f2a7  ./sentinel-02-bench/sentinel-02-bench.bom.csv
+dad487564d67ec4beb251719462503ce11d86884e711d44d996e4cf3c232a99a  ./sentinel-02-bench/sentinel-02-bench.kicad_pcb
+fca3deda3445360a3a1c7a3ee3b12dabec4917cab83f01a3af1cdf11777e897d  ./sentinel-02-bench/sentinel-02-bench.kicad_sch
+1251ee6719bddb469d31adcd9a601d0289a959bb19923e299ba84c1a2c0f50a5  ./sentinel-03/sentinel-03.bom.csv
+b1726f8896fea0fc4481aaf8904b0c6838836ff84f47f7c526a05997e58d3b23  ./sentinel-03/sentinel-03.kicad_pcb
+bc9ec425a282cf15cd58d4cc265b384ce58972d0a304f825cedb248e6230166b  ./sentinel-03/sentinel-03.kicad_sch

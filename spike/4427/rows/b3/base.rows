@@ -1,0 +1,298 @@
+mode	GND	In1.Cu	always
+mode	GND_PWR	In1.Cu	always
+mode	VDD_3V3	In2.Cu	always
+mode	GND	F.Cu	always
+mode	GND_PWR	F.Cu	always
+mode	GND	B.Cu	always
+mode	GND_PWR	B.Cu	always
+island	GND	B.Cu	2.428	105.6	119.2
+island	GND	B.Cu	0.175	74.9	118.2
+island	GND	B.Cu	0.304	74.9	117.3
+island	GND	B.Cu	0.304	84.6	110.9
+island	GND	B.Cu	2.727	113.0	102.0
+island	GND	B.Cu	2.698	113.0	101.0
+island	GND	B.Cu	0.275	108.8	56.9
+island	GND	B.Cu	4.794	89.3	120.5
+island	GND	B.Cu	1.569	74.7	120.9
+island	GND	B.Cu	1.402	95.5	115.9
+island	GND	B.Cu	1.331	96.5	115.7
+island	GND	B.Cu	1.879	92.2	110.4
+island	GND	B.Cu	11.641	110.7	95.0
+island	GND	B.Cu	0.833	117.7	94.3
+island	GND	B.Cu	0.333	116.0	93.9
+island	GND	B.Cu	1.178	94.9	92.5
+island	GND	B.Cu	1.642	86.2	91.3
+island	GND	B.Cu	0.682	109.4	89.8
+island	GND	B.Cu	1.127	75.1	88.3
+island	GND	B.Cu	1.339	112.0	87.5
+island	GND	B.Cu	13.342	69.7	85.2
+island	GND	B.Cu	0.181	93.9	82.2
+island	GND	F.Cu	0.147	105.2	124.4
+island	GND	F.Cu	0.803	105.3	123.4
+island	GND	F.Cu	0.228	100.6	122.7
+island	GND	F.Cu	6.407	97.1	122.3
+island	GND	F.Cu	2.906	102.7	122.3
+island	GND	F.Cu	1.223	109.1	121.0
+island	GND	F.Cu	0.407	72.1	121.2
+island	GND	F.Cu	0.687	75.6	120.8
+island	GND	F.Cu	2.984	93.1	120.4
+island	GND	F.Cu	3.074	105.7	120.7
+island	GND	F.Cu	3.684	69.2	120.4
+island	GND	F.Cu	1.850	69.6	119.1
+island	GND	F.Cu	1.988	92.7	118.2
+island	GND	F.Cu	3.746	70.5	117.7
+island	GND	F.Cu	4.835	109.7	116.4
+island	GND	F.Cu	9.927	76.7	115.6
+island	GND	F.Cu	1.526	81.4	116.5
+island	GND	F.Cu	3.030	91.9	115.9
+island	GND	F.Cu	0.742	116.0	116.0
+island	GND	F.Cu	5.070	82.4	114.0
+island	GND	F.Cu	0.271	79.4	113.4
+island	GND	F.Cu	2.393	119.7	112.9
+island	GND	F.Cu	10.857	110.6	111.2
+island	GND	F.Cu	1.202	105.6	112.5
+island	GND	F.Cu	0.364	92.8	112.1
+island	GND	F.Cu	0.364	104.3	112.1
+island	GND	F.Cu	6.661	79.6	110.8
+island	GND	F.Cu	0.216	81.0	112.3
+island	GND	F.Cu	2.563	87.0	111.6
+island	GND	F.Cu	0.701	107.4	112.0
+island	GND	F.Cu	7.332	88.3	110.4
+island	GND	F.Cu	21.586	100.5	106.3
+island	GND	F.Cu	0.655	82.4	109.4
+island	GND	F.Cu	9.788	92.0	106.4
+island	GND	F.Cu	1.802	108.5	107.7
+island	GND	F.Cu	1.250	107.3	107.2
+island	GND	F.Cu	0.381	112.0	108.3
+island	GND	F.Cu	0.179	119.6	106.8
+island	GND	F.Cu	3.862	117.3	103.9
+island	GND	F.Cu	0.146	86.1	104.8
+island	GND	F.Cu	0.430	107.1	104.3
+island	GND	F.Cu	6.997	80.3	100.9
+island	GND	F.Cu	75.079	99.5	99.9
+island	GND	F.Cu	0.203	91.3	102.4
+island	GND	F.Cu	1.991	90.8	100.6
+island	GND	F.Cu	0.734	118.5	100.9
+island	GND	F.Cu	5.491	127.8	100.9
+island	GND	F.Cu	1.935	106.7	97.8
+island	GND	F.Cu	2.362	117.3	98.3
+island	GND	F.Cu	19.301	124.7	97.4
+island	GND	F.Cu	44.241	127.3	98.3
+island	GND	F.Cu	0.736	133.8	98.6
+island	GND	F.Cu	0.615	115.1	98.0
+island	GND	F.Cu	0.504	116.8	98.0
+island	GND	F.Cu	1.393	76.9	97.3
+island	GND	F.Cu	2.012	112.4	96.5
+island	GND	F.Cu	1.469	109.3	96.5
+island	GND	F.Cu	0.468	78.9	97.0
+island	GND	F.Cu	3.936	87.2	95.0
+island	GND	F.Cu	0.343	86.9	96.7
+island	GND	F.Cu	0.539	80.8	96.3
+island	GND	F.Cu	0.140	117.2	96.6
+island	GND	F.Cu	0.594	91.3	95.6
+island	GND	F.Cu	11.063	99.2	95.9
+island	GND	F.Cu	3.372	78.0	95.2
+island	GND	F.Cu	2.781	113.3	94.0
+island	GND	F.Cu	0.409	79.9	94.3
+island	GND	F.Cu	3.571	92.0	93.4
+island	GND	F.Cu	54.397	125.8	92.0
+island	GND	F.Cu	1.673	84.0	93.3
+island	GND	F.Cu	0.564	108.5	93.5
+island	GND	F.Cu	0.166	88.2	92.8
+island	GND	F.Cu	1.193	118.0	91.6
+island	GND	F.Cu	0.379	75.1	92.9
+island	GND	F.Cu	0.881	84.5	92.1
+island	GND	F.Cu	0.351	75.4	91.7
+island	GND	F.Cu	9.017	91.0	90.3
+island	GND	F.Cu	0.183	94.9	91.8
+island	GND	F.Cu	3.449	99.9	91.2
+island	GND	F.Cu	0.246	86.1	91.3
+island	GND	F.Cu	1.694	96.5	90.8
+island	GND	F.Cu	0.357	74.8	90.3
+island	GND	F.Cu	2.081	86.1	88.7
+island	GND	F.Cu	16.356	124.9	88.9
+island	GND	F.Cu	2.468	115.3	88.8
+island	GND	F.Cu	0.236	101.3	88.2
+island	GND	F.Cu	1.204	92.8	87.6
+island	GND	F.Cu	0.743	96.0	87.8
+island	GND	F.Cu	2.721	88.7	87.4
+island	GND	F.Cu	7.495	119.7	86.1
+island	GND	F.Cu	0.397	113.0	85.8
+island	GND	F.Cu	0.214	98.8	85.6
+island	GND	F.Cu	0.350	96.9	85.4
+island	GND	F.Cu	0.933	103.7	83.4
+island	GND	F.Cu	1.125	105.2	82.4
+island	GND	F.Cu	5.054	85.8	81.1
+island	GND	F.Cu	1.936	88.9	80.9
+island	GND	F.Cu	25.814	77.1	78.4
+island	GND	F.Cu	0.229	78.4	81.6
+island	GND	F.Cu	29.508	82.3	77.7
+island	GND	F.Cu	1.910	105.5	79.4
+island	GND	F.Cu	2.827	107.0	78.8
+island	GND	F.Cu	0.376	104.2	79.6
+island	GND	F.Cu	16.868	97.8	77.6
+island	GND	F.Cu	2.290	101.9	78.1
+island	GND	F.Cu	3.659	89.0	76.0
+island	GND	F.Cu	0.440	89.4	46.7
+island	GND	F.Cu	2.818	88.6	73.6
+island	GND	F.Cu	9.127	94.9	73.6
+island	GND	F.Cu	3.033	101.3	73.5
+island	GND	F.Cu	13.252	77.5	71.5
+island	GND	F.Cu	22.981	85.4	71.5
+island	GND	F.Cu	20.591	97.1	71.3
+island	GND	F.Cu	38.295	96.0	68.0
+island	GND	F.Cu	38.038	113.4	54.1
+island	GND	F.Cu	76.471	112.5	48.6
+island	GND	F.Cu	14.821	131.3	47.9
+island	GND	F.Cu	2.700	139.1	45.1
+island	GND	F.Cu	4.996	139.1	39.6
+island	GND	F.Cu	6.524	139.5	34.6
+island	GND	F.Cu	1.160	118.4	34.6
+island	GND_PWR	B.Cu	3.452	86.8	123.2
+island	GND_PWR	B.Cu	0.184	73.6	123.2
+island	GND_PWR	B.Cu	0.538	75.5	123.3
+island	GND_PWR	B.Cu	0.371	77.6	123.2
+island	GND_PWR	B.Cu	0.172	63.1	120.1
+island	GND_PWR	B.Cu	0.330	63.1	119.1
+island	GND_PWR	B.Cu	6.992	65.7	85.2
+island	GND_PWR	F.Cu	9.617	57.1	121.3
+island	GND_PWR	F.Cu	2.649	65.7	120.4
+island	GND_PWR	F.Cu	0.254	63.6	119.6
+island	GND_PWR	F.Cu	0.254	62.6	119.6
+island	GND_PWR	F.Cu	0.977	65.8	119.1
+island	GND_PWR	F.Cu	1.698	65.2	118.1
+touch	C18.2	GND	F.Cu	no
+touch	C19.2	GND	F.Cu	no
+touch	C2.2	GND	F.Cu	no
+touch	C20.2	GND	F.Cu	yes
+touch	C21.2	GND	F.Cu	no
+touch	C23.2	GND	F.Cu	no
+touch	C24.2	GND	F.Cu	yes
+touch	C25.2	GND	F.Cu	yes
+touch	C26.2	GND	F.Cu	yes
+touch	C27.2	GND	F.Cu	yes
+touch	C28.2	GND	F.Cu	no
+touch	C29.2	GND	F.Cu	no
+touch	C3.2	GND	F.Cu	no
+touch	C30.2	GND	F.Cu	yes
+touch	C31.2	GND	F.Cu	no
+touch	C33.2	GND	F.Cu	no
+touch	C34.2	GND	F.Cu	yes
+touch	C35.2	GND	F.Cu	yes
+touch	C36.2	GND	F.Cu	yes
+touch	C37.2	GND	F.Cu	yes
+touch	C38.2	GND	F.Cu	no
+touch	C39.2	GND	F.Cu	no
+touch	C4.2	GND	F.Cu	no
+touch	C40.2	GND	F.Cu	no
+touch	C41.2	GND	F.Cu	no
+touch	C42.2	GND	F.Cu	no
+touch	C43.2	GND	F.Cu	no
+touch	C44.2	GND	F.Cu	no
+touch	C45.2	GND	F.Cu	no
+touch	C46.2	GND	F.Cu	no
+touch	C47.2	GND	F.Cu	no
+touch	C48.2	GND	F.Cu	no
+touch	C49.2	GND	F.Cu	no
+touch	C5.2	GND	F.Cu	no
+touch	C50.2	GND	F.Cu	no
+touch	C51.2	GND	F.Cu	no
+touch	C52.2	GND	F.Cu	no
+touch	C53.2	GND	F.Cu	no
+touch	C54.2	GND	F.Cu	no
+touch	C6.2	GND	F.Cu	no
+touch	C61.2	GND	F.Cu	yes
+touch	C62.2	GND	F.Cu	no
+touch	C63.2	GND	F.Cu	yes
+touch	C7.2	GND	F.Cu	no
+touch	C8.2	GND	F.Cu	no
+touch	C9.2	GND	F.Cu	no
+touch	C91.2	GND	F.Cu	yes
+touch	C92.2	GND	F.Cu	no
+touch	C93.2	GND	F.Cu	no
+touch	C94.2	GND	F.Cu	no
+touch	C95.2	GND	F.Cu	no
+touch	J1.4	GND	F.Cu	yes
+touch	J1.MP	GND	F.Cu	yes
+touch	J1.MP#2	GND	F.Cu	yes
+touch	J2.6	GND	F.Cu	yes
+touch	J2.MP	GND	F.Cu	yes
+touch	J2.MP#2	GND	F.Cu	yes
+touch	J3.4	GND	F.Cu	yes
+touch	J3.MP	GND	F.Cu	yes
+touch	J3.MP#2	GND	F.Cu	yes
+touch	R21.2	GND	F.Cu	no
+touch	R31.2	GND	F.Cu	no
+touch	R5.2	GND	F.Cu	no
+touch	R51.2	GND	F.Cu	no
+touch	R52.2	GND	F.Cu	no
+touch	R53.2	GND	F.Cu	no
+touch	R54.2	GND	F.Cu	no
+touch	R55.2	GND	F.Cu	no
+touch	R70.2	GND	F.Cu	no
+touch	R8.2	GND	F.Cu	no
+touch	SW1.2	GND	F.Cu	yes
+touch	SW1.2#2	GND	F.Cu	yes
+touch	TP29.1	GND	F.Cu	yes
+touch	U1.16	GND	F.Cu	yes
+touch	U1.31	GND	F.Cu	yes
+touch	U1.38	GND	F.Cu	yes
+touch	U1.51	GND	F.Cu	yes
+touch	U1.61	GND	F.Cu	yes
+touch	U1.83	GND	F.Cu	yes
+touch	U1.94	GND	F.Cu	yes
+touch	U1.107	GND	F.Cu	yes
+touch	U1.120	GND	F.Cu	yes
+touch	U1.130	GND	F.Cu	yes
+touch	U11.1	GND	F.Cu	yes
+touch	U11.9	GND	F.Cu	yes
+touch	U12.1	GND	F.Cu	yes
+touch	U13.1	GND	F.Cu	yes
+touch	U13.9	GND	F.Cu	yes
+touch	U3.2	GND	F.Cu	yes
+touch	U3.4	GND	F.Cu	yes
+touch	U30.9	GND	F.Cu	yes
+touch	U30.19	GND	F.Cu	yes
+touch	U31.3	GND	F.Cu	yes
+touch	U31.4	GND	F.Cu	yes
+touch	U31.7	GND	F.Cu	yes
+touch	U32.1	GND	F.Cu	yes
+touch	U4.4	GND	F.Cu	yes
+touch	U5.6	GND	F.Cu	yes
+touch	U5.7	GND	F.Cu	yes
+touch	U5.9	GND	F.Cu	yes
+touch	U7.3	GND	F.Cu	yes
+touch	U7.7	GND	F.Cu	yes
+touch	U7.8	GND	F.Cu	yes
+touch	U7.9	GND	F.Cu	yes
+touch	Y1.2	GND	F.Cu	yes
+touch	Y1.4	GND	F.Cu	yes
+touch	J4.1	GND_PWR	B.Cu	yes
+touch	C1.2	GND_PWR	F.Cu	yes
+touch	C10.2	GND_PWR	F.Cu	yes
+touch	C11.2	GND_PWR	F.Cu	no
+touch	C13.2	GND_PWR	F.Cu	no
+touch	C14.2	GND_PWR	F.Cu	yes
+touch	C15.2	GND_PWR	F.Cu	yes
+touch	C16.2	GND_PWR	F.Cu	yes
+touch	C17.2	GND_PWR	F.Cu	yes
+touch	C60.2	GND_PWR	F.Cu	yes
+touch	J4.1	GND_PWR	F.Cu	yes
+touch	J5.6	GND_PWR	F.Cu	yes
+touch	J5.MP	GND_PWR	F.Cu	yes
+touch	J5.MP#2	GND_PWR	F.Cu	yes
+touch	J6.6	GND_PWR	F.Cu	yes
+touch	J6.MP	GND_PWR	F.Cu	yes
+touch	J6.MP#2	GND_PWR	F.Cu	yes
+touch	J7.6	GND_PWR	F.Cu	yes
+touch	J7.MP	GND_PWR	F.Cu	yes
+touch	J7.MP#2	GND_PWR	F.Cu	yes
+touch	J8.4	GND_PWR	F.Cu	yes
+touch	J8.MP	GND_PWR	F.Cu	yes
+touch	J8.MP#2	GND_PWR	F.Cu	yes
+touch	R11.2	GND_PWR	F.Cu	no
+touch	R60.2	GND_PWR	F.Cu	no
+touch	R70.1	GND_PWR	F.Cu	no
+touch	U10.1	GND_PWR	F.Cu	yes
+touch	U10.9	GND_PWR	F.Cu	yes
+touch	J4.1	GND_PWR	In1.Cu	yes
