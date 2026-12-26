@@ -1,0 +1,13 @@
+# AET-WO-4426 step 0 (4): stale rows at their measured worst, for the plan model only (PLAN_ROWS). Sources: the work order's
+# table (runs 51787090592, 51801757801, 51811844924, by lock order or libtest `finished in`) and the throwaway (51828998860, 51836948171).
+c	tests/via_ring_tier1.rs	2222
+c	tests/readiness_tier1.rs	601
+w	tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name	1966
+w	tests/emit_tier1.rs	every_motor_net_carries_its_declared_pull_down_in_the_emitted_files	308
+w	tests/hot_plug_tier1.rs	the_declared_bulk_capacitor_is_c1_positive_on_vbat_on_both_power_boards	342
+w	tests/twin_tier2.rs	m1_a_core_that_slept_without_its_boot_word_is_cpu_halted	108
+w	tests/twin_tier2.rs	the_serial_dshot_9600_board_is_witnessed_in_its_100_ms_boot	48
+w	tests/board_tier2.rs	radio_planted_boards_are_refused_by_name	142
+w	tests/twin_tier2.rs	battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats	626
+c	tests/supply_tier1.rs	2817
+c	tests/outline_tier1.rs	2029

@@ -17,9 +17,13 @@ permissions:
   contents: read
 
 # AET-WO-1920 C1 (ruled 2026-12-01T04:29Z): a newer push to a pull request cancels that ref's run in progress, which
-# its result would supersede; on main nothing is cancelled, so every merge keeps its own run. No check's name changes.
+# its result would supersede. No check's name changes.
+# AET-WO-4426 item 5 (ii) (ruled 2026-12-25T20:55Z, amending C1): on main each commit has its own group, so no run on main
+# is cancelled, a pending one included. One group per ref replaced a pending main run with the next push's, whatever
+# cancel-in-progress said (51cd4078 and dac6d4d8 had no main run). A main push whose parent's run is green and whose diff is
+# docs-only is then routed docs (ci/route.sh decide).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.ref == 'refs/heads/main' && format('ci-main-{0}', github.sha) || format('ci-{0}', github.ref) }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
@@ -35,6 +39,10 @@ jobs:
   route:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # AET-WO-4426 item 5 (ii): a main push reads its parent's ci runs (actions: read).
+    permissions:
+      contents: read
+      actions: read
     outputs:
       class: ${{ steps.decide.outputs.class }}
       matrix: ${{ steps.n.outputs.matrix }}
@@ -51,6 +59,9 @@ jobs:
         name: classify the diff
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # AET-WO-4426 item 5 (ii): a push to main is routed by its one parent's ci runs; the token only on a push.
+          PUSH_BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
         run: |
           bash ci/route.sh decide "$GITHUB_EVENT_NAME" | tee "$RUNNER_TEMP/route.txt"
           grep '^class=' "$RUNNER_TEMP/route.txt" >> "$GITHUB_OUTPUT"
@@ -307,6 +318,7 @@ jobs:
             target/ci-shard/result.txt
             target/ci-shard/entries.tsv
             target/ci-shard/shard.tsv
+            target/ci-shard/times.tsv
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7
@@ -532,7 +544,7 @@ jobs:
                 && test "${{ needs.bench-package-s03.result }}" = skipped \
                 && test "${{ needs.bench-package-s03-bound.result }}" = skipped \
                 || { echo "docs-only, but tools-build ${{ needs.tools-build.result }}, tools-shard ${{ needs.tools-shard.result }}, bench-package-s03 ${{ needs.bench-package-s03.result }}, bench-package-s03-bound ${{ needs.bench-package-s03-bound.result }}"; exit 1; }
-              echo "docs-only: no tier-2 test runs on this pull request, by the route job's decision; main's push runs them all" ;;
+              echo "docs-only: no tier-2 test runs in this run, by the route job's decision; on main only a one-commit docs-only push whose parent's ci push runs all concluded success (AET-WO-4426 item 5)" ;;
             # A shard that was skipped or cancelled is not a pass; nor is Sentinel-03's
             # package job (AET-WO-4300k, ruled 16:50Z: the package Scotty orders is judged
             # on the pull request that moves it).

@@ -10,7 +10,8 @@
 #
 # Job steps (run from the repository root, inside the image; the cargo commands are the job's own):
 #   shard.sh plan OUT       list every test, assign them to the shards (ci/SHARDS), run the guard
-#   shard.sh run OUT K      run shard K's tests, then check the passes against the assignment; the tests' ANSWER lines
+#   shard.sh run OUT K      run shard K's tests, every binary even after a red one (--no-fail-fast, AET-WO-4426), then
+#                           check the passes against the assignment; the tests' ANSWER lines
 #                           go to OUT/answers.log (AET_ANSWERS), printed after the tests (AET-WO-1920 F1)
 # AET-WO-1911 §1.2, build once and test many (the cargo commands stay the shards' own; only where the build happens moves):
 #   shard.sh build          the `tools-build` job, in the image with the network: every test binary the shards run
@@ -34,7 +35,13 @@
 #   heavy_unweighted LOG WEIGHTS COLOCATE
 #                                  the tests P2 refuses, one per line
 #   times STAMPEDLOG THREADS       each test's seconds by its stamps, `binary<TAB>test<TAB>seconds` (P3)
-#   aggregate DIR N TIER2_MIN      across the shards' artifacts: nothing missing, floor held
+#   aggregate DIR N TIER2_MIN [WEIGHTS COLOCATE]
+#                                  across the shards' artifacts: nothing missing, floor held, every unit within its row's
+#                                  threshold (AET-WO-4426 item 4; the rows default to ci/'s)
+#   times_units LOG THREADS COLOCATE LOCKED
+#                                  what each weighed unit of a stamped log took (REFIT RULE 5): the shard's times.tsv
+#   over TIMES WEIGHTS COLOCATE    the units past max(2 x row, row + 300 s)
+#   refit DIR...                   the rows at their worst over green runs' artifacts, in place; `git diff` is the review
 set -euo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
@@ -110,6 +117,34 @@ parse() {
   ' "$log"
 }
 
+# ---- the blocks (ci/colocate.tsv) -------------------------------------------
+
+# One reader for every awk that reads ci/colocate.tsv: prepended to the program, called as colo_read(cf) in BEGIN.
+# A row is `binary<TAB>seconds`, the whole binary one block, or `binary<TAB>seconds<TAB>name name ...`, one part of a
+# split binary (AET-WO-4426 item 1): the named tests are one block, weighed with the board they share. A block's id is
+# `binary<TAB>-` or `binary<TAB>FIRST`, its row's first name. colo_id(binary, test) is the test's block id, or "".
+# Refused here: a malformed row, a binary with a whole row and another row, and a name in two parts. assign also refuses a
+# part naming no listed test, and a listed test of a split binary in none of its parts.
+COLO_AWK='
+  function colo_bad(m) { print "shard: " m > "/dev/stderr"; exit 1 }
+  function colo_read(cf,   l, f, n, m, nm, i, id, ln, r) {
+    while ((r = (getline l < cf)) > 0) { ln++
+      if (l ~ /^#/ || l == "") continue
+      n = split(l, f, "\t")
+      if (n != 2 && n != 3) colo_bad(cf ":" ln ": want binary<TAB>seconds[<TAB>names], got " n " fields")
+      if (f[2] !~ /^[0-9]+([.][0-9]+)?$/) colo_bad(cf ": " f[2] " is not seconds")
+      if ((f[1] in cwhole) || (n == 2 && (f[1] in cparted))) colo_bad(cf ":" ln ": " f[1] " is a whole block and has another row")
+      if (n == 2) { cwhole[f[1]] = 1; id = f[1] "\t-" }
+      else { m = split(f[3], nm, " "); if (m == 0) colo_bad(cf ":" ln ": a part with no names")
+        id = f[1] "\t" nm[1]; cparted[f[1]] = 1
+        for (i = 1; i <= m; i++) { if ((f[1] "\t" nm[i]) in cmem) colo_bad(cf ":" ln ": " f[1] " " nm[i] " is in two parts"); cmem[f[1] "\t" nm[i]] = id } }
+      csec[id] = f[2]; cbin[id] = f[1] }
+    if (r < 0) colo_bad("cannot read " cf)
+    close(cf)
+  }
+  function colo_id(b, t) { if (b in cwhole) return b "\t-"; if ((b "\t" t) in cmem) return cmem[b "\t" t]; return "" }
+'
+
 # ---- assign ----------------------------------------------------------------
 
 assign() {
@@ -122,17 +157,13 @@ assign() {
   # Pass 1: one row per member of a unit: weight, the unit's first key (suite, name), the member (suite, name),
   # its occurrences. A binary whose tests overlap when run together (they share the runner's cores) is
   # kept whole: its tests are one block of the stated CI seconds, so splitting it does not lose the overlap.
-  awk -F'\t' -v wf="$weights" -v cf="$colocate" -v dflt="$DEFAULT_WEIGHT" -v locked="$locked" '
+  awk -F'\t' -v wf="$weights" -v cf="$colocate" -v dflt="$DEFAULT_WEIGHT" -v locked="$locked" "$COLO_AWK"'
     function bad(m) { print "shard: " m > "/dev/stderr"; exit 1 }
-    BEGIN { nl = split(locked, lk, " "); for (i = 1; i <= nl; i++) lockb[lk[i]] = 1 }
+    BEGIN { nl = split(locked, lk, " "); for (i = 1; i <= nl; i++) lockb[lk[i]] = 1; colo_read(cf) }
     FILENAME == wf { if ($0 ~ /^#/ || $0 == "") next
       if (NF != 3) bad(wf ":" FNR ": want 3 tab-separated fields, got " NF)
       if ($3 !~ /^[0-9]+([.][0-9]+)?$/) bad(wf ": " $3 " is not seconds")
       w[$1 "\t" $2] = $3; next }
-    FILENAME == cf { if ($0 ~ /^#/ || $0 == "") next
-      if (NF != 2) bad(cf ":" FNR ": want 2 tab-separated fields, got " NF)
-      if ($2 !~ /^[0-9]+([.][0-9]+)?$/) bad(cf ": " $2 " is not seconds")
-      blk[$1] = $2; next }
     { if (NF != 3) bad("entries:" FNR ": want 3 tab-separated fields, got " NF)
       if ($1 != "ws" && $1 != "bridge") bad("entries: unknown suite " $1)
       ne++; es[ne] = $1; eb[ne] = $2; et[ne] = $3; listed[$2 "\t" $3] = 1; lbin[$2] = 1 }
@@ -140,19 +171,21 @@ assign() {
       # AET-WO-1910 P1 (ruled D6): a row that names no listed test is a renamed or removed test, whose
       # new name would silently take DEFAULT_WEIGHT; refused by name, as is a block naming no binary.
       for (k in w) if (!(k in listed)) { split(k, kk, "\t"); bad(wf ": " kk[1] " " kk[2] " names no listed test (renamed or removed? weigh its new name)") }
-      for (b in blk) if (!(b in lbin)) bad(cf ": " b " names no listed binary")
+      for (id in csec) if (!(cbin[id] in lbin)) bad(cf ": " cbin[id] " names no listed binary")
+      for (m in cmem) if (!(m in listed)) { split(m, mm, "\t"); bad(cf ": a part of " mm[1] " names " mm[2] ", no listed test") }
+      for (i = 1; i <= ne; i++) if ((eb[i] in cparted) && colo_id(eb[i], et[i]) == "") bad(cf ": " eb[i] " " et[i] " is in none of its binary'"'"'s parts (a split binary lists every test)")
       # A test of a lock-serialised binary waits in its queue past the libtest 60 s line, which P2 would read as an unweighted heavy test:
       # each carries a row (AET-WO-1910 D6, the ruling; adversarial L4 asked that it be enforced).
-      for (i = 1; i <= ne; i++) if ((eb[i] in lockb) && !(eb[i] in blk) && !((eb[i] "\t" et[i]) in w)) bad(wf ": " eb[i] " " et[i] " has no row; every test of a lock-serialised binary carries one")
+      for (i = 1; i <= ne; i++) if ((eb[i] in lockb) && colo_id(eb[i], et[i]) == "" && !((eb[i] "\t" et[i]) in w)) bad(wf ": " eb[i] " " et[i] " has no row; every test of a lock-serialised binary carries one")
       for (i = 1; i <= ne; i++) { k = es[i] "\t" et[i]; occ[k]++
-        if ((eb[i] in blk) && !(k in bl)) bl[k] = eb[i] }
+        id = colo_id(eb[i], et[i]); if (id != "" && !(k in bl)) bl[k] = id }
       for (i = 1; i <= ne; i++) { k = es[i] "\t" et[i]
         if (k in bl) continue
         wt[k] += ((eb[i] "\t" et[i]) in w) ? w[eb[i] "\t" et[i]] : dflt }
       for (k in bl) { b = bl[k]; if (!(b in rep) || k < rep[b]) rep[b] = k }
       for (k in wt) printf "%.6f\t%s\t%s\t%d\n", wt[k], k, k, occ[k]
-      for (k in bl) printf "%.6f\t%s\t%s\t%d\n", blk[bl[k]], rep[bl[k]], k, occ[k]
-    }' "$weights" "$colocate" "$entries" >"$units" || exit 1
+      for (k in bl) printf "%.6f\t%s\t%s\t%d\n", csec[bl[k]], rep[bl[k]], k, occ[k]
+    }' "$weights" "$entries" >"$units" || exit 1
   # A total order: heaviest first, then by the unit's first key, then the member.
   LC_ALL=C sort -t "$TAB" -k1,1gr -k2,2 -k3,3 -k4,4 -k5,5 "$units" >"$units.sorted"
   # Pass 2: heaviest first onto the lightest shard, ties to the lowest index.
@@ -252,11 +285,11 @@ heavy_unweighted() {
 # whose binary is in no block of COLOCATE (P2 and P3's one rule for a weighed test).
 unweighted() {
   readable "$1"; readable "$2"
-  awk -F'\t' -v wf="$1" -v cf="$2" '
+  awk -F'\t' -v wf="$1" -v cf="$2" "$COLO_AWK"'
+    BEGIN { colo_read(cf) }
     FILENAME == wf { if ($0 !~ /^#/ && NF == 3) w[$1 "\t" $2] = 1; next }
-    FILENAME == cf { if ($0 !~ /^#/ && NF == 2) blk[$1] = 1; next }
-    !($1 in blk) && !(($1 "\t" $2) in w)
-  ' "$1" "$2" -
+    colo_id($1, $2) == "" && !(($1 "\t" $2) in w)
+  ' "$1" -
 }
 
 # AET-WO-1914 P3. `run` stamps every line of a shard's log `seconds.micro<TAB>line` ($EPOCHREALTIME, as read).
@@ -269,16 +302,20 @@ unweighted() {
 # `ok`, `FAILED` or `ignored`, whose stamp is the test's. A lone result with nothing pending (trybuild's) is no test.
 # Refused by name: a second libtest name, or a `test result:` line, while one is pending; a log ending with one pending.
 times() {
-  local log=$1 threads=$2
+  local log=$1 threads=$2 raw=${3:-}
   readable "$log"
   case $threads in '' | *[!0-9]* | 0) die "the test thread count '$threads' is not a positive integer" ;; esac
-  awk -v lf="$log" -v T="$threads" '
+  awk -v lf="$log" -v T="$threads" -v raw="$raw" '
     function bad(m) { print "shard: " lf ":" NR ": " m > "/dev/stderr"; failed = 1; exit 1 }
-    function record(x) { if (x in at) bad(x " has two results"); n++; nm[n] = x; tc[n] = t; at[x] = t }
+    function record(x) { if (x in at) bad(x " has two results"); n++; nm[n] = x; tc[n] = t; at[x] = t; ci[x] = n }
     function flush(   i, j, x, s, st) {
       for (i = 1; i <= n; i++) { x = nm[i]; for (j = i - 1; j >= 1 && ("" s[j]) > ("" x); j--) s[j + 1] = s[j]; s[j + 1] = x }
-      for (j = 1; j <= n; j++) { st = (j <= T) ? t0 : tc[j - T]; printf "%s\t%s\t%.3f\n", binary, s[j], at[s[j]] - st }
-      split("", at); n = 0; open = 0
+      for (j = 1; j <= n; j++) { st = (j <= T) ? t0 : tc[j - T]; x = s[j]
+        # raw (AET-WO-4426 item 4): also the gap to the previous completion in the binary, and the time since its
+        # `running` line.
+        if (raw != "") printf "%s\t%s\t%.3f\t%.3f\t%.3f\n", binary, x, at[x] - st, at[x] - (ci[x] > 1 ? tc[ci[x] - 1] : t0), at[x] - t0
+        else printf "%s\t%s\t%.3f\n", binary, x, at[x] - st }
+      split("", at); split("", ci); n = 0; open = 0
     }
     { tab = index($0, "\t"); ts = substr($0, 1, tab - 1)
       if (tab == 0 || ts !~ /^[0-9]+[.][0-9]+$/) bad("a line with no time stamp: " substr($0, 1, 80))
@@ -351,17 +388,106 @@ result() {
   echo "shard=$k expected=$expected passed=$total tier2=$tier2"
 }
 
+# ---- the weights held to the runs (AET-WO-4426 item 4) ----------------------
+
+# unit_times LOG THREADS COLOCATE LOCKED: what each weighed unit of a stamped `run` log took, by REFIT RULE 5, as
+#   test<TAB>binary<TAB>name<TAB>seconds   a test in no block: its stamps (`times`); in a LOCKED binary, the least of that
+#                                          and the gap to the binary's previous completion (a test serialised behind a lock
+#                                          is its result less the previous lock-holder's, never its queue)
+#   block<TAB>binary<TAB>PART<TAB>seconds  a block (COLOCATE; PART its row's first name, `-` for a whole binary): its last
+#                                          member's result less its first member's start (`times`' thread order). For a
+#                                          whole binary that is libtest's `finished in`, from the `Running` line; a part
+#                                          starts when libtest reaches its first test, not when the shard's other parts
+#                                          of the binary began
+times_units() {
+  local log=$1 threads=$2 colocate=$3 locked=$4
+  readable "$colocate"
+  times "$log" "$threads" raw | awk -F'\t' -v cf="$colocate" -v locked="$locked" "$COLO_AWK"'
+    BEGIN { n = split(locked, lk, " "); for (i = 1; i <= n; i++) lockb[lk[i]] = 1; colo_read(cf) }
+    { id = colo_id($1, $2) }
+    id != "" { if (!(id in bt) || $5 + 0 > bt[id]) bt[id] = $5 + 0; if (!(id in b0) || $5 - $3 < b0[id]) b0[id] = $5 - $3; next }
+    { v = $3; if (($1 in lockb) && $4 + 0 < v + 0) v = $4; printf "test\t%s\t%s\t%.3f\n", $1, $2, v }
+    END { for (id in bt) printf "block\t%s\t%.3f\n", id, bt[id] - b0[id] }'
+}
+
+# The check's threshold (Q1, ruled 2026-12-25T20:55Z: fail): a unit is over its row when it took more than
+# max(OVER_FACTOR x row, row + OVER_SECONDS). Runner speed moves a shard by about 0.155 in ln (AET-WO-1916 D1); 2x is ln 0.69
+# above a row that is already a worst-of, and the 300 s keeps a fast test's noise from failing a run.
+OVER_FACTOR=2
+OVER_SECONDS=300
+
+# over TIMES WEIGHTS COLOCATE: the units of TIMES (times_units rows, any number of shards) past the threshold, one line each:
+# unit, its row, its time. A test with no row is weighed at DEFAULT_WEIGHT, as the plan weighed it; a block with no row
+# is refused (the colocate.tsv the shards ran is the one checked).
+over() {
+  readable "$1"; readable "$2"; readable "$3"
+  awk -F'\t' -v wf="$2" -v cf="$3" -v dflt="$DEFAULT_WEIGHT" -v fct="$OVER_FACTOR" -v add="$OVER_SECONDS" "$COLO_AWK"'
+    BEGIN { colo_read(cf) }
+    FILENAME == wf { if ($0 !~ /^#/ && NF == 3) w[$1 "\t" $2] = $3; next }
+    NF != 4 || ($1 != "test" && $1 != "block") { colo_bad(FILENAME ":" FNR ": not a times.tsv row") }
+    { if ($1 == "block") { if (!(($2 "\t" $3) in csec)) colo_bad("block " $2 " " $3 " has no row in " cf)
+        row = csec[$2 "\t" $3]; name = "block " $2 ($3 == "-" ? "" : " (part " $3 ")") }
+      else { row = (($2 "\t" $3) in w) ? w[$2 "\t" $3] : dflt; name = $2 " " $3 }
+      lim = row * fct; if (row + add > lim) lim = row + add
+      if ($4 + 0 > lim) printf "%s: %.1f s against its row of %s s (over %.1f)\n", name, $4, row, lim }
+  ' "$2" "$1"
+}
+
+# refit DIR...: each DIR one green run's tools artifacts (shard-K/{result.txt,entries.tsv,times.tsv}, as the `tools` job
+# downloads them). A row of ci/test-weights.tsv or ci/colocate.tsv whose unit the runs measured above it is raised to its
+# worst over them, rounded up to 0.1 s; a row is never lowered (a row is a worst-of, and a shared-process run is one sample of
+# it: run 51811844924's 20 shards would have lowered 455 of 588 rows), and a comment line citing the runs is appended to each
+# file it changes. Refused: a run with a shard missing, red (passed is not expected), or without times.tsv; runs, or
+# shards, that listed different tests. Prints each changed row; `git diff` is the review.
+refit() {
+  [ "$#" -gt 0 ] || die "refit: name at least one run's artifacts"
+  local d k f first="" runs="" tmp
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  : >"$tmp/times"
+  shard_count
+  for d in "$@"; do
+    for ((k = 0; k < SHARD_N; k++)); do
+      f=$d/shard-$k
+      [ -d "$f" ] || die "refit: $d holds no shard-$k (ci/SHARDS is $SHARD_N: a run with a shard missing is never refit from)"
+      [ -f "$f/result.txt" ] || die "refit: $f left no result (a red or cancelled run is never refit from)"
+      [ "$(field passed "$f/result.txt")" = "$(field expected "$f/result.txt")" ] || die "refit: $f: passed is not expected (a red run)"
+      [ -f "$f/times.tsv" ] || die "refit: $f left no times.tsv"
+      [ -f "$f/entries.tsv" ] || die "refit: $f left no list"
+      if [ -z "$first" ]; then first=$f/entries.tsv
+      else cmp -s "$f/entries.tsv" "$first" || die "refit: $f listed different tests from $first (refit runs of one list)"; fi
+      cat "$f/times.tsv" >>"$tmp/times"
+    done
+    runs="${runs:+$runs, }$(basename "$d")"
+  done
+  awk -F'\t' -v OFS='\t' -v wf="$here/test-weights.tsv" -v cf="$here/colocate.tsv" -v wo="$tmp/w" -v co="$tmp/c" -v runs="$runs" "$COLO_AWK"'
+    function up(x) { return int(x * 10 + 0.999999) / 10 }
+    function raise(k, row, what) { if (!(k in m) || up(m[k]) <= row + 0) return 0; printf "refit: %s: %s -> %.1f\n", what, row, up(m[k]); return 1 }
+    FILENAME == ARGV[1] { k = $1 "\t" $2 "\t" $3; if (!(k in m) || $4 + 0 > m[k]) m[k] = $4 + 0; next }
+    FILENAME == wf { if ($0 !~ /^#/ && NF == 3 && raise("test\t" $1 "\t" $2, $3, $1 " " $2)) { $3 = sprintf("%.1f", up(m["test\t" $1 "\t" $2])); nw++ }
+      print > wo; next }
+    FILENAME == cf { if ($0 !~ /^#/ && (NF == 2 || NF == 3)) { split($3, nm, " "); id = $1 "\t" (NF == 2 ? "-" : nm[1])
+        if (raise("block\t" id, $2, "block " $1 (NF == 2 ? "" : " (part " nm[1] ")"))) { $2 = sprintf("%.1f", up(m["block\t" id])); nc++ } }
+      print > co; next }
+    END { if (nw) print "# shard.sh refit (AET-WO-4426 item 4): " nw " row(s) raised to their worst over runs " runs ", rounded up to 0.1 s." > wo
+      if (nc) print "# shard.sh refit (AET-WO-4426 item 4): " nc " block(s) raised to their worst over runs " runs ", rounded up to 0.1 s." > co
+      printf "refit: %d rows and %d blocks raised\n", nw, nc }
+  ' "$tmp/times" "$here/test-weights.tsv" "$here/colocate.tsv" || exit 1
+  cp "$tmp/w" "$here/test-weights.tsv"; cp "$tmp/c" "$here/colocate.tsv"
+}
+
 # ---- aggregate -------------------------------------------------------------
 
 # field NAME FILE: the value of NAME in a `a=1 b=2` result line
 field() { awk -v k="$1" '{ for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == k) print kv[2] } }' "$2"; }
 
 aggregate() {
-  local d=$1 n=$2 floor=$3 i base e p t expected=0 passed=0 tier2=0 tmp names occurrences g
+  local d=$1 n=$2 floor=$3 weights=${4:-$here/test-weights.tsv} colocate=${5:-$here/colocate.tsv}
+  local i base e p t expected=0 passed=0 tier2=0 tmp names occurrences g
   case $n in '' | *[!0-9]* | 0) die "need at least one shard" ;; esac
   case $floor in '' | *[!0-9]*) die "the floor is not a number" ;; esac
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' RETURN
+  : >"$tmp/times"
   for ((i = 0; i < n; i++)); do
     base=$d/shard-$i
     [ -f "$base/result.txt" ] || die "shard $i left no result (it did not finish)"
@@ -373,6 +499,9 @@ aggregate() {
     cmp -s "$base/entries.tsv" "$d/shard-0/entries.tsv" || die "shard $i listed different tests"
     [ "$(awk -F'\t' '{ n += $3 } END { print n + 0 }' "$base/shard.tsv")" -eq "$e" ] || die "shard $i: $e assigned in its result, its own list says otherwise"
     cp "$base/shard.tsv" "$tmp/shard-$i.tsv"
+    # AET-WO-4426 item 4: what each unit took; a shard without it is refused, never skipped.
+    [ -f "$base/times.tsv" ] || die "shard $i left no times.tsv (each shard keeps what its units took)"
+    cat "$base/times.tsv" >>"$tmp/times"
     expected=$((expected + e)); passed=$((passed + p)); tier2=$((tier2 + t))
   done
   # Re-run the guard over what the shards themselves ran, from their own files.
@@ -384,6 +513,12 @@ aggregate() {
   echo "ANSWER tools_total_passed=$passed names=$names"
   echo "ANSWER tier2_tests_passed=$tier2 floor=$floor"
   [ "$tier2" -ge "$floor" ] || die "only $tier2 tier-2 tests passed across the shards, the floor is $floor"
+  # AET-WO-4426 item 4 (Q1, ruled: fail): every weighed unit against its row.
+  local o
+  o=$(over "$tmp/times" "$weights" "$colocate") || exit 1
+  [ -z "$o" ] || die "$(grep -c . <<<"$o") unit(s) ran past their rows (max($OVER_FACTOR x row, row + $OVER_SECONDS s)); refit them from green runs' artifacts with \`bash ci/shard.sh refit DIR...\` and review the diff:
+$o"
+  echo "weights: every unit within its row's threshold"
 }
 
 # ---- the job's steps -------------------------------------------------------
@@ -446,10 +581,15 @@ unpack() {
   echo "unpacked: $(tr '\n' ' ' <"$dir/stamp")"
 }
 
+# shard_count: SHARD_N from ci/SHARDS, the one place it is read (plan, refit).
+shard_count() {
+  SHARD_N=$(tr -d '[:space:]' <"$here/SHARDS")
+  case $SHARD_N in '' | *[!0-9]* | 0) die "ci/SHARDS must hold a positive integer" ;; esac
+}
+
 plan() {
   local out=$1 n
-  n=$(tr -d '[:space:]' <"$here/SHARDS")
-  case $n in '' | *[!0-9]* | 0) die "ci/SHARDS must hold a positive integer" ;; esac
+  shard_count; n=$SHARD_N
   # The shared build, found fresh (AET-WO-1911 §1.2): the commands it ran, offline, compile nothing.
   build_all --offline >"$out/fresh.log" 2>&1 || { cat "$out/fresh.log"; die "the shared build is not usable offline"; }
   compiled_in "$out/fresh.log"
@@ -475,25 +615,27 @@ run() {
   local out=$1 k=$2 shard="$1/shard-$2.tsv" ws br status=0 log
   readable "$shard"
   cp "$shard" "$out/shard.tsv"
-  rm -f "$out/test-ws.log" "$out/test-bridge.log" "$out/result.txt"
+  rm -f "$out/test-ws.log" "$out/test-bridge.log" "$out/result.txt" "$out/times.tsv"
   # AET-WO-1920 F4: no test depends on the caller's TMPDIR (ci/gates.sh run says why).
   unset TMPDIR
   # AET-WO-1920 F1: the tests' ANSWER lines go to their own file, never into the stamped logs `times` reads; printed
   # after the tests, before any refusal.
   AET_ANSWERS=$(cd "$out" && pwd)/answers.log; export AET_ANSWERS
   : >"$AET_ANSWERS"
+  # AET-WO-4426 item 3: every red in one push. `--no-fail-fast` runs every binary after a failed one, and the bridge suite
+  # runs after a failed workspace run; the step still fails, before `result`.
   # An empty name list would make --exact run every test: refuse it per suite.
   mapfile -t ws < <(names "$shard" ws)
   mapfile -t br < <(names "$shard" bridge)
   if [ "${#ws[@]}" -gt 0 ]; then
     set +e
-    cargo test --workspace "${FEATURES[@]}" -- --exact "${ws[@]}" 2>&1 | stamp_lines | tee "$out/test-ws.log"
+    cargo test --workspace "${FEATURES[@]}" --no-fail-fast -- --exact "${ws[@]}" 2>&1 | stamp_lines | tee "$out/test-ws.log"
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     set -e
   fi
   if [ "${#br[@]}" -gt 0 ]; then
     set +e
-    cargo test "${BRIDGE[@]}" -- --exact "${br[@]}" 2>&1 | stamp_lines | tee "$out/test-bridge.log"
+    cargo test "${BRIDGE[@]}" --no-fail-fast -- --exact "${br[@]}" 2>&1 | stamp_lines | tee "$out/test-bridge.log"
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     set -e
   fi
@@ -502,15 +644,19 @@ run() {
   for log in "$out/test-ws.log" "$out/test-bridge.log"; do [ ! -e "$log" ] || compiled_in "$log"; done
   [ "$status" -eq 0 ] || die "shard $k: a test run failed"
   result "$k" "$shard" "$out/test-ws.log" "$out/test-bridge.log" "$TIER2_RE" "$here/test-weights.tsv" "$here/colocate.tsv" | tee "$out/result.txt"
+  # AET-WO-4426 item 4: what each unit took, kept beside the result for the aggregate's check and for `refit`.
+  for log in "$out/test-ws.log" "$out/test-bridge.log"; do
+    [ ! -e "$log" ] || times_units "$log" "${RUST_TEST_THREADS:-$(nproc)}" "$here/colocate.tsv" "$LOCKED" || exit 1
+  done >"$out/times.tsv"
 }
 
-cmd=${1:?usage: shard.sh parse|assign|guard|names|result|times|aggregate|plan|run|build|pack|unpack ...}
+cmd=${1:?usage: shard.sh parse|assign|guard|names|result|times|times_units|over|aggregate|refit|plan|run|build|pack|unpack ...}
 shift
 case $cmd in
-  parse | assign | guard | names | result | aggregate | tally | heavy_unweighted | times) "$cmd" "$@" ;;
+  parse | assign | guard | names | result | aggregate | tally | heavy_unweighted | times | times_units | over | refit) "$cmd" "$@" ;;
   plan) mkdir -p "$1"; plan "$@" ;;
   run) run "$@" ;;
   build) build_all ;;
   pack | unpack | compiled_in) "$cmd" "$@" ;;
-  *) echo "usage: shard.sh parse|assign|guard|names|result|times|aggregate|plan|run|build|pack|unpack" >&2; exit 2 ;;
+  *) echo "usage: shard.sh parse|assign|guard|names|result|times|times_units|over|aggregate|refit|plan|run|build|pack|unpack" >&2; exit 2 ;;
 esac

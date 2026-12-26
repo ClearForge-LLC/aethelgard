@@ -7,7 +7,7 @@
 # 226.99, 226.61; four_layer_fab_tier2 485.65, 556.99 (kept at the first run's).
 # AET-WO-1911 §1.4 refit (REFIT RULE 3 and 5): every block at its worst libtest `finished in` over runs 44585686986, 44605214137, 44605212605,
 # 44605218028 and 44622353365, rounded up; four_layer_fab_tier2 measured 1,575 s there, before AET-WO-3303b's schedule split (see the merge note below).
-tests/attribute_seeded.rs	547
+tests/attribute_seeded.rs	552.2
 # AET-WO-1909: each of these binaries reads one shared run (common::verify::Shared), which pays only inside one process.
 # Weighed by ci/shard.sh's REFIT RULE step 3, at the block's worst in-process wall time on CI (libtest's `finished in`) over runs 43570762262, 43573333731, 43574423322, 43575564961.
 # against_fab_tier2: one --fab-out verify, then one --against-fab verify per test, one at a time.
@@ -30,7 +30,6 @@ tests/campaign_tier2.rs	441
 # power_board_tier1 (D1): its worst gates whole-binary 797.5 s times the measured 0.68 of the shared prototype = 542.
 tests/power_board_tier1.rs	341
 # outline_tier1 (D2): 535.9 s times 0.84 = 450.
-tests/outline_tier1.rs	1821
 # four_layer_fab_tier2 (D3): one --fab-out verify and two --against-fab, at the worst measured 530 s each = 1590.
 tests/four_layer_fab_tier2.rs	715
 # AET-WO-1910 refit after the build (REFIT RULE 3 and 5): every block above at its libtest `finished in` on run 44461834066 (head bc31f19c),
@@ -63,11 +62,9 @@ tests/four_layer_fab_tier2.rs	715
 # AET-WO-4415c c2 (REFIT RULE 3 and 5; the 2026-11-30T05:02Z ruling): both ESTIMATES refit at their libtest `finished in` on #437's
 # green run 46350292627 (head 039b0d69), rounded up: supply_tier1 1192.27 (shard 1, alone), supply_four_layer_tier1 304.70 (shard 4).
 # One sample each, and the first of either block; it ran at 1.09x and 1.00x Furnace, where the whole block's worst main run was 2.07x.
-tests/supply_tier1.rs	1857
 # AET-WO-4415 h2 (REFIT RULE 3 and 5; the 2026-12-07T00:06Z ruling): supply_four_layer_tier1 at its libtest `finished in` on CI run
 # 47711777998 (#481, h1), tools-shard 9, 1132.78 s, rounded up; the worse sample kept, as c2's refit did. h1's split cases made it.
-tests/supply_four_layer_tier1.rs	1133
-tests/via_ring_tier1.rs	1560
+tests/via_ring_tier1.rs	1850.6
 # AET-WO-1911 merge of main 52a2d62e: the three blocks AET-WO-3303b re-measured after the schedule split keep its rows (attribute_seeded 479,
 # verify_47k_tier2 228, four_layer_fab_tier2 582): 1911's refit runs predate the split. The other five keep 1911's refit.
 # AET-WO-1911 second refit: every block at its worst libtest `finished in` over runs 44644135555 and 44647140730 (the merged tree), rounded up.
@@ -103,7 +100,6 @@ tests/cli_backlog_tier1.rs	30
 # 205.56 s (three emits, one a five-step refusal), new; outline_tier1 201.33 s, raised from 400.
 tests/against_fab_tier2.rs	861
 tests/radio_tier1.rs	288
-tests/pour_ladder_tier1.rs	1125
 # AET-WO-1920 O2 (ruled 2026-12-01T04:29Z; REFIT RULE 3 and 5): every block above at its worst libtest `finished in` in the tools
 # shards over main's last three green runs 46417873412 (fa63cd95), 46439109392 (22dd6072) and 46439125591 (e4b32485), rounded up
 # (spike/1920/ci/binaries.tsv): attribute_seeded 546.19, verify_47k_tier2 250.65, campaign_tier2 431.27, power_board_tier1 340.51,
@@ -114,10 +110,47 @@ tests/pour_ladder_tier1.rs	1125
 # (1,203-1,281 s summed in-shard); in one process it emits once. Its weight is an ESTIMATE until a run measures it: 138.7 s in one
 # process at 4 threads on Furnace (spike/1920/census/ci4.tsv) times 2.33, CI's worst over that pass for the thread-parallel
 # emit binaries (outline_tier1 1752.78/752.9, pour_ladder_tier1 1124.22/484.8, fanout_tier1 630.2/273.7), rounded up.
-tests/readiness_tier1.rs	385
+tests/readiness_tier1.rs	462.9
 # AET-WO-1920 O2 after #454's first run (46622019035, the same code): the sample set takes that run too, so each block above it passed is
 # raised to its libtest `finished in` there, rounded up: outline_tier1 1820.04, supply_four_layer_tier1 494.32, campaign_tier2 440.14; readiness_tier1's
 # estimate is replaced by its first measurement, 281.05. supply_tier1 was killed there (a runner with no swap) and keeps main's 1856.20.
 # AET-WO-4423 A3: readiness_tier1 emits a second board (Sentinel-03 with U30 bound, for the sense keep-out's read-back tests). Its
 # weight is an ESTIMATE until a run measures it: 281.05 times its in-image `finished in` with the new tests over without (67.81 s over
 # 49.57 s, Furnace, 6 threads), rounded up.
+# AET-WO-4426 item 1 (ruled 2026-12-25T20:55Z, Q5 accepted): four blocks split along their board families
+# (spike/4426/PREDICTIONS.md §0, by file:line). A row `binary<TAB>seconds<TAB>names` is one part: its tests share one OnceLock
+# board, paid once in the part; every test of a split binary is in exactly one part, so no cell is read by two parts. Each
+# part at this PR's step-0 throwaway (runs 51828998860 and 51836948171): a family at its in-process wall time (4 threads), a
+# test alone at its one-thread time, rounded up (spike/4426/splits.tsv, out/alone-pass1.tsv, out/alone-pass2.tsv). These rows
+# replace supply_tier1 1857, supply_four_layer_tier1 1133, outline_tier1 1821 and pour_ladder_tier1 1125. To be refit from
+# this PR's normal runs (item 2, REFIT RULE 5) with `bash ci/shard.sh refit`.
+# via_ring_tier1 stays whole, a named floor (Q3, ruled): its S03 extract family alone took 1,642 s and its first test 1,932 s
+# alone, so no split divides it; a crates/ work order that extracts Sentinel-03 once per run is its lever (FEEDBACK).
+tests/outline_tier1.rs	2.4	a_bound_the_placer_cannot_reach_is_refused_by_name_never_a_partial_board
+tests/outline_tier1.rs	2	a_reseeded_placement_is_deterministic_and_name_free
+tests/outline_tier1.rs	711	a_turned_imu_is_compacted_whole_with_its_keepouts_inside_the_bound
+tests/outline_tier1.rs	1	a_version_14_file_is_refused_by_its_version_before_its_shape
+tests/outline_tier1.rs	203	each_size_sample_places_with_its_gaps_or_is_refused_by_name
+tests/outline_tier1.rs	764	the_fixture_fits_its_bound_with_connectors_on_the_side_edges the_fixture_places_at_the_spikes_outline_with_every_gap_kept order_only_renamings_place_the_fixture_the_same_way check_drc_judges_the_declared_outline_on_the_board
+tests/outline_tier1.rs	3	placement_writes_no_copper_and_refuses_as_emit_does
+tests/outline_tier1.rs	15.2	removing_one_declared_part_never_stops_a_bounded_board_fitting
+tests/outline_tier1.rs	454	the_forward_turn_on_the_pc0_sense_now_emits_under_every_bound
+tests/outline_tier1.rs	1	validate_refuses_a_bound_that_cannot_hold_the_parts
+tests/pour_ladder_tier1.rs	21	a_board_with_no_buck_takes_step_0_and_moves_no_byte
+tests/pour_ladder_tier1.rs	674	a_need_no_step_clears_is_refused_by_name
+tests/pour_ladder_tier1.rs	237	sentinel_03_needs_a_later_step_and_settles_with_every_buck_at_its_need
+tests/supply_four_layer_tier1.rs	1	a_hot_plug_bulk_across_the_tie_and_a_control_on_the_power_ground_are_refused
+tests/supply_four_layer_tier1.rs	992.8	a_member_left_on_gnd_and_the_tie_removed_are_charged_or_refused_by_name
+tests/supply_four_layer_tier1.rs	497	a_placed_power_ground_is_read_from_the_copper_and_written
+tests/supply_four_layer_tier1.rs	484	a_port_on_both_grounds_is_a_second_join_and_its_load_is_charged
+tests/supply_four_layer_tier1.rs	552.8	the_four_layer_board_bounds_every_supply_pin_within_its_limit a_drop_over_its_limit_fails_with_the_pitch_note a_fanout_cap_names_each_pin_over_it_and_one_met_moves_nothing a_later_limits_terminal_refusal_is_named_before_an_earlier_limits_copper
+tests/supply_four_layer_tier1.rs	3.8	the_members_ground_on_the_power_ground_and_the_tie_joins_it_to_gnd
+tests/supply_tier1.rs	993.4	a_binding_the_copper_does_not_tap_is_refused_by_name
+tests/supply_tier1.rs	1	a_declared_pair_gets_each_conductors_bound_and_its_mismatch_named
+tests/supply_tier1.rs	290	a_limit_on_a_domain_the_load_does_not_use_is_refused
+tests/supply_tier1.rs	716.3	a_via_pad_the_worst_hole_does_not_fit_refuses_its_pins_with_the_remedy
+tests/supply_tier1.rs	1912.6	each_load_row_s_resistor_is_the_part_its_row_describes a_specification_without_a_drop_limit_has_no_supplies each_input_the_gate_reads_is_refused_by_name_when_absent sentinel_03_on_rule_sized_vias_bounds_every_return
+tests/supply_tier1.rs	1	the_routers_junction_rule_is_on_where_the_gate_runs
+tests/supply_tier1.rs	57	the_two_layer_power_fixture_on_the_pc0_sense_keeps_its_vias_regions_apart
+tests/supply_tier1.rs	45.3	the_two_layer_power_fixture_refuses_its_ground_return_by_name
+# shard.sh refit (AET-WO-4426 item 4): 12 block(s) raised to their worst over runs p1, rounded up to 0.1 s.

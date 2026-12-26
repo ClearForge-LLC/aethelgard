@@ -68,6 +68,72 @@ got=$(PR_HEAD_SHA=$(git rev-parse HEAD^2) bash "$here/route.sh" decide pull_requ
 git_ checkout -q pr
 got=$(PR_HEAD_SHA=$prhead bash "$here/route.sh" decide pull_request | sed -n 's/^class=//p'); [ "$got" = code ] && ok "decide: a HEAD that is not a merge -> code" || bad "decide: no merge: got '$got'"
 
+# decide on a push to main (AET-WO-4426 item 5 (ii)): docs only when the one commit's diff is docs-only and every ci push run
+# on its parent concluded success. A stub curl answers from $STUB_RUNS (a file), or fails as curl -f does on an HTTP error.
+mkdir -p "$tmp/stub"
+cat >"$tmp/stub/curl" <<'STUB'
+#!/usr/bin/env bash
+for a in "$@"; do case $a in *Bearer*) echo "the token is in argv" >&2; exit 2 ;; esac; done
+echo "$*" >>"$STUB_LOG"
+[ -n "${STUB_RUNS:-}" ] || { echo "curl: (22) The requested URL returned error: ${STUB_HTTP:-500}" >&2; exit 22; }
+cat "$STUB_RUNS"
+STUB
+chmod +x "$tmp/stub/curl"
+base; echo more >>docs/a.md; git_ commit -qam docs-push
+parent=$(git rev-parse HEAD^)
+# runs SHA STATUS CONCLUSION [EVENT BRANCH PATH]: one run's answer.
+runs() { printf '{"total_count":1,"workflow_runs":[{"id":7,"head_sha":"%s","event":"%s","head_branch":"%s","path":"%s","status":"%s","conclusion":"%s"}]}\n' \
+  "$1" "${4:-push}" "${5:-main}" "${6:-.github/workflows/ci.yml}" "$2" "$3" >"$tmp/runs.json"; }
+mp() { # want name [env...]: decide push on refs/heads/main
+  local want=$1 name=$2; shift 2
+  got=$(env PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/curl.log" GITHUB_REF=refs/heads/main GITHUB_REPOSITORY=o/r GH_TOKEN=t PUSH_BEFORE="$parent" STUB_RUNS="$tmp/runs.json" "$@" bash "$here/route.sh" decide push 2>&1)
+  [ "$(sed -n 's/^class=//p' <<<"$got")" = "$want" ] && ok "main push: $name -> $want" || bad "main push: $name: $(grep '^route: main push' <<<"$got" | tail -1)"
+}
+runs "$parent" completed success
+: >"$tmp/curl.log"
+mp docs "a docs-only commit on a parent whose ci run concluded success"
+grep -q "runs?head_sha=$parent&event=push&branch=main" "$tmp/curl.log" && ok "main push: asks for the parent's ci push runs on main" || bad "main push: the query: $(cat "$tmp/curl.log")"
+runs "$parent" completed failure; mp code "the parent's run failed (plant)"
+runs "$parent" in_progress null; mp code "the parent's run is pending (plant)"
+runs "$parent" queued null; mp code "the parent's run is queued"
+runs "$parent" completed cancelled; mp code "the parent's run was cancelled"
+runs "$parent" completed success; echo s2 >>crates/x/src/lib.rs; git_ commit -qam one-code-path; parent=$(git rev-parse HEAD^); runs "$parent" completed success
+mp code "a diff touching one non-docs path, on a green parent (plant)"
+base; echo more >>docs/a.md; git_ commit -qam docs-push; parent=$(git rev-parse HEAD^)
+runs "$(git rev-parse HEAD)" completed success; mp code "a run on another sha"
+runs "$parent" completed success workflow_dispatch; mp code "a green run that is a dispatch, not a push"
+runs "$parent" completed success push other; mp code "a green run on another branch"
+runs "$parent" completed success push main .github/workflows/tools-image.yml; mp code "a green run of another workflow"
+printf '{"total_count":0,"workflow_runs":[]}\n' >"$tmp/runs.json"; mp code "no run on the parent (it never had its own)"
+printf '{"total_count":2,"workflow_runs":[{"id":1,"head_sha":"%s","event":"push","head_branch":"main","path":".github/workflows/ci.yml","status":"completed","conclusion":"success"},{"id":2,"head_sha":"%s","event":"push","head_branch":"main","path":".github/workflows/ci.yml","status":"completed","conclusion":"failure"}]}\n' "$parent" "$parent" >"$tmp/runs.json"
+mp code "two runs on the parent, one red"
+printf '{"total_count":3,"workflow_runs":[{"id":1,"head_sha":"%s","event":"push","head_branch":"main","path":".github/workflows/ci.yml","status":"completed","conclusion":"success"}]}\n' "$parent" >"$tmp/runs.json"
+mp code "more runs than the answer lists"
+printf 'not json\n' >"$tmp/runs.json"; mp code "an answer that is not JSON"
+printf '{"message":"Not Found"}\n' >"$tmp/runs.json"; mp code "an answer with no run list"
+runs "$parent" completed success
+mp code "the API answers 403" STUB_RUNS= STUB_HTTP=403
+mp code "the API answers 404" STUB_RUNS= STUB_HTTP=404
+mp code "the API answers 500" STUB_RUNS= STUB_HTTP=500
+mp code "no token" GH_TOKEN=
+# Several commits in one push: two docs commits on a green parent, so only `before` differs from the case that routes docs.
+base; echo m1 >>docs/a.md; git_ commit -qam m1; echo m2 >>docs/a.md; git_ commit -qam m2; parent=$(git rev-parse HEAD^); runs "$parent" completed success
+before=$(git rev-parse HEAD~2); [ -n "$before" ] && [ "$before" != "$parent" ] || bad "main push: the several-commits fixture has no before older than the parent"
+mp docs "several commits' control: the same tree pushed one commit at a time"
+mp code "a push of several commits (the before is not the parent)" PUSH_BEFORE="$before"
+mp code "a push with no before" PUSH_BEFORE=
+mp code "a push to another branch" GITHUB_REF=refs/heads/other
+git_ checkout -qb side HEAD^; echo s >docs/side.md; git_ add -A; git_ commit -qm side; git_ checkout -q main; git_ merge -q --no-ff -m merge-on-main side
+[ "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 3 ] || bad "main push: the merge fixture has no two parents"
+parent=$(git rev-parse HEAD^1); runs "$parent" completed success
+mp code "a merge commit with two parents pushed to main"
+base; echo a >>docs/a.md; git_ commit -qam a; git_ revert --no-edit HEAD >/dev/null; parent=$(git rev-parse HEAD^); runs "$parent" completed success
+mp docs "a revert of a document, on a green parent"
+base; echo s3 >>crates/x/src/lib.rs; git_ commit -qam code; git_ revert --no-edit HEAD >/dev/null; parent=$(git rev-parse HEAD^); runs "$parent" completed success
+mp code "a revert of code"
+got=$(env PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/curl.log" GITHUB_REF=refs/heads/main GH_TOKEN=t GITHUB_REPOSITORY=o/r PUSH_BEFORE="$parent" STUB_RUNS="$tmp/runs.json" bash "$here/route.sh" decide workflow_dispatch | sed -n 's/^class=//p')
+[ "$got" = code ] && ok "main push: a dispatch on main runs everything" || bad "main push: dispatch: got '$got'"
+
 # ---- the inventory guard, on a scratch tree with its own copy of route.sh ----------------------------------------
 
 inv() {
