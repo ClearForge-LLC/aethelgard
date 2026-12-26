@@ -2,7 +2,7 @@
 """AET-WO-5105: one mutant per call of `family::modelled`, each dropping that call, run against the plants that
 must kill it (`crates/aethelgard-cli/tests/enumeration/gates.rs`, in the `validate_cli` target).
 
-    python3 -I spike/5105/mutants.py LOGDIR        from the repository root, CARGO_TARGET_DIR set
+    python3 -I spike/5105/mutants.py LOGDIR [ID...]    from the repository root, CARGO_TARGET_DIR set; IDs (M1…) to run some
 
 Each mutant's source is restored byte for byte and touched after its run. Writes LOGDIR/<id>.log and prints
 id, verdict (killed: the run failed; SURVIVED otherwise) and the first failing assertion's line, to be read.
@@ -42,13 +42,23 @@ MUTANTS = [
     ("M10 predicate defaults", "crates/aethelgard-ir/src/family.rs",
      "        _ => Err(NotModelled {\n            part: part.to_owned(),\n            gate,\n        }),",
      "        _ => Ok(Family::H7),"),
+    # after the adversarial pass (F8): check pinout's own call before the topology's validate, and check_silicon's
+    ("M11 pinout before validate", "crates/aethelgard-cli/src/pinout.rs",
+     "    aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::CheckPinout)\n        .map_err(|e| refused(CheckRefusal::PartNotModelled(e)))?;\n",
+     ""),
+    ("M12 check_silicon", "crates/aethelgard-svd-hal/src/board.rs",
+     "    aethelgard_ir::family::modelled(&solved.mcu, aethelgard_ir::family::Gate::Generate)\n        .map_err(BoardError::PartNotModelled)?;\n    // Every enabled",
+     "    // Every enabled"),
 ]
 
 
 def main():
     logs = Path(sys.argv[1])
     logs.mkdir(parents=True, exist_ok=True)
+    only = sys.argv[2:]  # mutant ids to run, all if none
     for name, file, old, new in MUTANTS:
+        if only and name.split()[0] not in only:
+            continue
         path = Path(file)
         source = path.read_bytes()
         text = source.decode()

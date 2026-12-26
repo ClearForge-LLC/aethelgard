@@ -1000,6 +1000,13 @@ fn the_pull_up_floor_at_3v3_and_400khz() {
     // supply, a later step; before 5105 this file's `TEST_PART` had no row.
     s.i2c_buses[0].pull_up_ohms = 1517;
     assert_eq!(refused(&s).kind(), "DomainOutsideConsumer");
+    // So the floor's pass side at a wide tolerance the row admits: at 90
+    // permille the maximum is 3597 mV (ceil(3197 / 3 mA) = 1066 ohms).
+    let mut s = with_pull_up(400_000, 1065);
+    s.voltage_domains[0].tolerance_permille = 90;
+    assert_eq!(refused(&s).kind(), "PullUpBelowSinkFloor");
+    s.i2c_buses[0].pull_up_ohms = 1066;
+    ok(&s);
 }
 
 /// The review's A2 inputs.

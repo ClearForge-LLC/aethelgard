@@ -98,6 +98,10 @@ pub fn check(
 ) -> Result<Verdict, Stop> {
     let topology_bytes = read(topology)?;
     let topology = parse_topology(&topology_bytes)?;
+    // `AET-WO-5105`: a part the check does not model computes nothing, the
+    // topology's `validate` included (whose analog pads are the part's).
+    aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::CheckPinout)
+        .map_err(|e| refused(CheckRefusal::PartNotModelled(e)))?;
     topology.validate().map_err(|err| Stop {
         code: EXIT_INVALID_SPEC,
         kind: err.kind(),

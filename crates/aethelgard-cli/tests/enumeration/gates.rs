@@ -112,6 +112,12 @@ fn every_library_gate_refuses_a_part_it_does_not_model() {
                 p,
                 "generate",
             );
+            // The silicon rules `generate` runs after its own check.
+            refused(
+                answer!(aethelgard_svd_hal::board::check_silicon(&solved)),
+                p,
+                "generate",
+            );
             refused(
                 answer!(aethelgard_hwdef::generate(&solved)),
                 p,
@@ -152,8 +158,19 @@ fn every_cli_gate_refuses_a_part_it_does_not_model() {
         std::fs::write(&spec, serde_json::to_vec(&h7.spec(p)).unwrap()).unwrap();
         let topology = dir.join(format!("{p}.topology.json"));
         std::fs::write(&topology, serde_json::to_vec(&h7.solved(p)).unwrap()).unwrap();
-        let (s, t) = (spec.to_str().unwrap(), topology.to_str().unwrap());
-        let cases: [(&[&str], &str); 9] = [
+        // The topology also malformed (two nets on one pin), which its own
+        // `validate` would refuse first, were the part not judged first.
+        let mut broken = h7.solved(p);
+        let first = broken.assignments.values().next().unwrap().pin.clone();
+        broken.assignments.values_mut().nth(1).unwrap().pin = first;
+        let malformed = dir.join(format!("{p}.malformed.json"));
+        std::fs::write(&malformed, serde_json::to_vec(&broken).unwrap()).unwrap();
+        let (s, t, m) = (
+            spec.to_str().unwrap(),
+            topology.to_str().unwrap(),
+            malformed.to_str().unwrap(),
+        );
+        let cases: [(&[&str], &str); 11] = [
             (&["validate", "--file", s], "validate"),
             (&["solve", "--file", s], "validate"),
             (&["emit", "--file", s, "--out", out], "validate"),
@@ -167,6 +184,14 @@ fn every_cli_gate_refuses_a_part_it_does_not_model() {
             (
                 &["check", "pinout", "--topology", t, "--elf", s],
                 "check pinout",
+            ),
+            (
+                &["check", "pinout", "--topology", m, "--elf", s],
+                "check pinout",
+            ),
+            (
+                &["generate", "hwdef", "--topology", m, "--out", out],
+                "generate hwdef",
             ),
             (&["check", "drc", "--board", s, "--spec", s], "validate"),
         ];
