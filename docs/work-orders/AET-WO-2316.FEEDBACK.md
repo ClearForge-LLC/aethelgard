@@ -37,3 +37,5 @@
 3. The baseline. Fewer than 3 of its 11 runs differing is the power stop.
 
 **Lock-held spend so far:** none. The queued container is the first.
+
+**Update, 2026-12-26 03:05Z:** step 0 is done: 58 s lock-held, rc 0, all checks passed (`spike/2316/out/step0.txt`; local commit `8cffb6a1`). S2 reads 0x64, so it is in effect in the baseline. The settings table and the batch plan are on the bus. The baseline (base-B1 to B3, 11 runs) started overnight via `~/.cache/aet-2316/kit/baseline.sh`, and its tally is `~/.cache/aet-2316/runs/tally.tsv`. Next: read the tally. Fewer than 3 of 11 differing is the power stop; otherwise S1. S3′ and S4 wait for rulings. Unpushed until the window reopens.
