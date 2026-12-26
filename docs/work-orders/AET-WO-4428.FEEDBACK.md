@@ -27,7 +27,7 @@ Builder `aetver`. Base `main` `fe3a3788` (after #543, `fa2ee974`). Step 0 was po
   - `mcu_pin_table` (with `pin_table_refusal`) is the one mapping, and `unknown_part` the one `UnknownPart`, which `mcu_family` uses too.
   - All seven sites go through it: `generated_board`, `mcu_family`, `solve_spec_admitting`, `power_gate`, `acknowledgements_current`, `campaign::prepare_droop`, `pinout`. Each keeps its surface.
   - `quiet_solve`'s silence and the `#[cfg(test)]` `unwrap`s stay, as ruled.
-  - `stop_of` is the one `(Refusal, code)` → `run::Stop` conversion. It had three hand-written copies, and is now used by five callers.
+  - `stop_of` is the one `(Refusal, code)` → `run::Stop` conversion. It had three hand-written copies (the `read_spec` callers), and now has six callers: those three and three table loads.
 - **Bytes:** no reachable refusal moves. The one branch that changes is `power_gate`'s `UnknownPart`, and no input reaches it (F2).
 
 ### F2. D3-i: `check drc --spec`'s `id: null` cannot be reached (step 0 was wrong)
