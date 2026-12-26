@@ -147,10 +147,6 @@ enum Falls {
     Class(String),
     /// To the H7 group: a stock model, tag or registration of the H7 platform's own files.
     H7,
-    /// To another family: a stock model, tag or registration none of the H7 files has. (Another family's guard class
-    /// falls to that class, which an H7 run does not load.) Amendment 1's second limit: a row names no family, so one
-    /// on an H7 name falls to the H7.
-    Other,
 }
 
 /// `name: <type> @` (a declaration) or `name: @none` (a cancel): the name, and the type or `None`.
@@ -205,7 +201,10 @@ fn tags(text: &str) -> Vec<(String, String)> {
 /// Each row of `l`'s ledger, in file order, with where it falls; `stock` is the H7 platform's own Renode files, the
 /// run's `RENODE_FILES`. Refused by name: a row on a class no file or more than one declares and the consumer does
 /// not retype, a guarded model row its member does not cancel, a model row without instances or on and off the H7,
-/// a row on an H7 registration a member cancels, and a row of a kind schema 3 does not have.
+/// a row on an H7 registration a member cancels, and a row of a kind schema 3 does not have. Another family's stock
+/// model, tag or registration, which none of the H7 files has, is left out: it binds nothing (another family's guard
+/// class falls to that class, which an H7 run does not load). Amendment 1's second limit: a row names no family, so
+/// one on an H7 name falls to the H7.
 fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)>, String> {
     // What each restate file declares: its guard classes, and the stock instances it cancels.
     let mut declares: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -316,7 +315,7 @@ fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)
                     None => {
                         let ours = insts.iter().filter(|i| instances.contains(**i)).count();
                         if ours == 0 {
-                            Falls::Other
+                            continue;
                         } else if ours < insts.len() {
                             return Err(format!(
                                 "ledger line {n}: instances on and off the H7 platform"
@@ -346,7 +345,7 @@ fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)
                     {
                         Falls::H7
                     }
-                    (Some(_), Some(_)) => Falls::Other,
+                    (Some(_), Some(_)) => continue,
                     _ => {
                         return Err(format!(
                             "ledger line {n}: a tag row without its register and range"
@@ -361,7 +360,7 @@ fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)
                     ));
                 }
                 Some(reg) if instances.contains(reg) => Falls::H7,
-                Some(_) => Falls::Other,
+                Some(_) => continue,
                 None => {
                     return Err(format!(
                         "ledger line {n}: a canned row without its register"
@@ -409,10 +408,7 @@ pub fn entries(
     let files = aethelgard_twin::tviburi::restates(&l.manifest);
     // `bind` held both lines to the bytes they name.
     let line = |kind: &str, file: &str| {
-        l.manifest
-            .lines()
-            .map(|x| x.split(' ').collect::<Vec<_>>())
-            .find(|f| f.first() == Some(&kind) && f.last() == Some(&file))
+        aethelgard_twin::tviburi::manifest_line(&l.manifest, kind, file)
             .and_then(|f| f.get(1).map(|s| (*s).to_owned()))
             .ok_or_else(|| format!("the MANIFEST has no {kind} line for {file}"))
     };

@@ -1626,10 +1626,7 @@ fn run_one(
             event_count: archived.event_count,
             trace_bytes: archived.trace_bytes,
             virtual_time_ns: aethelgard_twin::boot::MAX_VIRTUAL_NS,
-            twin: verdict
-                .twin
-                .clone()
-                .ok_or_else(|| internal("the campaign's boot names no twin".to_owned()))?,
+            twin: twin.clone(),
             uid_boundary,
             uid_boundary_unmet,
             battery_sag,

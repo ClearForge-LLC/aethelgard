@@ -102,6 +102,14 @@ pub fn restates(manifest: &str) -> Vec<(&str, &str)> {
         .collect()
 }
 
+/// The `MANIFEST`'s first line of `kind` that ends with `file`, split on spaces.
+pub fn manifest_line<'m>(manifest: &'m str, kind: &str, file: &str) -> Option<Vec<&'m str>> {
+    manifest
+        .lines()
+        .map(|l| l.split(' ').collect::<Vec<_>>())
+        .find(|f| f.first() == Some(&kind) && f.last() == Some(&file))
+}
+
 /// Holds `r` to this engine's pin, [`PINS`].
 pub fn bind(r: &Release<'_>) -> Result<Bound, TwinError> {
     bind_with(r, PINS)
@@ -123,12 +131,7 @@ pub fn bind_with(r: &Release<'_>, pins: Pins<'_>) -> Result<Bound, TwinError> {
             "the MANIFEST's format: its first line is not `{FORMAT}`"
         )));
     }
-    let line = |kind: &str, file: &str| -> Option<Vec<&str>> {
-        manifest
-            .lines()
-            .map(|l| l.split(' ').collect::<Vec<_>>())
-            .find(|f| f.first() == Some(&kind) && f.last() == Some(&file))
-    };
+    let line = |kind: &str, file: &str| manifest_line(manifest, kind, file);
     let template = line("file", "TviburiRelease.cs.template")
         .ok_or_else(|| unbound("the MANIFEST has no template line"))?;
     if template.len() != 3 || template[1] != sha(r.template) {
