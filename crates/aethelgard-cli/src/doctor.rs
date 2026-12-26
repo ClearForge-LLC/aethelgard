@@ -125,6 +125,9 @@ struct ToolLine {
     /// ngspice library's set.
     #[serde(skip_serializing_if = "Option::is_none")]
     bound: Option<bool>,
+    /// The hash its set was bound by, or a stand-in's own (`run::Tool::sha256`; `AET-WO-4420` B2).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sha256: Option<String>,
     /// What its probe reported; absent when it was not probed.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
@@ -370,6 +373,7 @@ fn absent(tool: &'static str, path: Option<&run::Tool>) -> ToolLine {
             }
             .is_ok()
         }),
+        sha256: path.and_then(|t| t.sha256.clone()),
         version: None,
         sandbox: None,
         ngspice_loaded: None,

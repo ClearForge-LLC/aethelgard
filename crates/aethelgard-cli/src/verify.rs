@@ -176,6 +176,9 @@ struct FabReport {
     preconditions: Vec<fab::Precondition>,
     /// `kicad-cli`'s version, as the export ran it.
     tool_version: Option<String>,
+    /// The hash its set was bound by (`AET-WO-4420` B2).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_sha256: Option<String>,
     /// Whether every export ran under the separate uid (`AET-WO-1601`).
     uid_boundary: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -326,6 +329,7 @@ impl FabReport {
             status,
             preconditions: Vec::new(),
             tool_version: None,
+            tool_sha256: None,
             uid_boundary: None,
             uid_boundary_unmet: None,
             board_sha256: None,
@@ -2937,6 +2941,7 @@ fn package(
         status: "derived",
         preconditions: Vec::new(),
         tool_version: Some(exported.tool_version.clone()),
+        tool_sha256: exported.tool_sha256.clone(),
         uid_boundary: Some(exported.sandbox.uid_boundary),
         uid_boundary_unmet: exported.sandbox.uid_boundary_unmet,
         board_sha256: Some(bound.board_sha256.to_owned()),
