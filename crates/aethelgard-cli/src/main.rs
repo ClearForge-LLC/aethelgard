@@ -765,7 +765,7 @@ fn exit_of(v: &verdict::Verdict) -> u8 {
 /// Prints a `Stop` as the refusal it is and returns its exit code.
 fn stopped(stop: run::Stop) -> ExitCode {
     let code = stop.code;
-    emit(
+    refused(
         &Refusal::new(stop.kind, stop.id.as_deref(), stop.message),
         code,
     )
@@ -3814,7 +3814,7 @@ fn validate(file: Option<&Path>) -> ExitCode {
             },
             0,
         ),
-        Err((refusal, code)) => emit(&refusal, code),
+        Err((refusal, code)) => refused(&refusal, code),
     }
 }
 
@@ -3825,7 +3825,7 @@ pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal,
     let invalid = |r| (r, EXIT_INVALID_SPEC);
     mcu_family(spec).map_err(invalid)?;
     drawable(spec).map_err(invalid)?;
-    acknowledgements_current(spec, sha256).map_err(invalid)?;
+    acknowledgements_current(spec, sha256)?;
     conditions_current(spec).map_err(invalid)?;
     drawing_holds(spec, sha256).map_err(invalid)
 }
@@ -3868,14 +3868,38 @@ fn pin_table_refusal(part: &str, err: &aethelgard_svd_hal::PinTableError) -> (Re
             (unknown_part(part), EXIT_INVALID_SPEC)
         }
         _ => (
-            Refusal::new(
-                err.kind(),
-                None,
-                format!("the pin table is unusable: {err}"),
-            ),
+            Refusal::new(err.kind(), None, format!("{PIN_TABLE_UNUSABLE}: {err}")),
             EXIT_INTERNAL,
         ),
     }
+}
+
+/// How every refusal of a pin table failing its own check begins.
+const PIN_TABLE_UNUSABLE: &str = "the pin table is unusable";
+
+/// `AET-WO-4428` D3-ii, ruled (a) 2026-12-26T15:10Z: a pin table failing its
+/// own check is exit `70` and prints nothing on stdout, as the CLI README's
+/// contract says; its message goes to stderr. Told by its words, not its
+/// kind: cmsis's `RegisterError` has the same kind names, and the other
+/// exit-70 paths still print (a follow-up's ruling).
+fn silent(refusal: &Refusal, code: u8) -> bool {
+    code == EXIT_INTERNAL && refusal.error.message.starts_with(PIN_TABLE_UNUSABLE)
+}
+
+/// Prints `refusal` and returns `code`: on stdout, unless [`silent`].
+pub(crate) fn refused(refusal: &Refusal, code: u8) -> ExitCode {
+    if silent(refusal, code) {
+        diagnose(&refusal.error.message);
+        return ExitCode::from(code);
+    }
+    emit(refusal, code)
+}
+
+/// `AET-WO-4428` D4: a ledger that cannot be built is an internal defect,
+/// exit `70` with the error's own kind, whether or not acknowledgements
+/// exist; never `UnwitnessedAcknowledgementStale`.
+fn ledger_unbuilt(e: &aethelgard_cli::ledger::LedgerError) -> (Refusal, u8) {
+    (Refusal::new(e.kind(), e.id(), e.message()), EXIT_INTERNAL)
 }
 
 /// A refusal and its exit code, as a tool subcommand's `Stop`.
@@ -4100,7 +4124,7 @@ fn conditions_current(spec: &Specification) -> Result<(), Refusal> {
     }
 }
 
-fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Refusal> {
+fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), (Refusal, u8)> {
     use aethelgard_cli::ledger;
     let Some(first) = spec.acknowledge_unwitnessed.first() else {
         return Ok(());
@@ -4118,28 +4142,31 @@ fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Re
     // Why no ledger exists, by the step that failed, never by that step's
     // text: a solve refusal quotes the specification's own strings, which
     // must not reach this message (`AET-WO-1610` (5), adversarial review 1).
-    let built = mcu_pin_table(&spec.mcu.part)
-        .map_err(|_| "the part has no pin table")
-        .and_then(|table| {
-            let topology = aethelgard_ir::solve(spec, &table, sha256)
-                .map_err(|_| "`solve` refuses it; `aethelgard solve` names why")?;
-            if aethelgard_cli::generate::generable(&topology).is_err() {
-                return Ok(None);
+    // A table failing its own check, or a ledger that cannot be built, is an
+    // internal defect, never a stale acknowledgement (`AET-WO-4428` D4).
+    let why = match mcu_pin_table(&spec.mcu.part) {
+        Err(internal @ (_, EXIT_INTERNAL)) => return Err(internal),
+        Err(_) => "the part has no pin table",
+        Ok(table) => match aethelgard_ir::solve(spec, &table, sha256) {
+            Err(_) => "`solve` refuses it; `aethelgard solve` names why",
+            Ok(topology) => {
+                if aethelgard_cli::generate::generable(&topology).is_err() {
+                    return Ok(());
+                }
+                let l = ledger::build(&topology, &table).map_err(|e| ledger_unbuilt(&e))?;
+                return match ledger::stale(&l, spec) {
+                    None => Ok(()),
+                    Some(s) => Err((
+                        Refusal::new(ledger::Stale::KIND, Some(&s.register), s.message())
+                            .at(Some(&s.path())),
+                        EXIT_INVALID_SPEC,
+                    )),
+                };
             }
-            ledger::build(&topology, &table)
-                .map(Some)
-                .map_err(|_| "the ledger cannot be built from its topology")
-        });
-    match built {
-        Ok(None) => Ok(()),
-        Ok(Some(l)) => match ledger::stale(&l, spec) {
-            None => Ok(()),
-            Some(s) => Err(
-                Refusal::new(ledger::Stale::KIND, Some(&s.register), s.message())
-                    .at(Some(&s.path())),
-            ),
         },
-        Err(why) => Err(Refusal::new(
+    };
+    Err((
+        Refusal::new(
             ledger::Stale::KIND,
             Some(&first.register),
             // No ledger to quote, and the register is in `id`: the text holds
@@ -4148,8 +4175,9 @@ fn acknowledgements_current(spec: &Specification, sha256: &str) -> Result<(), Re
                 "`acknowledge_unwitnessed[0]` acknowledges a register, but no witness ledger exists for this specification ({why}): an acknowledgement stands only for the ledger's rows (AET-WO-4230 R1)"
             ),
         )
-        .at(Some("acknowledge_unwitnessed[0].fields"))),
-    }
+        .at(Some("acknowledge_unwitnessed[0].fields")),
+        EXIT_INVALID_SPEC,
+    ))
 }
 
 /// `aethelgard solve --file`: read and validate as `validate` does, load the
@@ -4397,13 +4425,7 @@ fn solve_spec_admitting(
 ) -> Result<(aethelgard_ir::SolvedTopology, aethelgard_ir::PinTable), ExitCode> {
     let table = match mcu_pin_table(&spec.mcu.part) {
         Ok(table) => table,
-        // The vendored table failed its own check: a corrupted build, not a
-        // bad specification. Nothing on stdout, as for exit 70.
-        Err((refusal, EXIT_INTERNAL)) => {
-            diagnose(&refusal.error.message);
-            return Err(ExitCode::from(EXIT_INTERNAL));
-        }
-        Err((refusal, code)) => return Err(emit(&refusal, code)),
+        Err((refusal, code)) => return Err(refused(&refusal, code)),
     };
     match aethelgard_ir::solve_admitting(spec, &table, sha256, injected) {
         Ok(topology) => Ok((topology, table)),
@@ -4757,6 +4779,53 @@ mod tests {
             "mcu_family's refusal is the table's"
         );
         assert!(mcu_pin_table("STM32H753ZITx").is_ok());
+    }
+
+    /// `AET-WO-4428` D3-ii (ruled (a)): only a pin table failing its own
+    /// check is silent at exit 70; an unknown part prints, and so do the
+    /// other exit-70 refusals, the cmsis ones with the same kind names too.
+    #[test]
+    fn only_a_pin_table_failing_its_own_check_is_silent() {
+        let err = aethelgard_svd_hal::PinTableError::MalformedSource { detail: "d".into() };
+        let (r, code) = pin_table_refusal("STM32H753ZITx", &err);
+        assert!(silent(&r, code));
+        let (u, code) = pin_table_refusal(
+            "NOTAPART",
+            &aethelgard_svd_hal::PinTableError::UnknownPart {
+                part: "NOTAPART".into(),
+            },
+        );
+        assert!(!silent(&u, code));
+        let register = Refusal::new(
+            "MalformedSource",
+            None,
+            "malformed register source: d".into(),
+        );
+        assert!(!silent(&register, EXIT_INTERNAL));
+        assert!(!silent(
+            &Refusal::new("MalformedSource", None, r.error.message.clone()),
+            EXIT_INVALID_SPEC
+        ));
+    }
+
+    /// `AET-WO-4428` D4: a ledger that cannot be built is exit 70 with the
+    /// error's own kind, id and message, never a stale acknowledgement.
+    #[test]
+    fn a_ledger_that_cannot_be_built_is_internal_in_its_own_kind() {
+        use aethelgard_cli::ledger::LedgerError;
+        for e in [
+            LedgerError::Fields("f".into()),
+            LedgerError::Duplicate {
+                id: "GPIOA.MODER".into(),
+            },
+        ] {
+            let (r, code) = ledger_unbuilt(&e);
+            assert_eq!(code, EXIT_INTERNAL);
+            assert_eq!(r.error.kind, e.kind());
+            assert_ne!(r.error.kind, aethelgard_cli::ledger::Stale::KIND);
+            assert_eq!(r.error.id.as_deref(), e.id());
+            assert_eq!(r.error.message, e.message());
+        }
     }
 
     /// `AET-WO-4428`: `stop_of` carries every field of the refusal and its
