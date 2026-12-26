@@ -1,0 +1,73 @@
+## 2026-12-26T05:23Z at 6ee42622
+I3a killed by ci/test-shard.sh: FAIL run: the workspace command lacks --no-fail-fast
+I3b killed by ci/test-shard.sh: FAIL run: the bridge command lacks --no-fail-fast
+I3c killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --lib --bins --test gate_me;test --workspace --locked --no-fail-fast --doc;
+I3d killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --no-fail-fast --lib --bins --test gate_me;test --workspace --locked --doc;
+I3e killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --no-fail-fast --lib --bins --test gate_me;
+I4a killed by ci/test-shard.sh: FAIL aggregate: 4 shards, floor held (2 per shard): ANSWER tools_total_passed=11 names=10
+I4b killed by ci/test-shard.sh: FAIL over: 3x: tests/pl.rs x: 1200.0 s against its row of 400 s (over 700.0)
+I4c killed by ci/test-shard.sh: FAIL aggregate: a shard with no times.tsv: accepted
+I4d killed by ci/test-shard.sh: FAIL aggregate: a unit at 3x its row fails the run by name, with the refit command: accepted
+I4e killed by ci/test-shard.sh: FAIL times_units: block tests/blk.rs - 60.000;block tests/sp.rs a 30.000;block tests/sp.rs c 15.000;test tests/lk.rs l1 10.000;test tests/lk.rs l2 40.000;test tests/pl.rs x 5.000;
+I4f killed by ci/test-shard.sh: FAIL times_units: test tests/blk.rs b1 30.000;test tests/blk.rs b2 50.000;test tests/blk.rs b3 60.000;test tests/lk.rs l1 10.000;test tests/lk.rs l2 30.000;test tests/pl.rs x 5.000;test tests/sp.rs a 
+I4g killed by ci/test-shard.sh: FAIL refit: 3,4c3,4;< tests/pl.rs y 50;< # shard.sh refit (AET-WO-4426 item 4): 1 row(s) raised to their worst over runs run1, run2, rounded up to 0.1 s.;---;> tests/pl.rs y 10.0;> # shard.sh refit (A
+I4h killed by ci/test-shard.sh: FAIL refit: a red run: accepted
+I4i killed by ci/test-shard.sh: FAIL refit: two runs of different lists: accepted
+I4j killed by ci/test-shard.sh: FAIL refit: a shard with no times.tsv: accepted
+I1a killed by ci/test-shard.sh: FAIL parts: planned shard 0: 3 tests, planned 5 s;shard 1: 2 tests, planned 5 s;
+I1b killed by ci/test-shard.sh: FAIL parts: a test of the split binary in no part: accepted
+I1c killed by ci/test-shard.sh: FAIL parts: a test in two parts: accepted
+I1d killed by ci/test-shard.sh: FAIL parts: a part naming no listed test: accepted
+I1e killed by ci/test-shard.sh: FAIL parts: a whole row and a part of one binary: accepted
+I1f killed by ci/test-shard.sh: FAIL P2: a9b79f43: tests/supply_tier1.rs	a_drop_over_its_limit_fails_with_the_pitch_note;tests/supply_tier1.rs	sentinel_03_on_rule_sized_vias_bounds_every_return;tests/verify_47k_tier2.rs	verify_fab_o
+I4k killed by ci/test-shard.sh: FAIL times_units: queued part: block tests/sp.rs a 60.000;block tests/sp.rs c 45.000;
+I5a killed by ci/test-route.sh: FAIL main push: a diff touching one non-docs path, on a green parent (plant): route: main push: every ci push run on 485271bd157eae475aa0cad912eba6d21098fc8c concluded success
+I5b killed by ci/test-route.sh: FAIL main push: the parent's run failed (plant): route: main push: every ci push run on cbdcdc48f473c2c98bcb84644f44101335428bcf concluded success
+I5c killed by ci/test-route.sh: FAIL main push: a push of several commits (the before is not the parent): route: main push: every ci push run on 3e288427aaf85ceb00ca0aef15f93d545990cb4f concluded success
+I5d killed by ci/test-route.sh: FAIL main push: a merge commit with two parents pushed to main: route: main push: every ci push run on d788598538ab26277d7ed24f4eb654401f5825d6 concluded success
+I5e killed by ci/test-route.sh: FAIL main push: no run on the parent (it never had its own): route: main push: every ci push run on 42d8e8ca097f6f565f8a9e64b7ac0bf9dafe2a9d concluded success
+I5f killed by ci/test-route.sh: FAIL main push: a run on another sha: route: main push: every ci push run on 2ff31c084ebe738cd0db593951d26b367587f9d2 concluded success
+I5g killed by ci/test-route.sh: FAIL main push: the API answers 403: route: main push: every ci push run on d7530545f158d8cb8f0655667fcf58dad708e9f2 concluded success
+I5h killed by ci/test-route.sh: FAIL main push: more runs than the answer lists: route: main push: every ci push run on dc1c7af2b8a8595ab3f793a3db17d8115a601d08 concluded success
+I5i killed by ci/test-route.sh: FAIL main push: an answer that is not JSON: 
+I5j killed by ci/test-route.sh: FAIL main push: a green run that is a dispatch, not a push: route: main push: every ci push run on c7776534e437a1e76799935ac5e1bd2bb9f44bc8 concluded success
+I5k killed by ci/test-route.sh: FAIL main push: a green run of another workflow: route: main push: every ci push run on 3ee831076f235e50512d43f476a5be8804ca647d concluded success
+I5l killed by ci/test-route.sh: FAIL main push: a push to another branch: route: main push: every ci push run on 0710beb7ff3f52b2b9585e18f11868412a1404ed concluded success
+killed 34 of 34
+## 2026-12-26T07:35Z at 3f8c0ddd
+I3a killed by ci/test-shard.sh: FAIL run: the workspace command lacks --no-fail-fast
+I3b killed by ci/test-shard.sh: FAIL run: the bridge command lacks --no-fail-fast
+I3c killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --lib --bins --test gate_me;test --workspace --locked --no-fail-fast --doc;
+I3d killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --no-fail-fast --lib --bins --test gate_me;test --workspace --locked --doc;
+I3e killed by ci/test-shard.sh: FAIL gates: a cargo test without --no-fail-fast: test --workspace --locked --no-fail-fast --lib --bins --test gate_me;
+I4a killed by ci/test-shard.sh: FAIL aggregate: 4 shards, floor held (2 per shard): ANSWER tools_total_passed=11 names=10
+I4b killed by ci/test-shard.sh: FAIL over: 3x: tests/pl.rs x: 1200.0 s against its row of 400 s (over 700.0)
+I4c killed by ci/test-shard.sh: FAIL aggregate: a shard with no times.tsv: accepted
+I4d killed by ci/test-shard.sh: FAIL aggregate: a unit at 3x its row fails the run by name, with the refit command: accepted
+I4e killed by ci/test-shard.sh: FAIL times_units: block tests/blk.rs - 60.000;block tests/sp.rs a 30.000;block tests/sp.rs c 15.000;test tests/lk.rs l1 10.000;test tests/lk.rs l2 40.000;test tests/pl.rs x 5.000;
+I4f killed by ci/test-shard.sh: FAIL times_units: test tests/blk.rs b1 30.000;test tests/blk.rs b2 50.000;test tests/blk.rs b3 60.000;test tests/lk.rs l1 10.000;test tests/lk.rs l2 30.000;test tests/pl.rs x 5.000;test tests/sp.rs a 
+I4g killed by ci/test-shard.sh: FAIL refit: 3,4c3,4;< tests/pl.rs y 50;< # shard.sh refit (AET-WO-4426 item 4): 1 row(s) raised to their worst over runs run1, run2, rounded up to 0.1 s.;---;> tests/pl.rs y 10.0;> # shard.sh refit (A
+I4h killed by ci/test-shard.sh: FAIL refit: a red run: accepted
+I4i killed by ci/test-shard.sh: FAIL refit: two runs of different lists: accepted
+I4j killed by ci/test-shard.sh: FAIL refit: a shard with no times.tsv: accepted
+I1a killed by ci/test-shard.sh: FAIL parts: planned shard 0: 3 tests, planned 5 s;shard 1: 2 tests, planned 5 s;
+I1b killed by ci/test-shard.sh: FAIL parts: a test of the split binary in no part: accepted
+I1c killed by ci/test-shard.sh: FAIL parts: a test in two parts: accepted
+I1d killed by ci/test-shard.sh: FAIL parts: a part naming no listed test: accepted
+I1e killed by ci/test-shard.sh: FAIL parts: a whole row and a part of one binary: accepted
+I1f killed by ci/test-shard.sh: FAIL P2: a9b79f43: tests/supply_tier1.rs	a_drop_over_its_limit_fails_with_the_pitch_note;tests/supply_tier1.rs	sentinel_03_on_rule_sized_vias_bounds_every_return;tests/verify_47k_tier2.rs	verify_fab_o
+I4k killed by ci/test-shard.sh: FAIL times_units: queued part: block tests/sp.rs a 60.000;block tests/sp.rs c 45.000;
+I4l killed by ci/test-shard.sh: FAIL refit: a run with a shard missing (shard 1 of 2 uploaded nothing, a shard 2 beyond it): accepted
+I5a killed by ci/test-route.sh: FAIL main push: a diff touching one non-docs path, on a green parent (plant): route: main push: every ci push run on 2146022f2933af4781dc2b73b71e1919c042966c concluded success
+I5b killed by ci/test-route.sh: FAIL main push: the parent's run failed (plant): route: main push: every ci push run on c22832cf62e9157beed2638e87d5aa76c66966d9 concluded success
+I5c killed by ci/test-route.sh: FAIL main push: a push of several commits (the before is not the parent): route: main push: every ci push run on 9cb54e8ea08946058a19c95911aaf0530516f8de concluded success
+I5d killed by ci/test-route.sh: FAIL main push: a merge commit with two parents pushed to main: route: main push: every ci push run on db99d446d2f9ee2132588e63fa86e8bed7f083e6 concluded success
+I5e killed by ci/test-route.sh: FAIL main push: no run on the parent (it never had its own): route: main push: every ci push run on 1fb353442888ccb264aa3f4795d9516b0c217378 concluded success
+I5f killed by ci/test-route.sh: FAIL main push: a run on another sha: route: main push: every ci push run on 189801b36a5b9114d11390c5de143927fe57f354 concluded success
+I5g killed by ci/test-route.sh: FAIL main push: the API answers 403: route: main push: every ci push run on a9e391a71039391cc7518927ed5d16aa3e2a47b3 concluded success
+I5h killed by ci/test-route.sh: FAIL main push: more runs than the answer lists: route: main push: every ci push run on ecd721cc13898884e17175f1f5c23711dad2fef4 concluded success
+I5i killed by ci/test-route.sh: FAIL main push: an answer that is not JSON: 
+I5j killed by ci/test-route.sh: FAIL main push: a green run that is a dispatch, not a push: route: main push: every ci push run on 35da019d44266deab65f483e1d3b93c30e834a54 concluded success
+I5k killed by ci/test-route.sh: FAIL main push: a green run of another workflow: route: main push: every ci push run on 5be08bebc09b0e7947ddc7ebb27f2c0e554c49c8 concluded success
+I5l killed by ci/test-route.sh: FAIL main push: a push to another branch: route: main push: every ci push run on 3dce656ebb6b4dc46624b0db910bc48062449e7b concluded success
+killed 35 of 35

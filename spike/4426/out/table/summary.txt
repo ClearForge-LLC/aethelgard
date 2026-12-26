@@ -1,0 +1,14 @@
+runs: 24 (7 ci pull_request code, 3 ci pull_request docs, 8 ci push code, 2 ci push none, 2 tools-image pull_request code, 1 tools-image push code, 1 tools-image push docs)
+runs with no job started (cancelled while pending): 51759452844 push 51cd4078, 51764595438 push dac6d4d8
+most jobs waiting at once: 40 at 2026-12-25T12:58:57Z; running at once: 45 at 2026-12-25T15:11:49Z (this repository's sampled runs only)
+ci, green code runs: 10
+  wall: 43-98 min, median 64.8, mean 66.4
+  last to end, the aggregating job aside: bench-package-s03 1; a shard 9;
+  slowest shard test step: 26.3-48.2 min; median shard step: 13.9-15.4; ratio 1.76-3.33
+  tools-build: 5-7.4 min
+  median shard queue per run: 0.1-14.7 min, median 3.8, mean 5.3; worst single shard 21.6
+tools-image, green code runs: 3
+  wall: 57.8-75 min, median 62.5, mean 65.1
+  last to end, the aggregating job aside: source 1; a shard 2;
+  slowest shard test step: 29.8-45.4 min; median shard step: 14-14.7; ratio 2.13-3.12
+  median shard queue per run: 6.8-14.9 min, median 12.8, mean 11.5; worst single shard 23.7

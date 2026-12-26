@@ -124,6 +124,7 @@ mk_art() { # dir tier2-per-shard
     cp "$tmp/entries.tsv" "$d/entries.tsv"; cp "$tmp/plan/shard-$i.tsv" "$d/shard.tsv"
     n=$(awk -F'\t' '{n += $3} END {print n + 0}' "$d/shard.tsv")
     printf 'shard=%d expected=%d passed=%d tier2=%d\n' "$i" "$n" "$n" "$2" >"$d/result.txt"
+    printf 'test\tunittests src/lib.rs\tu1\t0.500\n' >"$d/times.tsv"
   done
 }
 mk_art "$tmp/art" 2
@@ -328,4 +329,152 @@ clone; echo edited >"$tmp/s/src/a.rs"
 refuses "unpack: over an edited checkout" "the checkout is not clean:  M src/a.rs" bash -c "cd '$tmp/s' && bash ci/shard.sh unpack '$tmp/art'"
 clone; mkdir -p "$tmp/s/target"
 refuses "unpack: over an existing target/" "target/ exists before the archive is unpacked" bash -c "cd '$tmp/s' && bash ci/shard.sh unpack '$tmp/art'"
+
+echo "== every red in one push (AET-WO-4426 item 3)"
+# A stub cargo on PATH: each call's argv is one line of $STUB_LOG; a `cargo test` whose argv matches $STUB_FAIL prints a
+# failed binary and exits 101, any other prints one that passed. `cargo metadata` prints $STUB_META.
+mkdir -p "$tmp/stub"
+cat >"$tmp/stub/cargo" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$STUB_LOG"
+case $1 in
+  metadata) cat "$STUB_META"; exit 0 ;;
+  build) exit 0 ;;
+esac
+echo "     Running tests/x.rs (target/debug/deps/x-1)"
+echo "running 1 test"
+if [ -n "${STUB_FAIL:-}" ] && [[ "$*" == *"$STUB_FAIL"* ]]; then
+  echo "test t ... FAILED"; echo "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"; exit 101
+fi
+echo "test t ... ok"; echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+STUB
+chmod +x "$tmp/stub/cargo"
+# flag_before_dashdash LOG PATTERN: every logged call matching PATTERN carries --no-fail-fast before its `--`.
+flag_before_dashdash() { awk -v p="$2" 'index($0, p) { n++; split($0, a, " -- "); if (index(a[1], "--no-fail-fast") == 0) bad++ } END { exit (n == 0 || bad > 0) }' "$1"; }
+mkdir -p "$tmp/nff"; printf 'ws\tw1\t1\nbridge\tb1\t1\n' >"$tmp/nff/shard-0.tsv"
+: >"$tmp/nff.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/nff.log" STUB_FAIL="--workspace" bash "$here/shard.sh" run "$tmp/nff" 0 >"$tmp/out" 2>&1; st=$?
+flag_before_dashdash "$tmp/nff.log" "test --workspace" && ok "run: the workspace's cargo test carries --no-fail-fast before --" || bad "run: the workspace command lacks --no-fail-fast"
+flag_before_dashdash "$tmp/nff.log" "test --manifest-path bridge/Cargo.toml" && ok "run: the bridge's cargo test carries --no-fail-fast before --" || bad "run: the bridge command lacks --no-fail-fast"
+{ [ "$st" -ne 0 ] && grep -q 'shard 0: a test run failed' "$tmp/out" && grep -q 'bridge/Cargo.toml' "$tmp/nff.log" && [ ! -e "$tmp/nff/result.txt" ]; } \
+  && ok "run: a red workspace run still runs the bridge suite, exits nonzero and never reaches result" || bad "run: after a red workspace run (exit $st): $(tail -1 "$tmp/out")"
+# gates.sh run: a metadata naming every tools-only row's target and one target gates runs, so `targets` accepts it.
+awk -F'\t' '!/^#/ && NF == 2 { if (!($1 in t)) o[++n] = $1; t[$1] = t[$1] ",{\"kind\":[\"test\"],\"name\":\"" $2 "\"}" }
+  END { printf "{\"packages\":[{\"name\":\"g\",\"targets\":[{\"kind\":[\"test\"],\"name\":\"gate_me\"}]}"
+    for (i = 1; i <= n; i++) printf ",{\"name\":\"%s\",\"targets\":[%s]}", o[i], substr(t[o[i]], 2); print "]}" }' "$here/tools-only.tsv" >"$tmp/gmeta.json"
+: >"$tmp/gates.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL="--lib --bins" bash "$here/gates.sh" run >"$tmp/out" 2>&1; st=$?
+flag_before_dashdash "$tmp/gates.log" "test --workspace --locked" && [ "$(grep -c '^test .*--no-fail-fast' "$tmp/gates.log")" -eq 2 ] \
+  && ok "gates: both cargo test commands carry --no-fail-fast" || bad "gates: a cargo test without --no-fail-fast: $(grep '^test' "$tmp/gates.log" | tr '\n' ';')"
+{ [ "$st" -ne 0 ] && grep -q -- '--doc' "$tmp/gates.log" && grep -q 'gates: a test run failed' "$tmp/out"; } \
+  && ok "gates: the doctests run after a red first command, and the step exits nonzero" || bad "gates: after a red first command (exit $st): $(grep -c -- '--doc' "$tmp/gates.log") doctest calls; $(tail -1 "$tmp/out")"
+: >"$tmp/gates.log"
+PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL="--doc" bash "$here/gates.sh" run >"$tmp/out" 2>&1; st=$?
+{ [ "$st" -ne 0 ] && grep -q 'gates: a test run failed' "$tmp/out"; } && ok "gates: a red doctest run alone fails the step" || bad "gates: a red doctest run passed (exit $st)"
+: >"$tmp/gates.log"
+accepts "gates: a green run passes" env PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/gates.log" STUB_META="$tmp/gmeta.json" STUB_FAIL= bash "$here/gates.sh" run
+
+echo "== a split block (AET-WO-4426 item 1)"
+# tests/sp.rs is split in two parts: a and b share a board (20 s with it), c is alone (10 s). o1 and o2 are 5 s each.
+printf 'ws\ttests/sp.rs\ta\nws\ttests/sp.rs\tb\nws\ttests/sp.rs\tc\nws\ttests/o.rs\to1\nws\ttests/o.rs\to2\n' >"$tmp/sp-entries.tsv"
+printf 'tests/o.rs\to1\t5\ntests/o.rs\to2\t5\n' >"$tmp/sp-w.tsv"
+printf '# parts\ntests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$tmp/sp-co.tsv"
+"${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/sp" 0 "$tmp/sp-co.tsv" >"$tmp/sp.out" 2>&1 \
+  && ok "parts: a split binary plans" || bad "parts: $(head -1 "$tmp/sp.out")"
+accepts "parts: the guard holds (every test once)" "${py[@]}" guard 2 "$tmp/sp-entries.tsv" "$tmp/sp"
+[ "$(grep -l "^ws	a	" "$tmp"/sp/shard-*.tsv)" = "$(grep -l "^ws	b	" "$tmp"/sp/shard-*.tsv)" ] \
+  && ok "parts: a part's tests are in one shard" || bad "parts: a and b split apart"
+# Each part weighs its row, board included: 20 on shard 0; 10 + 5 + 5 on shard 1. Weighed by its members' rows instead
+# (no board), the plan would be 0.1 and 10.
+[ "$(tr '\n' ';' <"$tmp/sp.out")" = "shard 0: 2 tests, planned 20 s;shard 1: 3 tests, planned 20 s;" ] \
+  && ok "parts: each part is weighed at its row, with its board" || bad "parts: planned $(tr '\n' ';' <"$tmp/sp.out")"
+printf 'tests/sp.rs\t20\ta b\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a test of the split binary in no part" "tests/sp.rs c is in none of its binary's parts" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+printf 'tests/sp.rs\t20\ta b\ntests/sp.rs\t10\tb c\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a test in two parts" "tests/sp.rs b is in two parts" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+printf 'tests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc gone\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a part naming no listed test" "a part of tests/sp.rs names gone, no listed test" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+printf 'tests/sp.rs\t30\ntests/sp.rs\t10\tc\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a whole row and a part of one binary" "tests/sp.rs is a whole block and has another row" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+printf 'tests/sp.rs\t10\tc\ntests/sp.rs\t30\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a part, then a whole row" "tests/sp.rs is a whole block and has another row" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+printf 'tests/sp.rs\t20\t\n' >"$tmp/sp-bad.tsv"
+refuses "parts: a part with no names" "a part with no names" "${py[@]}" assign 2 "$tmp/sp-w.tsv" "$tmp/sp-entries.tsv" "$tmp/spx" 0 "$tmp/sp-bad.tsv"
+
+echo "== the weights held to the runs (AET-WO-4426 item 4)"
+# times_units: a whole block (blk), a split binary's two parts (sp), a lock-serialised binary (lk) and a plain test (pl),
+# on 4 threads. lk's l2 ends 30 s after l1 (its lock order) though it started with its binary 40 s before.
+{ printf '100.000000\t     Running tests/blk.rs (x)\n100.000000\trunning 3 tests\n130.000000\ttest b1 ... ok\n150.000000\ttest b2 ... ok\n160.000000\ttest b3 ... ok\n'
+  printf '160.000000\ttest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.00s\n'
+  printf '160.000000\t     Running tests/lk.rs (x)\n160.000000\trunning 2 tests\n170.000000\ttest l1 ... ok\n200.000000\ttest l2 ... ok\n'
+  printf '200.000000\ttest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.00s\n'
+  printf '200.000000\t     Running tests/sp.rs (x)\n200.000000\trunning 3 tests\n210.000000\ttest a ... ok\n215.000000\ttest c ... ok\n230.000000\ttest b ... ok\n'
+  printf '230.000000\ttest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.00s\n'
+  printf '230.000000\t     Running tests/pl.rs (x)\n230.000000\trunning 1 test\n235.000000\ttest x ... ok\n'
+  printf '235.000000\ttest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.00s\n'; } >"$tmp/tu.log"
+printf 'tests/blk.rs\t50\ntests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$tmp/tu-co.tsv"
+"${py[@]}" times_units "$tmp/tu.log" 4 "$tmp/tu-co.tsv" "tests/lk.rs" 2>&1 | sort >"$tmp/tu.out"
+printf 'block\ttests/blk.rs\t-\t60.000\nblock\ttests/sp.rs\ta\t30.000\nblock\ttests/sp.rs\tc\t15.000\ntest\ttests/lk.rs\tl1\t10.000\ntest\ttests/lk.rs\tl2\t30.000\ntest\ttests/pl.rs\tx\t5.000\n' >"$tmp/tu.want"
+cmp -s "$tmp/tu.out" "$tmp/tu.want" && ok "times_units: a block's wall, each part's, a locked test's lock order, a plain test's stamps" \
+  || bad "times_units: $(tr '\t\n' ' ;' <"$tmp/tu.out")"
+# A part starts at its first test's start, not its binary's: on 2 threads c (third by name, a part alone) starts when a ends.
+printf '300.000000\t     Running tests/sp.rs (x)\n300.000000\trunning 3 tests\n340.000000\ttest a ... ok\n345.000000\ttest c ... ok\n360.000000\ttest b ... ok\n360.000000\ttest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.00s\n' >"$tmp/tq.log"
+printf 'tests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$tmp/tq-co.tsv"
+[ "$("${py[@]}" times_units "$tmp/tq.log" 2 "$tmp/tq-co.tsv" "" | sort | tr '\t\n' ' ;')" = "block tests/sp.rs a 60.000;block tests/sp.rs c 5.000;" ] \
+  && ok "times_units: a queued part is timed from its own start (c: 5 s, not 45)" || bad "times_units: queued part: $("${py[@]}" times_units "$tmp/tq.log" 2 "$tmp/tq-co.tsv" "" 2>&1 | tr '\t\n' ' ;')"
+# over: a row of 400 s is over at 800 (2x); one of 10 s at 310 (row + 300).
+printf 'tests/pl.rs\tx\t400\ntests/pl.rs\ty\t10\n' >"$tmp/ov-w.tsv"
+ov() { printf '%b' "$1" >"$tmp/ov.tsv"; "${py[@]}" over "$tmp/ov.tsv" "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"; }
+[ -z "$(ov 'test\ttests/pl.rs\tx\t600.000\n')" ] && ok "over: 1.5x its row passes" || bad "over: 1.5x was named"
+[ "$(ov 'test\ttests/pl.rs\tx\t1200.000\n')" = "tests/pl.rs x: 1200.0 s against its row of 400 s (over 800.0)" ] && ok "over: 3x its row is named, with its row and time" || bad "over: 3x: $(ov 'test\ttests/pl.rs\tx\t1200.000\n')"
+[ -z "$(ov 'test\ttests/pl.rs\tx\t800.000\n')" ] && ok "over: exactly at the threshold passes" || bad "over: at the threshold was named"
+[ -n "$(ov 'test\ttests/pl.rs\tx\t800.001\n')" ] && ok "over: just over the threshold is named" || bad "over: just over passed"
+[ -z "$(ov 'test\ttests/pl.rs\ty\t310.000\n')" ] && [ -n "$(ov 'test\ttests/pl.rs\ty\t310.001\n')" ] && ok "over: a light row's threshold is row + 300 s" || bad "over: row + 300"
+[ "$(ov 'test\ttests/pl.rs\tz\t300.100\n')" = "tests/pl.rs z: 300.1 s against its row of 0.05 s (over 300.1)" ] && ok "over: a test with no row is weighed as the plan weighed it" || bad "over: no row: $(ov 'test\ttests/pl.rs\tz\t300.100\n')"
+[ "$(ov 'block\ttests/blk.rs\t-\t351.000\n')" = "block tests/blk.rs: 351.0 s against its row of 50 s (over 350.0)" ] && ok "over: a block over its row is named" || bad "over: block"
+[ "$(ov 'block\ttests/sp.rs\tc\t311.000\n')" = "block tests/sp.rs (part c): 311.0 s against its row of 10 s (over 310.0)" ] && ok "over: a part over its row is named" || bad "over: part"
+refuses "over: a block with no row" "block tests/gone.rs - has no row" ov 'block\ttests/gone.rs\t-\t1.000\n'
+refuses "over: a malformed times row" "not a times.tsv row" ov 'tests/pl.rs\tx\t1\n'
+# aggregate: the check runs over every shard's times.tsv, and a shard without one is refused, never skipped.
+N=4; mk_list; "${py[@]}" assign $N "$tmp/weights.tsv" "$tmp/entries.tsv" "$tmp/plan" >/dev/null
+mk_art "$tmp/art" 2
+accepts "aggregate: every unit within its row" "${py[@]}" aggregate "$tmp/art" $N $((2 * N)) "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"
+rm "$tmp/art/shard-1/times.tsv"
+refuses "aggregate: a shard with no times.tsv" "shard 1 left no times.tsv" "${py[@]}" aggregate "$tmp/art" $N $((2 * N)) "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"
+mk_art "$tmp/art" 2; printf 'test\ttests/pl.rs\tx\t1200.000\n' >>"$tmp/art/shard-2/times.tsv"
+refuses "aggregate: a unit at 3x its row fails the run by name, with the refit command" "tests/pl.rs x: 1200.0 s against its row of 400 s (over 800.0)" "${py[@]}" aggregate "$tmp/art" $N $((2 * N)) "$tmp/ov-w.tsv" "$tmp/tu-co.tsv"
+grep -q 'bash ci/shard.sh refit DIR' "$tmp/out" && ok "aggregate: the refusal names the command that refits" || bad "aggregate: no refit command in: $(head -1 "$tmp/out")"
+# refit, in a scratch ci/ (it rewrites the rows beside shard.sh): two green runs, each row raised to its worst, none lowered.
+rf=$tmp/rf; mkdir -p "$rf/ci"; cp "$here/shard.sh" "$rf/ci/"; echo 2 >"$rf/ci/SHARDS"
+printf '# weights\ntests/pl.rs\tx\t100\ntests/pl.rs\ty\t50\n' >"$rf/ci/test-weights.tsv"
+printf '# blocks\ntests/blk.rs\t50\ntests/sp.rs\t20\ta b\ntests/sp.rs\t10\tc\n' >"$rf/ci/colocate.tsv"
+cp "$rf/ci/test-weights.tsv" "$rf/w0"; cp "$rf/ci/colocate.tsv" "$rf/c0"
+mk_run() { # dir times-of-shard-0 times-of-shard-1
+  rm -rf "$1"; for i in 0 1; do mkdir -p "$1/shard-$i"; cp "$tmp/sp-entries.tsv" "$1/shard-$i/entries.tsv"
+    printf 'shard=%d expected=3 passed=3 tier2=0\n' "$i" >"$1/shard-$i/result.txt"; done
+  printf '%b' "$2" >"$1/shard-0/times.tsv"; printf '%b' "$3" >"$1/shard-1/times.tsv"
+}
+mk_run "$rf/run1" 'test\ttests/pl.rs\tx\t120.000\ntest\ttests/pl.rs\ty\t10.000\n' 'block\ttests/blk.rs\t-\t70.000\nblock\ttests/sp.rs\ta\t15.000\n'
+mk_run "$rf/run2" 'test\ttests/pl.rs\tx\t150.030\n' 'block\ttests/blk.rs\t-\t60.000\nblock\ttests/sp.rs\tc\t12.000\n'
+accepts "refit: two green runs" bash "$rf/ci/shard.sh" refit "$rf/run1" "$rf/run2"
+printf '# weights\ntests/pl.rs\tx\t150.1\ntests/pl.rs\ty\t50\n# shard.sh refit (AET-WO-4426 item 4): 1 row(s) raised to their worst over runs run1, run2, rounded up to 0.1 s.\n' >"$rf/w.want"
+printf '# blocks\ntests/blk.rs\t70.0\ntests/sp.rs\t20\ta b\ntests/sp.rs\t12.0\tc\n# shard.sh refit (AET-WO-4426 item 4): 2 block(s) raised to their worst over runs run1, run2, rounded up to 0.1 s.\n' >"$rf/c.want"
+cmp -s "$rf/ci/test-weights.tsv" "$rf/w.want" && cmp -s "$rf/ci/colocate.tsv" "$rf/c.want" \
+  && ok "refit: each row at its worst over the runs, rounded up, never lowered, a part keeping its names, the runs cited" \
+  || bad "refit: $(diff "$rf/w.want" "$rf/ci/test-weights.tsv" | tr '\t\n' ' ;') $(diff "$rf/c.want" "$rf/ci/colocate.tsv" | tr '\t\n' ' ;')"
+rfx() { cp "$rf/w0" "$rf/ci/test-weights.tsv"; cp "$rf/c0" "$rf/ci/colocate.tsv"; bash "$rf/ci/shard.sh" refit "$@"; }
+unchanged() { cmp -s "$rf/w0" "$rf/ci/test-weights.tsv" && cmp -s "$rf/c0" "$rf/ci/colocate.tsv"; }
+mk_run "$rf/red" 'test\ttests/pl.rs\tx\t999.000\n' ''; sed -i 's/passed=3/passed=2/' "$rf/red/shard-1/result.txt"
+refuses "refit: a red run" "shard-1: passed is not expected (a red run)" rfx "$rf/run1" "$rf/red"
+unchanged && ok "refit: a refused refit changes no row" || bad "refit: a refused refit wrote rows"
+mk_run "$rf/other" '' ''; echo 'ws	tests/o.rs	o3' >>"$rf/other/shard-0/entries.tsv"
+refuses "refit: two runs of different lists" "listed different tests" rfx "$rf/run1" "$rf/other"
+mk_run "$rf/notimes" '' ''; rm "$rf/notimes/shard-1/times.tsv"
+refuses "refit: a shard with no times.tsv" "shard-1 left no times.tsv" rfx "$rf/notimes"
+mk_run "$rf/nores" '' ''; rm "$rf/nores/shard-0/result.txt"
+refuses "refit: a shard with no result" "shard-0 left no result" rfx "$rf/nores"
+refuses "refit: no run named" "name at least one run" rfx
+mk_run "$rf/gap" 'test\ttests/pl.rs\tx\t500.000\n' ''; mv "$rf/gap/shard-1" "$rf/gap/shard-2"
+refuses "refit: a run with a shard missing (shard 1 of 2 uploaded nothing, a shard 2 beyond it)" "holds no shard-1 (ci/SHARDS is 2" rfx "$rf/gap"
+unchanged && ok "refit: a run with a shard missing changes no row" || bad "refit: a run with a shard missing wrote rows"
 exit "$fail"
