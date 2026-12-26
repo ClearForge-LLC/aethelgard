@@ -102,8 +102,11 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
 | the API answers 403, 404 or 500 | three fixtures | code |
 | `route.txt` missing or another tree | (i)'s; (ii) reads no `route.txt` | n/a |
 
-**Mutants.** 34 of 34 killed (`spike/4426/mutants.sh`; each row one exact replacement, its suite, the file restored from a copy and checked against git): I3a–e, I4a–k, I1a–f, I5a–l. OWED: the final run at the pushed head, its log committed.
+**Mutants.** 34 of 34 killed (`spike/4426/mutants.sh`; each row one exact replacement, its suite, the file restored from a copy and checked against git): I3a–e, I4a–k, I1a–f, I5a–l. **Final run: 34 of 34 killed at `6ee42622`** (2026-12-26 05:23Z, the refit on top of main `51f6c82e`). Each kill's line names its own guard's fixture. Log: `spike/4426/out/mutants.txt`. After `6ee42622` only this file changes, so no guard moves.
 
 ### Reduction pass
 
-OWED.
+Reduction pass (diff): −1 clause (route.sh's `.status` jq clause, F5) · 0 duplicates removed · 0 dead paths removed · 0 protected kept · 2 findings below. A fresh subagent ran it read-only over `git diff origin/main HEAD`. I checked both findings against the files:
+- **R-1. The plans `spike/4426/alone-pass{1,2}.tsv` (95 lines) restate shard, kind, binary and names from the results `spike/4426/out/alone-pass{1,2}.tsv`.** Only the estimate column is the plan's own. The plans are cited as step 0's inputs (STOP.md, F-table above). This looks deliberate as the record of what was asked, but it is unlabelled. Kept · architect.
+- **R-2. `spike/4426/splits.tsv` (27 rows) and `ci/colocate.tsv`'s 27 part rows name the same (binary, names) sets.** The seconds differ: `splits.tsv` has the step-0 measurement, colocate the refit. Its one reader is the throwaway `plan.sh`. Deleting it loses the step-0 seconds, which the PR's git history also holds. Kept · architect.
+- **Nothing else:** COLO_AWK is the single colocate reader; `over` is called by `aggregate`; the `OVER_*` constants appear once; no stale rows remain for the four split binaries; and the test helpers are not copies.
