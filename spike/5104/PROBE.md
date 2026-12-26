@@ -22,7 +22,7 @@ Adding `Family::Rp2350` and `of("RP2350A")` (`ir/family.rs:11`, `:20`) breaks th
 - `pincheck/lib.rs:483` (`named`)
 - `hwdef/lib.rs:483` (the hwdef MCU row)
 
-**Four other sites see the family and compile without a word:**
+**Five other sites see the family and compile without a word:**
 - `ir/solve.rs:53` and `ir/solve.rs:64` (`all_reserved` and its sibling) and `ir/offboard.rs:401` take `of(part).unwrap_or(Family::H7)`. A part no family holds is solved as the H7's (their own comment: "M2 replaces this default with a refusal").
 - `eda/schematic.rs:1763` is a `matches!(…, Some(Family::H7))`, which refuses every other family as `UnknownPart`.
 - `cli/main.rs:3869` (`mcu_family`) passes any held family through.
@@ -43,11 +43,11 @@ The arms the probe added:
 | 2 | B, validate | `SchemaViolation`: "missing field `bor_level`" | ST | The schema requires ST's BOR option-byte level (5101: `McuWire.bor_level` **S**) for every part. `core_supply` is the same (**S**) |
 | 3 | A + the H7 row copied as `RP2350A`, validate | `PowerPartsTableInvalid`: "more than one `mcu` row" (`ir/power_parts.rs:3247`) | ST | The table holds one MCU by construction. Callers already look rows up by part (`table.get(&spec.mcu.part)`, e.g. `solve.rs:88`, `names.rs:200`), so the guard is the only obstacle |
 | 4 | A, one guard relaxed, validate | `UnwitnessedAcknowledgementStale` on `PWR.CSR1` | H | No witness ledger exists for this part. The acknowledgements name ST registers, so a spec carrying them for an RP2350 is refused by name |
-| 4 | same, solve | `NoSerialPeripheral`: "the table offers no USART or UART with both TX and RX" (`ir/solve.rs:1971`, `ir/serial.rs:188`) | **ST, worded as a fact about the table** | The table does offer `UART0_TX/RX`. The solver only looks for the H7's eight names, `serial::PERIPHERALS` = `USART1`…`UART8`. I²C and SPI instances come from the table (`solve.rs:1928`, `instances(table, …)`), but serial ones come from the ST list. `serial::PERIPHERALS` is read at 15 more sites in `ir`, `svd-hal`, `twin` and `cli` (grep in WALK.md) |
+| 4 | same, solve | `NoSerialPeripheral`: "the table offers no USART or UART with both TX and RX" (`ir/solve.rs:1971`, `ir/serial.rs:188`) | **ST, worded as a fact about the table** | The table does offer `UART0_TX/RX`. The solver only looks for the H7's eight names, `serial::PERIPHERALS` = `USART1`…`UART8`. I²C and SPI instances come from the table (`solve.rs:1928`, `instances(table, …)`), but serial ones come from the ST list. `serial::PERIPHERALS` is read at 12 more non-test sites in `ir`, `svd-hal` and `twin` (17 with test modules; listed in WALK.md) |
 | 5 | C, UARTs derived, validate | `ok: true` | **LIE** | `validate` accepts the RP2350 spec with `bor_level: 3` and `core_supply: "ldo"`, both ST settings. It rests on the H7 row, but no gate asks whether the part has a BOR level or an LDO of ST's kind |
 | 5 | same, solve | `NoSerialPeripheral`: `GPIO0`, `GPIO4`, `GPIO8` "(no held structure) withheld as not FT at a connector (`AET-WO-4300i` D1)" | ST | The connector filter needs each pin's I/O structure as an **ST class** (`FT`, `TT`, `FT_a`… in `power-parts.json` `io.pins`), and five-volt tolerance is decided by `FT` |
 | 6 | C, the six GPIOs given the H7's `FT` code | `PowerPartsTableInvalid`: "`kind.mcu.io.pins.GPIO0` is not a canonical pin" (`ir/power_parts.rs:2943`) | ST | The loader parses ST's `P[A-K]<0..15>`. A second parser of the same shape is `svd-hal/board.rs:1902` `pin_name`, the board emitter's; a third, `svd-hal/lib.rs:163`, sits inside the ST XML parse and is family-scoped already |
-| 7 | C, `GPIO<n>` accepted, solve | `SerialClock`: "no kernel clock for `UART1` (RM0433 Rev 9 §8.7.21, `RCC_D2CCIP2R` at reset)" (`ir/serial.rs:201`) | ST | The UART's kernel clock is the H7's RCC mux |
+| 7 | C, `GPIO<n>` accepted, solve | `SerialClock`: "no kernel clock for `UART1` (RM0433 Rev 9 §8.7.21, `RCC_D2CCIP2R` at reset)" (raised at `ir/solve.rs:876`; the name-keyed match is `ir/serial.rs:202`–`204`) | ST | The UART's kernel clock is the H7's RCC mux |
 | 8 | C, UART0/1 given the H7 tree's `pclk1`, solve | `NoI2cTiming`: "`I2C0` … 0 Hz kernel clock gives any mode no `TIMINGR` (RM0433 Rev 9 §47.4.9)" (`ir/solve.rs:1266`) | ST | The I²C timing is ST's `TIMINGR` synthesis. **Also:** the probe's arm `"I2C0" \| "I2C1"` drew `unreachable_patterns` on `I2C1`. The RP2350's `I2C1` already matches the H7's `"I2C1"` arm and gets the H7's `pclk1` with no word. Instance names carry no family |
 | 9 | C, I2C0 given `pclk1`, solve | `SerialPortMismatch`: "… one of USART1 to UART8 … a console's baud one SERIAL0_BAUD maps back to, and the kernel clock, BRR …" (`ir/serial.rs:838`) | ST | The solved topology's own check holds the ST instance list again (`serial.rs:874`). It recomputes ST's `BRR` and judges the console baud against ArduPilot's `SERIAL0_BAUD` |
 | 10 | C, UART0/1 let through, solve | **exit 0** (`probe/solve-c9.out`) | **LIE** | See below |
@@ -60,13 +60,35 @@ The pin placement is right in shape:
 
 A FUNCSEL number fits `Pin.alternate_functions: BTreeMap<String, u8>` (`ir/lib.rs:1548`) and `PinAssignment.alternate_function` with no change of type. Only the name and the doc comment ("alternate-function number") are ST's.
 
-Every value around the placement is the H7's:
-- **`clock`:** `{"source": "HSI", "sysclk_hz": 64000000, "d1cpre": 1, "hpre": 1, "d1ppre": 1, "d2ppre1": 1, "d2ppre2": 1, "d3ppre": 1, "timpre": false, "vos": "scale2"}`. That's ST's RCC prescalers and VOS. The RP2350 has a ring oscillator, XOSC and two PLLs, and no VOS.
+Every value around the placement is ST's. They fall into three groups (adversarial pass, finding 8):
+- **The engine alone, no family asked, nothing injected:** `clock`.
+- **The engine's ST synthesis, fed the kernel clock the probe's own arms gave `UART1` and `I2C0`** (`serial.rs:205`–`206` and `solve.rs:1272` on the probe branch): `brr`, `timingr`.
+- **Echoed from the specification** (`solve.rs:515`–`516`): `bor_level` and `core_supply`. `validate` judged `bor_level` only against ST's range 0–3 (`ir/lib.rs:4105`).
+
+`pin_speeds` is a default, not a computation: `pin_speed` returns 0 for a net that is not an SPI line (`ir/solve.rs:846`–`849`), and the spec has none. So the `OSPEEDR` table was never consulted.
+
+The values:
+- **`clock`:** `{"source": "HSI", "sysclk_hz": 64000000, "d1cpre": 1, "hpre": 1, "d1ppre": 1, "d2ppre1": 1, "d2ppre2": 1, "d3ppre": 1, "timpre": false, "vos": "scale2"}`. That's ST's RCC prescalers and VOS scale. The held SVD shows the RP2350's tree as ROSC, XOSC, `PLL_SYS` and `PLL_USB`. Its core voltage is set by `POWMAN` `VREG.VSEL` (`RP2350.svd`, the `POWMAN` block), not by an ST-style VOS scale.
 - **`serial_ports.CONSOLE`:** `"kernel_hz": 64000000, "brr": 556`. `BRR` is ST's USART divider; the RP2350's UART is an Arm PL011, divided by `UARTIBRD`/`UARTFBRD`.
 - **`i2c_timings.I2C0`:** `"cr1": 0, "timingr": {…}`, three ST `TIMINGR` words. The RP2350's I²C is a Synopsys DesignWare block (`IC_SS_SCL_HCNT`/`LCNT`…).
-- **`bor_level: 3`, `core_supply: "ldo"`, `pin_speeds: {…: 0}`:** ST's `BOR_LEV`, ST's LDO/bypass row and ST's `OSPEEDR` grade.
+- **`bor_level: 3`, `core_supply: "ldo"`:** ST's `BOR_LEV` and ST's LDO/bypass row, echoed. The RP2350's brown-out threshold is `POWMAN` `BOD.VSEL` (SVD).
+- **`pin_speeds: {…: 0}`:** the default above, in the shape of ST's `OSPEEDR` grade.
 
-So with the gates the probe had to open, an RP2350 board solves to ST register words. In aet1325's F405 case they came out byte-identical to the H7's (bus 17:34Z). Each gate the probe opened was itself an ST answer (P2.4). Without the copied H7 row the run stops honestly at step 1. So the lie is reached only by a contributor who adds a power row and nothing else, which is the cheapest change and the likeliest first PR.
+So with the gates the probe had to open, an RP2350 board solves to ST register words. In aet1325's F405 case they came out byte-identical to the H7's, as reported on the bus at 17:34Z (`~/.cache/aet-bus/aet3310.md`); I did not recheck that here. Each gate the probe opened was itself an ST answer (P2.4). Without the copied H7 row the run stops honestly at step 1. After that, every refusal it met (steps 3–9) stands on an ST name, the UART list, the `P[A-K]n` rule or the RCC mux, not on a family check. So a contributor who teaches those gates the RP2350's names, the natural first PR, reaches step 10's output without ever being told the clock, `BRR` and `TIMINGR` are ST's. For a same-vendor F4, aet1325 reported that the row and the guard alone reach it.
+
+## Not probed
+
+The spec dropped SPI, so these gates were never exercised:
+- the `OSPEEDR` table (`ir/speeds.rs`);
+- the SPI clock limits in `vos::limit_hz`;
+- the SPI timing and ceiling gates.
+
+Also not run:
+- `pincheck` (its arm was added but not called), `hwdef` and `svd-hal/board.rs`;
+- the twin's `simulate`;
+- `mcu.supply` with any `power` other than `null`.
+
+The probe's `GPIO<n>` arm admits n ≤ 47, which is permissive. The RP2350A's GPIO count is the datasheet's, not held (`pins.tsv`).
 
 ## `generate` (beyond the WO's two commands, for the record)
 
