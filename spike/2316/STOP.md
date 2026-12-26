@@ -1,4 +1,4 @@
-# AET-WO-2316 STOP: no setting makes lock-step re-runs stable on today's Renode pin
+# AET-WO-2316 STOP: no setting tried makes lock-step re-runs stable on today’s Renode pin
 
 **The stop:** WO §8, "two runs differ under every setting tried". Ruled at 15:10Z: "If S3′ doesn't close, stop: the WO's record goes up for the owner's ruling on `INV-04`." The table is RESULTS.
 
@@ -20,14 +20,15 @@
 | S4, the next Renode pin | not run (ruled 15:10Z) | — | — | — |
 | the 25 s run (base) | 1 | — | 1 (F1b's whole trace, `76be2bdd`) | 1 of 1 |
 
-- **The branch is close to even:** 10 against 8 over 2316's 18 runs, and 11 against 12 with 2315's five. It is not the 1-in-5 that 2315's sample suggested.
+- **The branch is common.** The rate is the baseline's: **4 of 11 (p ≈ 0.36)**, so two runs differ with probability 2p(1 − p) ≈ 0.46. The pooled counts (10 against 8 over 2316's 18 runs; 11 against 12 with 2315's five, which share the input up to the split) are counts, not a rate: S1 and S3′ stop at their first change, so each holds both branches by construction. Either way it is not the 1-in-5 that 2315's sample suggested.
 - **The baseline had power** (amendment: "STOP states the no-op chance from the measured p"). With p = 4/11 = 0.36, a setting that changed nothing would give 11 identical runs with probability (1 − p)^10 = 0.011. Counting both branches, the chance that all 11 land on one branch is 0.007. A close here would have meant something.
 - **Not the host-thread warnings:** `Thread has been woken up` falls at different instants in runs of the same class, two runs on one branch had none, and none falls within 10 ms of the split.
-- **Not the settings Renode offers:**
+- **Not the settings tried:**
   - serial execution changes no byte of either branch;
   - one host core for all of Renode's threads changes none either;
   - the CPU is already at a fixed 100 MIPS.
   - What chooses the branch is not identified.
+  - **Not tried, found at source** (renode-infrastructure `cd4b002a`). The source read looked for the WO's S1–S3 only, so these were not searched for and are untested: the time source's `AdvanceImmediately` (`TimeSourceBase.cs:315`, set by `MonitorTimeExtensions.cs:18-48`), and the CPU's `MaximumBlockSize`, `ChainingEnabled` and `TbCacheEnabled` (`TranslationCPU.cs:882`, `:869`, `:843`).
 - **What differs between the branches to 10 s:**
   - DShot timing (every transfer after 8.137 s shifts by 1,471 ns) and the telemetry bytes (`usart1.bin` from byte 9,181).
   - ExecutedInstructions: 338,484,186 against 338,462,660.
@@ -38,21 +39,21 @@
 **Does a lock-step flight verdict need re-run stability, or is replay from the run's own trace enough?**
 - `INV-04`'s text is replay from the run's own trace (`docs/northstar.md:92`).
 - Replay held in all 18 runs here, and in every 2315 run.
-- Re-run stability does not hold, under any setting this pin offers.
+- Re-run stability does not hold under any setting tried on this pin (§1 lists what was not tried).
 
 **One measurement is missing for that ruling.** No run on the `cd94775a` branch has flown `flight25b` to 25 s. F1 took that branch but had another input after 9.63 s. Every 25 s flight of this input (F1b, F2b, grow) took the other branch. So whether the two branches give the same flight outcome (lift-off, hover band, touch-down, disarm) is still not measured.
 - 2315 STOP §8 sent it to C0. C0's runs, at 10 s, end before the motors start.
-- **Proposed, not run:** 25 s runs of the base until one lands on `cd94775a`, at about 1,400 s lock-held each. The branch is close to even, so one or two runs is expected, about 25–50 min in all.
+- **Proposed, not run:** 25 s runs of the base until one lands on `cd94775a`. The branch shows in Renode's log at 8.1338 s, about 5 min into a run, so a run on the other branch can be stopped there. With p ≈ 0.64 for `cd94775a`, the expected cost is about 25–35 min lock-held.
 - Its outcome against F1b's envelope (`spike/2315/RESULTS.md`, F1b) would show whether an outcome gate (2315 STOP §8) passes both branches.
 
 ## 3. What C1 inherits
 
-- **No setting to state.** C1's determinism stop ("two runs, one trace", `spike/2315/STOP.md` §5) would fire on about half its runs on this pin, whatever setting C1 chose.
+- **No setting to state.** C1's determinism stop ("two runs, one trace", `spike/2315/STOP.md` §5) would fire on about half of its pairs (2p(1 − p) ≈ 0.46) on this pin, under any setting tried here.
 - **If the owner rules that replay is enough:**
   - C1 gates on replay of each run's own trace plus an outcome envelope, as 2315 STOP §8 proposed;
   - the `cd94775a` 25 s run in §2 is the check that the envelope holds on both branches.
 - **If re-run stability is required:** it needs a change below the settings, which is a later work order:
   - a Renode pin that removes the branch (S4, not run here, and a Tviburi re-bind if it lands, `container/check-tviburi.sh:20`);
   - or the in-Renode route (`spike/2315/STOP.md` §2).
-- **Row 1461:** still open. No setting gave identical traces, and the CLI's `not_rerun_stable` list stays as it is; only a build removes it.
+- **Row 1461:** still open. No setting tried gave identical traces, and the CLI's `not_rerun_stable` list stays as it is; only a build removes it.
 - **F-GROW:** still open. Wall per virtual second rises 2.9× over 25 s at flat load (RESULTS P3.8).

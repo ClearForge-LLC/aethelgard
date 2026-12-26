@@ -12,6 +12,7 @@ Every run is `flight25b` at 100 µs, mode (a), from 2315's CLI capture `cli12/2`
 | S3′ | Renode on host core 0 (`CPUS=0`; ruled 15:10Z), affinity `0` read on r01's Renode | 3 | 1 | 2 (r01, r02) | 1 (r03) | **out**: r03 differs |
 | S4 | the next Renode pin | 0 | — | — | — | **not run** (ruled 15:10Z) |
 | grow | F-GROW: one 25 s run, today's settings | 1 | 1 | — | 1 (`76be2bdd`, F1b's whole trace) | — |
+| smokes | 0.5 s each of base, s1 and s2 (step 0 item 5), not counted | 3 | step 0 | — | — | `replay_ok` in each; setup and read-backs checked (`out/step0.txt`, `out/smoke/`) |
 
 **Every run lands on one of two traces to 10 s, byte for byte,** whatever the setting:
 - `cd94775a…` / `4d25995a…`: 10 runs;
@@ -23,7 +24,7 @@ They split at event 19,900, a DShot transfer end on `m1`: **8,137,749,890 ns aga
 
 So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
 
-**S1's and S3′'s "1 of 3" are where a batch stopped, not rates:** a setting is out at its first differing run (WO §3). The branch rate is read from the baseline and from all 18 runs: 10 against 8. With 2315's five (F1 on one branch; F1b, F2b, S0 and F3 on the other), it is 11 against 12.
+**S1's and S3′'s "1 of 3" are where a batch stopped, not rates:** a setting is out at its first differing run (WO §3). The rate is the baseline's, 4 of 11 (p ≈ 0.36). The pooled figures are counts, not a rate, because S1 and S3′ stop at their first change: 10 against 8 over 2316's 18 runs, and 11 against 12 with 2315's five (F1 on one branch; F1b, F2b, S0 and F3 on the other), which share the input up to the split.
 
 ## The baseline (PREDICTIONS §1)
 
@@ -57,8 +58,8 @@ So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
 - **The comparator** passed its plants: F1/F1b at 19,900, t1/t2 identical, the flipped byte found (`out/step0.txt`).
 - **Each setting was applied.**
   - S1 read back `True` in every run.
-  - S3′ was read on r01's Renode, pid 3,731,955: `taskset -pc` gives `0`, and all 12 thread lines read `Cpus_allowed_list: 0` (`out/s3p/affinity.txt`). The listing counted 13 threads, so one thread ended between the count and the reads. r02 and r03 ran in the same pinned container (`cpus=0` in `out/caps.log`). The loop shared core 0 with Renode.
-- **No setting moved the firmware:** S1's and S3′'s runs equal a baseline class byte for byte.
+  - S3′ was read on r01's Renode, pid 3,731,955: `taskset -pc` gives `0`, and all 12 thread lines read `Cpus_allowed_list: 0` (`out/s3p/affinity.txt`). The listing counted 13 threads against 12 status lines; *inferred, not checked:* one thread ended between the two reads. r02 and r03 ran in the same pinned container (`cpus=0` in `out/caps.log`). The loop shared core 0 with Renode.
+- **No setting tried moved the firmware:** S1's and S3′'s runs equal a baseline class byte for byte.
 - **S3′'s and grow's captures** are links to `cli12/2`, not `setting.sh` copies, because neither adds a monitor line. Their `setup.cmds` equal base's once paths are normalised.
 - **Host conditions:** the baseline spans 3 batches at load 8–15 and MemAvailable 40–43 GiB.
 
@@ -71,7 +72,7 @@ So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
 | P3.3 | a 10 s run's whole wall: 300–650 s | 280–383 s ✗ (3 under) |
 | P3.4 | S1 within ±15 % of the baseline | 287–349 s against a mean of 325 ✓ |
 | P3.5 | S3′ 1.3–2.5× slower, 600–1,500 s | **397–405 s, 1.24×** ✗. Also the steadiest setting: 0–5 s at 33.1–33.3 in all three runs |
-| P3.6 | Renode's share 0.94–0.98 | 0.942–0.964 ✓ |
+| P3.6 | Renode's share 0.94–0.98 | over 5–10 s, 0.942–0.964 in every run ✓. Outside it elsewhere: 0.99 over 0–5 s, and 0.93 after 15 s in the 25 s run ✗ |
 | P3.7 | slope over 5–10 s +1 to +5 s per virtual second per second | −0.3 to +4.1; 9 of 11 in range ✗ (one-second differences are noisy) |
 | P3.8 | the 25 s run rises the whole way, 20–25 s at 1.2–1.7× the 5–10 s figure | 27.7, 47.3, 58.1, 61.7, 79.5 ✓; 1.68× ✓, at load 7–17 |
 | P3.9 | the 25 s run's `trace_sha256` equals F1b's, p 0.6 | ✓ `76be2bdd…`, and `state.tsv` identical |
@@ -88,3 +89,27 @@ So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
 | P4.3 | 7–11 batches | 6, plus step 0's container ✗ |
 | P4.4 | 140–260 lines of 500 | 214 (eight scripts, 171 lines, and the 43-line patch) ✓ |
 | P4.5 | 2–4 GB in the cache | 1.8 GB ✗ |
+
+## The commands behind the claims
+
+On the record branch, from `spike/2316/`:
+- **The classes:** `awk -F'\t' 'NR>1{print substr($9,1,8)}' out/tally.tsv | sort | uniq -c`.
+- **Wall per virtual second over a span** (here 5–10 s, with Renode's share): `awk -F'\t' 'NR>1{w[$1]=$2; r[$1]=$3} END{print (w[10]-w[5])/5, (r[10]-r[5])/(w[10]-w[5])}' out/runs/base/r01/seconds.tsv`.
+- **Replay and `end_reads`:** `jq -r '.replay_ok, .end_reads' out/runs/*/*/summary.json`.
+- **The woken instants:** `cat out/runs/*/*/woken.txt`.
+
+On Furnace, from `~/.cache/aet-2316/` (each file is named with its sha256 in `out/digests.txt`):
+- **The split instant:** `od -A n -t u1 -j 299267 -N 8 runs/base/r01/trace/trace.cbor`, which reads m1's 8-byte big-endian timestamp.
+- **The log's first difference:** `grep -v -e 'Including script' -e 'Machine paused' -e 'Machine resumed' -e 'Thread has been woken up' runs/base/r01/renode.log`, with the run path replaced by `RUN/`, then `cmp` against the same for r04.
+- **`tracediff`:** `/scratch/forge/aethelgard-2316-loop/target/aet2316/release/tracediff runs/base/r01/trace plants/F1/trace`, with the sha256 from `out/binaries.txt`.
+
+**The 2315 files that `out/compare.txt` reads:**
+
+| file | sha256 |
+|---|---|
+| `~/.cache/aet-2316/plants/F1/trace/trace.cbor` | `917f64f6ad22b6182dada1da7edcf58038c3faaca35300bdc87a99e1ca3ae654` |
+| `~/.cache/aet-2316/plants/F1b/trace/trace.cbor` | `76be2bdd10f27cdfb85b42734367481068291b263d88a91e6ee4ebe7517039ac` |
+| `~/.cache/aet-2315/runs/F1/usart1.bin` | `a23e2ce4168cdbb9cf7ba61985b2ff865bb3446af31869cc94106e9521f76ab8` |
+| `~/.cache/aet-2315/runs/F1b/usart1.bin` | `d320284f2a2ec66cf93d7e382186ff021bba60cd81ae506999c661e1e0a35d28` |
+| `~/.cache/aet-2315/runs/F1/state.tsv` | `976ac08c06c2b8a0ee0250f4ad1ba9e9854f37189491ca90577de548c851c8d9` |
+| `~/.cache/aet-2315/runs/F1b/state.tsv` | `14bd837a94159a5f07998b76c2f08358a3366cd224a9afd3dc69e910de9042db` |
