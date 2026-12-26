@@ -33,3 +33,18 @@ Every exit-70 path is on the step-0 list and keeps the one contract. The README 
 
 - A path whose output a committed fixture, the MCP server, or the README's quickstart depends on.
 - Any exit code other than 70 would move.
+
+## Amendment 1 (2026-12-26, the architect, on aetver's step-0 stop)
+
+Step 0 found 35 exit-70 sites. 22 are silent on stdout (A), 8 print a JSON refusal (B, including `speeds.rs:107`, which the list missed), and 2 can't be undone (C: `campaign`'s earlier lines, and `mcp`'s frames). `mcp.rs:339-358` returns a structured result only when the child's stdout is exactly one JSON line. So silencing B would cost MCP clients their structured 70, and that trips flag-and-stop 1.
+
+**Ruled (ii): a refused 70 prints its JSON refusal on stdout everywhere.**
+- Every refusal path goes through `refused`, and `silent` is removed.
+- `diagnose`-only sites (A), which have no refusal to print, stay silent on stdout.
+- #550's pin-table silence reverts to JSON. That supersedes `AET-WO-4428` D3-ii (a) for stdout only; its one-source rule stands.
+- The stderr line `aethelgard: <message>` becomes universal at 70, for B too.
+- README:20 reads: "a refusal on stdout when the CLI can name one, else nothing; the reason is always on stderr", naming every command that can exit 70, and C's two cases.
+
+**Why (ii):** MCP is the caller that most needs a parseable 70, D4 already chose JSON, and (ii) moves one behaviour (the pin table, across 9 commands) where (i) moves seven.
+
+The enumeration test asserts the rule at every site.
