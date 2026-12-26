@@ -63,7 +63,7 @@ Concretely:
   - It judges a foreign firmware the way it judges unmodified ArduPilot today: by what the models witness, never by trusting the firmware's own report.
   - It generates board configuration only for firmware ecosystems it has added, one at a time (ArduPilot's hwdef is the first).
   - It writes no operating system (`NG-01`).
-- **The board is the builder's own, its shape included** (Scotty, 2026-12-26: a custom board "fed to Ethelgard and then populated" is "an addition that should be fundamental").
+- **The board is the builder's own, its shape included** (Scotty, 2026-12-26: a custom board "fed to Ethelgard and then populated" is "an addition that should be fundamental"; people who design their own boards for fabrication, hobbyists included, may want custom shapes). Shaped outlines may come after the rectangle and the retry; the intent is durable.
   - The builder gives the board: its size and outline (lines, arcs, internal cutouts and slots), its mounting holes, its fixed parts and its keep-outs. Aethelgard places the specification's parts and wires them inside that board, and judges the result. It never resizes or reshapes the board to make the design fit.
   - A refusal to fit says what was searched: the layouts tried, within a declared budget, and the nearest miss. One failed layout is never reported as "no layout fits".
 - **Families are added, not rewritten.** Each new chip family or firmware ecosystem arrives as data and adapters behind the one specification (`INV-08`). The intermediate representation never becomes one vendor's register map (§6).
