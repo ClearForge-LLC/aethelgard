@@ -5,9 +5,9 @@
 - So there is no Renode boot log. Everything below is held statically, from the built ELF, the SVD and the bootrom release, and nothing in it is a boot result.
 - The 90-minute platform clock never started.
 
-## What is ready to run
+## What is staged (unloaded, untested)
 
-The driver is `twin/run-twin.sh`; the copy it runs is at `/scratch/forge/aet-5104-work/twin/`.
+Renode has never loaded the platform or run the driver. The driver is `twin/run-twin.sh`; the copy it runs is at `/scratch/forge/aet-5104-work/twin/`.
 - It has passed `bash -n`, and every `/work` input is present: `rp2350-min.repl`, `stub.bin`, `hello_uart.bin`, `bootrom-combined.bin`.
 - It runs four cases, each for 0.5 s of virtual time, in the pinned image under `capped-run --mem 6G`:
 

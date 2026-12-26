@@ -2,7 +2,7 @@
 # Sources: RP2350 Datasheet, RP-008373-DS-4, build date 19/11/2026, build version f6dffdf503a8,
 #   sha256 b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537 (~/.cache/aet-bus/relay/rp2350/).
 #   Table 1674 "GPIO pins", PDF pages 1333-1334 (printed 1332-1333): pin numbers and pad type.
-#   Table 677 "GPIO Bank 0 Functions", PDF pages 541-542 (printed 540-541): the function grid, cross-checked.
+#   Table 677 "GPIO Bank 0 Functions", PDF pages 541-542 (printed 540-541): the function grid, checked by column.
 #   Pad types, PDF page 1332 (printed 1331): "Digital IO (FT)" is Fault Tolerant, 5.5 V only with IOVDD at 3.3 V.
 #   RP2350.svd, pico-sdk 2.3.1, sha256 e75578fbc6aee06ddf875fd2fe71d7ab59fc19fb406c7eed58849a6c8cf491fd:
 #   IO_BANK0 GPIOn_CTRL.FUNCSEL, the function number per pin.

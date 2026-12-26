@@ -30,7 +30,7 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | `WALK.md` | 21 rows: 8 fit, 7 adapter, 4 rewrite, 2 split; the 13 non-test readers of `serial::PERIPHERALS` |
 | `PROBE.md`, `probe/` | the probe's gates and answers; the specs, their outputs, and `probe.patch` (178 lines; the throwaway branch's diff, without `power-parts.json`) |
 | `TABLE.md` | the headline, 22 places by class, Farfield, the proposed order |
-| `pins.tsv`, `pins.py` | the held pin table: 48 GPIOs, both packages; datasheet Tables 1674 and 677, cross-checked against `RP2350.svd` |
+| `pins.tsv`, `pins.py` | the held pin table: 48 GPIOs, both packages; datasheet Tables 1674 and 677, checked against `RP2350.svd` by column (F1–F3 in order, F11 last; three column mutants each fail it) |
 | `INPUTS.md` | every fetched input and relayed document, by URL, tag and sha256; `hello_uart.elf`'s sha256 |
 | `pdftext.py` | a minimal PDF text reader, because no PDF tool is installed on Furnace. Text goes to `/scratch` and is never committed |
 | `TWIN.md`, `twin/` | the twin: not run (lock held), the static facts, and the platform and driver ready to run |
@@ -51,7 +51,7 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | P3.1 | `cortex-m33`, no RP2 file | **not run** | the survey is the run's first step |
 | P3.2 | PL011 serves `stdio_uart` | **not run** | |
 | P3.3 | bootless boot needs 3–6 tagged status bits | **not run** | `TWIN.md` lists four candidate polls, held statically |
-| P3.4 | 40–90 lines of `.repl` | **miss** | 22 lines (`twin/rp2350-min.repl`); no `.resc`, because the driver passes the commands inline |
+| P3.4 | 40–90 lines of `.repl` | **not run** | 22 lines before any tag (`twin/rp2350-min.repl`). The tags a run adds are platform content, and Renode has never loaded it |
 | P3.5 | boots within 90 min, 60 % | **not run** | the clock never started |
 | P3.6 | the bootrom is needed for nothing before `main` | **miss, before any run** | `hello_uart` links `rom_func_lookup`, called from three `__preinit_array` entries (INPUTS.md). So a bootless load must answer the ROM table |
 | P4.1 | the radio is a CYW43439 module on a PIO bus; no Farfield change | **partial** | PIO and no change at the seam: hit (pico-sdk `cyw43_bus_pio_spi.c`). Not a certified module: the CYW43439 is chip-down with a licensed antenna (Pico 2 W datasheet p. 5) |
@@ -68,13 +68,13 @@ Builder aet3310, 2026-12-26, kickoff 17:05Z. Branch `wo/aet-5104-rp2350-spike` f
 | `pins.tsv` | 30–50 data rows | 48 | hit |
 | `probe.patch` | 30–120 | 178 | miss |
 | `PROBE.md` | 40–90 | 99 | miss |
-| `.repl` + `.resc` | 45–110 | 22 | miss |
+| `.repl` + `.resc` | 45–110 | 22, before any tag | not run |
 | `TABLE.md` | 50–120 | 99 | hit |
 | `FEEDBACK.md` | 90–160 | 132 | hit |
 
 **Tally:**
-- P1–P5: 3 hits, 5 partials, 6 misses, and 4 rows (P3.1, P3.2, P3.3, P3.5) not run.
-- P6: 4 hits and 4 misses.
+- P1–P5: 3 hits, 5 partials, 5 misses, and 5 rows (P3.1–P3.5) not run.
+- P6: 4 hits, 3 misses, and 1 not run.
 
 Two misses are structural:
 - R 7, not ≤ 5: ST's meanings sit in the solved schema itself, not only in name-keyed functions.
@@ -94,7 +94,7 @@ Two misses are structural:
 
 ## Adversarial pass
 
-One fresh subagent, given the records and main's code, not my conclusions. 14 findings; I spot-checked each against the code before applying it (commit `d4f3832a`). The ones that changed a claim:
+One fresh subagent, given the records and main's code, not my conclusions. I checked each finding I applied against the code first (commit `d4f3832a`). The ones that changed a claim:
 - **The headline overstated what reaches it.** It is six gates opened, each on an ST name, not "a power row and nothing else". aet1325's F405 needs only the row and the guard.
 - **What each lie rests on:**
   - the clock is the engine alone;
@@ -107,7 +107,7 @@ One fresh subagent, given the records and main's code, not my conclusions. 14 fi
 
 A second check, by the advisor, covered the claims added with `pins.tsv` (commit `af764390`):
 - pin positions *are* read (`solve.rs:717`, `pin_devices.rs:2209`), just not on the probe's path;
-- the IR already holds ST's FT as supply-relative data, so the RP2350's two-condition rule is a missing field, not a new mechanism;
+- the IR already holds ST's FT as supply-relative data. A row of 3630 above the supply with a 5500 ceiling reproduces the RP2350's two stated points, so FT is data plus an `is_ft` sibling. This corrects my own first reading, which said a field was missing;
 - the radio bus is PIO, per the SDK.
 
 ## Reduction pass (diff)
@@ -118,7 +118,13 @@ A second check, by the advisor, covered the claims added with `pins.tsv` (commit
 
 ## Gates
 
-- `bash ci/route.sh check ci/docs-tests.tsv` and `bash ci/test-route.sh` pass. The branch routes as code, because `spike/` holds `.py` and `.tsv` files, as on main.
+- `bash ci/route.sh check ci/docs-tests.tsv` and `bash ci/test-route.sh` pass. `route.sh classify` on `git diff --raw -z origin/main...HEAD` gives `class=code`: 41 of 42 paths, because `spike/` is not on the docs-only list. So CI runs the full suite on a records-only diff.
+- **The hash list holds.**
+  - `fab/sentinel-01-bench/ORDERED.sha256` passes `sha256sum -c` at this head.
+  - `git diff origin/main...HEAD -- fab/ '*verdict*'` is empty.
+  - `hello_uart.elf` and `RP2350.svd` re-hash to their INPUTS.md values.
+  - The five relayed documents pass their own `SHA256SUMS`.
+- The WO on main (`docs/work-orders/AET-WO-5104.md`, after #546) is byte-identical to the copy I worked from.
 - The `RUL-23` ratchet scans only `crates/*/src`, so `probe.patch` is outside it.
 - `git diff --stat origin/main...HEAD`: only `spike/5104/` and this file.
 - No crate code changed.
@@ -126,7 +132,7 @@ A second check, by the advisor, covered the claims added with `pins.tsv` (commit
 ## Findings for the next work orders
 
 - **F1, the headline:** propose the refusal of ST meanings for families other than the H7 as the first WO (TABLE.md, order 1).
-- **F2:** `io.families` has no field for a limit stated at one supply. The RP2350's FT needs one (TABLE place 10). Its pad erratum (datasheet PDF page 1360) says errata will need to be data too.
+- **F2:** the RP2350's FT fits `io.families` as a data row (3630 above the supply, 5500 ceiling). But between IOVDD 0 V and 3.3 V the row extrapolates values the datasheet never states. Whether a limit stated only at certain supplies may be interpolated is a ruling for the pin-table WO (TABLE place 10). Its pad erratum (datasheet PDF page 1360) says errata will need to be data too.
 - **F3:** the probe's `GPIO<n>` arm took n ≤ 47, the QFN-80 range. A real arm takes the range from the package (0–29 on QFN-60, `pins.tsv`).
 - **F4:** the full-suite lock queue held this WO's 15-minute Renode run for more than 3 h 20 min (17:54Z to past 21:15Z) (holder: another builder's live pre-push). A records-only spike's short capped container has no lane of its own.
 - **Not held:** the Pico 2 (non-W) schematic (no PDF at its URL). *Hardware design with RP2350*, the Pico 2 datasheet and the Pico 2 W schematic were relayed and not needed.
