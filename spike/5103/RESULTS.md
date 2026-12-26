@@ -67,6 +67,8 @@ B5 had to be a rename, not a second row: `power_parts.rs:3247` refuses **more th
 | + B7 | as above | as above | **accepted, with the H7's symbol, footprint and pad map** (`f405.B7.emit.out`) | refused by name, `SpeedTableMismatch` (`f405.B7.generate.out`) |
 | + B8 | **accepted** (`f405.B8.validate.out`) | accepted, unchanged (`f405.B8.solve.out` = B6's) | accepted, as B7 | **accepted, with the H7's firmware and platform** (`f405.B8.generate.out`) |
 
+**A second variant, P4's hard case:** `runs/f405-pe2.json` is `f405.json` with `i2c_buses[0].sda.pin` set by hand to `PE2`, a ball the LQFP-64 lacks. At B8, `solve` refuses it by name: `UnknownPin`, "names pin `PE2`, which the pin table does not have" (`runs/f405-pe2.B8.solve.out`). That is honest, because the pin table is the F405's own.
+
 The `solve` topologies were diffed key by key against the H7's (`runs/h7.solve.out`): two keys differ, `mcu` and `specification_sha256`.
 
 ## The twin

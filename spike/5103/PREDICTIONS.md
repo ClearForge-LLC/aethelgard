@@ -71,7 +71,7 @@ Predictions under those arms:
 | P1 | **Mostly right.** | 4 E0004s, not 5: `ir/tests/family.rs` uses `assert_eq!`, not a `match`. The three silent sites and the `unwrap_or` defaults were as named. |
 | P2 | **Right.** | `PowerPartUnknown` at `mcu.part`, on main and on the probe. |
 | P3 | **Wrong.** | `validate` did not accept under the planned arms. Three more had to move first: the single-MCU rule (`power_parts.rs:3247`), the pin-table loader's three H7 constants, and the speed table's part, through the witness ledger. With them, it accepted. |
-| P4 | **Right, but untested on the hard case.** | `sentinel-01-minimal`'s solved pins all exist on the LQFP-64 with the same AF numbers. No hand pin fell on a missing port, so the honest refusal was not exercised. |
+| P4 | **Right.** | `sentinel-01-minimal`'s solved pins all exist on the LQFP-64 with the same AF numbers. In the hard case, a variant with a hand pin on `PE2` (`runs/f405-pe2.json`), `solve` refuses by name as `UnknownPin`. |
 | P5 | **Right, and wider than predicted.** | The whole `clock` object, `core_supply`, the UART BRR, SPI's `per_ck`, I2C's `TIMINGR` and the output speeds are the H7's. Two keys differ from the H7 topology: `mcu` and the specification hash. |
 | P6 | **Wrong in kind.** | The AF numbers came from the F405's own table, and they are right. The lie was in the kernel clocks feeding the timings, not in the AF numbers. |
 | P7 | **Right, with one wrong detail.** | The H7's register words, header and platform, with no refusal. But the linker script's map is right for the F405 by coincidence: 1 MB of flash at `0x08000000`, and 128 KB at `0x20000000`, which is not AXI SRAM. The target triple is the same, and right for an M4F. |
