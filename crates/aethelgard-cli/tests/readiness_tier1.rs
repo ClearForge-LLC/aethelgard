@@ -939,3 +939,77 @@ fn a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name() {
         r.message
     );
 }
+
+/// `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: the bound board stitches the
+/// ground its sense keep-out strands, each stitch joined on the `GND` plane
+/// alone and the one the board derives; a board with no bound monitor has
+/// none. A stitch moved, on another net, standing in the keep-out, or a via
+/// joining the sense branch, is refused by name, as `extract` reads it.
+#[test]
+fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_by_name() {
+    let text = board03_bound();
+    let stack = bound_stack();
+    let read = aethelgard_eda::extract::read(text, &stack).unwrap();
+    let stitches = aethelgard_eda::route::connectivity(&read.board, &read.routed).unwrap();
+    let at: Vec<(i64, i64)> = stitches.iter().map(|v| v.at).collect();
+    assert_eq!(
+        stitches,
+        aethelgard_eda::pour::stitches(&read.board, &read.routed, &at)
+    );
+    assert_eq!(at, [(81_875_000, 51_000_000)], "{stitches:?}");
+    let u = aethelgard_eda::extract::read(board03_unbound(), &Stack::of(&unbound().0).unwrap())
+        .unwrap();
+    assert!(
+        aethelgard_eda::route::connectivity(&u.board, &u.routed)
+            .unwrap()
+            .is_empty()
+    );
+    let refused = |text: &str| {
+        let e = aethelgard_eda::extract::read(text, &stack)
+            .err()
+            .expect("must refuse");
+        format!("{}: {}", e.kind, e.message)
+    };
+    let via = "\t(via\n\t\t(at 81.875 51)\n";
+    assert_eq!(text.matches(via).count(), 1);
+    let block_end =
+        text.find(via).unwrap() + text[text.find(via).unwrap()..].find("\n\t)\n").unwrap() + 4;
+    let block = &text[text.find(via).unwrap()..block_end];
+    let with = |b: &str| text.replacen(block, b, 1);
+    let added = |x: &str, y: &str| {
+        let extra = block
+            .replace("(at 81.875 51)", &format!("(at {x} {y})"))
+            .replace("(uuid \"", "(uuid \"0");
+        text.replacen(block, &format!("{block}{extra}"), 1)
+    };
+    let on_supply = block
+        .replace("(net \"GND\")", "(net \"VDD_3V3\")")
+        .replace("(size 0.72)", "(size 0.75)");
+    for (board, want) in [
+        (
+            with(&block.replace("(at 81.875 51)", "(at 82 51)")),
+            "NetLabelsDisagree: via (82000000, 51000000) is joined on the `GND` plane alone and is not one of the board's stitches",
+        ),
+        (
+            with(&on_supply),
+            "NetLabelsDisagree: via (81875000, 51000000) on `VDD_3V3` is joined on one layer: only a stitch of `GND`, the F.Cu pour's net, may be",
+        ),
+        (
+            added("81.625", "60"),
+            "NetLabelsDisagree: stitch via (81625000, 60000000) stands in the pour keep-out `sense U32.1`",
+        ),
+        // on the branch's track: inside its keep-out, or, at a track's end,
+        // the branch's own via, whose keep-out the board does not carry
+        (
+            added("81", "60"),
+            "NetLabelsDisagree: stitch via (81000000, 60000000) stands in the pour keep-out `sense U32.1`",
+        ),
+        (
+            added("81", "50.125"),
+            "BoardUnreadable: the board's 1 pour keep-out(s), [\"sense U32.1 on F.Cu\"], are not the 2 its sense branches derive",
+        ),
+    ] {
+        let e = refused(&board);
+        assert!(e.starts_with(want), "{e}");
+    }
+}

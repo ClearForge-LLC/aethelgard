@@ -1530,6 +1530,43 @@ fn check_kicad(
         }
         _ => None,
     };
+    // `AET-WO-4427` (a), ruled (C) 2026-12-26T19:00Z: a board whose copper
+    // carries stitch vias (`route::connectivity`) is saved after KiCad's
+    // refill, in this check's own scratch copy, and each stitch's `F.Cu`
+    // join is judged on that fill (`fill::unjoined`): credited only as
+    // measured, and refused by name where it is missing. The input is never
+    // saved (`RUL-03`); a board with no stitch runs as before.
+    // On a board whose sense branches derive an `F.Cu` keep-out, a board the
+    // via judge refuses is refused here too, by its reason: its stitches
+    // cannot be judged (`extract` refuses it alike).
+    let stitches = match (&declared, &board) {
+        (Some(stack), Some(tree)) if matches!(check, kicad::Check::Drc) => {
+            match aethelgard_eda::route::read(tree, stack) {
+                Ok((b, r))
+                    if aethelgard_eda::route::sense::rects(&b, &r)
+                        .iter()
+                        .any(|(_, l, _)| *l == aethelgard_eda::route::Layer::F) =>
+                {
+                    aethelgard_eda::route::connectivity(&b, &r).map_err(|message| run::Stop {
+                        code: EXIT_UNREADABLE,
+                        kind: "NetLabelsDisagree",
+                        id: None,
+                        message,
+                    })?
+                }
+                _ => Vec::new(),
+            }
+        }
+        _ => Vec::new(),
+    };
+    let held = if stitches.is_empty() {
+        None
+    } else {
+        Some(
+            run::Writable::open(&scratch.tool, Path::new(&check.copy_name()))
+                .map_err(|e| run::Stop::sandbox("uid", e))?,
+        )
+    };
     let tool = run::Tool::find("kicad-cli")?;
     let invocation = |args: Vec<OsString>, status: &str| run::Invocation {
         tool: &tool,
@@ -1540,7 +1577,7 @@ fn check_kicad(
         status: scratch.root.join(status),
         read_only: tool.dirs(),
         read_write: Vec::new(),
-        writable: Vec::new(),
+        writable: held.iter().collect(),
     };
     let version = version(invocation(run::args(["version"]), "status-version"))?;
     let report = scratch.tool.join("report.json");
@@ -1552,6 +1589,9 @@ fn check_kicad(
     if matches!(check, kicad::Check::Drc) {
         args.push("--refill-zones".into());
     }
+    if held.is_some() {
+        args.push("--save-board".into());
+    }
     if schematic.is_some() {
         args.push("--schematic-parity".into());
     }
@@ -1562,6 +1602,29 @@ fn check_kicad(
     let code = out.code("kicad-cli")?;
     let mut findings = kicad::judge(check, code, &scratch.tool, &report, &version)?;
     findings.extend(power_findings);
+    if held.is_some() {
+        let bytes = run::tool_output(
+            "kicad-cli",
+            "saved board",
+            &scratch.tool,
+            &input.copy,
+            MAX_INPUT_BYTES,
+        )?;
+        let saved = String::from_utf8(bytes)
+            .map_err(|_| "the saved board is not UTF-8".to_owned())
+            .and_then(|t| aethelgard_eda::saved::zones(&t))
+            .map_err(|e| run::Stop::tool_error("kicad-cli", format!("the saved board: {e}")))?;
+        findings.extend(
+            aethelgard_eda::fill::unjoined(&saved, &stitches)
+                .into_iter()
+                .map(|message| verdict::Finding {
+                    kind: "StitchNotJoined".to_owned(),
+                    severity: "error".to_owned(),
+                    message,
+                    location: Vec::new(),
+                }),
+        );
+    }
     let mut v = verdict::Verdict::new(
         check.name(),
         &input,

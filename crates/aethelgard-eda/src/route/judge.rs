@@ -681,8 +681,10 @@ fn array_disagrees(want: &[Array], got: &[Array]) -> String {
 /// declared plane, cut by foreign vias. The zones are exactly the declared
 /// ones: at 2 layers none or ground's on B.Cu, at 4 every plane and nothing
 /// else. Every via is joined on at least two of the copper layers it
-/// crosses: tracks on F.Cu and B.Cu, or its net's fill.
-pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
+/// crosses: tracks on F.Cu and B.Cu, or its net's fill; but a stitch
+/// (`AET-WO-4427` (a), below), joined on its plane alone here. Returns the
+/// stitches, whose `F.Cu` joins KiCad's fill credits (`check drc`).
+pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> {
     let grid = Grid::new(board.outline).ok_or("the board is too large")?;
     let all = items(board, routed);
     let mut parent: Vec<usize> = (0..all.len()).collect();
@@ -952,15 +954,70 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
             all[thermal[t].0].what
         ));
     }
-    for v in &routed.vias {
-        let met = via_layers
-            .get(&v.at)
-            .map_or(0, |m| m.iter().filter(|&&b| b).count());
-        if met < 2 {
+    // `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: a via joined on one layer
+    // is refused unless it is a stitch: on the `F.Cu` pour's net, outside
+    // every sense keep-out, joined on that net's plane and nothing else
+    // here, and one of the stitches the board as read derives
+    // ([`crate::pour::stitches`]). Its `F.Cu` join is not credited here:
+    // KiCad's fill, as measured, credits it or refuses it.
+    let met = |v: &Via| via_layers.get(&v.at).copied().unwrap_or_default();
+    let ones: Vec<Via> = routed
+        .vias
+        .iter()
+        .filter(|v| met(v).iter().filter(|&&b| b).count() < 2)
+        .cloned()
+        .collect();
+    if let Some(first) = ones.first() {
+        let keep_outs = crate::route::sense::rects(board, routed);
+        let pour = board
+            .stack
+            .pours
+            .iter()
+            .find(|(l, _)| l == "F.Cu")
+            .map(|(_, n)| n.as_str());
+        let (Some(pour), true) = (pour, keep_outs.iter().any(|(_, l, _)| *l == Layer::F)) else {
             return Err(format!(
                 "via {:?} is not joined on two of the layers it crosses",
-                v.at
+                first.at
             ));
+        };
+        let at: Vec<(i64, i64)> = ones.iter().map(|v| v.at).collect();
+        let derived = crate::pour::stitches(board, routed, &at);
+        for v in &ones {
+            if v.net != pour {
+                return Err(format!(
+                    "via {:?} on `{}` is joined on one layer: only a stitch of `{pour}`, the F.Cu pour's net, may be",
+                    v.at, v.net
+                ));
+            }
+            let r = board.stack.rule(&v.net).via_nm / 2;
+            let disk = Rect {
+                x0: v.at.0 - r,
+                y0: v.at.1 - r,
+                x1: v.at.0 + r,
+                y1: v.at.1 + r,
+            };
+            if let Some((b, ..)) = keep_outs
+                .iter()
+                .find(|(_, _, boxes)| boxes.iter().any(|k| k.overlaps(disk)))
+            {
+                return Err(format!(
+                    "stitch via {:?} stands in the pour keep-out `sense {}.{}`",
+                    v.at, b.monitor, b.pin
+                ));
+            }
+            if met(v) != [false, false, true] {
+                return Err(format!(
+                    "stitch via {:?} is not joined on the `{pour}` plane alone",
+                    v.at
+                ));
+            }
+            if !derived.contains(v) {
+                return Err(format!(
+                    "via {:?} is joined on the `{pour}` plane alone and is not one of the board's stitches",
+                    v.at
+                ));
+            }
         }
     }
     let index: BTreeMap<PadRef, usize> = board
@@ -1008,5 +1065,5 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<(), String> {
             ));
         }
     }
-    dangling.map_or(Ok(()), Err)
+    dangling.map_or(Ok(ones), Err)
 }

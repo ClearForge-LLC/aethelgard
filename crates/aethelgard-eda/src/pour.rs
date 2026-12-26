@@ -120,6 +120,14 @@ impl Grid {
     }
 
     fn block(&mut self, s: &Shape) {
+        for c in self.covered(s) {
+            self.free[c] = false;
+        }
+    }
+
+    /// The cells whose centre `s` covers.
+    fn covered(&self, s: &Shape) -> Vec<usize> {
+        let mut out = Vec::new();
         let b = s.bounds();
         let (Some((i0, j0)), Some((i1, j1))) = (
             self.cell((b.x0.max(self.x0), b.y0.max(self.y0))),
@@ -128,15 +136,16 @@ impl Grid {
                 b.y1.min(self.y0 + CELL_NM * i64::try_from(self.h).unwrap_or(0) - 1),
             )),
         ) else {
-            return;
+            return out;
         };
         for j in j0..=j1 {
             for i in i0..=i1 {
                 if s.covers(self.centre(i, j)) {
-                    self.free[j * self.w + i] = false;
+                    out.push(j * self.w + i);
                 }
             }
         }
+        out
     }
 }
 
@@ -150,6 +159,111 @@ fn nearest(p: (i64, i64), mine: (i64, i64), others: &[(i64, i64)]) -> bool {
     others.iter().all(|&q| d(q) > d(mine))
 }
 
+/// The cells of `layer` a fill of `fill_net` may hold, each clear of every
+/// obstacle the module's doc names grown by `extra` more (half the fill's
+/// minimum width for the flood's `core`, none for `full`).
+fn raster(
+    board: &Board,
+    routed: &Routed,
+    keep_outs: &[(route::sense::Branch, route::Layer, Vec<Rect>)],
+    layer: &str,
+    fill_net: &str,
+    extra: i64,
+) -> Grid {
+    let stack = &board.stack;
+    let half_diagonal = CELL_NM * 3 / 4;
+    let o = board.outline;
+    let w = usize::try_from((o.x1 - o.x0) / CELL_NM).unwrap_or(0);
+    let h = usize::try_from((o.y1 - o.y0) / CELL_NM).unwrap_or(0);
+    let outer = layer == "F.Cu" || layer == "B.Cu";
+    // the fill's own region (`AET-WO-4415` f), the outline until a
+    // region is drawn; a pour the emitter adds at write is the outline
+    let region = routed.region_of(fill_net, layer, o);
+
+    // KiCad's fill keeps 0.2025 mm at a 0.2 mm clearance (measured,
+    // `supply::FILL_CLEARANCE_NM`): the larger, so no counted cell's
+    // corner sits nearer foreign copper than the fill's (the power
+    // review's F9).
+    let margin = stack.clearance_nm.max(crate::supply::FILL_CLEARANCE_NM) + extra + half_diagonal;
+    let edge = route::EDGE_NM + extra + half_diagonal;
+    let mut g = Grid {
+        x0: o.x0,
+        y0: o.y0,
+        w,
+        h,
+        free: vec![true; w * h],
+    };
+    for j in 0..h {
+        for i in 0..w {
+            let c = g.centre(i, j);
+            let square = Rect {
+                x0: c.0 - edge,
+                y0: c.1 - edge,
+                x1: c.0 + edge,
+                y1: c.1 + edge,
+            };
+            if !route::covers(&region, square) {
+                g.free[j * w + i] = false;
+            }
+        }
+    }
+    for (_, l, boxes) in keep_outs {
+        if l.name() == layer {
+            for &r in boxes {
+                g.block(&Shape::Rect(r.grow(extra + half_diagonal)));
+            }
+        }
+    }
+    for part in &board.parts {
+        for k in &part.keepouts {
+            if k.layer.name() == layer {
+                g.block(&Shape::Rect(k.rect.grow(extra + half_diagonal)));
+            }
+        }
+        for p in &part.pads {
+            let on_layer = p.drill_nm.is_some() || layer == "F.Cu";
+            if !on_layer {
+                continue;
+            }
+            let own = p.net.as_deref() == Some(fill_net);
+            // Read from the board: a pad the file joins solid.
+            let solid = p.join == Some(crate::stack::Join::Solid);
+            if own && solid {
+                continue;
+            }
+            if own {
+                // A relief: its gap and spokes are not counted.
+                g.block(&Shape::Rect(
+                    p.rect.grow(route::THERMAL_GAP_NM + extra + half_diagonal),
+                ));
+            } else if outer || p.drill_nm.is_some() {
+                g.block(&Shape::Rect(p.rect.grow(margin)));
+            }
+        }
+    }
+    if outer {
+        for s in &routed.segments {
+            if s.layer.name() == layer && s.net != fill_net {
+                let r = s.width_nm / 2 + margin;
+                g.block(&Shape::Capsule(s.start, s.end, r));
+            }
+        }
+    }
+    for v in &routed.vias {
+        if v.net != fill_net {
+            g.block(&Shape::Disk(v.at, stack.rule(&v.net).via_nm / 2 + margin));
+        }
+    }
+    for a in &routed.arrays {
+        if a.net != fill_net {
+            for &at in &a.at {
+                g.block(&Shape::Disk(at, a.via_nm / 2 + margin));
+            }
+        }
+    }
+    g
+}
+
 /// A thermal pad as found on the board: its centre, its net, its rectangle.
 type Found = ((i64, i64), String, Rect);
 
@@ -159,7 +273,6 @@ type Found = ((i64, i64), String, Rect);
 /// net. Returns one entry per pad, in `pads`' order.
 pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<Joined> {
     let stack = &board.stack;
-    let half_diagonal = CELL_NM * 3 / 4;
     let neck = route::MIN_THICKNESS_NM / 2;
     // Each pad: its centre, its net and its rectangle.
     let found: Vec<Option<Found>> = pads
@@ -192,95 +305,7 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
     // `AET-WO-4423` A3: each sense branch's pour keep-out, no fill's copper
     let keep_outs = route::sense::rects(board, routed);
     for (layer, fill_net) in &layers {
-        let outer = layer == "F.Cu" || layer == "B.Cu";
-        // the fill's own region (`AET-WO-4415` f), the outline until a
-        // region is drawn; a pour the emitter adds at write is the outline
-        let region = routed.region_of(fill_net, layer, o);
-        let raster = |extra: i64| {
-            // KiCad's fill keeps 0.2025 mm at a 0.2 mm clearance (measured,
-            // `supply::FILL_CLEARANCE_NM`): the larger, so no counted cell's
-            // corner sits nearer foreign copper than the fill's (the power
-            // review's F9).
-            let margin =
-                stack.clearance_nm.max(crate::supply::FILL_CLEARANCE_NM) + extra + half_diagonal;
-            let edge = route::EDGE_NM + extra + half_diagonal;
-            let mut g = Grid {
-                x0: o.x0,
-                y0: o.y0,
-                w,
-                h,
-                free: vec![true; w * h],
-            };
-            for j in 0..h {
-                for i in 0..w {
-                    let c = g.centre(i, j);
-                    let square = Rect {
-                        x0: c.0 - edge,
-                        y0: c.1 - edge,
-                        x1: c.0 + edge,
-                        y1: c.1 + edge,
-                    };
-                    if !route::covers(&region, square) {
-                        g.free[j * w + i] = false;
-                    }
-                }
-            }
-            for (_, l, boxes) in &keep_outs {
-                if l.name() == layer.as_str() {
-                    for &r in boxes {
-                        g.block(&Shape::Rect(r.grow(extra + half_diagonal)));
-                    }
-                }
-            }
-            for part in &board.parts {
-                for k in &part.keepouts {
-                    if k.layer.name() == layer.as_str() {
-                        g.block(&Shape::Rect(k.rect.grow(extra + half_diagonal)));
-                    }
-                }
-                for p in &part.pads {
-                    let on_layer = p.drill_nm.is_some() || layer == "F.Cu";
-                    if !on_layer {
-                        continue;
-                    }
-                    let own = p.net.as_deref() == Some(fill_net.as_str());
-                    // Read from the board: a pad the file joins solid.
-                    let solid = p.join == Some(crate::stack::Join::Solid);
-                    if own && solid {
-                        continue;
-                    }
-                    if own {
-                        // A relief: its gap and spokes are not counted.
-                        g.block(&Shape::Rect(
-                            p.rect.grow(route::THERMAL_GAP_NM + extra + half_diagonal),
-                        ));
-                    } else if outer || p.drill_nm.is_some() {
-                        g.block(&Shape::Rect(p.rect.grow(margin)));
-                    }
-                }
-            }
-            if outer {
-                for s in &routed.segments {
-                    if s.layer.name() == layer.as_str() && s.net != *fill_net {
-                        let r = s.width_nm / 2 + margin;
-                        g.block(&Shape::Capsule(s.start, s.end, r));
-                    }
-                }
-            }
-            for v in &routed.vias {
-                if v.net != *fill_net {
-                    g.block(&Shape::Disk(v.at, stack.rule(&v.net).via_nm / 2 + margin));
-                }
-            }
-            for a in &routed.arrays {
-                if a.net != *fill_net {
-                    for &at in &a.at {
-                        g.block(&Shape::Disk(at, a.via_nm / 2 + margin));
-                    }
-                }
-            }
-            g
-        };
+        let raster = |extra: i64| raster(board, routed, &keep_outs, layer, fill_net, extra);
         let core = raster(neck);
         let full = raster(0);
         // Each pad's component, seeded at the pad (F.Cu) or its thermal vias.
@@ -387,6 +412,287 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
             }
         })
         .collect()
+}
+
+/// `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: the stitch vias that join the
+/// `F.Cu` ground pour's pieces a sense branch's pour keep-out strands to the
+/// ground plane, one through via in each, found on the board as read.
+///
+/// A piece is a component of the pour's `core` cells (clear by half the
+/// fill's minimum width more, as [`joined`] floods) that lies in a joined
+/// component of the same pour drawn without the keep-outs (the keep-out
+/// strands it) and that no copper of the pour's net on `F.Cu` reaches: no pad of that net, no track, no via, no
+/// thermal array. Every choice errs toward joined, so a piece the engine
+/// cannot see as stranded gets no via: fewer stitches, never a wrong one.
+/// In each stranded piece, the via is put at the router's grid point
+/// deepest inside it ([`route::PITCH_NM`]), clear of every other net's
+/// copper and every hole on every layer, of every courtyard and every inner
+/// keep-out, and inside the plane's region; a piece with no such point gets
+/// none. `vias` are the board's vias not counted as joined (the stitches
+/// themselves, when the board as read is judged): they join nothing here.
+///
+/// The via's `F.Cu` join is not credited here: only KiCad's fill, as
+/// measured, does that. A board with no sense keep-out on `F.Cu`, no `F.Cu`
+/// pour, or no plane of its net gets none, so every such board is as
+/// before.
+pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<route::Via> {
+    let stack = &board.stack;
+    // the board without the vias judged apart: they join nothing here, and
+    // the keep-outs are the ones the board derives without them
+    let mut kept = routed.clone();
+    kept.vias.retain(|v| !vias.contains(&v.at));
+    let routed = &kept;
+    let keep_outs = route::sense::rects(board, routed);
+    if !keep_outs.iter().any(|(_, l, _)| *l == route::Layer::F) {
+        return Vec::new();
+    }
+    let Some(net) = stack
+        .pours
+        .iter()
+        .find(|(l, _)| l == "F.Cu")
+        .map(|(_, n)| n.clone())
+    else {
+        return Vec::new();
+    };
+    let Some(plane) = stack
+        .planes
+        .iter()
+        .find(|(_, n)| *n == net)
+        .map(|(l, _)| l.clone())
+    else {
+        return Vec::new();
+    };
+    let o = board.outline;
+    let core = raster(
+        board,
+        routed,
+        &keep_outs,
+        "F.Cu",
+        &net,
+        route::MIN_THICKNESS_NM / 2,
+    );
+    let full = raster(board, routed, &keep_outs, "F.Cu", &net, 0);
+    let (w, h) = (core.w, core.h);
+    let (label, pieces) = components(&core);
+    // the copper of `net` on F.Cu, each grown by a cell more: erring joined
+    let reach = CELL_NM + CELL_NM * 3 / 4 + route::MIN_THICKNESS_NM / 2;
+    let mut joins: Vec<Shape> = Vec::new();
+    for p in board.parts.iter().flat_map(|p| &p.pads) {
+        if p.net.as_deref() == Some(net.as_str()) {
+            joins.push(Shape::Rect(p.rect.grow(route::THERMAL_GAP_NM + reach)));
+        }
+    }
+    for s in routed
+        .segments
+        .iter()
+        .filter(|s| s.net == net && s.layer == route::Layer::F)
+    {
+        joins.push(Shape::Capsule(s.start, s.end, s.width_nm / 2 + reach));
+    }
+    for v in routed.vias.iter().filter(|v| v.net == net) {
+        joins.push(Shape::Disk(v.at, stack.rule(&v.net).via_nm / 2 + reach));
+    }
+    for a in routed.arrays.iter().filter(|a| a.net == net) {
+        joins.extend(a.at.iter().map(|&at| Shape::Disk(at, a.via_nm / 2 + reach)));
+    }
+    let joined_of = |g: &Grid, label: &[usize], count: usize| {
+        let mut joined = vec![false; count];
+        for shape in &joins {
+            for c in g.covered(shape) {
+                if label[c] != usize::MAX {
+                    joined[label[c]] = true;
+                }
+            }
+        }
+        joined
+    };
+    let joined = joined_of(&core, &label, pieces.len());
+    // the same pour drawn without the keep-outs: a piece is the keep-out's
+    // to stitch only if a joined component of that pour holds it
+    let open = raster(
+        board,
+        routed,
+        &[],
+        "F.Cu",
+        &net,
+        route::MIN_THICKNESS_NM / 2,
+    );
+    let (open_label, open_pieces) = components(&open);
+    let open_joined = joined_of(&open, &open_label, open_pieces.len());
+    let rule = stack.rule(&net);
+    let r = rule.via_nm / 2;
+    let c = stack.clearance_nm;
+    let plane_region = routed.region_of(&net, &plane, o);
+    let mut out = Vec::new();
+    for (k, cells) in pieces.iter().enumerate() {
+        let stranded_by_keep_out = cells
+            .iter()
+            .any(|&c| open_label[c] != usize::MAX && open_joined[open_label[c]]);
+        if joined[k] || !stranded_by_keep_out {
+            continue;
+        }
+        // the piece grown back inside `full`, as `joined` counts it
+        let mut mine = vec![false; w * h];
+        for &cell in cells {
+            let (i, j) = (cell % w, cell / w);
+            for (di, dj) in [(0i64, 0i64), (-1, 0), (1, 0), (0, -1), (0, 1)] {
+                let (Ok(ni), Ok(nj)) = (
+                    usize::try_from(i64::try_from(i).unwrap_or(0) + di),
+                    usize::try_from(i64::try_from(j).unwrap_or(0) + dj),
+                ) else {
+                    continue;
+                };
+                if ni < w && nj < h && full.free[nj * w + ni] {
+                    mine[nj * w + ni] = true;
+                }
+            }
+        }
+        // each grid point inside the piece, deepest first: its clear radius
+        // is the distance to the nearest cell outside it, and the via must
+        // fit inside (the piece already keeps the clearance to every other
+        // net's copper, `full`'s margin)
+        let (lo, hi) = (cells[0], cells[cells.len() - 1]);
+        let (i0, i1) = cells
+            .iter()
+            .map(|c| c % w)
+            .fold((usize::MAX, 0), |(a, b), i| (a.min(i), b.max(i)));
+        let bbox = Rect {
+            x0: core.centre(i0, lo / w).0,
+            y0: core.centre(i0, lo / w).1,
+            x1: core.centre(i1, hi / w).0,
+            y1: core.centre(i1, hi / w).1,
+        };
+        let pitch = route::PITCH_NM;
+        let first = |v: i64| -((-v).div_euclid(pitch)) * pitch;
+        let mut points: Vec<(i64, (i64, i64))> = Vec::new();
+        let mut y = first(bbox.y0);
+        while y <= bbox.y1 {
+            let mut x = first(bbox.x0);
+            while x <= bbox.x1 {
+                if let Some((i, j)) = core.cell((x, y))
+                    && mine[j * w + i]
+                {
+                    points.push((-depth(&mine, w, h, &full, (x, y), r), (x, y)));
+                }
+                x += pitch;
+            }
+            y += pitch;
+        }
+        points.sort_unstable_by_key(|&(d, (x, y))| (d, y, x));
+        let fits = |p: (i64, i64)| {
+            let clear = |q: (i64, i64), qr: i64| {
+                let (dx, dy) = (i128::from(p.0 - q.0), i128::from(p.1 - q.1));
+                let d = i128::from(r + qr + c);
+                dx * dx + dy * dy >= d * d
+            };
+            route::covers(
+                &plane_region,
+                Rect { x0: p.0 - r - c, y0: p.1 - r - c, x1: p.0 + r + c, y1: p.1 + r + c },
+            ) && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
+                && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
+                && out.iter().all(|&q| clear(q, r))
+                // every track, its own net's too: a stitch touches no
+                // track, so it can join no sense branch
+                && routed.segments.iter().all(|s| {
+                    segment_distance(p, s.start, s.end) >= f64_of(r + s.width_nm / 2 + c)
+                })
+                && board.parts.iter().all(|part| {
+                    !route::in_courtyard(part, route::ring_interior(part), p, r)
+                        && part.pads.iter().all(|q| {
+                            q.drill_nm.is_none()
+                                || route::gap2(q.rect, Rect::point(p.0, p.1)) >= (r + c) * (r + c)
+                        })
+                        && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect {
+                            x0: p.0 - r, y0: p.1 - r, x1: p.0 + r, y1: p.1 + r,
+                        }))
+                })
+        };
+        if let Some(&(_, p)) = points.iter().find(|&&(d, p)| -d >= r && fits(p)) {
+            out.push(p);
+        }
+    }
+    out.sort_unstable_by_key(|&(x, y)| (y, x));
+    out.into_iter()
+        .map(|at| route::Via {
+            net: net.clone(),
+            at,
+        })
+        .collect()
+}
+
+/// The free cells' components, 4-connected, in scan order: each cell's
+/// component (`usize::MAX` for a blocked cell) and each component's cells.
+fn components(g: &Grid) -> (Vec<usize>, Vec<Vec<usize>>) {
+    let (w, h) = (g.w, g.h);
+    let mut label = vec![usize::MAX; w * h];
+    let mut pieces: Vec<Vec<usize>> = Vec::new();
+    for s in 0..w * h {
+        if !g.free[s] || label[s] != usize::MAX {
+            continue;
+        }
+        let k = pieces.len();
+        let (mut cells, mut todo) = (Vec::new(), vec![s]);
+        label[s] = k;
+        while let Some(c) = todo.pop() {
+            cells.push(c);
+            let (i, j) = (c % w, c / w);
+            for (ok, n) in [
+                (i > 0, c.wrapping_sub(1)),
+                (i + 1 < w, c + 1),
+                (j > 0, c.wrapping_sub(w)),
+                (j + 1 < h, c + w),
+            ] {
+                if ok && g.free[n] && label[n] == usize::MAX {
+                    label[n] = k;
+                    todo.push(n);
+                }
+            }
+        }
+        cells.sort_unstable();
+        pieces.push(cells);
+    }
+    (label, pieces)
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn f64_of(v: i64) -> f64 {
+    v as f64
+}
+
+/// How far `p` lies inside the piece `mine`, nm, searched out to `cap` and
+/// no further: the distance to the nearest cell centre outside it (a cell
+/// of no piece, or off the grid), less half a cell's diagonal.
+fn depth(mine: &[bool], w: usize, h: usize, g: &Grid, p: (i64, i64), cap: i64) -> i64 {
+    let half = CELL_NM * 3 / 4;
+    let span = (cap + half) / CELL_NM + 1;
+    let Some((i, j)) = g.cell(p) else {
+        return 0;
+    };
+    let mut best = cap + half;
+    for dj in -span..=span {
+        for di in -span..=span {
+            let (ni, nj) = (
+                i64::try_from(i).unwrap_or(0) + di,
+                i64::try_from(j).unwrap_or(0) + dj,
+            );
+            let inside = usize::try_from(ni)
+                .ok()
+                .zip(usize::try_from(nj).ok())
+                .is_some_and(|(a, b)| a < w && b < h && mine[b * w + a]);
+            if inside {
+                continue;
+            }
+            let q = (
+                g.x0 + CELL_NM * ni + CELL_NM / 2,
+                g.y0 + CELL_NM * nj + CELL_NM / 2,
+            );
+            let (dx, dy) = (q.0 - p.0, q.1 - p.1);
+            #[allow(clippy::cast_possible_truncation)]
+            let d = f64_of(dx).hypot(f64_of(dy)) as i64;
+            best = best.min(d);
+        }
+    }
+    best - half
 }
 
 #[cfg(test)]
