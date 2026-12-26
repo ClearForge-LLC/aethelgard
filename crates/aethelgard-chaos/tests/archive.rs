@@ -647,6 +647,64 @@ fn a_second_manifest_or_any_stray_entry_is_refused() {
     assert!(matches!(replay_dir(&dir), Err(E::UnexpectedEntry(n)) if n == "sub"));
 }
 
+/// `AET-WO-4420` BQ1 (a): a run directory may hold `release.cbor`, written once beside the trace and read back as
+/// written; any other form, an oversized one or a symlink in its place is refused by name.
+#[test]
+fn the_release_beside_the_trace_reads_back_and_any_other_form_is_refused() {
+    use aethelgard_chaos::{ReleaseHashes, write_release};
+    let hashes = ReleaseHashes {
+        release: [3; 32],
+        ledger: [4; 32],
+    };
+    let (dir, _) = write_run("release-ok", 0x0400, &events(5));
+    assert_eq!(replay_dir(&dir).unwrap().release, None);
+    write_release(&dir, hashes).unwrap();
+    assert_eq!(replay_dir(&dir).unwrap().release, Some(hashes));
+    let form = |v: &Value| {
+        let mut b = Vec::new();
+        cbor::encode(v, &mut b);
+        b
+    };
+    let h = |n: u8, len: usize| Value::Bytes(vec![n; len]);
+    for (i, bytes) in [
+        form(&Value::Array(vec![Value::Uint(2), h(3, 32), h(4, 32)])),
+        form(&Value::Array(vec![Value::Uint(1), h(3, 31), h(4, 32)])),
+        form(&Value::Array(vec![Value::Uint(1), h(3, 32)])),
+        form(&Value::Array(vec![
+            Value::Uint(1),
+            h(3, 32),
+            h(4, 32),
+            h(5, 1),
+        ])),
+        vec![0x83, 0x01],
+        vec![0; 129],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (dir, _) = write_run(&format!("release-bad-{i}"), 0x0400, &events(5));
+        fs::write(dir.join("release.cbor"), bytes).unwrap();
+        assert!(
+            matches!(replay_dir(&dir), Err(E::MalformedRelease(_))),
+            "{i}: {:?}",
+            replay_dir(&dir).err()
+        );
+    }
+    let (dir, _) = write_run("release-link", 0x0400, &events(5));
+    write_release(&dir, hashes).unwrap();
+    fs::rename(
+        dir.join("release.cbor"),
+        dir.parent().unwrap().join("moved"),
+    )
+    .unwrap();
+    symlink(
+        dir.parent().unwrap().join("moved"),
+        dir.join("release.cbor"),
+    )
+    .unwrap();
+    assert!(matches!(replay_dir(&dir), Err(E::UnexpectedEntry(n)) if n == "release.cbor"));
+}
+
 #[test]
 fn symlinks_are_refused_wherever_they_sit() {
     for name in ["trace.cbor", "manifest.cbor"] {

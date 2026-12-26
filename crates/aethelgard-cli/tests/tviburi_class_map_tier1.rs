@@ -381,6 +381,42 @@ fn the_as_stock_name_trap_and_an_undeclared_property_are_named() {
         }
         other => panic!("{other:?}"),
     }
+    // A restate file declaring a second guard class, and a class two files declare: refused by name.
+    let (manifest, mut restates) = class_map();
+    restates
+        .iter_mut()
+        .find(|(n, _)| n == "stm32h7-i2c-restate.repl")
+        .unwrap()
+        .1
+        .push_str("\ntviburiExtra: Tviburi.GuardedOther @ sysbus 0x40000000\n    as \"extra\"\n");
+    let map = ClassMap {
+        manifest: &manifest,
+        restates: &restates,
+    };
+    match guard::guard(&platform, &t, &map, &board(&[]), &BTreeSet::new()) {
+        Err(TwinError::TviburiClassMap { what }) => {
+            assert_eq!(what, "the `i2c` file declares 2 guard classes, not one")
+        }
+        other => panic!("{other:?}"),
+    }
+    let (manifest, mut restates) = class_map();
+    let pwr = restates
+        .iter_mut()
+        .find(|(n, _)| n == "stm32h7-pwr-restate.repl")
+        .unwrap();
+    pwr.1 = pwr
+        .1
+        .replace("Tviburi.GuardedSTM32H7_PWR", "Tviburi.GuardedSTM32F7_I2C");
+    let map = ClassMap {
+        manifest: &manifest,
+        restates: &restates,
+    };
+    match guard::guard(&platform, &t, &map, &board(&[]), &BTreeSet::new()) {
+        Err(TwinError::TviburiClassMap { what }) => {
+            assert_eq!(what, "`Tviburi.GuardedSTM32F7_I2C` is declared twice")
+        }
+        other => panic!("{other:?}"),
+    }
     // A MANIFEST naming an H7 guard no file declares: refused. The same line on another family's stock file is not
     // the H7's (`AET-WO-4420` Amendment 1, accepted 2026-12-26T08:30Z), and the run is the pinned release's.
     let (manifest, restates) = class_map();

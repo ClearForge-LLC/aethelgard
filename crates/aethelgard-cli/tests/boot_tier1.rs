@@ -4242,17 +4242,20 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
         "{v}"
     );
     // Its twin `tviburi`, but no release beside the trace (BQ1 (a)): refused by name.
-    let mut said_tviburi = named(23);
-    said_tviburi
-        .tools
-        .iter_mut()
-        .find(|(n, _)| n == "twin")
-        .unwrap()
-        .1 = "tviburi".into();
+    let said_tviburi = |id: u8| {
+        let mut h = named(id);
+        h.tools.iter_mut().find(|(n, _)| n == "twin").unwrap().1 = "tviburi".into();
+        h
+    };
     let (code, v) = replay(&write_with(
         23,
-        said_tviburi,
-        vec![guarded, input.clone(), stimuli.clone(), capture.clone()],
+        said_tviburi(23),
+        vec![
+            guarded.clone(),
+            input.clone(),
+            stimuli.clone(),
+            capture.clone(),
+        ],
     ));
     assert_eq!(
         (code, &v["error"]["kind"]),
@@ -4264,6 +4267,26 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
             .as_str()
             .unwrap()
             .contains("release.cbor is not there exactly when kind 41 is archived"),
+        "{v}"
+    );
+    // With it, the foreign reader reads it and holds the header to it.
+    let with_release = write_with(
+        24,
+        said_tviburi(24),
+        vec![guarded, input.clone(), stimuli.clone(), capture.clone()],
+    );
+    aethelgard_chaos::write_release(
+        &with_release,
+        aethelgard_chaos::ReleaseHashes {
+            release: [3; 32],
+            ledger: [4; 32],
+        },
+    )
+    .unwrap();
+    let (code, v) = replay(&with_release);
+    assert_eq!(
+        (code, &v["check"]),
+        (Some(0), &Value::from("replay")),
         "{v}"
     );
     let late = Record::StandIns {

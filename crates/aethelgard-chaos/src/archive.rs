@@ -24,7 +24,7 @@ pub const MIRROR_TMP: &str = "mirror.cbor.tmp";
 /// chain, so a release that only adds another family's models moves no state hash. Replay checks its form only;
 /// `campaign::check_header` holds it present exactly when the run archived kind 41.
 pub const RELEASE: &str = "release.cbor";
-/// The most bytes [`RELEASE`] may be: its one form is 70.
+/// The most bytes of [`RELEASE`] replay reads: its one form is 70.
 const MAX_RELEASE_BYTES: u64 = 128;
 
 /// A manifest declaring a longer trace is refused before the trace is read,
@@ -483,13 +483,11 @@ pub fn replay_dir(dir: &Path) -> Result<Replayed, ArchiveError> {
         None => None,
         Some(file) => {
             let path = dir.join(RELEASE);
+            // Read past its one form's length, so a longer file is refused by its form, never loaded whole.
             let mut bytes = Vec::new();
-            file.take(MAX_RELEASE_BYTES + 1)
+            file.take(MAX_RELEASE_BYTES)
                 .read_to_end(&mut bytes)
                 .map_err(|e| ArchiveError::io(&path, e))?;
-            if bytes.len() as u64 > MAX_RELEASE_BYTES {
-                return Err(ArchiveError::MalformedRelease("over 128 bytes"));
-            }
             Some(ReleaseHashes::from_bytes(&bytes)?)
         }
     };

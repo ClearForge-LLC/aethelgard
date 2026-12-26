@@ -147,8 +147,9 @@ enum Falls {
     Class(String),
     /// To the H7 group: a stock model, tag or registration of the H7 platform's own files.
     H7,
-    /// To another family: a guard class no H7 file declares or a registration outside the H7 files. Amendment 1's
-    /// second limit: a row names no family, so one on an H7 name falls to the H7.
+    /// To another family: a stock model, tag or registration none of the H7 files has. (Another family's guard class
+    /// falls to that class, which an H7 run does not load.) Amendment 1's second limit: a row names no family, so one
+    /// on an H7 name falls to the H7.
     Other,
 }
 
@@ -202,8 +203,9 @@ fn tags(text: &str) -> Vec<(String, String)> {
 }
 
 /// Each row of `l`'s ledger, in file order, with where it falls; `stock` is the H7 platform's own Renode files, the
-/// run's `RENODE_FILES`. A row that falls to more than one member, a guarded model row its member does not cancel, a
-/// row on an H7 registration a member cancels, and a row of a kind schema 3 does not have are refused by name.
+/// run's `RENODE_FILES`. Refused by name: a row on a class no file or more than one declares and the consumer does
+/// not retype, a guarded model row its member does not cancel, a model row without instances or on and off the H7,
+/// a row on an H7 registration a member cancels, and a row of a kind schema 3 does not have.
 fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)>, String> {
     // What each restate file declares: its guard classes, and the stock instances it cancels.
     let mut declares: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -258,14 +260,19 @@ fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)
         })
         .collect();
     let stock_tags: BTreeSet<(String, String)> = stock.iter().flat_map(|t| tags(t)).collect();
-    let class = |c: &str, n: usize| -> Result<Option<Falls>, String> {
+    // A guard class falls to the one file that declares it, or to the consumer's retype; any other is refused,
+    // as the probe stops on it.
+    let class = |c: &str, n: usize| -> Result<Falls, String> {
         match declares.get(c).map(Vec::as_slice) {
-            Some([_]) => Ok(Some(Falls::Class(c.to_owned()))),
+            Some([_]) => Ok(Falls::Class(c.to_owned())),
             Some(files) => Err(format!(
                 "ledger line {n}: `{c}` is declared by {} restate files",
                 files.len()
             )),
-            None => Ok(retyped.contains(c).then(|| Falls::Class(c.to_owned()))),
+            None if retyped.contains(c) => Ok(Falls::Class(c.to_owned())),
+            None => Err(format!(
+                "ledger line {n}: `{c}` is no class a restate file declares or the consumer retypes"
+            )),
         }
     };
     let mut out = Vec::new();
@@ -275,34 +282,37 @@ fn attribute<'l>(l: &'l Loaded, stock: &[String]) -> Result<Vec<(Falls, &'l str)
             serde_json::from_str(line).map_err(|e| format!("ledger line {n}: {e}"))?;
         let field = |k: &str| row.get(k).and_then(serde_json::Value::as_str);
         let falls = match (field("row"), field("peripheral")) {
-            (Some("field" | "bench"), Some(per)) => class(per, n)?.unwrap_or(Falls::Other),
+            (Some("field" | "bench"), Some(per)) => class(per, n)?,
             (Some("model"), Some(_)) => {
                 let insts: Vec<&str> = row
                     .get("instances")
                     .and_then(serde_json::Value::as_array)
-                    .map(|a| a.iter().filter_map(serde_json::Value::as_str).collect())
-                    .unwrap_or_default();
+                    .and_then(|a| {
+                        a.iter()
+                            .map(serde_json::Value::as_str)
+                            .collect::<Option<_>>()
+                    })
+                    .filter(|i: &Vec<&str>| !i.is_empty())
+                    .ok_or_else(|| format!("ledger line {n}: a model row without its instances"))?;
                 match field("guarded_by") {
-                    Some(g) => match class(g, n)? {
-                        Some(f) => {
-                            let file = declares.get(g).and_then(|f| f.first());
-                            let uncancelled: Vec<&&str> = insts
-                                .iter()
-                                .filter(|i| {
-                                    file.is_some_and(|f| {
-                                        !cancels.get(f).is_some_and(|c| c.contains(**i))
-                                    })
+                    Some(g) => {
+                        let f = class(g, n)?;
+                        let file = declares.get(g).and_then(|f| f.first());
+                        let uncancelled: Vec<&&str> = insts
+                            .iter()
+                            .filter(|i| {
+                                file.is_some_and(|f| {
+                                    !cancels.get(f).is_some_and(|c| c.contains(**i))
                                 })
-                                .collect();
-                            if !uncancelled.is_empty() {
-                                return Err(format!(
-                                    "ledger line {n}: `{g}`'s file does not cancel {uncancelled:?}"
-                                ));
-                            }
-                            f
+                            })
+                            .collect();
+                        if !uncancelled.is_empty() {
+                            return Err(format!(
+                                "ledger line {n}: `{g}`'s file does not cancel {uncancelled:?}"
+                            ));
                         }
-                        None => Falls::Other,
-                    },
+                        f
+                    }
                     None => {
                         let ours = insts.iter().filter(|i| instances.contains(**i)).count();
                         if ours == 0 {
@@ -469,6 +479,361 @@ pub fn stock_files(root: &Path) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tviburi-0.3.0");
+    const STOCK: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../aethelgard-twin/tests/renode-1.17.0"
+    );
+    const RCC: &str = r#"{"row":"field","peripheral":"Tviburi.GuardedSTM32H7_RCC","register":"RCC_CR","field":"HSEON"}"#;
+    const USART: &str = r#"{"row":"bench","peripheral":"Tviburi.GuardedSTM32F7_USART","register":"bench","field":"U1"}"#;
+    const USART_MODEL: &str = r#"{"row":"model","peripheral":"UART.STM32F7_USART","instances":["usart1"],"guarded_by":"Tviburi.GuardedSTM32F7_USART"}"#;
+    const SPI: &str = r#"{"row":"field","peripheral":"Tviburi.GuardedSTM32H7_SPI","register":"SPI_CR1","field":"SSI"}"#;
+    const NVIC: &str = r#"{"row":"model","peripheral":"IRQControllers.NVIC","instances":["nvic"]}"#;
+    const TAG: &str =
+        r#"{"row":"tag","peripheral":"Tag","register":"RAMECC3","range":"0x58027000-0x580273FF"}"#;
+    const CANNED: &str = r#"{"row":"canned","peripheral":"Miscellaneous.DWT","register":"dwt"}"#;
+    const ROWS: [&str; 7] = [RCC, USART, USART_MODEL, SPI, NVIC, TAG, CANNED];
+
+    /// The pinned release's `MANIFEST` and restate files, with a ledger of `rows`.
+    fn fixture_release(rows: &[&str]) -> Loaded {
+        let read = |f: &str| std::fs::read_to_string(Path::new(FIXTURE).join(f)).unwrap();
+        let manifest = read("MANIFEST");
+        let restates = aethelgard_twin::tviburi::restates(&manifest)
+            .iter()
+            .map(|(f, _)| ((*f).to_owned(), read(&format!("model/{f}"))))
+            .collect();
+        let mut ledger =
+            "{\"ledger\":\"tviburi\",\"release\":\"sha256:r\",\"schema\":3}\n".to_owned();
+        for r in rows {
+            ledger.push_str(r);
+            ledger.push('\n');
+        }
+        Loaded {
+            bound: aethelgard_twin::tviburi::Bound {
+                release: String::new(),
+                ledger: String::new(),
+                restates: 10,
+            },
+            manifest,
+            overlay: Vec::new(),
+            restates,
+            ledger,
+        }
+    }
+
+    /// What an H7 run loads of it: the retyped SPI class, then each H7 restate file's class, in order.
+    fn loaded(l: &Loaded) -> Vec<(String, Option<String>)> {
+        let mut out = vec![("Tviburi.GuardedSTM32H7_SPI".to_owned(), None)];
+        for (f, _) in aethelgard_twin::tviburi::restates(&l.manifest) {
+            if !f.starts_with("stm32h7-") {
+                continue;
+            }
+            let text = &l.restates.iter().find(|(n, _)| n == f).unwrap().1;
+            let class = text
+                .lines()
+                .find_map(|x| {
+                    declared(x)
+                        .and_then(|(_, t)| t)
+                        .filter(|t| t.starts_with("Tviburi."))
+                })
+                .unwrap();
+            out.push((class.to_owned(), Some(f.to_owned())));
+        }
+        out
+    }
+
+    fn stock() -> Vec<String> {
+        stock_files(Path::new(STOCK)).unwrap()
+    }
+
+    fn entries_of(l: &Loaded) -> Vec<crate::verdict::TwinEntry> {
+        entries(l, &loaded(l), &stock()).unwrap()
+    }
+
+    /// The entries whose hash or version moved from `a` to `b`, which name the same entries.
+    fn moved(a: &[crate::verdict::TwinEntry], b: &[crate::verdict::TwinEntry]) -> Vec<String> {
+        assert_eq!(
+            a.iter().map(|e| &e.name).collect::<Vec<_>>(),
+            b.iter().map(|e| &e.name).collect::<Vec<_>>()
+        );
+        a.iter()
+            .zip(b)
+            .filter(|(x, y)| x != y)
+            .map(|(x, _)| x.name.clone())
+            .collect()
+    }
+
+    /// `AET-WO-4420` Amendment 1: each row falls to its class's member, the retype, or the H7 group, and the entries
+    /// are the overlay's code and template, each loaded class's file (none for the retype) and rows, and the group,
+    /// in load order.
+    #[test]
+    fn the_ledger_falls_by_class_and_the_entries_are_in_load_order() {
+        let l = fixture_release(&ROWS);
+        let rows = attribute(&l, &stock()).unwrap();
+        let class = |c: &str| Falls::Class(format!("Tviburi.{c}"));
+        assert_eq!(
+            rows.iter().map(|(f, _)| f.clone()).collect::<Vec<_>>(),
+            [
+                class("GuardedSTM32H7_RCC"),
+                class("GuardedSTM32F7_USART"),
+                class("GuardedSTM32F7_USART"),
+                class("GuardedSTM32H7_SPI"),
+                Falls::H7,
+                Falls::H7,
+                Falls::H7,
+            ]
+        );
+        let e = entries_of(&l);
+        let names: Vec<&str> = e.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names.len(), 2 + 1 + 2 * 10 + 1);
+        assert_eq!(
+            names[..5],
+            [
+                "tviburi-overlay",
+                "tviburi-template",
+                "tviburi-rows:GuardedSTM32H7_SPI",
+                "tviburi-file:GuardedSTM32H7_RCC",
+                "tviburi-rows:GuardedSTM32H7_RCC",
+            ]
+        );
+        assert_eq!(names.last(), Some(&"tviburi-h7-group"));
+        let at = |n: &str| e.iter().find(|e| e.name == n).unwrap();
+        assert_eq!(
+            at("tviburi-overlay").sha256,
+            "ddf80e616ad51e9649d4b0c89a70631ec8e979688aa6847a7a0f8891fbc0d0d1"
+        );
+        assert_eq!(
+            at("tviburi-template").sha256,
+            "2a90d7e9e0a51983318663016d724bd493073d94a7f3b7be2e85ac721d36cabe"
+        );
+        assert_eq!(
+            (
+                at("tviburi-file:GuardedSTM32F7_USART").version.as_deref(),
+                at("tviburi-file:GuardedSTM32F7_USART").sha256.as_str()
+            ),
+            (
+                Some("stm32h7-usart-restate.repl"),
+                "c3db8c7a15e32edb1f05f779a9b2842250e0d100e837d983680c1900314586e9"
+            )
+        );
+        assert_eq!(
+            at("tviburi-rows:GuardedSTM32F7_USART").sha256,
+            rows_sha([USART, USART_MODEL].into_iter())
+        );
+        assert_eq!(
+            at("tviburi-h7-group").sha256,
+            rows_sha([NVIC, TAG, CANNED].into_iter())
+        );
+        // A class the run did not load binds nothing of its rows.
+        let fewer: Vec<_> = loaded(&l)
+            .into_iter()
+            .filter(|(c, _)| c != "Tviburi.GuardedSTM32F7_USART")
+            .collect();
+        let without = entries(&l, &fewer, &stock()).unwrap();
+        assert!(
+            without
+                .iter()
+                .all(|e| !e.name.ends_with("GuardedSTM32F7_USART"))
+        );
+    }
+
+    /// Refused by name: a row the guard's map does not place.
+    #[test]
+    fn a_row_the_map_does_not_place_is_refused_by_name() {
+        for (row, why) in [
+            (
+                r#"{"row":"field","peripheral":"Tviburi.GuardedNone","register":"R","field":"F"}"#,
+                "`Tviburi.GuardedNone` is no class a restate file declares or the consumer retypes",
+            ),
+            (
+                r#"{"row":"model","peripheral":"P","instances":["nvic"],"guarded_by":"Tviburi.GuardedSTM32F7_USART"}"#,
+                "file does not cancel [\"nvic\"]",
+            ),
+            (
+                r#"{"row":"model","peripheral":"P","instances":["usart1"]}"#,
+                "an unguarded model on an instance a member cancels",
+            ),
+            (
+                r#"{"row":"model","peripheral":"P","instances":["nvic","elsewhere"]}"#,
+                "instances on and off the H7 platform",
+            ),
+            (
+                r#"{"row":"model","peripheral":"P","instances":[]}"#,
+                "a model row without its instances",
+            ),
+            (
+                r#"{"row":"canned","peripheral":"P","register":"usart1"}"#,
+                "canned `usart1` is cancelled by a member",
+            ),
+            (r#"{"row":"other","peripheral":"P"}"#, "not a schema-3 row"),
+        ] {
+            let why_got = attribute(&fixture_release(&[RCC, row]), &stock()).unwrap_err();
+            assert!(
+                why_got.starts_with("ledger line 3: ") && why_got.contains(why),
+                "{why_got}"
+            );
+        }
+    }
+
+    /// A second family: a member of its own, with its `MANIFEST` lines, its file and its ledger rows on names the
+    /// H7 platform does not have.
+    fn second_family(mut l: Loaded, class: &str) -> Loaded {
+        let file = "stm32f4-rcc-restate.repl";
+        let text = format!(
+            "f4rcc: @none\n\ntviburiF4Rcc: Tviburi.{class} @ sysbus 0x40023800\n    as \"f4rcc\"\n"
+        );
+        let sha = crate::input::hex(Sha256::digest(text.as_bytes()));
+        l.manifest.push_str(&format!(
+            "file {sha} {file}\nclass Miscellaneous.STM32F4_RCC Tviburi.{class}\nrestate Miscellaneous.STM32F4_RCC f4rcc platforms/cpus/stm32f4.repl\n"
+        ));
+        l.restates.push((file.to_owned(), text));
+        for row in [
+            format!(r#"{{"row":"field","peripheral":"Tviburi.{class}","register":"RCC_CR","field":"HSEON"}}"#),
+            format!(r#"{{"row":"model","peripheral":"Miscellaneous.STM32F4_RCC","instances":["f4rcc"],"guarded_by":"Tviburi.{class}"}}"#),
+            r#"{"row":"model","peripheral":"Timers.STM32_Timer","instances":["f4timer9"]}"#.to_owned(),
+            r#"{"row":"tag","peripheral":"Tag","register":"F4ONLY","range":"0x40007000-0x400073FF"}"#.to_owned(),
+            r#"{"row":"canned","peripheral":"Memory.MappedMemory","register":"f4sram"}"#.to_owned(),
+        ] {
+            l.ledger.push_str(&row);
+            l.ledger.push('\n');
+        }
+        l
+    }
+
+    /// The H7 stock files are read at their pins; one off its pin, or absent, is refused by name.
+    #[test]
+    fn a_stock_file_off_its_pin_or_absent_is_refused() {
+        let root = std::env::temp_dir().join(format!("aet-4420-stock-{}", std::process::id()));
+        let cpus = root.join("platforms/cpus");
+        std::fs::create_dir_all(&cpus).unwrap();
+        for (path, _) in aethelgard_twin::platform::RENODE_FILES {
+            std::fs::copy(Path::new(STOCK).join(path), root.join(path)).unwrap();
+        }
+        assert_eq!(stock_files(&root).unwrap(), stock());
+        let h7 = cpus.join("stm32h7.repl");
+        let mut text = std::fs::read_to_string(&h7).unwrap();
+        text.push('\n');
+        std::fs::write(&h7, text).unwrap();
+        assert_eq!(
+            stock_files(&root).unwrap_err(),
+            "platforms/cpus/stm32h7.repl is not at its pin"
+        );
+        std::fs::remove_file(&h7).unwrap();
+        assert!(stock_files(&root).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Plant (a): a release that only adds a second family's member moves no H7 entry, so no H7 header or verdict
+    /// (`INV-08`); its file is among the restate files `bind` holds.
+    #[test]
+    fn plant_a_an_added_family_moves_no_h7_entry() {
+        let base = fixture_release(&ROWS);
+        let added = second_family(fixture_release(&ROWS), "GuardedSTM32F4_RCC");
+        assert!(
+            aethelgard_twin::tviburi::restates(&added.manifest)
+                .iter()
+                .any(|(f, _)| *f == "stm32f4-rcc-restate.repl")
+        );
+        let (a, b) = (entries_of(&base), entries_of(&added));
+        assert_eq!(moved(&a, &b), Vec::<String>::new());
+        // The header the twin's rows make, byte for byte.
+        let header = |e: Vec<crate::verdict::TwinEntry>| {
+            let mut h = aethelgard_chaos::Header {
+                run_id: [1; 16],
+                artifacts: Vec::new(),
+                tools: vec![("renode".to_owned(), "1.17.0".to_owned())],
+                tool_sha256: Vec::new(),
+            };
+            crate::campaign::twin_rows(
+                &mut h,
+                &crate::verdict::Twin::Guarded(e),
+                Some(&"c".repeat(64)),
+            )
+            .unwrap();
+            let mut bytes = Vec::new();
+            aethelgard_chaos::cbor::encode(&h.to_value(), &mut bytes);
+            bytes
+        };
+        assert_eq!(header(a), header(b));
+    }
+
+    /// Plant (b): one H7 member's file, or one of its rows, moves that member's entry, and nothing else.
+    #[test]
+    fn plant_b_an_h7_members_file_or_row_moves_it() {
+        let base = entries_of(&fixture_release(&ROWS));
+        let mut edited = fixture_release(&ROWS);
+        let usart = "stm32h7-usart-restate.repl";
+        let at = edited
+            .restates
+            .iter()
+            .position(|(n, _)| n == usart)
+            .unwrap();
+        let old = crate::input::hex(Sha256::digest(edited.restates[at].1.as_bytes()));
+        edited.restates[at].1.push_str("// edited\n");
+        let new = crate::input::hex(Sha256::digest(edited.restates[at].1.as_bytes()));
+        edited.manifest = edited.manifest.replace(&old, &new);
+        assert_eq!(
+            moved(&base, &entries_of(&edited)),
+            ["tviburi-file:GuardedSTM32F7_USART"]
+        );
+        let row = USART.replace("U1", "U2");
+        let rows = [RCC, &row, USART_MODEL, SPI, NVIC, TAG, CANNED];
+        assert_eq!(
+            moved(&base, &entries_of(&fixture_release(&rows))),
+            ["tviburi-rows:GuardedSTM32F7_USART"]
+        );
+    }
+
+    /// Plant (c): `Tviburi.cs`'s code, or its template, moves its entry, which every guarded run loads: every
+    /// guarded H7 verdict and header moves (Amendment 1's first limit).
+    #[test]
+    fn plant_c_the_overlays_code_or_template_moves_every_guarded_run() {
+        let base = fixture_release(&ROWS);
+        for (line, entry) in [
+            (
+                "ddf80e616ad51e9649d4b0c89a70631ec8e979688aa6847a7a0f8891fbc0d0d1",
+                "tviburi-overlay",
+            ),
+            (
+                "2a90d7e9e0a51983318663016d724bd493073d94a7f3b7be2e85ac721d36cabe",
+                "tviburi-template",
+            ),
+        ] {
+            let mut l = fixture_release(&ROWS);
+            l.manifest = l.manifest.replace(line, &"f".repeat(64));
+            assert_eq!(moved(&entries_of(&base), &entries_of(&l)), [entry]);
+        }
+    }
+
+    /// Plants (d) and (d2) (AQ2): another family's row on an H7 class, by class, and a stock model row on `usart1`
+    /// move the H7 member they fall to (Amendment 1's second limit, made visible).
+    #[test]
+    fn plant_d_a_row_on_an_h7_class_or_instance_moves_its_member() {
+        let base = entries_of(&fixture_release(&ROWS));
+        let by_class = r#"{"row":"field","peripheral":"Tviburi.GuardedSTM32F7_USART","register":"USART_CR1","field":"F4ONLY"}"#;
+        let on_usart1 = r#"{"row":"model","peripheral":"UART.STM32F4_USART","instances":["usart1"],"guarded_by":"Tviburi.GuardedSTM32F7_USART"}"#;
+        for row in [by_class, on_usart1] {
+            let mut rows = ROWS.to_vec();
+            rows.push(row);
+            assert_eq!(
+                moved(&base, &entries_of(&fixture_release(&rows))),
+                ["tviburi-rows:GuardedSTM32F7_USART"],
+                "{row}"
+            );
+        }
+    }
+
+    /// AQ2's second-family reuse plant, its limit stated and not solved: a second family's file that declares an
+    /// H7 guard class makes that class's rows fall to two members, and the release is refused by name.
+    #[test]
+    fn a_second_family_reusing_an_h7_class_is_refused_by_name() {
+        let reused = second_family(fixture_release(&ROWS), "GuardedSTM32F7_USART");
+        assert_eq!(
+            entries(&reused, &loaded(&reused), &stock()).unwrap_err(),
+            "ledger line 3: `Tviburi.GuardedSTM32F7_USART` is declared by 2 restate files"
+        );
+    }
 
     /// Q8 (`AET-WO-4417d2b`): a guarded run with no release is refused as
     /// `TviburiAbsent`, and one with a release that does not bind as
