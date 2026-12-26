@@ -2147,6 +2147,8 @@ pub(crate) fn choose_channel(channels: &BTreeSet<String>, hand: bool) -> Option<
 /// an FT pin is offered (`AET-WO-4300i` D1). The ADC inputs go
 /// first because they are the narrower: a signal placed first by key order
 /// can take the only ADC pin left (measured in `pin_devices_solve.rs`).
+// `AET-WO-5105` threads the part's family here, its eighth argument.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn place<'t>(
     spec: &Specification,
     family: crate::family::Family,
