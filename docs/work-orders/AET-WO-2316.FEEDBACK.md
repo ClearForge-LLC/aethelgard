@@ -39,3 +39,18 @@
 **Lock-held spend so far:** none. The queued container is the first.
 
 **Update, 2026-12-26 03:05Z:** step 0 is done: 58 s lock-held, rc 0, all checks passed (`spike/2316/out/step0.txt`; local commit `8cffb6a1`). S2 reads 0x64, so it is in effect in the baseline. The settings table and the batch plan are on the bus. The baseline (base-B1 to B3, 11 runs) started overnight via `~/.cache/aet-2316/kit/baseline.sh`, and its tally is `~/.cache/aet-2316/runs/tally.tsv`. Next: read the tally. Fewer than 3 of 11 differing is the power stop; otherwise S1. S3′ and S4 wait for rulings. Unpushed until the window reopens.
+
+## Parked again, 2026-12-26 08:35Z (the window closes at about 08:51Z; main red until #543; architect, bus 08:05Z and 08:30Z)
+
+**The baseline:** 11 runs, 4 differ. There are two classes, 7 and 4, and both split at event 19,900 (DShot `m1`): the 7 land at 8,137,749,890 ns (F1's instant), and the 4 at 8,137,748,419 ns, a byte prefix of F1b. The power holds. Evidence is in `spike/2316/out/baseline/`.
+
+**S1 does not close.** Its read-back is `True` in every run. r01 and r02 fall in the baseline's 4-class, and r03 in its 7-class, byte for byte (`trace_sha256` and `state_hash`), so the batch ended at r03. Evidence is in `spike/2316/out/s1/`. **S2** reads 0x64, so it is in effect in the baseline and was not run.
+
+**Running:** F-GROW, the one 25 s run (`~/.cache/aet-2316/kit/grow.sh`, kill at 60 min), queued for the suite lock.
+
+**Lock-held spend:** 4,691 s before F-GROW, of 36,000.
+
+**Next:**
+1. Read F-GROW from the tally, and compare its `trace_sha256` with F1b's `76be2bdd…` and with the baseline's classes.
+2. Then S3′ and S4 wait for the architect's ruling. If both are refused, no setting closes, and the stop goes to the owner's ruling on `INV-04`.
+3. Push the local commits once #543 is on main. This branch does not merge main and touches no crate.
