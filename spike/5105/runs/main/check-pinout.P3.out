@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PartMismatch","id":"NOPE123","message":"the topology is for `NOPE123`; the pin table is for `STM32H753ZITx`"}}

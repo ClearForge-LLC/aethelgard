@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"UnknownPart","id":"NOPE123","message":"no pin table for part `NOPE123`; only `STM32H753ZITx` is known"}}

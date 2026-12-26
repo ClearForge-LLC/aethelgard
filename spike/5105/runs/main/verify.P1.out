@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PowerPartUnknown","id":"STM32F405RGTx","path":"mcu.part","message":"`mcu.part`: `STM32F405RGTx` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or solved, are judged against it"}}
