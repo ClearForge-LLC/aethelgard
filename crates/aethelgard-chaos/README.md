@@ -255,7 +255,8 @@ it is there. Since trace 22 (`AET-WO-4420` BQ1 (a)) the sha256 of the release's
 trace and outside its chain, so a release that only adds another family's
 models moves no state hash (`INV-08`). Replay checks its form; `check_header`
 holds it present exactly when kind 41 is archived, for a campaign run and a
-foreign one alike.
+foreign one alike. It is the writer's claim, and nothing binds its hashes: what
+a run loaded is bound in the chain, by kind 41 and the header's Tviburi entries.
 
 Kind 42 (`AET-WO-4420` BQ4 (a)) is a stand-ins test run's admitted tools: each
 tool its set's hash does not bind, by name, sorted, each once, before the boot,

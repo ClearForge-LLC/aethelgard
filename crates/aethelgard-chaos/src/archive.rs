@@ -22,7 +22,9 @@ pub const MIRROR: &str = "mirror.cbor";
 pub const MIRROR_TMP: &str = "mirror.cbor.tmp";
 /// A guarded run's Tviburi release and whole ledger (`AET-WO-4420` BQ1 (a)), beside the trace and outside its
 /// chain, so a release that only adds another family's models moves no state hash. Replay checks its form only;
-/// `campaign::check_header` holds it present exactly when the run archived kind 41.
+/// `campaign::check_header` holds it present exactly when the run archived kind 41. It is the writer's claim, and
+/// nothing binds its hashes: what a run loaded is bound in the chain, by kind 41 and the header's Tviburi entries
+/// (change review, B2 F1).
 pub const RELEASE: &str = "release.cbor";
 /// The most bytes of [`RELEASE`] replay reads: its one form is 70.
 const MAX_RELEASE_BYTES: u64 = 128;
