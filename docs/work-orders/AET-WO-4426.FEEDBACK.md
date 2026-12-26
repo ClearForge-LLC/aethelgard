@@ -52,7 +52,11 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   - The ANSWER lines are equal: `tools_total_passed=3911 names=3903` and `tier2_tests_passed=234 floor=226` on both.
   - Every shard's passed equals its expected.
 - **`tools` fails at item 4's check, as built:** `block tests/supply_tier1.rs (part each_load_row_s_resistor_is_the_part_its_row_describes): 1912.5 s against its row of 815 s (over 1630.0)`.
-- **F8. STOP: the slowest shard's test step was 38 min** (shard 5, which held that part), outside the predicted 20–28 min (PREDICTIONS §6). The part's four tests took 815 s together at step 0 (run 51828998860, 4 threads). In shard 5 no other part of the binary ran, and cargo runs binaries one at a time, so contention does not explain the 2.35×. A runner difference is my guess, unmeasured. Shard steps after it: 30, 30, 30, 25 min. Posted 22:55Z with the lean (a): accept, plant, refit. **(b), recombine `supply_tier1`, is not recommended:** the whole block's in-shard samples are 1,591–2,817 s · `ci/colocate.tsv` · a stop · (a) or (b) · architect.
+- **F8. STOP: the slowest shard's test step was 38 min** (shard 5, which held that part), outside the predicted 20–28 min (PREDICTIONS §6). The part's four tests took 815 s together at step 0 (run 51828998860, 4 threads). In shard 5 no other part of the binary ran, and cargo runs binaries one at a time, so contention does not explain the 2.35×. A runner difference is my guess, unmeasured. Shard steps after it: 30, 30, 30, 25 min. Posted 22:55Z with the lean (a): accept, plant, refit. **(b), recombine `supply_tier1`, is not recommended:** the whole block's in-shard samples are 1,591–2,817 s · `ci/colocate.tsv` · a stop · **ruled (a), architect 2026-12-25T23:55Z:** "Accept the miss as measured: 1,912.5 s against 815, the same four tests on different runs, cause unmeasured." **A prediction miss:** the part ran 2.35× its step-0 time. The cause is not measured; a runner difference is a guess. "Item 4's check stays fail, as ruled." The four floors left go to roadmap rows (the architect adds them):
+  - `via_ring_tier1`'s S03 extract (F6);
+  - `board_tier2`'s `each_size_sample` (F7);
+  - `supply_tier1`'s S03 family (its part from `each_load_row_s_resistor_is_the_part_its_row_describes`, 1,912.5 s in run 51854200468);
+  - `supply_four_layer_tier1`'s cap part (992.7 s against 628 in the same run).
 - **The refit, dry-run on push 1's artifacts** (a scratch copy; nothing written to the branch): 125 test rows and 12 blocks raised. Among them:
   - `supply_tier1`'s S03 part 815 → 1,912.6;
   - `via_ring_tier1` 1,560 → 1,850.6;
@@ -73,7 +77,10 @@ The stop, its tables and Q1–Q5 are `spike/4426/STOP.md`. Its findings, by numb
   3. this FEEDBACK completed;
   4. the after-measurement with `spike/4426/runs.sh` on the head's last 3 green runs;
   5. the PR body from `~/.cache/aet-4426/pr-title-body.md`.
-- **Waiting on the architect:** the F8 stop, (a) or (b).
+- **The F8 stop was ruled (a) at 23:55Z,** after this park was posted (23:50Z). Push 2 did not land: the window closed at about 01:00Z.
+- **On resume, the recipe has changed** (architect, 04:20Z). Tokens come from `s25_builder_push_token(repo="ClearForge-LLC/aethelgard")`, and each is revoked after its push. `gh-write pr` and edits to #534's title or body no longer work, so push 3's body goes on the bus and the architect sets it.
+- **No `workflows=true`:** no commit in `a2d37fb7..` touches `.github/workflows`, and pushes 2 and 3 add none.
+- **Push 3 only after push 2's red run is read** (23:55Z ruling).
 
 ### Adversarial pass
 
