@@ -1,0 +1,8 @@
+# AET-WO-4426 step 0 THROWAWAY, repair pass (REFIT RULE 1): shard<TAB>kind<TAB>estimate s<TAB>binary<TAB>names. The first pass (alone-pass1.tsv, run 51828998860) lost these five to an inherited fd 63 (B2: SandboxUnavailable), and takes a second sample of via_ring_tier1's S03 extract, alone and as its family. Shards 7-19 have no rows.
+0	alone	1400	tests/board_tier2.rs	each_size_sample_passes_every_gate_or_is_refused_by_name
+1	alone	525	tests/twin_tier2.rs	battery_sag::sentinel_03_s_campaign_meets_every_expectation_replays_and_repeats
+2	alone	60	tests/twin_tier2.rs	m1_a_core_that_slept_without_its_boot_word_is_cpu_halted
+3	alone	28	tests/twin_tier2.rs	the_serial_dshot_9600_board_is_witnessed_in_its_100_ms_boot
+4	alone	250	tests/supply_four_layer_tier1.rs	a_placed_power_ground_is_read_from_the_copper_and_written
+5	alone	1932	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states
+6	family	650	tests/via_ring_tier1.rs	sentinel_03_s_extract_is_what_its_expectation_states sentinel_03_s_ports_ground_on_the_power_ground_and_only_its_tie_joins_it sentinel_03_on_rule_sized_vias_passes_every_bound_judged_by_extract_alone every_reader_of_a_board_refuses_a_partial_tolerance_block_by_name

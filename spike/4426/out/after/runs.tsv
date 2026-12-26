@@ -1,0 +1,2 @@
+run	workflow	event	branch	head	attempt	conclusion	class	created	wall_min	last_job	last_work_job	last_work_end_min	tools_build_min	shards	slowest_shard	slowest_step_min	median_step_min	ratio	shard_queue_median_min	shard_queue_max_min	slowest_job_queue
+51906694831	ci	pull_request	wo/aet-4426-ci-latency	eac6c752	1	success	code	2026-12-26T06:03:59Z	60.4	tools	bench-package-s03	59.8	5.5	20	tools-shard (1)	29.4	19.1	1.54	11.9	15.6	tools-shard (17) 15.6
