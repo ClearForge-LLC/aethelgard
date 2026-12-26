@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"SchemaViolation","id":null,"message":"missing field `bor_level` at line 15 column 3"}}
+exit=2

@@ -1,0 +1,2 @@
+{"ok":false,"error":{"kind":"NoSerialPeripheral","id":"CONSOLE","claimants":["CONSOLE"],"message":"no USART or UART can serve serial port `CONSOLE`: UART0: the table has no unreserved pin for `UART0_TX`; `GPIO0` (no held structure) withheld as not FT at a connector (`AET-WO-4300i` D1); UART1: the table has no unreserved pin for `UART1_TX`; `GPIO4` (no held structure), `GPIO8` (no held structure) withheld as not FT at a connector (`AET-WO-4300i` D1)"}}
+exit=2
