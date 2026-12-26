@@ -4302,6 +4302,34 @@ fn replay_refuses_a_foreign_archive_that_does_not_hold_together() {
         (Some(2), &Value::from("NotAForeignRun")),
         "{v}"
     );
+    // Kinds 41 and 42 each once, in that order: 42 before 41 is refused by name.
+    let (code, v) = replay(&write(
+        25,
+        sha,
+        vec![
+            Record::StandIns {
+                tools: vec!["renode".into()],
+            },
+            Record::TviburiGuarded {
+                guarded: vec![("spi1".into(), "Tviburi.GuardedSTM32H7_SPI".into())],
+            },
+            input.clone(),
+            stimuli.clone(),
+            capture.clone(),
+        ],
+    ));
+    assert_eq!(
+        (code, &v["error"]["kind"]),
+        (Some(2), &Value::from("NotAForeignRun")),
+        "{v}"
+    );
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("its kinds 41 and 42 are not each at most once, in that order"),
+        "{v}"
+    );
     let (code, v) = replay(&write(
         3,
         sha,
