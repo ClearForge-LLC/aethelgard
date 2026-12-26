@@ -19,3 +19,7 @@ json.dump(d, open(f'{out}/spec-b.json', 'w'), indent=2)
 d = json.load(open(f'{out}/spec-a.json'))
 d['acknowledge_unwitnessed'] = []
 json.dump(d, open(f'{out}/spec-c.json', 'w'), indent=2)
+# D: C, less mcu.core_supply only (is it required, as bor_level is?).
+d = json.load(open(f'{out}/spec-c.json'))
+d['mcu'].pop('core_supply', None)
+json.dump(d, open(f'{out}/spec-d.json', 'w'), indent=2)
