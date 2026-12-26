@@ -458,6 +458,7 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - BQ3: "`tviburi-file:<Class>`, `tviburi-rows:<Class>`, `tviburi-rows:GuardedSTM32H7_SPI`, `tviburi-overlay` and `tviburi-h7-group`; `twin` = `stock` or `tviburi`. The verdict's twin field lists the same entries in load order."
   - BQ4 (a): "a record kind 42 `StandIns`, with its header row derived from it. A build without the feature refuses an archive holding it, and a verdict with `stand_ins`."
   - FQ1 (a), 2026-12-26T07:35Z: "the foreign grammar admits kind 41 and kind 42 once each, before the first kind 38… The header's tools derive by the one function from the foreign run's rows… the foreign reader requires both rows. A foreign archive without them is refused by name, and a stand-ins foreign archive is refused in a release build."
+  - BQ6 (a), 15:10Z: "Rewrite the RUL-23 baseline in its one commit, naming each rise in READY and FEEDBACK with the ruling that placed it… These are ruled H7 names and moved paths, not new register facts in neutral code."
   - BQ5 (b), 08:30Z: "two entries, the overlay line's sha (the code) and the template's `file` sha. Both are bytes the pinned MANIFEST already names." The restate filter (the H7's expected set is the `restate` lines on a `RENODE_FILES` stock file) was accepted in the same note.
 - **Commits** (on `wo/aet-4420-b2`, from `c808f135`):
   - `8af902ce`, `7ba52919`: `admit` notes a stand-in; a test build's verdict says `stand_ins`; kind 42 `StandIns`; each tool's recorded hash (`tool.sha256`).
@@ -468,7 +469,7 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - `32b02237`, `cb252e5c`: the plants and their mutants.
   - `aae9946d`: the READMEs.
 - **Q9, built as intended (FQ1's note):** `check_archived`'s header-tools and hash checks are one function, `campaign::check_header(header, records, release, run)`, which the foreign replay also calls. A `Run` says which rows a run may name: a foreign run names no toolchain, bridge or ngspice.
-- **"Both rows" (FQ1 (a)), as I read it:** the twin row and the Renode-file rows. The foreign reader requires `twin`, and each `RENODE_FILES` file at its pin, named for the Renode build. A foreign archive without them is refused `NotAForeignRun` by name (boot_tier1 plants).
+- **"Both rows" (FQ1 (a)):** I first read them as the twin row and the Renode-file rows. Amendment 3 names them: the twin and stand-ins rows. As built, the foreign reader derives both from the records, as the campaign's does. It requires `twin` always, `stand-ins` exactly when kind 42 is archived, and each `RENODE_FILES` file at its pin besides. A foreign archive without them is refused by name (boot_tier1 plants). So the code meets Amendment 3's reading as it stands.
 - **`RENODE_FILES`** moved to `aethelgard-chaos::campaign` and is re-exported from `aethelgard-twin::platform` (accepted 07:35Z). The row name `renode-file:<path>` was accepted.
 - **Foreign fixtures:** no committed fixture holds a foreign archive. `ci/foreign-judge.sh` compares `run_id` and the witness, never a state hash, so none needed regenerating.
 
@@ -537,6 +538,22 @@ itself removes the interim comments (8 lines) and the unsharded step · 0 furthe
   - The attribution's two fail-open paths were closed before the plants. A row on a class no file declares, and a model row without instances, are now refused by name, not skipped.
   - No board opts in, so the guarded path (`entries`, `stock_files`) runs in no tier-2 test. Its proof is the composition plants.
   - The campaign writer's `write_release` call site is reached by no test. Kind 41's writer site had the same gap before B2.
+
+### RUL-23 (BQ6 (a))
+
+`rul23_ratchet` came with main (#531, after B2's rulings) and rose on B2's items. Its baseline is rewritten in one commit (`315cdb2c`). The rises, each with the ruling that placed it:
+
+| Item | Change | Placed by |
+|---|---|---|
+| chaos `campaign.rs` `const RENODE_FILES` | new, 4 (twin `platform.rs` `RENODE_FILES` 3 and `STOCK_FILE` 1 go) | FQ1 (a): the move to chaos |
+| chaos `const TVIBURI_FILE`, `const TVIBURI_H7_GROUP` | new, 1 each | BQ3's names |
+| cli `run.rs` `fn bind` | new, 3: `.repl` left out of Renode's recorded hash | BQ2 |
+| cli `tviburi.rs` `enum Falls` 2, `fn attribute` 11, `fn entries` 3, `fn stock_files` 1 | new | Amendment 1, BQ3, BQ5: the H7 group, `Falls::H7` |
+| twin `guard.rs` `fn guard` | 11 → 13 | BQ5's restate filter; `loaded`'s file name |
+| twin `tviburi.rs` `fn restates` | 2 → 3 | the 08:41Z widening |
+| twin `platform.rs` `<file>` | 3 → 4 | the re-export's doc |
+
+These H7-bearing items are the second family's to move into per-family places, when a second family is held.
 
 ### Reduction pass (B2)
 
