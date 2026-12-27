@@ -185,6 +185,22 @@ pub fn branches(board: &Board, routed: &Routed) -> Vec<Branch> {
     out
 }
 
+/// The branch whose keep-out a via at `at`, `r` across its half, stands in:
+/// its square, on every layer the keep-outs are drawn on (`AET-WO-4427` (a),
+/// the independent review's B1). The judge refuses such a stitch by it, and
+/// the finder keeps clear of it by it: one test, so the two cannot differ.
+pub fn stands_in(
+    keep_outs: &[(Branch, Layer, Vec<Rect>)],
+    at: (i64, i64),
+    r: i64,
+) -> Option<&Branch> {
+    let square = Rect::point(at.0, at.1).grow(r);
+    keep_outs
+        .iter()
+        .find(|(_, _, boxes)| boxes.iter().any(|k| k.overlaps(square)))
+        .map(|(b, ..)| b)
+}
+
 /// `r` less `cut`: at most four boxes, none meeting `cut`'s interior.
 pub(crate) fn minus(r: Rect, cut: Rect) -> Vec<Rect> {
     if !r.overlaps(cut) {

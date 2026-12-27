@@ -685,6 +685,17 @@ fn array_disagrees(want: &[Array], got: &[Array]) -> String {
 /// (`AET-WO-4427` (a), below), joined on its plane alone here. Returns the
 /// stitches, whose `F.Cu` joins KiCad's fill credits (`check drc`).
 pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> {
+    connectivity_given(board, routed, None)
+}
+
+/// [`connectivity`], with the stitches `given` in place of the ones the board
+/// derives: the finder judges its own candidates by it
+/// ([`crate::pour::stitches`]), which the derivation would otherwise call.
+pub(crate) fn connectivity_given(
+    board: &Board,
+    routed: &Routed,
+    given: Option<&[Via]>,
+) -> Result<Vec<Via>, String> {
     let grid = Grid::new(board.outline).ok_or("the board is too large")?;
     let all = items(board, routed);
     let mut parent: Vec<usize> = (0..all.len()).collect();
@@ -982,8 +993,13 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
                 first.at
             ));
         };
-        let at: Vec<(i64, i64)> = ones.iter().map(|v| v.at).collect();
-        let derived = crate::pour::stitches(board, routed, &at);
+        let derived = match given {
+            Some(g) => g.to_vec(),
+            None => {
+                let at: Vec<(i64, i64)> = ones.iter().map(|v| v.at).collect();
+                crate::pour::stitches(board, routed, &at)
+            }
+        };
         for v in &ones {
             if v.net != pour {
                 return Err(format!(
@@ -992,11 +1008,7 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
                 ));
             }
             let r = board.stack.rule(&v.net).via_nm / 2;
-            let disk = Rect::point(v.at.0, v.at.1).grow(r);
-            if let Some((b, ..)) = keep_outs
-                .iter()
-                .find(|(_, _, boxes)| boxes.iter().any(|k| k.overlaps(disk)))
-            {
+            if let Some(b) = crate::route::sense::stands_in(&keep_outs, v.at, r) {
                 return Err(format!(
                     "stitch via {:?} stands in the pour keep-out `sense {}.{}`",
                     v.at, b.monitor, b.pin

@@ -3901,19 +3901,10 @@ pub(crate) fn write_placed_at(
                         r.message
                     ))
                 })?;
-            // belt-and-suspenders: the finder's own checks keep each stitch
-            // clear as `check` judges it; this filter holds the written board to
-            // the judges themselves, should the finder and they ever disagree
-            let kept: Vec<route::Via> = crate::pour::stitches(&read.board, &read.routed, &[])
-                .into_iter()
-                .filter(|v| {
-                    let mut one = read.routed.clone();
-                    one.vias.push(v.clone());
-                    one.vias.sort();
-                    route::connectivity(&read.board, &one).is_ok()
-                        && route::check(&read.board, &one).is_ok()
-                })
-                .collect();
+            // every stitch the finder puts, the judges accept with the ones
+            // before it: it judges each itself (`pour::stitching`), since the
+            // judge derives the stitches by the finder and refuses any other
+            let kept = crate::pour::stitches(&read.board, &read.routed, &[]);
             if !kept.is_empty() {
                 let mut stitched = routed.clone();
                 stitched.vias.extend(kept);

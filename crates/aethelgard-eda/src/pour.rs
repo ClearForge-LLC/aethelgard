@@ -423,10 +423,15 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 /// strands it) and that no copper of the pour's net on `F.Cu` reaches: no pad of that net, no track, no via, no
 /// thermal array. Every choice errs toward joined, so a piece the engine
 /// cannot see as stranded gets no via: fewer stitches, never a wrong one.
-/// In each stranded piece, the via is put at the router's grid point
-/// deepest inside it ([`route::PITCH_NM`]), clear of every other net's
-/// copper and every hole on every layer, of every courtyard and every inner
-/// keep-out, and inside the plane's region; a piece with no such point gets
+/// In each stranded piece, the via is put at the first of the router's grid
+/// points ([`route::PITCH_NM`]), in (y, x) order, that lies at least the
+/// via's radius inside it (depth is counted out to the radius only, so every
+/// point deep enough ties), clear of every other net's copper and every hole
+/// on every layer, of every courtyard and every inner keep-out, of every
+/// sense keep-out as the judge tests it ([`route::sense::stands_in`]), and
+/// inside the plane's region; and that the judges themselves accept with
+/// the stitches before it ([`route::check`], [`route::connectivity`]). A
+/// point they refuse gives way to the next; a piece with no point left gets
 /// none. `vias` are the board's vias not counted as joined (the stitches
 /// themselves, when the board as read is judged): they join nothing here.
 ///
@@ -435,6 +440,84 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 /// pour, or no plane of its net gets none, so every such board is as
 /// before.
 pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<route::Via> {
+    stitching(board, routed, vias).vias
+}
+
+/// The judges' calls one board's finder may make: each is a whole-board
+/// [`route::check`] and [`route::connectivity`], so they are counted apart
+/// from the placements tried.
+pub const MAX_JUDGED: usize = 64;
+
+/// What [`stitches`] made of a board: the stitches, each stranded piece
+/// whose every fitting point the judges refused (where it starts, nm, and
+/// its area, µm²), and whether a work bound cut the finder short. `emit`
+/// reports the last two (`AET-WO-4427` (a), the independent review's B1).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Stitching {
+    pub vias: Vec<route::Via>,
+    pub refused: Vec<((i64, i64), u64)>,
+    pub capped: bool,
+}
+
+/// [`stitches`], with what it left undone.
+pub fn stitching(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Stitching {
+    stitching_within(board, routed, vias, route::MAX_ITEMS, MAX_JUDGED)
+}
+
+/// `emit`'s notes on the stitching of the board it wrote, `text` (the
+/// independent review's B1 and `MAX_ITEMS`, ruled 2026-12-27T13:00Z): each
+/// stranded piece the judges turned every point away from, by where it
+/// starts and its area, and a work bound reached. A board with no sense
+/// branch, or none of these, has none. The board's stitches are read as the
+/// judge reads them, so the finder runs on the board as it did when writing.
+pub fn stitch_notes(text: &str, stack: &crate::stack::Stack) -> Vec<String> {
+    if stack.senses.is_empty() || !stack.pours.iter().any(|(l, _)| l == "F.Cu") {
+        return Vec::new();
+    }
+    let Ok(read) = crate::extract::read(text, stack) else {
+        return Vec::new();
+    };
+    let Ok(on) = route::connectivity(&read.board, &read.routed) else {
+        return Vec::new();
+    };
+    let at: Vec<(i64, i64)> = on.iter().map(|v| v.at).collect();
+    notes_of(&stitching(&read.board, &read.routed, &at))
+}
+
+/// [`stitch_notes`]' text, one line per piece refused and one for a bound.
+fn notes_of(s: &Stitching) -> Vec<String> {
+    let mm = |v: i64| format!("{}.{:03}", v / 1_000_000, (v % 1_000_000).abs() / 1000);
+    let mut notes: Vec<String> = s
+        .refused
+        .iter()
+        .map(|&((x, y), um2)| {
+            format!(
+                "StitchRefused: the F.Cu pour's piece from ({}, {}) mm, {}.{:06} mm2, gets no stitch: the judges refuse every point in it that fits",
+                mm(x),
+                mm(y),
+                um2 / 1_000_000,
+                um2 % 1_000_000
+            )
+        })
+        .collect();
+    if s.capped {
+        notes.push(format!(
+            "StitchCapped: the stitch finder reached its work bound ({} placements, {MAX_JUDGED} calls of the judges): a piece after it gets no stitch",
+            route::MAX_ITEMS
+        ));
+    }
+    notes
+}
+
+/// [`stitching`] within `trials` placements and `judged` calls of the judges.
+#[allow(clippy::too_many_lines)]
+fn stitching_within(
+    board: &Board,
+    routed: &Routed,
+    vias: &[(i64, i64)],
+    trials: usize,
+    judged: usize,
+) -> Stitching {
     let stack = &board.stack;
     // the board without the vias judged apart: they join nothing here, and
     // the keep-outs are the ones the board derives without them
@@ -443,7 +526,7 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
     let routed = &kept;
     let keep_outs = route::sense::rects(board, routed);
     if !keep_outs.iter().any(|(_, l, _)| *l == route::Layer::F) {
-        return Vec::new();
+        return Stitching::default();
     }
     let Some(net) = stack
         .pours
@@ -451,7 +534,7 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
         .find(|(l, _)| l == "F.Cu")
         .map(|(_, n)| n.clone())
     else {
-        return Vec::new();
+        return Stitching::default();
     };
     let Some(plane) = stack
         .planes
@@ -459,7 +542,7 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
         .find(|(_, n)| *n == net)
         .map(|(l, _)| l.clone())
     else {
-        return Vec::new();
+        return Stitching::default();
     };
     let o = board.outline;
     let core = raster(
@@ -522,118 +605,180 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
     let r = rule.via_nm / 2;
     let c = stack.clearance_nm;
     let plane_region = routed.region_of(&net, &plane, o);
-    let mut out = Vec::new();
-    // The finder's work is held to `check`'s own order: at most
-    // `MAX_ITEMS` placements tried, each against every item, on one board.
-    // A piece the bound cuts short gets no stitch: fewer stitches, never a
-    // wrong one (and the judge, deriving fewer, refuses the board's extra).
-    let mut trials = route::MAX_ITEMS;
+    let via = |at: (i64, i64)| route::Via {
+        net: net.clone(),
+        at,
+    };
+    // the judges on the board with `out`: every point the finder puts must
+    // be one they accept, since the judge derives the stitches by this very
+    // finder and refuses any other. `fits` measures round, on `F.Cu`'s
+    // raster; the judges see what it doesn't (a part's keep-out on an outer
+    // layer, another net's pad on `B.Cu`, a plane the via's hole cuts, such as
+    // `In2.Cu`'s `VDD_3V3` around a ground stitch).
+    let accepted = |out: &[(i64, i64)]| {
+        let given: Vec<route::Via> = out.iter().map(|&q| via(q)).collect();
+        let mut one = routed.clone();
+        one.vias.extend(given.iter().cloned());
+        one.vias.sort();
+        route::check(board, &one).is_ok()
+            && route::connectivity_given(board, &one, Some(&given)).is_ok()
+    };
+    // Two passes. The first puts each piece's first fitting point; when the
+    // judges accept that set whole, it stands: a judge refusing none of a
+    // set refuses none of its first stitches either (fewer holes cut no
+    // fill, and clearance is judged pairwise), so judging each in turn would
+    // put the same. Otherwise the second pass judges each point with those
+    // before it and gives a refused one way to the next.
     let mut mine = vec![false; w * h];
     let mut set: Vec<usize> = Vec::new();
-    for (k, cells) in pieces.iter().enumerate() {
-        let stranded_by_keep_out = cells
-            .iter()
-            .any(|&c| open_label[c] != usize::MAX && open_joined[open_label[c]]);
-        if joined[k] || !stranded_by_keep_out {
-            continue;
-        }
-        // the piece grown back inside `full`, as `joined` counts it
-        for &c in &set {
-            mine[c] = false;
-        }
-        set.clear();
-        for &cell in cells {
-            let (i, j) = (cell % w, cell / w);
-            for (di, dj) in [(0i64, 0i64), (-1, 0), (1, 0), (0, -1), (0, 1)] {
-                let (Ok(ni), Ok(nj)) = (
-                    usize::try_from(i64::try_from(i).unwrap_or(0) + di),
-                    usize::try_from(i64::try_from(j).unwrap_or(0) + dj),
-                ) else {
-                    continue;
-                };
-                if ni < w && nj < h && full.free[nj * w + ni] && !mine[nj * w + ni] {
-                    mine[nj * w + ni] = true;
-                    set.push(nj * w + ni);
+    let mut done = Stitching::default();
+    for judging in [false, true] {
+        let mut out: Vec<(i64, i64)> = Vec::new();
+        let mut refused: Vec<((i64, i64), u64)> = Vec::new();
+        let mut capped = false;
+        // The finder's work is held to `check`'s own order: at most
+        // `MAX_ITEMS` placements tried, each against every item, on one
+        // board, and `MAX_JUDGED` calls of the judges. A piece a bound cuts
+        // short gets no stitch: fewer stitches, never a wrong one (and the
+        // judge, deriving fewer, refuses the board's extra); `capped` says so.
+        let mut trials = trials;
+        let mut judged = judged;
+        for (k, cells) in pieces.iter().enumerate() {
+            let stranded_by_keep_out = cells
+                .iter()
+                .any(|&c| open_label[c] != usize::MAX && open_joined[open_label[c]]);
+            if joined[k] || !stranded_by_keep_out {
+                continue;
+            }
+            // the piece grown back inside `full`, as `joined` counts it
+            for &c in &set {
+                mine[c] = false;
+            }
+            set.clear();
+            for &cell in cells {
+                let (i, j) = (cell % w, cell / w);
+                for (di, dj) in [(0i64, 0i64), (-1, 0), (1, 0), (0, -1), (0, 1)] {
+                    let (Ok(ni), Ok(nj)) = (
+                        usize::try_from(i64::try_from(i).unwrap_or(0) + di),
+                        usize::try_from(i64::try_from(j).unwrap_or(0) + dj),
+                    ) else {
+                        continue;
+                    };
+                    if ni < w && nj < h && full.free[nj * w + ni] && !mine[nj * w + ni] {
+                        mine[nj * w + ni] = true;
+                        set.push(nj * w + ni);
+                    }
                 }
             }
-        }
-        // each grid point inside the piece, deepest first: its clear radius
-        // is the distance to the nearest cell outside it, and the via must
-        // fit inside (the piece already keeps the clearance to every other
-        // net's copper, `full`'s margin)
-        let (lo, hi) = (cells[0], cells[cells.len() - 1]);
-        let (i0, i1) = cells
-            .iter()
-            .map(|c| c % w)
-            .fold((usize::MAX, 0), |(a, b), i| (a.min(i), b.max(i)));
-        let bbox = Rect {
-            x0: core.centre(i0, lo / w).0,
-            y0: core.centre(i0, lo / w).1,
-            x1: core.centre(i1, hi / w).0,
-            y1: core.centre(i1, hi / w).1,
-        };
-        let pitch = route::PITCH_NM;
-        let first = |v: i64| -((-v).div_euclid(pitch)) * pitch;
-        // the grid points in the piece's cells (a cell is narrower than the
-        // pitch, so at most one per axis), within its box
-        let mut points: Vec<(i64, (i64, i64))> = Vec::new();
-        for &cell in &set {
-            let (i, j) = (cell % w, cell / w);
-            let (cx, cy) = core.centre(i, j);
-            let (x, y) = (first(cx - CELL_NM / 2), first(cy - CELL_NM / 2));
-            if (bbox.x0..=bbox.x1).contains(&x)
-                && (bbox.y0..=bbox.y1).contains(&y)
-                && core.cell((x, y)) == Some((i, j))
-            {
-                points.push((-depth(&mine, w, h, &full, (x, y), r), (x, y)));
-            }
-        }
-        points.sort_unstable_by_key(|&(d, (x, y))| (d, y, x));
-        let fits = |p: (i64, i64)| {
-            let clear = |q: (i64, i64), qr: i64| {
-                let (dx, dy) = (i128::from(p.0 - q.0), i128::from(p.1 - q.1));
-                let d = i128::from(r + qr + c);
-                dx * dx + dy * dy >= d * d
+            // each grid point inside the piece, by its clear radius (the
+            // distance to the nearest cell outside it, counted out to the
+            // via's radius only), then (y, x): the via must fit inside (the
+            // piece already keeps the clearance to every other net's copper,
+            // `full`'s margin)
+            let (lo, hi) = (cells[0], cells[cells.len() - 1]);
+            let (i0, i1) = cells
+                .iter()
+                .map(|c| c % w)
+                .fold((usize::MAX, 0), |(a, b), i| (a.min(i), b.max(i)));
+            let bbox = Rect {
+                x0: core.centre(i0, lo / w).0,
+                y0: core.centre(i0, lo / w).1,
+                x1: core.centre(i1, hi / w).0,
+                y1: core.centre(i1, hi / w).1,
             };
-            route::covers(
-                &plane_region,
-                Rect::point(p.0, p.1).grow(r + c),
-            ) && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
-                && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
-                && out.iter().all(|&q| clear(q, r))
-                // every track, its own net's too: a stitch touches no
-                // track, so it can join no sense branch
-                && routed.segments.iter().all(|s| {
-                    segment_distance(p, s.start, s.end) >= f64_of(r + s.width_nm / 2 + c)
-                })
-                && board.parts.iter().all(|part| {
-                    !route::in_courtyard(part, route::ring_interior(part), p, r)
-                        && part.pads.iter().all(|q| {
-                            q.drill_nm.is_none()
-                                || route::gap2(q.rect, Rect::point(p.0, p.1)) >= (r + c) * (r + c)
-                        })
-                        && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect::point(p.0, p.1).grow(r)))
-                })
-        };
-        // deepest first, so the first too shallow ends the piece
-        for &(d, p) in &points {
-            if -d < r || trials == 0 {
-                break;
+            let pitch = route::PITCH_NM;
+            let first = |v: i64| -((-v).div_euclid(pitch)) * pitch;
+            // the grid points in the piece's cells (a cell is narrower than the
+            // pitch, so at most one per axis), within its box
+            let mut points: Vec<(i64, (i64, i64))> = Vec::new();
+            for &cell in &set {
+                let (i, j) = (cell % w, cell / w);
+                let (cx, cy) = core.centre(i, j);
+                let (x, y) = (first(cx - CELL_NM / 2), first(cy - CELL_NM / 2));
+                if (bbox.x0..=bbox.x1).contains(&x)
+                    && (bbox.y0..=bbox.y1).contains(&y)
+                    && core.cell((x, y)) == Some((i, j))
+                {
+                    points.push((-depth(&mine, w, h, &full, (x, y), r), (x, y)));
+                }
             }
-            trials -= 1;
-            if fits(p) {
+            points.sort_unstable_by_key(|&(d, (x, y))| (d, y, x));
+            let fits = |p: (i64, i64)| {
+                let clear = |q: (i64, i64), qr: i64| {
+                    let (dx, dy) = (i128::from(p.0 - q.0), i128::from(p.1 - q.1));
+                    let d = i128::from(r + qr + c);
+                    dx * dx + dy * dy >= d * d
+                };
+                route::covers(
+                    &plane_region,
+                    Rect::point(p.0, p.1).grow(r + c),
+                ) && route::sense::stands_in(&keep_outs, p, r).is_none()
+                    && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
+                    && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
+                    && out.iter().all(|&q| clear(q, r))
+                    // every track, its own net's too: a stitch touches no
+                    // track, so it can join no sense branch
+                    && routed.segments.iter().all(|s| {
+                        segment_distance(p, s.start, s.end) >= f64_of(r + s.width_nm / 2 + c)
+                    })
+                    && board.parts.iter().all(|part| {
+                        !route::in_courtyard(part, route::ring_interior(part), p, r)
+                            && part.pads.iter().all(|q| {
+                                q.drill_nm.is_none()
+                                    || route::gap2(q.rect, Rect::point(p.0, p.1)) >= (r + c) * (r + c)
+                            })
+                            && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect::point(p.0, p.1).grow(r)))
+                    })
+            };
+            // first in (y, x) order among the points deep enough; the first
+            // too shallow ends the piece
+            let mut turned_away = false;
+            for &(d, p) in &points {
+                if -d < r {
+                    break;
+                }
+                if trials == 0 {
+                    capped = true;
+                    break;
+                }
+                trials -= 1;
+                if !fits(p) {
+                    continue;
+                }
+                if judging {
+                    if judged == 0 {
+                        capped = true;
+                        break;
+                    }
+                    judged -= 1;
+                    let mut with = out.clone();
+                    with.push(p);
+                    if !accepted(&with) {
+                        turned_away = true;
+                        continue;
+                    }
+                }
                 out.push(p);
+                turned_away = false;
                 break;
             }
+            if turned_away {
+                let (x, y) = core.centre(cells[0] % w, cells[0] / w);
+                let um2 = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
+                refused.push(((x, y), um2 * u64::try_from(cells.len()).unwrap_or(0)));
+            }
+        }
+        out.sort_unstable_by_key(|&(x, y)| (y, x));
+        done = Stitching {
+            vias: out.iter().map(|&at| via(at)).collect(),
+            refused,
+            capped,
+        };
+        if !judging && (out.is_empty() || accepted(&out)) {
+            break;
         }
     }
-    out.sort_unstable_by_key(|&(x, y)| (y, x));
-    out.into_iter()
-        .map(|at| route::Via {
-            net: net.clone(),
-            at,
-        })
-        .collect()
+    done
 }
 
 /// The free cells' components, 4-connected, in scan order: each cell's
@@ -869,6 +1014,236 @@ mod tests {
         let strip = u64::try_from(16 * (w + 2 * board.stack.clearance_nm) / 1_000_000).unwrap();
         let sensed = area(&board);
         assert!(sensed + strip <= plain, "{sensed} + {strip} of {plain}");
+    }
+
+    /// `AET-WO-4427` (a), the independent review's B1 (2026-12-27T13:00Z):
+    /// a 20 mm board at 4 layers, `GND` poured on F.Cu and planed on In1.Cu,
+    /// with U32.1's sense branch on F.Cu from (7, 6) to U30.9 at (18, 6) and
+    /// stubs from (10, 6) and (16, 6) up to vias at y = 1: the pour between
+    /// them is stranded, and the finder stitches it. A leg of the branch on
+    /// B.Cu, from a via at (16, 9), bends at the stitch plus 0.8 of its
+    /// clearance on each axis: round, the stitch keeps it; as the judge
+    /// tests it, its square meets the leg's keep-out box.
+    fn walled(leg: bool) -> (Board, Routed) {
+        const MM: i64 = 1_000_000;
+        let o = Rect {
+            x0: 0,
+            y0: 0,
+            x1: 20 * MM,
+            y1: 20 * MM,
+        };
+        let pad = |n: &str, x: i64, y: i64| Pad {
+            number: n.into(),
+            net: Some("GND".into()),
+            rect: Rect {
+                x0: x - 400_000,
+                y0: y - 300_000,
+                x1: x + 400_000,
+                y1: y + 300_000,
+            },
+            corner_nm: 0,
+            drill_nm: None,
+            join: None,
+        };
+        let part = |r: &str, pads| Part {
+            rotation: 0,
+            reference: r.into(),
+            pads,
+            courtyard: Vec::new(),
+            keepouts: Vec::new(),
+            inner_keepouts: Vec::new(),
+        };
+        let mut stack = crate::stack::reference();
+        stack.copper = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
+            .map(String::from)
+            .to_vec();
+        stack.planes = vec![("In1.Cu".into(), "GND".into())];
+        stack.pours = vec![("F.Cu".into(), "GND".into())];
+        stack.senses = vec![Sense {
+            monitor: "U32".into(),
+            pin: "1".into(),
+            bypass: "C95".into(),
+            part: "U30".into(),
+            at: vec!["9".into()],
+        }];
+        let board = Board {
+            outline: o,
+            parts: vec![
+                part("U32", vec![pad("1", 7 * MM, 6 * MM)]),
+                part("C95", vec![pad("2", 7 * MM, 8 * MM)]),
+                part("U30", vec![pad("9", 18 * MM, 6 * MM)]),
+            ],
+            stack,
+        };
+        let w = board.stack.rule("GND").width_nm;
+        let seg = |layer, a: (i64, i64), b: (i64, i64)| Segment {
+            net: "GND".into(),
+            layer,
+            start: a,
+            end: b,
+            width_nm: w,
+        };
+        let via = |at| crate::route::Via {
+            net: "GND".into(),
+            at,
+        };
+        let mut routed = Routed {
+            segments: vec![
+                seg(Layer::F, (7 * MM, 6 * MM), (10 * MM, 6 * MM)),
+                seg(Layer::F, (10 * MM, 6 * MM), (16 * MM, 6 * MM)),
+                seg(Layer::F, (16 * MM, 6 * MM), (18 * MM, 6 * MM)),
+                seg(Layer::F, (7 * MM, 6 * MM), (7 * MM, 8 * MM)),
+                seg(Layer::F, (10 * MM, 6 * MM), (10 * MM, MM)),
+                seg(Layer::F, (16 * MM, 6 * MM), (16 * MM, MM)),
+            ],
+            vias: vec![via((10 * MM, MM)), via((16 * MM, MM))],
+            zones: vec![Zone {
+                net: "GND".into(),
+                layer: "In1.Cu".into(),
+                region: vec![o],
+            }],
+            ..Routed::default()
+        };
+        if leg {
+            let s = (11 * MM, MM);
+            let c = board.stack.clearance_nm;
+            let d = (board.stack.rule("GND").via_nm / 2 + w / 2 + c) * 8 / 10;
+            let q = (s.0 + d, s.1 + d);
+            routed.segments.extend([
+                seg(Layer::F, (16 * MM, 6 * MM), (16 * MM, 9 * MM)),
+                seg(Layer::B, (16 * MM, 9 * MM), (q.0, 9 * MM)),
+                seg(Layer::B, (q.0, 9 * MM), q),
+                seg(Layer::B, q, (15 * MM, q.1)),
+                seg(Layer::B, (15 * MM, q.1), (15 * MM, 2 * MM)),
+            ]);
+            routed
+                .vias
+                .extend([via((16 * MM, 9 * MM)), via((15 * MM, 2 * MM))]);
+        }
+        routed.vias.sort();
+        (board, routed)
+    }
+
+    /// The judges on `routed` with `stitches` put in.
+    fn judged(board: &Board, routed: &Routed, stitches: &[crate::route::Via]) -> bool {
+        let mut one = routed.clone();
+        one.vias.extend(stitches.iter().cloned());
+        one.vias.sort();
+        crate::route::connectivity(board, &one).is_ok() && crate::route::check(board, &one).is_ok()
+    }
+
+    /// A part with a `B.Cu` via keep-out over `rect` and nothing else:
+    /// `fits` does not test it; `route::check` refuses a via inside it.
+    fn kept_out(board: &mut Board, rect: Rect) {
+        board.parts.push(Part {
+            rotation: 0,
+            reference: "PLANT".into(),
+            pads: Vec::new(),
+            courtyard: Vec::new(),
+            keepouts: vec![crate::route::Keepout {
+                layer: Layer::B,
+                rect,
+                tracks: false,
+                vias: true,
+                pads: false,
+                fill: false,
+            }],
+            inner_keepouts: Vec::new(),
+        });
+    }
+
+    const AT: (i64, i64) = (11_000_000, 1_000_000);
+
+    /// B1: the leg's box meets the first point's square, so the finder puts
+    /// the stitch elsewhere in the piece, where the judges accept it; before
+    /// the fix it put (11, 1), which the judge refuses and the writer dropped
+    /// without a word.
+    #[test]
+    fn a_keep_out_the_stitch_s_square_meets_on_b_cu_moves_it_and_drops_nothing() {
+        let (board, routed) = walled(false);
+        let s = super::stitching(&board, &routed, &[]);
+        assert_eq!(s.vias.iter().map(|v| v.at).collect::<Vec<_>>(), vec![AT]);
+        assert!(judged(&board, &routed, &s.vias));
+        let (board, routed) = walled(true);
+        let s = super::stitching(&board, &routed, &[]);
+        assert_eq!(s.vias.len(), 1, "{s:?}");
+        assert_ne!(s.vias[0].at, AT);
+        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(judged(&board, &routed, &s.vias), "{s:?}");
+        let mut one = routed.clone();
+        one.vias.push(crate::route::Via {
+            net: "GND".into(),
+            at: AT,
+        });
+        one.vias.sort();
+        let e = crate::route::connectivity(&board, &one).unwrap_err();
+        assert!(
+            e.contains("stands in the pour keep-out `sense U32.1`"),
+            "{e}"
+        );
+    }
+
+    /// A point `fits` passes and the judges refuse gives way to the next:
+    /// a `B.Cu` via keep-out on (11, 1) alone.
+    #[test]
+    fn a_point_the_judges_refuse_gives_way_to_the_next() {
+        let (mut board, routed) = walled(false);
+        kept_out(&mut board, Rect::point(AT.0, AT.1).grow(100_000));
+        let s = super::stitching(&board, &routed, &[]);
+        assert_eq!(s.vias.len(), 1, "{s:?}");
+        assert_ne!(s.vias[0].at, AT);
+        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(judged(&board, &routed, &s.vias), "{s:?}");
+    }
+
+    /// A piece the judges refuse at every point that fits gets no stitch
+    /// and is named, by where it starts and its area, in `emit`'s notes.
+    #[test]
+    fn a_piece_the_judges_refuse_whole_is_reported() {
+        let (mut board, routed) = walled(false);
+        kept_out(
+            &mut board,
+            Rect {
+                x0: 10_500_000,
+                y0: 600_000,
+                x1: 15_500_000,
+                y1: 5_500_000,
+            },
+        );
+        let s = super::stitching_within(&board, &routed, &[], crate::route::MAX_ITEMS, 100_000);
+        assert!(s.vias.is_empty() && !s.capped, "{s:?}");
+        assert_eq!(s.refused.len(), 1, "{s:?}");
+        let ((x, y), um2) = s.refused[0];
+        assert!(
+            x > 10_000_000 && x < 16_000_000 && y < 6_000_000 && um2 > 10_000_000,
+            "{s:?}"
+        );
+        let notes = super::notes_of(&s);
+        assert_eq!(notes.len(), 1);
+        assert!(
+            notes[0].starts_with("StitchRefused: the F.Cu pour's piece from ("),
+            "{notes:?}"
+        );
+    }
+
+    /// The work bound stops the finder, and it says so: no placement left
+    /// puts no stitch; none of the judges' calls left puts none the judges
+    /// were to rule on.
+    #[test]
+    fn the_work_bounds_cut_the_finder_short_and_say_so() {
+        let (board, routed) = walled(false);
+        let s = super::stitching_within(&board, &routed, &[], 0, super::MAX_JUDGED);
+        assert!(s.vias.is_empty() && s.capped, "{s:?}");
+        let s = super::stitching_within(&board, &routed, &[], 1, super::MAX_JUDGED);
+        assert!(s.vias.len() == 1 && !s.capped, "{s:?}");
+        let (mut board, routed) = walled(false);
+        kept_out(&mut board, Rect::point(AT.0, AT.1).grow(100_000));
+        let s = super::stitching_within(&board, &routed, &[], crate::route::MAX_ITEMS, 0);
+        assert!(s.vias.is_empty() && s.capped, "{s:?}");
+        assert!(
+            super::notes_of(&s)[0].starts_with("StitchCapped: "),
+            "{s:?}"
+        );
     }
 
     /// The split is strict: a cell nearer one pad counts for it, a tie for
