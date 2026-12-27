@@ -1,0 +1,12 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p769288-i151749232.scope memory.max=6442450944 memory.swap.max=0 pids.max=4096
+/work/run-diag.sh: line 23: out3/norom.trace: No such file or directory
+norom: 47 log lines; trace 0 lines
+/work/run-diag.sh: line 23: out3/rom.trace: No such file or directory
+rom: 48 log lines; trace 0 lines
+/work/run-diag.sh: line 23: out3/norom-fn.trace: No such file or directory
+norom-fn: 80 log lines; trace 0 lines
+norom-trace: 83 log lines; trace 821 lines
+rom-trace: 85 log lines; trace 822 lines
+boot-tz-trace: 69 log lines; trace 22 lines
+== done
+exit=0
