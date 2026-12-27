@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"UnknownPin","id":"PE2","claimants":["i2c_buses[0].sda"],"message":"`i2c_buses[0].sda` names pin `PE2`, which the pin table does not have"}}

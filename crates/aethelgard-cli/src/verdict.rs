@@ -21,6 +21,10 @@ pub struct Verdict {
     pub lifecycle: Vec<String>,
     pub input: InputReport,
     pub tool: ToolReport,
+    /// `true` when a tool that ran is not bound by its set's hash: a `stand-ins` test build only (Q2 (a),
+    /// [`crate::run::stood_in`]). Absent on every other verdict, so a release build's verdict is unchanged.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stand_ins: bool,
     pub sandbox: SandboxReport,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub included_severities: Option<&'static [&'static str]>,
@@ -95,6 +99,10 @@ pub struct Verdict {
     /// and its ledger; absent on every stock verdict.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tviburi: Option<TviburiReport>,
+    /// Every verdict whose boot ran the twin (`AET-WO-4420` BQ3): which twin, `stock` or its guarded entries in
+    /// load order. Absent on a verdict that booted nothing; a reader refuses a twin verdict without it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub twin: Option<Twin>,
     /// `simulate --wall-bound-ms` only (`AET-WO-1918` (2)): the test's
     /// wall-clock hang guard in place of `renode::BOOT_BOUNDS`'s; absent on
     /// every other verdict, and so on every verdict `verify` or `campaign`
@@ -159,6 +167,86 @@ pub struct TviburiReport {
     /// kind 41 (`AET-WO-4417d2c`). Not part of the verdict's JSON.
     #[serde(skip)]
     pub guarded: Vec<(String, String)>,
+    /// The twin entries it loaded, in load order (`AET-WO-4420` Amendment 1): the verdict's `twin`.
+    #[serde(skip)]
+    pub entries: Vec<TwinEntry>,
+}
+
+/// Which twin a boot ran (`AET-WO-4420` BQ3): the stock models, or the guarded entries in load order. As JSON,
+/// `"stock"` or the entries' array; [`Twin::read`] is the one reader of that form.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Twin {
+    Stock,
+    Guarded(Vec<TwinEntry>),
+}
+
+/// One guarded entry: its header row's name, version when it has one, and sha256 (lower-case hex).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct TwinEntry {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    pub sha256: String,
+}
+
+impl Twin {
+    /// The twin a boot loaded: stock, or a guarded run's entries (`AET-WO-4420` Amendment 1).
+    pub fn of(tviburi: Option<&TviburiReport>) -> Self {
+        tviburi.map_or(Self::Stock, |t| Self::Guarded(t.entries.clone()))
+    }
+
+    /// The header's `twin` row version (BQ3): `stock` or `tviburi`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Stock => aethelgard_chaos::campaign::TWIN_STOCK,
+            Self::Guarded(_) => aethelgard_chaos::campaign::TWIN_TVIBURI,
+        }
+    }
+
+    /// A verdict's `twin`, refused unless it is `"stock"` or a non-empty array of entries, each exactly a name, a
+    /// sha256 and perhaps a version.
+    pub fn read(v: &serde_json::Value) -> Result<Self, String> {
+        use serde_json::Value;
+        if v == aethelgard_chaos::campaign::TWIN_STOCK {
+            return Ok(Self::Stock);
+        }
+        let bad = || format!("its `twin` is {v}, not `stock` or its guarded entries");
+        let entries = v.as_array().filter(|e| !e.is_empty()).ok_or_else(bad)?;
+        entries
+            .iter()
+            .map(|e| {
+                let o = e.as_object().ok_or_else(bad)?;
+                let text = |k: &str| o.get(k).and_then(Value::as_str).map(str::to_owned);
+                let (Some(name), Some(sha256)) = (text("name"), text("sha256")) else {
+                    return Err(bad());
+                };
+                let version = text("version");
+                let keys = 2 + usize::from(version.is_some());
+                let hex = sha256.len() == 64
+                    && sha256
+                        .bytes()
+                        .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+                if o.len() != keys || !hex || name.is_empty() {
+                    return Err(bad());
+                }
+                Ok(TwinEntry {
+                    name,
+                    version,
+                    sha256,
+                })
+            })
+            .collect::<Result<_, _>>()
+            .map(Self::Guarded)
+    }
+}
+
+impl Serialize for Twin {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Stock => s.serialize_str(aethelgard_chaos::campaign::TWIN_STOCK),
+            Self::Guarded(entries) => entries.serialize(s),
+        }
+    }
 }
 
 /// A boot's peak tree RSS and its share of the reaper's bound
@@ -966,6 +1054,10 @@ impl Ran {
 pub struct ToolReport {
     pub name: &'static str,
     pub version: String,
+    /// What the tool is (`AET-WO-4420` B2): its set's hash as `run::bind` records it, or a stand-in's own file's,
+    /// or the bridge's file's (Q6: recorded, not pinned). Absent for the engine.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
     /// The build the tool reported, on `simulate`'s verdicts: Renode's
     /// `build:` line (`AET-WO-4400g` §1.5), absent where none was named.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1197,10 +1289,12 @@ impl Verdict {
             tool: ToolReport {
                 name: tool.name,
                 version,
+                sha256: tool.sha256.clone(),
                 build: None,
                 rustc: None,
                 exit_code: code,
             },
+            stand_ins: !crate::run::stood_in().is_empty(),
             sandbox,
             included_severities: None,
             rules: None,
@@ -1222,6 +1316,7 @@ impl Verdict {
             droop: None,
             memory: None,
             tviburi: None,
+            twin: None,
             wall_bound_ms: None,
             ran: Vec::new(),
             findings,
@@ -1293,6 +1388,43 @@ pub struct FaultRecord {
 #[cfg(test)]
 mod tests {
     use super::Scope;
+
+    /// `AET-WO-4420` BQ3: `twin` reads back as written, `stock` or guarded entries, and anything else is refused.
+    #[test]
+    fn a_twin_reads_back_as_written_and_nothing_else_is_one() {
+        use super::{Twin, TwinEntry};
+        use serde_json::json;
+        let sha = "ab".repeat(32);
+        let guarded = Twin::Guarded(vec![
+            TwinEntry {
+                name: "tviburi-overlay".into(),
+                version: None,
+                sha256: sha.clone(),
+            },
+            TwinEntry {
+                name: "tviburi-file:GuardedSTM32F7_USART".into(),
+                version: Some("usart.repl".into()),
+                sha256: sha.clone(),
+            },
+        ]);
+        for t in [Twin::Stock, guarded] {
+            assert_eq!(Twin::read(&serde_json::to_value(&t).unwrap()), Ok(t));
+        }
+        assert_eq!(serde_json::to_value(Twin::Stock).unwrap(), json!("stock"));
+        for bad in [
+            json!(null),
+            json!("tviburi"),
+            json!([]),
+            json!([{"name": "x"}]),
+            json!([{"name": "x", "sha256": "AB".repeat(32)}]),
+            json!([{"name": "x", "sha256": "ab".repeat(31)}]),
+            json!([{"name": "", "sha256": sha}]),
+            json!([{"name": "x", "sha256": sha, "extra": 1}]),
+            json!([{"name": "x", "sha256": sha, "version": 3}]),
+        ] {
+            assert!(Twin::read(&bad).is_err(), "{bad}");
+        }
+    }
 
     /// `AET-WO-2306` §1.2: `nothing_in_scope` and its reason appear exactly
     /// when nothing was judged, and serialize after `judged` only then.

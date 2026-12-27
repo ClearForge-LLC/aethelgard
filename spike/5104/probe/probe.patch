@@ -1,0 +1,178 @@
+diff --git a/crates/aethelgard-hwdef/src/lib.rs b/crates/aethelgard-hwdef/src/lib.rs
+index 8832d2ec..6290a574 100644
+--- a/crates/aethelgard-hwdef/src/lib.rs
++++ b/crates/aethelgard-hwdef/src/lib.rs
+@@ -482,6 +482,12 @@ pub fn generate(t: &SolvedTopology) -> Result<Hwdef, Refusal> {
+     // family is refused in `mcu_row`'s words.
+     let (flash_kb, ap) = match aethelgard_ir::family::of(&t.mcu) {
+         Some(aethelgard_ir::family::Family::H7) => mcu_row(&t.mcu)?,
++        // AET-WO-5104 probe: no ArduPilot port; refused as an unknown MCU.
++        Some(aethelgard_ir::family::Family::Rp2350) => {
++            return Err(Refusal::UnknownMcu {
++                part: t.mcu.clone(),
++            });
++        }
+         None => {
+             return Err(Refusal::UnknownMcu {
+                 part: t.mcu.clone(),
+diff --git a/crates/aethelgard-ir/src/family.rs b/crates/aethelgard-ir/src/family.rs
+index 1b0677ad..8d6df8d1 100644
+--- a/crates/aethelgard-ir/src/family.rs
++++ b/crates/aethelgard-ir/src/family.rs
+@@ -11,6 +11,8 @@
+ pub enum Family {
+     /// STMicroelectronics' STM32H7, held as one part, `STM32H753ZITx`.
+     H7,
++    /// AET-WO-5104 probe (throwaway): Raspberry Pi RP2350, as the part string `RP2350A`.
++    Rp2350,
+ }
+ 
+ /// The family of `part`, compared byte for byte; `None` for any part the
+@@ -18,6 +20,7 @@ pub enum Family {
+ pub fn of(part: &str) -> Option<Family> {
+     match part {
+         "STM32H753ZITx" => Some(Family::H7),
++        "RP2350A" => Some(Family::Rp2350),
+         _ => None,
+     }
+ }
+diff --git a/crates/aethelgard-ir/src/power_parts.rs b/crates/aethelgard-ir/src/power_parts.rs
+index acca1048..57a1020c 100644
+--- a/crates/aethelgard-ir/src/power_parts.rs
++++ b/crates/aethelgard-ir/src/power_parts.rs
+@@ -2949,6 +2949,12 @@ fn mcu_io(m: RawMcuIo, r: &mut Reader<'_>) -> Result<McuIo, String> {
+             && name[2..]
+                 .parse::<u8>()
+                 .is_ok_and(|n| n <= 15 && name[2..] == n.to_string());
++        // AET-WO-5104 probe: the RP2350's `GPIO<n>` names.
++        let canonical = canonical
++            || name
++                .strip_prefix("GPIO")
++                .and_then(|n| n.parse::<u8>().ok())
++                .is_some_and(|n| n <= 47);
+         let family = p.structure.split('_').next().unwrap_or_default();
+         if !canonical || !families.iter().any(|f| f.family == family) || p.page == 0 {
+             return Err(format!(
+@@ -3242,7 +3248,7 @@ pub fn parse_power_parts(json: &str) -> Result<PowerPartsTable, IrValidationErro
+         .iter()
+         .filter(|r| matches!(r.kind, Kind::Mcu(_)))
+         .count()
+-        > 1
++        > 2 // AET-WO-5104 probe: was > 1
+     {
+         return Err(refused(None, "more than one `mcu` row"));
+     }
+diff --git a/crates/aethelgard-ir/src/serial.rs b/crates/aethelgard-ir/src/serial.rs
+index 03c57e37..e8fe5221 100644
+--- a/crates/aethelgard-ir/src/serial.rs
++++ b/crates/aethelgard-ir/src/serial.rs
+@@ -202,6 +202,8 @@ pub fn kernel_hz(clock: &SolvedClock, peripheral: &str) -> Option<u64> {
+     let ppre = match peripheral {
+         "USART1" | "USART6" => clock.d2ppre2,
+         p if PERIPHERALS.contains(&p) => clock.d2ppre1,
++        // AET-WO-5104 probe: the RP2350 UARTs, given the H7 tree's pclk1
++        "UART0" | "UART1" => clock.d2ppre1,
+         _ => return None,
+     };
+     Some(clock.hclk_hz() / u64::from(ppre.max(1)))
+@@ -871,7 +873,8 @@ pub(crate) fn validate_solved(topology: &SolvedTopology) -> Result<(), IrValidat
+                 && port.actual_millibaud == actual_millibaud(k, port.brr)
+                 && port.error_ppm == error_ppm(k, port.brr, f.baud)
+         });
+-        if !PERIPHERALS.contains(&p)
++        // AET-WO-5104 probe: the RP2350 UARTs pass the H7 list
++        if !(PERIPHERALS.contains(&p) || matches!(p, "UART0" | "UART1"))
+             || !on(&port.tx, "TX")
+             || !on(&port.rx, "RX")
+             || !in_range
+diff --git a/crates/aethelgard-ir/src/solve.rs b/crates/aethelgard-ir/src/solve.rs
+index f34a3038..34a5875c 100644
+--- a/crates/aethelgard-ir/src/solve.rs
++++ b/crates/aethelgard-ir/src/solve.rs
+@@ -38,6 +38,8 @@ pub fn reserved_pins(family: Family, hse: Option<&crate::clock::Hse>) -> Vec<&'s
+             }
+             pins
+         }
++        // AET-WO-5104 probe: SWD and XOSC are dedicated pins on the RP2350, not GPIOs (to cite).
++        Family::Rp2350 => Vec::new(),
+     }
+ }
+ 
+@@ -1267,6 +1269,8 @@ pub(crate) fn i2c_kernel_hz(clock: &SolvedClock, peripheral: &str) -> Option<u64
+     let ppre = match peripheral {
+         "I2C1" | "I2C2" | "I2C3" => clock.d2ppre1,
+         "I2C4" => clock.d3ppre,
++        // AET-WO-5104 probe: the RP2350 I2Cs, given the H7 tree's pclk1
++        "I2C0" => clock.d2ppre1, // `I2C1` already matches the H7 arm above (the probe's finding)
+         _ => return None,
+     };
+     Some(clock.hclk_hz() / u64::from(ppre.max(1)))
+@@ -1968,8 +1972,11 @@ impl<'s, 't> Model<'s, 't> {
+                 }
+             }
+         }
++        // AET-WO-5104 probe: the RP2350's UARTs are not in the H7 list.
++        const PROBE_RP2350_UARTS: [&str; 2] = ["UART0", "UART1"];
+         let uart_instances: Vec<&'static str> = serial::PERIPHERALS
+             .into_iter()
++            .chain(PROBE_RP2350_UARTS)
+             .filter(|p| carried(&format!("{p}_TX")) && carried(&format!("{p}_RX")))
+             .collect();
+         let mut candidates = BTreeMap::new();
+diff --git a/crates/aethelgard-pincheck/src/lib.rs b/crates/aethelgard-pincheck/src/lib.rs
+index b94f4c0c..e64e9c30 100644
+--- a/crates/aethelgard-pincheck/src/lib.rs
++++ b/crates/aethelgard-pincheck/src/lib.rs
+@@ -482,6 +482,8 @@ fn topology_pin(net: &str, pin: &str) -> Result<PinId, Refusal> {
+ fn named(topology: &SolvedTopology, package: &PinTable) -> Result<Named, Refusal> {
+     match aethelgard_ir::family::of(&package.part) {
+         Some(aethelgard_ir::family::Family::H7) => {}
++        // AET-WO-5104 probe: passed through, to see what answers next.
++        Some(aethelgard_ir::family::Family::Rp2350) => {}
+         None => {
+             return Err(Refusal::UnsupportedPart {
+                 part: package.part.clone(),
+diff --git a/crates/aethelgard-svd-hal/src/lib.rs b/crates/aethelgard-svd-hal/src/lib.rs
+index 08c6ea59..58a79b01 100644
+--- a/crates/aethelgard-svd-hal/src/lib.rs
++++ b/crates/aethelgard-svd-hal/src/lib.rs
+@@ -67,10 +67,39 @@ fn malformed<T>(detail: impl Into<String>) -> Result<T, PinTableError> {
+ pub fn pin_table(part: &str) -> Result<PinTable, PinTableError> {
+     match aethelgard_ir::family::of(part) {
+         Some(aethelgard_ir::family::Family::H7) => build(MCU_BYTES, GPIO_BYTES),
++        // AET-WO-5104 probe (throwaway): a SYNTHETIC table, not the held one
++        // (spike/5104/pins.tsv is). Function numbers are FUNCSEL values.
++        Some(aethelgard_ir::family::Family::Rp2350) => Ok(probe_rp2350()),
+         None => Err(PinTableError::UnknownPart { part: part.into() }),
+     }
+ }
+ 
++fn probe_rp2350() -> PinTable {
++    let row = |position: u16, fns: &[(&str, u8)]| Pin {
++        position,
++        alternate_functions: fns.iter().map(|(s, n)| ((*s).to_owned(), *n)).collect(),
++        adc_channels: BTreeSet::new(),
++    };
++    let pins = BTreeMap::from([
++        ("GPIO0".to_owned(), row(2, &[("UART0_TX", 2), ("I2C0_SDA", 3)])),
++        ("GPIO1".to_owned(), row(3, &[("UART0_RX", 2), ("I2C0_SCL", 3)])),
++        ("GPIO4".to_owned(), row(6, &[("UART1_TX", 2), ("I2C0_SDA", 3)])),
++        ("GPIO5".to_owned(), row(7, &[("UART1_RX", 2), ("I2C0_SCL", 3)])),
++        ("GPIO8".to_owned(), row(11, &[("UART1_TX", 2), ("I2C0_SDA", 3)])),
++        ("GPIO9".to_owned(), row(12, &[("UART1_RX", 2), ("I2C0_SCL", 3)])),
++    ]);
++    PinTable {
++        part: "RP2350A".into(),
++        package: "QFN60".into(),
++        source: PinSource {
++            repository: "probe".into(),
++            commit: "synthetic".into(),
++            files: BTreeMap::new(),
++        },
++        pins,
++    }
++}
++
+ fn sha256_hex(bytes: &[u8]) -> String {
+     Sha256::digest(bytes)
+         .iter()

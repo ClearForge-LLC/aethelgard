@@ -1,0 +1,15 @@
+[20:26:26.4726] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350-min.repl;   sysbus.uart0 CreateFileBackend @/work/out/stub-0.uart true;  sysbus LoadBinary @/work/stub.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20001000;  cpu PC 0x10000101;  emulation RunFor "0.5";  cpu PC;  cpu GetRegister 13;  quit
+[20:26:26.5066] [INFO] System bus created.
+[20:26:26.9339] [INFO] sysbus: Loading block of 276 bytes length at 0x10000000.
+[20:26:27.2039] [INFO] rp: Machine started.
+[20:26:27.2166] [ERROR] uart0: DATA register cannot be written to; UARTEN is disabled!
+[20:26:27.2166] [ERROR] uart0: DATA register cannot be written to; UARTEN is disabled! (2)
+[20:26:27.7067] [INFO] rp: Machine paused.
+0x1000010e
+0x20001000
+Renode is quitting
+[20:26:27.7306] [INFO] rp: Disposed.
+exit=0
