@@ -1,0 +1,10 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3716721-i154678952.scope memory.max=6442450944 memory.swap.max=0 pids.max=4096
+hello-e1 done
+hello-e0 done
+/work/twin/run-boot.sh: line 19:   111 Aborted                 timeout 150 renode --disable-gui --console --plain -e "mach create \"rp\"; machine LoadPlatformDescription @/work/rp2350.repl; sysbus.uart0 CreateFileBackend @/work/out/$name.uart true; $setup $LOGS $extra emulation RunFor \"$t\"; $DUMP quit" > out/$name.log 2>&1
+hello-hook done
+nodcp-e1 done
+nodcp-e0 done
+a4-cpacr done
+== done
+exit=0

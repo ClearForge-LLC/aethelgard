@@ -1,0 +1,21 @@
+[05:33:43.0472] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350.repl;  sysbus ReadDoubleWord 0x40010038;  sysbus WriteDoubleWord 0x40011030 2;  sysbus ReadDoubleWord 0x40010038;  sysbus ReadDoubleWord 0x40010030;  sysbus WriteDoubleWord 0x40012030 1;  sysbus ReadDoubleWord 0x40010038;  sysbus WriteDoubleWord 0x40013030 3;  sysbus ReadDoubleWord 0x40010038;  sysbus ReadDoubleWord 0x40020008;  sysbus ReadDoubleWord 0x40048004;  sysbus ReadDoubleWord 0x40050000;  sysbus ReadDoubleWord 0x40058000;  sysbus ReadDoubleWord 0x400E0828;  sysbus ReadDoubleWord 0xD0000000;  quit
+[05:33:43.0731] [INFO] System bus created.
+[05:33:43.3478] [INFO] Configuring Security Attribution Unit regions to default: 8
+[05:33:43.3482] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+0x00000001
+0x00000004
+0x00000002
+0x00000008
+0x00000001
+0x1FFFFFFF
+0x80000000
+0x80000000
+0x80000000
+0x00000080
+0x00000000
+Renode is quitting
+[05:33:43.5419] [INFO] rp: Disposed.
+exit=0

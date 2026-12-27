@@ -1,0 +1,32 @@
+[05:33:52.7713] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350.repl;  sysbus.uart0 CreateFileBackend @/work/out/a4-cpacr.uart true;  sysbus LoadBinary @/work/in/bootrom-combined.bin 0x0;  sysbus LoadBinary @/work/in/hello_uart_nodcp.bin 0x10000000;  sysbus WriteDoubleWord 0xE000ED88 0x0000C000;  cpu SetRegister 0 0x10000000;  cpu PC 0x1000014f;  logLevel 0 nvic;  cpu CreateExecutionTracing "tr" @/work/out/a4-cpacr.trace PC;  emulation RunFor "0.02";  cpu PC;  cpu SP;  cpu LR;  cpu GetRegister 0;  cpu GetRegister 1;  cpu GetRegister 2;  cpu GetRegister 3;  cpu GetRegister 4;  cpu GetRegister 12;  sysbus ReadDoubleWord 0xE000ED04;  sysbus ReadDoubleWord 0xE000ED08;  sysbus ReadDoubleWord 0xE000ED28;  sysbus ReadDoubleWord 0xE000ED2C;  quit
+[05:33:52.7956] [INFO] System bus created.
+[05:33:53.0564] [INFO] Configuring Security Attribution Unit regions to default: 8
+[05:33:53.0569] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[05:33:53.2197] [INFO] sysbus: Loading block of 32768 bytes length at 0x0.
+[05:33:53.2267] [INFO] sysbus: Loading block of 6128 bytes length at 0x10000000.
+[05:33:53.4830] [INFO] rp: Machine started.
+[05:33:53.5069] [DEBUG] nvic: Escalating IRQ UsageFault_S to HardFault.
+[05:33:53.5096] [INFO] Created new disassembler for triple thumb, cpu cortex-m33
+[05:33:53.5105] [DEBUG] nvic: Synchronous fault DebugMonitor_S cannot escalate to HardFault, entering Lockup.
+[05:33:53.5129] [INFO] rp: Machine paused.
+0xeffffffe
+0x20081fb8
+0xfffffff9
+0x5253
+0x4
+0x98000000
+0x8d
+0x100014d4
+0x0
+0x00000803
+0x00000000
+0x00000000
+0x00000000
+Renode is quitting
+[05:33:53.5248] [INFO] Stopping the execution tracer worker and dumping the trace to a file...
+[05:33:53.5257] [INFO] Execution tracer stopped, output file: /work/out/a4-cpacr.trace
+[05:33:53.5329] [INFO] rp: Disposed.
+exit=0
