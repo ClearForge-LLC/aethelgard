@@ -6,7 +6,7 @@
 
 **The engine can't load it with that SVD unless the image changes.** In its sandbox, `simulate --platform` passed only on a wrapper replacing the stock `sysbus` init. The SVD was either bind-mounted into Renode's tree at run time, a stand-in for a RUL-15 image change, or dropped, which loses its reset values.
 
-No crate, gate, `ci/` or image file is changed. `PREDICTIONS.md` is scored: 4 right, Q4, Q8 and Q2 half right or not measured, Q5 wrong.
+No crate, gate, `ci/` or image file is changed. `PREDICTIONS.md` is scored: 4 right (Q1, Q3, Q6, Q7), Q4 and Q8 half right, Q2 not measured, Q5 wrong.
 
 ## Findings
 
@@ -47,6 +47,9 @@ No crate, gate, `ci/` or image file is changed. `PREDICTIONS.md` is scored: 4 ri
   - truncated hashes.
 
   And nits in scoring and wording.
+- **Reduction pass (diff):** nothing to remove.
+  - The four wrappers, `twin.sh` and `twin2.sh` are records as run: their hashes are in the verdicts.
+  - One overlap is kept: this FEEDBACK restates `RESULTS.md`'s analysis, so a review can read it alone.
 
 ## Note: the park handoff, kept as written (parked 00:40Z, resumed 00:45Z by the correction)
 
