@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"ForeignClockUndeclared","id":null,"message":"--foreign needs the firmware's clock declared in the specification (`mcu.foreign_clock`, AET-WO-4400g); without it the twin would build the timers and USARTs at the solved clock, which is the generated firmware's, not this firmware's (INV-06)"}}
