@@ -44,7 +44,7 @@ MUTANTS = [
      "        _ => Ok(Family::H7),"),
     # after the adversarial pass (F8): check pinout's own call before the topology's validate, and check_silicon's
     ("M11 pinout before validate", "crates/aethelgard-cli/src/pinout.rs",
-     "    aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::CheckPinout)\n        .map_err(|e| refused(CheckRefusal::PartNotModelled(e)))?;\n",
+     "    aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::CheckPinout)\n        .map_err(|e| Stop {\n            code: EXIT_INVALID_SPEC,\n            ..refused(CheckRefusal::PartNotModelled(e))\n        })?;\n",
      ""),
     ("M12 check_silicon", "crates/aethelgard-svd-hal/src/board.rs",
      "    aethelgard_ir::family::modelled(&solved.mcu, aethelgard_ir::family::Gate::Generate)\n        .map_err(BoardError::PartNotModelled)?;\n    // Every enabled",

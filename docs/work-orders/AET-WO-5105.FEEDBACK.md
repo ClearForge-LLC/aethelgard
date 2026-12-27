@@ -122,7 +122,7 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
 ## Gates
 
 - **Adversarial pass** (a fresh subagent, read only; each finding checked against the code before acting):
-  - *Important, fixed:* `check pinout` validated the topology (`pinout.rs`, `SolvedTopology::validate`, whose analog pads are the part's) before `admit`'s predicate, so a non-H7 topology that also broke `validate` got that refusal. The CLI now asks first; the plant is the topology with two nets on one pin (M11's kill: `DuplicatePin`).
+  - *Important, fixed:* `check pinout` validated the topology (`pinout.rs`, `SolvedTopology::validate`, whose analog pads are the part's) before `admit`'s predicate, so a non-H7 topology that also broke `validate` got that refusal. The CLI now asks first; the plant is the topology with two nets on one pin (M11's kill was `DuplicatePin`; since the exit split after #557, a well-formed F405 topology without the call reaches `admit` and exits `70`, which fails the plant first, read).
   - *Important, fixed:* `svd_hal::board::check_silicon` is public and ran the H7's RM0433 rules on any topology. It now asks first (M12's kill: `ok`).
   - *Caught by the gate, fixed:* the comment I put on that call named the family and its reference manual, a new ST-token line in a neutral item. The RUL-23 ratchet failed the second prepush on it (`board.rs fn check_silicon 16 -> 17`); the comment no longer names either. I had not rerun the ratchet after that edit.
   - *Important, fixed:* `the_pull_up_floor_at_3v3_and_400khz` had lost its pass side at the wide tolerance. Kept: at 90 permille, which the held part's row admits, 1,065 ohms is refused and 1,066 ohms solves.
