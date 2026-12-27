@@ -1,0 +1,29 @@
+[01:52:09.2765] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create;  machine LoadPlatformDescription @platforms/cpus/stm32f4.repl;  sysbus LoadELF @/w/out/hello.elf;  usart1 CreateFileBackend @/w/out/uart-stm32f4.txt true;  start;  sleep 2;  pause;  quit
+[01:52:09.3091] [INFO] System bus created.
+[01:52:09.6174] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[01:52:09.6749] [INFO] Reading cache
+[01:52:09.6759] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[01:52:09.6928] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 1/5)
+[01:52:09.6930] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[01:52:09.6940] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 2/5)
+[01:52:09.6940] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[01:52:09.6946] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 3/5)
+[01:52:09.6946] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[01:52:09.6952] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 4/5)
+[01:52:09.6952] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[01:52:09.6958] [ERROR] Failed to download from https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, reason: UnknownError (attempt 5/5)
+[01:52:09.6958] [ERROR] Download failed 5 times, aborting.
+Failed to download https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz, see log for details.
+[01:52:09.8097] [INFO] sysbus: Loading block of 8 bytes length at 0x8000000.
+[01:52:09.8149] [INFO] sysbus: Loading block of 69 bytes length at 0x8000008.
+Starting emulation...
+[01:52:09.8466] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[01:52:09.8526] [INFO] cpu: Setting initial values: PC = 0x8000009, SP = 0x20020000.
+[01:52:09.8538] [INFO] machine-0: Machine started.
+Pausing emulation...
+[01:52:11.9991] [INFO] machine-0: Machine paused.
+Renode is quitting
+[01:52:12.0203] [INFO] machine-0: Disposed.
