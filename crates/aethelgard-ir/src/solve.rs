@@ -46,11 +46,9 @@ const ENGINE_RESERVED: &str = "debug port or oscillator";
 
 /// Every pin `solve` never assigns: the engine's ([`reserved_pins`]), then
 /// the specification's `mcu.reserved_pins` (`AET-WO-4300i` F7), which every
-/// candidate filter reads, so no branch offers one.
-pub(crate) fn all_reserved(spec: &Specification) -> Vec<&str> {
-    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
-    // contract); M2 replaces this default with a refusal
-    let family = crate::family::of(&spec.mcu.part).unwrap_or(Family::H7);
+/// candidate filter reads, so no branch offers one. `family` is the one
+/// [`crate::family::modelled`] returned for the part (`AET-WO-5105`).
+pub(crate) fn all_reserved(spec: &Specification, family: Family) -> Vec<&str> {
     let mut pins = reserved_pins(family, spec.mcu.hse.as_ref());
     pins.extend(spec.mcu.reserved_pins.iter().map(|r| r.pin.as_str()));
     pins
@@ -58,10 +56,12 @@ pub(crate) fn all_reserved(spec: &Specification) -> Vec<&str> {
 
 /// The refusal of a hand pin on a reserved `pin`: the engine's reason, or
 /// the declared one (`AET-WO-4300i` F7).
-pub(crate) fn reserved_refusal(spec: &Specification, pin: &str, claimant: &str) -> SolveError {
-    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
-    // contract); M2 replaces this default with a refusal
-    let family = crate::family::of(&spec.mcu.part).unwrap_or(Family::H7);
+pub(crate) fn reserved_refusal(
+    spec: &Specification,
+    family: Family,
+    pin: &str,
+    claimant: &str,
+) -> SolveError {
     let reason = match spec.mcu.reserved_pins.iter().find(|r| r.pin == pin) {
         // belt-and-suspenders: validate refuses a declared pin the engine also
         // reserves (`ReservedPinEngineReserved`); the engine's reason wins here.
@@ -490,9 +490,13 @@ fn solve_inner(
     forced: bool,
     injected: &BTreeSet<String>,
 ) -> Result<SolvedTopology, SolveError> {
+    // `AET-WO-5105`: a part `solve` does not model computes nothing, its own
+    // `validate` included.
+    let family = crate::family::modelled(&spec.mcu.part, crate::family::Gate::Solve)
+        .map_err(|e| SolveError::InvalidSpecification(IrValidationError::PartNotModelled(e)))?;
     spec.validate_admitting(injected)
         .map_err(SolveError::InvalidSpecification)?;
-    let reserved = all_reserved(spec);
+    let reserved = all_reserved(spec, family);
     let pads = analog_pads(&spec.mcu.part).map_err(SolveError::InvalidSpecification)?;
     let mut out = SolvedTopology {
         schema_version: crate::SOLVED_SCHEMA_VERSION,
@@ -548,7 +552,7 @@ fn solve_inner(
     }
 
     let timing = motor_timing(spec, &out.clock).map_err(SolveError::InvalidSpecification)?;
-    let model = Model::new(spec, table)?;
+    let model = Model::new(spec, table, family)?;
     model.check_motors(budget)?;
     model.check_serial(budget)?;
     let all: Vec<usize> = (0..model.buses.len()).collect();
@@ -782,6 +786,7 @@ fn solve_inner(
     // is owned, so none of theirs moves (`AET-WO-1211a`).
     crate::pin_devices::place(
         spec,
+        family,
         table,
         &reserved,
         &pads,
@@ -1764,7 +1769,11 @@ impl<'s, 't> Model<'s, 't> {
     /// Builds the model and runs the checks before the search, in the
     /// README's order: hand pins (unknown, reserved, claimed twice), hand
     /// peripherals (unknown, claimed twice), then each bus alone.
-    fn new(spec: &'s Specification, table: &'t PinTable) -> Result<Self, SolveError> {
+    fn new(
+        spec: &'s Specification,
+        table: &'t PinTable,
+        family: Family,
+    ) -> Result<Self, SolveError> {
         // Each declared reservation is a pin of the table (`AET-WO-4300i`
         // F7); `validate` judged the rest of it.
         for (i, r) in spec.mcu.reserved_pins.iter().enumerate() {
@@ -1775,7 +1784,7 @@ impl<'s, 't> Model<'s, 't> {
                 });
             }
         }
-        let reserved = all_reserved(spec);
+        let reserved = all_reserved(spec, family);
         let pads = analog_pads(&spec.mcu.part).map_err(SolveError::InvalidSpecification)?;
         // belt-and-suspenders: step 26 already refused a part with no MCU row
         // when a net faces a connector; `solve` re-checks its input rather than
@@ -1799,7 +1808,7 @@ impl<'s, 't> Model<'s, 't> {
                 };
                 let key = key.as_str();
                 if reserved.contains(&key) {
-                    return Err(reserved_refusal(spec, key, &claimant));
+                    return Err(reserved_refusal(spec, family, key, &claimant));
                 }
                 if digital && pads.contains(&key) {
                     return Err(SolveError::AnalogPadPin {
@@ -2918,7 +2927,7 @@ mod differential {
             }
         }
         PinTable {
-            part: "T".into(),
+            part: "STM32H753ZITx".into(),
             package: "T".into(),
             source: PinSource {
                 repository: "t".into(),
@@ -3031,7 +3040,8 @@ mod differential {
             acknowledge_conditions: Vec::new(),
             project_name: "t".into(),
             mcu: Mcu {
-                part: "T".into(),
+                // `AET-WO-5105`: the held part, which `solve` models.
+                part: "STM32H753ZITx".into(),
                 supply: "D".into(),
                 hse: None,
                 bor_level: 0,
@@ -3264,17 +3274,19 @@ mod differential {
         for n in 1..=6 {
             put(format!("PA{n}"), format!("SPI{n}_SCK"));
             put(format!("PB{n}"), format!("SPI{n}_MOSI"));
+            // Port D (`AET-WO-5105`): the held part's analog pads are `PC2`
+            // and `PC3`, which a digital MISO is never offered.
             let miso = if n <= 2 {
-                "PC0".to_owned()
+                "PD0".to_owned()
             } else {
-                format!("PC{n}")
+                format!("PD{n}")
             };
             put(miso, format!("SPI{n}_MISO"));
         }
         // The union of the MISO pins is six, so pin matching passes.
-        put("PC7".to_owned(), "SPI3_MISO".to_owned());
+        put("PD7".to_owned(), "SPI3_MISO".to_owned());
         let table = PinTable {
-            part: "T".into(),
+            part: "STM32H753ZITx".into(),
             package: "T".into(),
             source: PinSource {
                 repository: "t".into(),

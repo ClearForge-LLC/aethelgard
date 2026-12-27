@@ -55,7 +55,7 @@ use crate::fab;
 use crate::input::hex;
 use crate::run;
 use crate::tree::{self, Difference};
-use crate::verdict::{Ran as Row, Scope};
+use crate::verdict::{Ran as Row, Scope, Twin};
 use crate::{
     EXIT_FAIL, EXIT_INTERNAL, EXIT_INVALID_SPEC, EXIT_NOT_VERIFIED, EXIT_TOOL_ERROR,
     EXIT_UNREADABLE,
@@ -176,6 +176,9 @@ struct FabReport {
     preconditions: Vec<fab::Precondition>,
     /// `kicad-cli`'s version, as the export ran it.
     tool_version: Option<String>,
+    /// The hash its set was bound by (`AET-WO-4420` B2).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_sha256: Option<String>,
     /// Whether every export ran under the separate uid (`AET-WO-1601`).
     uid_boundary: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -326,6 +329,7 @@ impl FabReport {
             status,
             preconditions: Vec::new(),
             tool_version: None,
+            tool_sha256: None,
             uid_boundary: None,
             uid_boundary_unmet: None,
             board_sha256: None,
@@ -436,6 +440,18 @@ struct Gate {
     scope: Option<Scope>,
     exit_code: Option<i32>,
     tool_version: Option<String>,
+    /// What the gate's tool is, as its own verdict records it (`AET-WO-4420` B2): its set's hash
+    /// (`run::bind`); absent for a gate that ran no tool.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_sha256: Option<String>,
+    /// A test build's gate whose tool stood in (Q2 (a)): a build without the `stand-ins` feature refuses the
+    /// report ([`crate::run::refuse_stand_ins`]). Absent on every other gate.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    stand_ins: bool,
+    /// Which twin the gate's boot ran, as its verdict says (`AET-WO-4420` BQ3): `simulate` and its pin gates, each
+    /// refused without it ([`twinned`]). Absent on every other gate; a campaign's runs carry theirs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    twin: Option<Twin>,
     /// Whether the gate's tools ran under the separate uid (`AET-WO-1601`
     /// §1.2), as the gate's own verdict says; null when it did not run, and
     /// for `extract`, which runs no tool. For the campaign, true only when
@@ -475,6 +491,8 @@ struct Run {
     findings: Value,
     run_id: String,
     state_sequence_hash: String,
+    /// Which twin the run booted, as its campaign line says (`AET-WO-4420` BQ3).
+    twin: Twin,
     /// A battery sag's chain as its campaign line states it (`AET-WO-2304b`).
     #[serde(skip_serializing_if = "Value::is_null")]
     battery_sag: Value,
@@ -516,18 +534,16 @@ struct RefusalBody {
 }
 
 fn refuse(kind: &str, id: Option<&str>, message: String, code: u8) -> ExitCode {
-    crate::emit(
-        &Refusal {
-            ok: false,
-            error: RefusalBody {
-                kind: kind.to_owned(),
-                id: id.map(str::to_owned),
-                message,
-                entries: None,
-            },
+    let r = Refusal {
+        ok: false,
+        error: RefusalBody {
+            kind: kind.to_owned(),
+            id: id.map(str::to_owned),
+            message,
+            entries: None,
         },
-        code,
-    )
+    };
+    crate::refused_as(&r, &r.error.message, code)
 }
 
 fn mismatch(gate: &str, what: &str, want: &str, have: Option<&str>) -> ExitCode {
@@ -934,10 +950,12 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
                 u8::try_from(code).unwrap_or(EXIT_TOOL_ERROR),
             ))
         }
-        EXIT_INTERNAL_I32 => {
-            crate::diagnose(&format!("gate `{name}` exited 70"));
-            Err(ExitCode::from(EXIT_INTERNAL))
-        }
+        EXIT_INTERNAL_I32 => Err(internal_gate(
+            name,
+            ran.lines
+                .last()
+                .zip(String::from_utf8_lossy(&out.stdout).lines().last()),
+        )),
         other => Err(refuse(
             "ToolError",
             Some("aethelgard"),
@@ -948,6 +966,29 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
 }
 
 const EXIT_INTERNAL_I32: i32 = EXIT_INTERNAL as i32;
+
+/// `AET-WO-4429` D2 (review, ruled 2026-12-27T00:40Z; shape, re-review
+/// 04:30Z): a gate that exited 70 stops `verify` at 70. Its last line, as
+/// parsed (`last`: the value and the text it was read from, lossy UTF-8), is
+/// forwarded on stdout in its own key order only when it is a refusal:
+/// `ok` false, and `error.kind` and `error.message` strings. Anything else
+/// (a pass, a bare value, no line) leaves stdout empty. Its own stderr was
+/// copied already; `verify` adds why it stopped.
+fn internal_gate(name: &str, last: Option<(&Value, &str)>) -> ExitCode {
+    let why = format!("gate `{name}` exited 70");
+    let refusal = last.filter(|(v, _)| {
+        v["ok"] == Value::Bool(false)
+            && v["error"]["kind"].is_string()
+            && v["error"]["message"].is_string()
+    });
+    match refusal.map(|(_, l)| serde_json::value::RawValue::from_string(l.to_owned())) {
+        Some(Ok(line)) => crate::refused_as(&line, &why, EXIT_INTERNAL),
+        _ => {
+            crate::diagnose(&why);
+            ExitCode::from(EXIT_INTERNAL)
+        }
+    }
+}
 
 /// Why a gate whose line counts nothing judged nothing, when the line does
 /// not say (`AET-WO-2306`).
@@ -991,6 +1032,9 @@ fn gate_report(name: &'static str, harness: Option<String>, ran: &Ran) -> Gate {
         scope: Some(scope_of(name, v)),
         exit_code: Some(ran.code),
         tool_version: v["tool"]["version"].as_str().map(str::to_owned),
+        tool_sha256: v["tool"]["sha256"].as_str().map(str::to_owned),
+        stand_ins: v["stand_ins"] == true,
+        twin: None,
         uid_boundary: Some(v["sandbox"]["uid_boundary"] == true),
         uid_boundary_unmet: v["sandbox"]["uid_boundary_unmet"]
             .as_str()
@@ -1157,6 +1201,9 @@ fn pin_gates(sim: &Ran, bridges: &[Bridge]) -> Vec<Gate> {
         )),
         exit_code: Some(sim.code),
         tool_version: v["tool"]["version"].as_str().map(str::to_owned),
+        tool_sha256: v["tool"]["sha256"].as_str().map(str::to_owned),
+        stand_ins: v["stand_ins"] == true,
+        twin: None,
         uid_boundary: Some(v["sandbox"]["uid_boundary"] == true),
         uid_boundary_unmet: v["sandbox"]["uid_boundary_unmet"]
             .as_str()
@@ -1213,6 +1260,9 @@ fn not_run(name: &'static str) -> Gate {
         scope: None,
         exit_code: None,
         tool_version: None,
+        tool_sha256: None,
+        stand_ins: false,
+        twin: None,
         uid_boundary: None,
         uid_boundary_unmet: None,
         input_sha256: None,
@@ -1478,6 +1528,19 @@ fn bound(gate: &str, ran: &Ran, w: &Want<'_>, elf: &str, harness: &str) -> Resul
         None => Ok(()),
         Some((what, want, have)) => Err(mismatch(gate, what, &want, have.as_deref())),
     }
+}
+
+/// A twin gate's verdict's `twin` (`AET-WO-4420` BQ3), refused when absent or malformed: no boot is judged without
+/// saying which twin it ran.
+fn twinned(gate: &str, v: &Value) -> Result<Twin, ExitCode> {
+    Twin::read(&v["twin"]).map_err(|m| {
+        refuse(
+            "ToolError",
+            Some("aethelgard"),
+            format!("gate `{gate}`'s verdict: {m}"),
+            EXIT_TOOL_ERROR,
+        )
+    })
 }
 
 /// Requires `have` (a field the gate reported) to be `want`.
@@ -2268,7 +2331,7 @@ pub fn verify(
     };
     let (spec, spec_sha256) = match crate::parse_spec(&bytes) {
         Ok(s) => s,
-        Err((r, code)) => return crate::emit(&r, code),
+        Err((r, code)) => return crate::refused(&r, code),
     };
     // `AET-WO-4425` (Q2, ruled 2026-12-25T08:05Z): `validate`'s checks, the one
     // function both call, right after the parse and before anything is
@@ -2319,7 +2382,10 @@ pub fn verify(
             Ok((l, limits))
         }) {
             Ok(l) => l,
-            Err(e) => return refuse(e.kind(), e.id(), e.message(), EXIT_INTERNAL),
+            Err(e) => {
+                let (r, code) = crate::ledger_unbuilt(&e);
+                return crate::refused(&r, code);
+            }
         };
     // `AET-WO-4300k` (d): an acknowledged condition no condition produces is
     // refused as a stale ledger entry is, in every mode.
@@ -2683,6 +2749,10 @@ struct Tail<'a> {
 /// whatever the fab mode (`AET-WO-2308` LP2, `AET-WO-1909` LP2); `Err` is a
 /// refusal already printed.
 fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Result<u8, ExitCode> {
+    // Q2 (a): a stand-ins report is a test build's, and so is everything `--fab-out` and `--rebind` would make of it.
+    let stood = report.gates.iter().any(|g| g.stand_ins);
+    crate::run::refuse_stand_ins("this verify", stood, cfg!(feature = "stand-ins"))
+        .map_err(|m| refuse("ToolUnbound", None, m, crate::EXIT_TOOL_UNAVAILABLE))?;
     report.ran = ran_table(&report.gates).map_err(|e| {
         crate::diagnose(&e);
         ExitCode::from(EXIT_INTERNAL)
@@ -2909,6 +2979,7 @@ fn package(
         status: "derived",
         preconditions: Vec::new(),
         tool_version: Some(exported.tool_version.clone()),
+        tool_sha256: exported.tool_sha256.clone(),
         uid_boundary: Some(exported.sandbox.uid_boundary),
         uid_boundary_unmet: exported.sandbox.uid_boundary_unmet,
         board_sha256: Some(bound.board_sha256.to_owned()),
@@ -2993,7 +3064,7 @@ fn package(
 /// §1.1), read back by replay, never `simulate`'s. Every run must name the
 /// same one; an archive that does not replay, or names none or another, is a
 /// `ToolError`.
-fn campaign_renode(archive: &Path, runs: &[Run]) -> Result<String, ExitCode> {
+fn campaign_renode(archive: &Path, runs: &[Run]) -> Result<(Option<String>, bool), ExitCode> {
     let fail = |m: String| {
         refuse(
             "ToolError",
@@ -3003,6 +3074,7 @@ fn campaign_renode(archive: &Path, runs: &[Run]) -> Result<String, ExitCode> {
         )
     };
     let mut build: Option<String> = None;
+    let mut stood = false;
     for run in runs {
         let replayed = aethelgard_chaos::replay_dir(&archive.join(&run.run_id)).map_err(|e| {
             fail(format!(
@@ -3010,6 +3082,7 @@ fn campaign_renode(archive: &Path, runs: &[Run]) -> Result<String, ExitCode> {
                 run.run_id
             ))
         })?;
+        stood |= stand_ins_archived(&replayed.state.records);
         let named = replayed
             .header
             .tools
@@ -3031,7 +3104,15 @@ fn campaign_renode(archive: &Path, runs: &[Run]) -> Result<String, ExitCode> {
             _ => build = Some(named),
         }
     }
-    build.ok_or_else(|| fail("no run to read a Renode build from".to_owned()))
+    let build = build.ok_or_else(|| fail("no run to read a Renode build from".to_owned()))?;
+    Ok((Some(build), stood))
+}
+
+/// Whether a run archived kind 42, a test build's stand-ins (BQ4 (a)).
+pub(crate) fn stand_ins_archived(records: &[aethelgard_chaos::record::Record]) -> bool {
+    records
+        .iter()
+        .any(|r| matches!(r, aethelgard_chaos::record::Record::StandIns { .. }))
 }
 
 fn describe(d: &Difference) -> String {
@@ -3296,8 +3377,17 @@ fn proof_and_boot_gates(
 
     let sim = gate("simulate", simulate_args(p, want))?;
     bound("simulate", &sim, want, &elf, "")?;
-    report.gates.push(gate_report("simulate", None, &sim));
-    report.gates.extend(pin_gates(&sim, &want.bridges));
+    let twin = Some(twinned("simulate", sim.last())?);
+    report.gates.push(Gate {
+        twin: twin.clone(),
+        ..gate_report("simulate", None, &sim)
+    });
+    report
+        .gates
+        .extend(pin_gates(&sim, &want.bridges).into_iter().map(|g| Gate {
+            twin: twin.clone(),
+            ..g
+        }));
 
     if expected.is_empty() {
         return Ok(());
@@ -3346,6 +3436,7 @@ fn proof_and_boot_gates(
             findings: line["findings"].clone(),
             run_id: id,
             state_sequence_hash: text("state_sequence_hash"),
+            twin: twinned("campaign", line)?,
             battery_sag: line["battery_sag"].clone(),
             observation_witness: line["observation_witness"].clone(),
             droop_sources: line["droop_sources"].clone(),
@@ -3357,8 +3448,22 @@ fn proof_and_boot_gates(
                 .collect(),
         });
     }
+    // The summary names the one twin every run booted.
+    if let Some(r) = out.iter().find(|r| ran.last()["twin"] != r.twin.kind()) {
+        return Err(refuse(
+            "ToolError",
+            Some("aethelgard"),
+            format!(
+                "gate `campaign`'s summary names the twin {}, but its run of {} booted `{}`",
+                ran.last()["twin"],
+                r.scenario,
+                r.twin.kind()
+            ),
+            EXIT_TOOL_ERROR,
+        ));
+    }
     let mut g = gate_report("campaign", None, &ran);
-    g.tool_version = Some(campaign_renode(Path::new(&p.archive), &out)?);
+    (g.tool_version, g.stand_ins) = campaign_renode(Path::new(&p.archive), &out)?;
     g.scope = Some(Scope::of(out.len() as u64, NOTHING_LISTED));
     g.uid_boundary = Some(every_run_separated(runs));
     g.uid_boundary_unmet = runs
@@ -3455,6 +3560,73 @@ fn proof_and_boot_gates(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `AET-WO-4429` (review B1): `verify`'s own refusal keeps the exit-70
+    /// contract through the real printer: its JSON on stdout and its own
+    /// message on stderr.
+    #[test]
+    fn verify_s_refusal_at_70_prints_its_json_and_its_message() {
+        let (out, err, code) = crate::captured(|| {
+            refuse(
+                "PackageBuiltUnstated",
+                None,
+                "no package: m".into(),
+                EXIT_INTERNAL,
+            )
+        });
+        assert_eq!(code, format!("{:?}", ExitCode::from(EXIT_INTERNAL)));
+        assert_eq!(
+            out,
+            "{\"ok\":false,\"error\":{\"kind\":\"PackageBuiltUnstated\",\"id\":null,\"message\":\"no package: m\"}}\n"
+        );
+        assert_eq!(err, "aethelgard: no package: m\n");
+    }
+
+    /// `AET-WO-4429` D2: a gate that exited 70 forwards the refusal it
+    /// printed, as parsed, with why `verify` stopped on stderr. Any other
+    /// last line (a pass, a bare value, an error without a message) or none
+    /// leaves stdout empty (re-review 04:30Z).
+    #[test]
+    fn a_gate_s_exit_70_refusal_is_forwarded_unchanged() {
+        let seventy = format!("{:?}", ExitCode::from(EXIT_INTERNAL));
+        let why = "aethelgard: gate `simulate` exited 70\n".to_owned();
+        let run = |line: Option<&str>| {
+            let v = line.map(|l| serde_json::from_str::<Value>(l).unwrap());
+            crate::captured(|| internal_gate("simulate", v.as_ref().zip(line)))
+        };
+        let line = r#"{"ok":false,"error":{"kind":"MalformedSource","id":null,"message":"the register header is unusable"}}"#;
+        assert_eq!(
+            run(Some(line)),
+            (format!("{line}\n"), why.clone(), seventy.clone())
+        );
+        for other in [
+            None,
+            Some(r#"{"ok":true,"verdict":"pass"}"#),
+            Some("42"),
+            Some("null"),
+            Some(r#""x""#),
+            Some(r#"{"ok":false,"error":{"kind":"K"}}"#),
+        ] {
+            assert_eq!(
+                run(other),
+                (String::new(), why.clone(), seventy.clone()),
+                "{other:?}"
+            );
+        }
+    }
+
+    /// `AET-WO-4420` BQ3: a twin gate's verdict that names no twin, or a malformed one, is refused; one that names
+    /// it is read.
+    #[test]
+    fn a_twin_verdict_without_its_twin_is_refused() {
+        assert_eq!(
+            twinned("simulate", &json!({"twin": "stock"})).ok(),
+            Some(Twin::Stock)
+        );
+        for v in [json!({}), json!({"twin": null}), json!({"twin": "tviburi"})] {
+            assert!(twinned("simulate", &v).is_err(), "{v}");
+        }
+    }
 
     /// A file of this test's own, written with `text`, and its sha256.
     fn planted(name: &str, text: &str) -> (PathBuf, String) {
@@ -3888,6 +4060,7 @@ mod tests {
             findings,
             run_id: String::new(),
             state_sequence_hash: String::new(),
+            twin: Twin::Stock,
             battery_sag: Value::Null,
             conditions: Vec::new(),
             observation_witness: Value::Null,
@@ -5200,6 +5373,7 @@ mod tests {
             findings: Value::Null,
             run_id: hex([n; 16]),
             state_sequence_hash: String::new(),
+            twin: Twin::Stock,
             battery_sag: Value::Null,
             observation_witness: Value::Null,
             droop_sources: Value::Null,
@@ -5227,7 +5401,7 @@ mod tests {
         }
         assert_eq!(
             campaign_renode(&dir, &[run(1), run(2)]).ok(),
-            Some("build-a".to_owned())
+            Some((Some("build-a".to_owned()), false))
         );
         for runs in [
             vec![run(1), run(3)],

@@ -1308,22 +1308,24 @@ fn a_current_output_takes_only_the_trips_gnd_tie() {
 }
 
 /// F10: an MCU with no power-parts row is refused once, at `mcu.part`,
-/// naming the part, before any pin device is judged against it; a
-/// specification with no pin device is not refused here.
+/// naming the part, before any pin device is judged against it.
+/// `AET-WO-5105` (Amendment 1, Q1 (a) and Q3): as `PartNotModelled`, before
+/// 5105 `PowerPartUnknown`; and a specification with no pin device too,
+/// which 5105's predicate refuses first.
 #[test]
 fn an_unknown_mcu_is_refused_at_mcu_part() {
     for part in ["STM32H743ZITx", "GRM32ER71A226KE20"] {
         let mut v = d1();
         v["mcu"]["part"] = json!(part);
         let e = refused(&v);
-        assert_eq!(e.kind(), "PowerPartUnknown", "{part}: {e}");
+        assert_eq!(e.kind(), "PartNotModelled", "{part}: {e}");
         assert_eq!(e.path(), Some("mcu.part"), "{part}: {e}");
         assert_eq!(e.id(), Some(part), "{part}: {e}");
     }
     let mut v: Value =
         serde_json::from_str(include_str!("../../../examples/sentinel-02-bench.json")).unwrap();
     v["mcu"]["part"] = json!("STM32H743ZITx");
-    spec(&v).validate().unwrap();
+    assert_eq!(refused(&v).kind(), "PartNotModelled");
 }
 
 /// Adversarial A1 (`AET-WO-1217`): with the tie, VREF must be above `GND` at

@@ -9,7 +9,7 @@ set -uo pipefail
 cd /repo
 o=/runs/twin; mkdir -p $o
 step() { echo "== $1 $(date -u +%H:%M:%SZ)"; }
-step cli; cargo build -q -p aethelgard-cli 2>&1 | tail -5; B=/t/debug/aethelgard; ls -la $B || exit 1
+step cli; cargo build -q -p aethelgard-cli 2>&1 | tail -5; cargo build -q --manifest-path bridge/Cargo.toml 2>&1 | tail -5; ls -la /t/debug/aethelgard-bridge; B=/t/debug/aethelgard; ls -la $B || exit 1
 step build; $B build --crate /runs/f405.gen/board --out $o/f405-generated.elf > $o/build.json 2>$o/build.err; echo rc=$?; head -c 600 $o/build.json; echo
 step simulate-generated; $B simulate --platform /runs/f405.gen/board/sentinel-01.repl --firmware $o/f405-generated.elf --spec /runs/f405.json --for 20ms > $o/sim-generated.json 2>$o/sim-generated.err; echo rc=$?; head -c 1500 $o/sim-generated.json; echo
 step simulate-stock-f4; $B simulate --platform @platforms/cpus/stm32f4.repl > $o/sim-stock-f4.json 2>$o/sim-stock-f4.err; echo rc=$?; head -c 1500 $o/sim-stock-f4.json; echo

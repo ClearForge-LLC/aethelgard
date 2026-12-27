@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PlatformNotEmitted","id":null,"message":"with --firmware, --platform is the emitted .repl file, not a path inside Renode's tree"}}

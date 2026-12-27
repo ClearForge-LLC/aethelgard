@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PartNotModelled","id":"STM32F405RGTx","message":"`STM32F405RGTx` is not a part the generate hwdef gate models, so it computes nothing from it"}}

@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"UnknownMcu","id":"STM32F405RGTx","message":"the power parts table holds no `mcu` row for `STM32F405RGTx`, so FLASH_SIZE_KB and the MCU line have no source"}}

@@ -1,0 +1,64 @@
+
+running 1 test
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | Specification::validate | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | ir::solve (relabelled table) | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | svd_hal::pin_table(part) | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | solved mcu, clock | STM32H753ZITx Some("{\"d1cpre\":1,\"d1ppre\":1,\"d2ppre1\":1,\"d2ppre2\":1,\"d3ppre\":1,\"hpre\":1,\"hse_hz\":0,\"kernel_switch\":{\"pll1")
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | eda::schematic::emit | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | cli::generate::board_tree | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | cli::generate::tree | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | svd_hal::board::generate | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | hwdef::generate | ok
+PROBE examples/sentinel-01-minimal.json STM32H753ZITx | twin::platform::emit | ok
+PROBE examples/sentinel-01-minimal.json STM32F405RGTx | Specification::validate | Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "STM32F405RGTx", path: "mcu.part", message: "`STM32F405RGTx` has no MCU row in the power parts table, and
+PROBE examples/sentinel-01-minimal.json STM32F405RGTx | ir::solve (relabelled table) | InvalidSpecification(Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "STM32F405RGTx", path: "mcu.part", message: "`STM32F405RGTx` has no MCU row in the p
+PROBE examples/sentinel-01-minimal.json STM32F405RGTx | svd_hal::pin_table(part) | UnknownPart { part: "STM32F405RGTx" }
+PROBE examples/sentinel-01-minimal.json RP2350A | Specification::validate | Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "RP2350A", path: "mcu.part", message: "`RP2350A` has no MCU row in the power parts table, and a motor out
+PROBE examples/sentinel-01-minimal.json RP2350A | ir::solve (relabelled table) | InvalidSpecification(Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "RP2350A", path: "mcu.part", message: "`RP2350A` has no MCU row in the power parts t
+PROBE examples/sentinel-01-minimal.json RP2350A | svd_hal::pin_table(part) | UnknownPart { part: "RP2350A" }
+PROBE examples/sentinel-01-minimal.json NOPE123 | Specification::validate | Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "NOPE123", path: "mcu.part", message: "`NOPE123` has no MCU row in the power parts table, and a motor out
+PROBE examples/sentinel-01-minimal.json NOPE123 | ir::solve (relabelled table) | InvalidSpecification(Offboard(OffboardRefusal { kind: PowerPartUnknown, id: "NOPE123", path: "mcu.part", message: "`NOPE123` has no MCU row in the power parts t
+PROBE examples/sentinel-01-minimal.json NOPE123 | svd_hal::pin_table(part) | UnknownPart { part: "NOPE123" }
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | Specification::validate | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | ir::solve (relabelled table) | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | svd_hal::pin_table(part) | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | solved mcu, clock | STM32H753ZITx Some("{\"d1cpre\":1,\"d1ppre\":1,\"d2ppre1\":1,\"d2ppre2\":1,\"d3ppre\":1,\"hpre\":1,\"hse_hz\":0,\"kernel_switch\":{\"pll1")
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | eda::schematic::emit | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | cli::generate::board_tree | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | cli::generate::tree | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | svd_hal::board::generate | ok
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | hwdef::generate | NoSerialPort
+PROBE examples/sentinel-02-bench.json STM32H753ZITx | twin::platform::emit | ok
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | Specification::validate | ok
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | ir::solve (relabelled table) | ok
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | svd_hal::pin_table(part) | UnknownPart { part: "STM32F405RGTx" }
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | solved mcu, clock | STM32F405RGTx Some("{\"d1cpre\":1,\"d1ppre\":1,\"d2ppre1\":1,\"d2ppre2\":1,\"d3ppre\":1,\"hpre\":1,\"hse_hz\":0,\"kernel_switch\":{\"pll1")
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | eda::schematic::emit | UnknownPart { reference: "mcu", part: "STM32F405RGTx", known: "STM32H753ZITx" }
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | cli::generate::board_tree | Board(SpeedTableMismatch { table: "STM32H753ZITx", part: "STM32F405RGTx" })
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | cli::generate::tree | Emit(UnknownPart { reference: "mcu", part: "STM32F405RGTx", known: "STM32H753ZITx" })
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | svd_hal::board::generate | SpeedTableMismatch { table: "STM32H753ZITx", part: "STM32F405RGTx" }
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | hwdef::generate | UnknownMcu { part: "STM32F405RGTx" }
+PROBE examples/sentinel-02-bench.json STM32F405RGTx | twin::platform::emit | ok
+PROBE examples/sentinel-02-bench.json RP2350A | Specification::validate | ok
+PROBE examples/sentinel-02-bench.json RP2350A | ir::solve (relabelled table) | ok
+PROBE examples/sentinel-02-bench.json RP2350A | svd_hal::pin_table(part) | UnknownPart { part: "RP2350A" }
+PROBE examples/sentinel-02-bench.json RP2350A | solved mcu, clock | RP2350A Some("{\"d1cpre\":1,\"d1ppre\":1,\"d2ppre1\":1,\"d2ppre2\":1,\"d3ppre\":1,\"hpre\":1,\"hse_hz\":0,\"kernel_switch\":{\"pll1")
+PROBE examples/sentinel-02-bench.json RP2350A | eda::schematic::emit | UnknownPart { reference: "mcu", part: "RP2350A", known: "STM32H753ZITx" }
+PROBE examples/sentinel-02-bench.json RP2350A | cli::generate::board_tree | Board(SpeedTableMismatch { table: "STM32H753ZITx", part: "RP2350A" })
+PROBE examples/sentinel-02-bench.json RP2350A | cli::generate::tree | Emit(UnknownPart { reference: "mcu", part: "RP2350A", known: "STM32H753ZITx" })
+PROBE examples/sentinel-02-bench.json RP2350A | svd_hal::board::generate | SpeedTableMismatch { table: "STM32H753ZITx", part: "RP2350A" }
+PROBE examples/sentinel-02-bench.json RP2350A | hwdef::generate | UnknownMcu { part: "RP2350A" }
+PROBE examples/sentinel-02-bench.json RP2350A | twin::platform::emit | ok
+PROBE examples/sentinel-02-bench.json NOPE123 | Specification::validate | ok
+PROBE examples/sentinel-02-bench.json NOPE123 | ir::solve (relabelled table) | ok
+PROBE examples/sentinel-02-bench.json NOPE123 | svd_hal::pin_table(part) | UnknownPart { part: "NOPE123" }
+PROBE examples/sentinel-02-bench.json NOPE123 | solved mcu, clock | NOPE123 Some("{\"d1cpre\":1,\"d1ppre\":1,\"d2ppre1\":1,\"d2ppre2\":1,\"d3ppre\":1,\"hpre\":1,\"hse_hz\":0,\"kernel_switch\":{\"pll1")
+PROBE examples/sentinel-02-bench.json NOPE123 | eda::schematic::emit | UnknownPart { reference: "mcu", part: "NOPE123", known: "STM32H753ZITx" }
+PROBE examples/sentinel-02-bench.json NOPE123 | cli::generate::board_tree | Board(SpeedTableMismatch { table: "STM32H753ZITx", part: "NOPE123" })
+PROBE examples/sentinel-02-bench.json NOPE123 | cli::generate::tree | Emit(UnknownPart { reference: "mcu", part: "NOPE123", known: "STM32H753ZITx" })
+PROBE examples/sentinel-02-bench.json NOPE123 | svd_hal::board::generate | SpeedTableMismatch { table: "STM32H753ZITx", part: "NOPE123" }
+PROBE examples/sentinel-02-bench.json NOPE123 | hwdef::generate | UnknownMcu { part: "NOPE123" }
+PROBE examples/sentinel-02-bench.json NOPE123 | twin::platform::emit | ok
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.53s
+

@@ -58,6 +58,9 @@ use aethelgard_svd_hal::cmsis::RegisterError;
 /// One variant per refusal (`INV-06`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TwinError {
+    /// `AET-WO-5105`: an MCU part the twin's platform does not model.
+    #[error(transparent)]
+    PartNotModelled(aethelgard_ir::family::NotModelled),
     #[error("the Tviburi release is not the pinned one: {what} (AET-WO-4417b)")]
     TviburiUnbound { what: String },
     #[error("the platform cannot take Tviburi's class map: {what} (AET-WO-4417c)")]
@@ -178,6 +181,7 @@ impl TwinError {
     /// The variant name, or the register error's.
     pub fn kind(&self) -> &'static str {
         match self {
+            Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::TviburiUnbound { .. } => "TviburiUnbound",
             Self::TviburiClassMap { .. } => "TviburiClassMap",
             Self::TviburiPropertyUndeclared { .. } => "TviburiPropertyUndeclared",

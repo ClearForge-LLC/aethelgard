@@ -967,6 +967,8 @@ fn an_input_gpio_entry_is_refused_as_not_judged() {
 /// `AET-WO-1218` (`1217` R2): a topology naming an MCU other than the pin
 /// table's, exactly, is refused before any finding: another part, and the
 /// table's own part in another case, which names no power-parts row either.
+/// `AET-WO-5105` Q4: as `PartNotModelled` (`PartMismatch` before it), since
+/// neither is a part the check models.
 #[test]
 fn a_topology_naming_another_mcu_is_refused() {
     let config = elf::read(&Elf::default().bytes()).unwrap();
@@ -976,7 +978,7 @@ fn a_topology_naming_another_mcu_is_refused() {
         let err = judge(&t, &lqfp_like(), &config, None, &allow()).unwrap_err();
         assert_eq!(
             (err.kind(), err.id().as_deref()),
-            ("PartMismatch", Some(mcu))
+            ("PartNotModelled", Some(mcu))
         );
     }
 }
@@ -1020,9 +1022,9 @@ fn a_judgement_without_identity_is_not_ok() {
 }
 
 /// `AET-WO-5102`: `named`'s part gate is `Family`'s H7 arm. A pin table for
-/// any other part is refused as `UnsupportedPart` (exit 70 at the CLI), in
-/// its own words, even when the topology names the same part; the H753's
-/// is admitted.
+/// any other part is refused as `PartNotModelled`, naming the part and the
+/// gate (`AET-WO-5105` Q4, which folded `UnsupportedPart` into it), even when
+/// the topology names the same part; the H753's is admitted.
 #[test]
 fn a_pin_table_whose_part_has_no_family_is_unsupported() {
     for part in ["STM32H743ZITx", "STM32H753ZITX", "STM32H753ZITx "] {
@@ -1032,12 +1034,15 @@ fn a_pin_table_whose_part_has_no_family_is_unsupported() {
         t.mcu = part.into();
         let err = aethelgard_pincheck::admit(&t, &table).unwrap_err();
         assert!(
-            matches!(&err, Refusal::UnsupportedPart { part: p } if p == part),
+            matches!(&err, Refusal::PartNotModelled(e)
+                if e.part == part && e.gate == aethelgard_ir::family::Gate::CheckPinout),
             "{part:?}: {err:?}"
         );
         assert_eq!(
             err.to_string(),
-            format!("the pin table is for {part}; the check knows only STM32H753ZITx")
+            format!(
+                "`{part}` is not a part the check pinout gate models, so it computes nothing from it"
+            )
         );
     }
     aethelgard_pincheck::admit(&topology(), &lqfp_like()).unwrap();

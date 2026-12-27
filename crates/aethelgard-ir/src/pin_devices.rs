@@ -2147,8 +2147,11 @@ pub(crate) fn choose_channel(channels: &BTreeSet<String>, hand: bool) -> Option<
 /// an FT pin is offered (`AET-WO-4300i` D1). The ADC inputs go
 /// first because they are the narrower: a signal placed first by key order
 /// can take the only ADC pin left (measured in `pin_devices_solve.rs`).
+// `AET-WO-5105` threads the part's family here, its eighth argument.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn place<'t>(
     spec: &Specification,
+    family: crate::family::Family,
     table: &'t crate::PinTable,
     reserved: &[&str],
     pads: &[&str],
@@ -2180,7 +2183,7 @@ pub(crate) fn place<'t>(
                             pin: p.clone(),
                         }
                     })?;
-                    hand_free(spec, name, &claimant, reserved, used)?;
+                    hand_free(spec, family, name, &claimant, reserved, used)?;
                     if !fits(pin) {
                         return Err(crate::SolveError::AdcChannelNotOnPin {
                             net: a.net.clone(),
@@ -2270,7 +2273,7 @@ pub(crate) fn place<'t>(
                         claimant: claimant.clone(),
                         pin: p.clone(),
                     })?;
-                    hand_free(spec, p, &claimant, reserved, used)?;
+                    hand_free(spec, family, p, &claimant, reserved, used)?;
                     p
                 }
                 None => {
@@ -2331,6 +2334,7 @@ fn pulled_level(pull: &SignalPull) -> Option<Level> {
 /// A hand pin neither reserved nor owned by another claimant.
 fn hand_free(
     spec: &Specification,
+    family: crate::family::Family,
     pin: &str,
     claimant: &str,
     reserved: &[&str],
@@ -2339,7 +2343,7 @@ fn hand_free(
     // belt-and-suspenders: `Model::new` refused a reserved hand pin first; this
     // keeps `place` refusing one if it is ever called without the model.
     if reserved.contains(&pin) {
-        return Err(crate::solve::reserved_refusal(spec, pin, claimant));
+        return Err(crate::solve::reserved_refusal(spec, family, pin, claimant));
     }
     // The model claimed each hand pin for its own claimant up front.
     if let Some(first) = used.get(pin).filter(|by| *by != claimant) {

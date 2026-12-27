@@ -75,6 +75,9 @@ pub enum EmitError {
     /// F3): the emitter draws only what `validate` passes, whoever calls it.
     #[error(transparent)]
     InvalidSpecification(aethelgard_ir::IrValidationError),
+    /// `AET-WO-5105`: an MCU part the emitter does not model.
+    #[error(transparent)]
+    PartNotModelled(aethelgard_ir::family::NotModelled),
     #[error("`{reference}` is a `{part}`, which has no vendored model; known: {known}")]
     UnknownPart {
         reference: String,
@@ -304,6 +307,7 @@ impl EmitError {
         match self {
             Self::Library(_) => "LibraryCorrupt",
             Self::InvalidSpecification(e) => e.kind(),
+            Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::UnknownPart { .. } => "UnknownPart",
             Self::UnsupportedAddress { .. } => "UnsupportedAddress",
             Self::PowerNotDrawable { .. } => "PowerNotDrawable",
@@ -342,6 +346,7 @@ impl EmitError {
     pub fn id(&self) -> Option<&str> {
         match self {
             Self::InvalidSpecification(e) => e.id(),
+            Self::PartNotModelled(e) => Some(&e.part),
             Self::UnknownPart { reference, .. }
             | Self::UnsupportedAddress { reference, .. }
             | Self::PowerNotDrawable { reference, .. }
@@ -1218,6 +1223,9 @@ fn place(
     table: &PinTable,
     moves: &[crate::pcb::Move],
 ) -> Result<Placed, EmitError> {
+    // `AET-WO-5105`: a part the emitter does not model computes nothing,
+    // `validate` included.
+    modelled(spec)?;
     spec.validate().map_err(EmitError::InvalidSpecification)?;
     let (mut parts, rails) = design(spec, solved, table)?;
     // `AET-WO-1325` (Q1 (a), ruled): each declared mounting hole is a part,
@@ -1753,17 +1761,22 @@ impl<'a> Drawing<'a> {
     }
 }
 
+/// `spec.mcu.part`, if the emitter models it (`AET-WO-5105`).
+fn modelled(spec: &Specification) -> Result<aethelgard_ir::family::Family, EmitError> {
+    aethelgard_ir::family::modelled(&spec.mcu.part, aethelgard_ir::family::Gate::Emit)
+        .map_err(EmitError::PartNotModelled)
+}
+
 /// Every part and what each of its pins connects to, and every rail.
 pub(crate) fn design(
     spec: &Specification,
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<(Vec<Part>, BTreeSet<String>), EmitError> {
-    let drawn = matches!(
-        aethelgard_ir::family::of(&spec.mcu.part),
-        Some(aethelgard_ir::family::Family::H7)
-    );
-    if !drawn || table.part != spec.mcu.part {
+    // `AET-WO-5105`: `lines`, `oscillator_lines` and `loops::rules` design
+    // without `place`, so the design asks too.
+    modelled(spec)?;
+    if table.part != spec.mcu.part {
         return Err(EmitError::UnknownPart {
             reference: "mcu".into(),
             part: spec.mcu.part.clone(),
