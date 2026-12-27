@@ -12,3 +12,16 @@ Committed before any run, fetch or measurement. They rest on reading the pinned 
 | Q6 | The engine can't boot an F405 ELF. `--firmware` requires the platform emitted for `--spec`, and a spec naming `STM32F405RGTx` is refused by `validate` (`PowerPartUnknown`), as `AET-WO-5105` intends. So the boot is Renode run directly in the pinned image, with `--network none` | read; 5103 |
 | Q7 | With `USART_CR1.UE` and `TE` set, 5103's `hello.rs` prints `AET-5103 F405 HELLO` on USART1 under the wrapper, with no network. Renode reports `v1.17.0`. Without the CR1 write it prints nothing (5103 run 1) | 5103 run 1 |
 | Q8 | No crate change and no image change are needed. The SVD lives in user space, pinned by URL and sha256 | Q3 |
+
+## Scored (2026-12-27, after run 2)
+
+| # | Score | Evidence |
+|---|---|---|
+| Q1 | **Right** | `stm32f4.repl:394`; sha256 `a78bb20f…` in the source tarball and the image's verdict alike |
+| Q2 | **Right, read.** Not measured: no run seeded the cache | `CachingFileFetcher.cs:155-167`; `run.rs:823` |
+| Q3 | **Right** | run 1 direct: "Loaded SVD … STM32F40x" from the wrapper's local file |
+| Q4 | **Half right.** The engine fails it (`platform_load_error`). Renode directly does **not** fail: it boots and prints without the SVD. Not predicted | `run1/` |
+| Q5 | **Wrong on the even odds.** The sandbox reads neither `/inputs` nor a file beside the wrapper, since the platform is copied into the scratch. Only Renode's own tree is readable (run 2 `-tree` passes) | `RESULTS.md` |
+| Q6 | **Right** | `validate`: `PowerPartUnknown`; ruled at 00:35Z |
+| Q7 | **Right** | `AET-5103 F405 HELLO`, `edfc7d18…`; `Renode v1.17.0` |
+| Q8 | **Right, with a caveat.** No crate change and no image rebuild was made. But **the engine** can read an SVD only from Renode's tree, so carrying one needs the image (RUL-15) or a crate change. With no SVD, nothing is needed (run 2 `-nosvd`, an identical machine) | run 2 |
