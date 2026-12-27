@@ -6,6 +6,16 @@ the image until its pins change, and those pins can't change in one green PR. Th
 flag-and-stop, "the engine needs a code change", hit at admitting the image rather than at finding the file. Nothing
 is built. Base: main `2305a460`.
 
+## Architect, 2026-12-27T08:40Z: the stop accepted
+
+- **R1:** (a), a red `main`, is refused. (b) and (c) both wait on R3, because R3 can remove the cycle altogether.
+- **R3** goes to the owner, since a published image with an SVD that carries no licence text is redistribution. The
+  architect recommends R3-alt: no SVD in the image. The engine would read one SVD the user passes by path, checked
+  by sha256, with a Landlock read grant for that one named file. That is a crate change and would amend 5108.
+  Nothing would be redistributed, no pinned set would move, and H7's recorded Renode hash would stay.
+- **R2:** the path lean stands if the image route is chosen.
+- This record merges on green. The builder stays idle until the ruling.
+
 ## Step 0: how the image pins its inputs today
 
 - **Downloads:** every one is `curl -fsSLo PATH https://URL`, then `&& echo "<sha256>  PATH" | sha256sum -c -`, and
