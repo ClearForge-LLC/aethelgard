@@ -952,7 +952,9 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
         }
         EXIT_INTERNAL_I32 => Err(internal_gate(
             name,
-            String::from_utf8_lossy(&out.stdout).lines().last(),
+            ran.lines
+                .last()
+                .zip(String::from_utf8_lossy(&out.stdout).lines().last()),
         )),
         other => Err(refuse(
             "ToolError",
@@ -965,14 +967,22 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
 
 const EXIT_INTERNAL_I32: i32 = EXIT_INTERNAL as i32;
 
-/// `AET-WO-4429` D2 (review, ruled 2026-12-27T00:40Z): a gate that exited 70
-/// stops `verify` at 70. The refusal it printed, if any, its last line, is
-/// forwarded on stdout byte for byte; its own stderr was copied already, and
-/// `verify` adds why it stopped.
-fn internal_gate(name: &str, last: Option<&str>) -> ExitCode {
+/// `AET-WO-4429` D2 (review, ruled 2026-12-27T00:40Z; shape, re-review
+/// 04:30Z): a gate that exited 70 stops `verify` at 70. Its last line, as
+/// parsed (`last`: the value and the text it was read from, lossy UTF-8), is
+/// forwarded on stdout in its own key order only when it is a refusal:
+/// `ok` false, and `error.kind` and `error.message` strings. Anything else
+/// (a pass, a bare value, no line) leaves stdout empty. Its own stderr was
+/// copied already; `verify` adds why it stopped.
+fn internal_gate(name: &str, last: Option<(&Value, &str)>) -> ExitCode {
     let why = format!("gate `{name}` exited 70");
-    match last.map(|l| serde_json::value::RawValue::from_string(l.to_owned())) {
-        Some(Ok(refusal)) => crate::refused_as(&refusal, &why, EXIT_INTERNAL),
+    let refusal = last.filter(|(v, _)| {
+        v["ok"] == Value::Bool(false)
+            && v["error"]["kind"].is_string()
+            && v["error"]["message"].is_string()
+    });
+    match refusal.map(|(_, l)| serde_json::value::RawValue::from_string(l.to_owned())) {
+        Some(Ok(line)) => crate::refused_as(&line, &why, EXIT_INTERNAL),
         _ => {
             crate::diagnose(&why);
             ExitCode::from(EXIT_INTERNAL)
@@ -3573,30 +3583,36 @@ mod tests {
     }
 
     /// `AET-WO-4429` D2: a gate that exited 70 forwards the refusal it
-    /// printed byte for byte, with why `verify` stopped on stderr; a gate
-    /// that printed none leaves stdout empty.
+    /// printed, as parsed, with why `verify` stopped on stderr. Any other
+    /// last line (a pass, a bare value, an error without a message) or none
+    /// leaves stdout empty (re-review 04:30Z).
     #[test]
     fn a_gate_s_exit_70_refusal_is_forwarded_unchanged() {
-        let line = r#"{"ok":false,"error":{"kind":"MalformedSource","id":null,"message":"the register header is unusable"}}"#;
-        let (out, err, code) = crate::captured(|| internal_gate("simulate", Some(line)));
         let seventy = format!("{:?}", ExitCode::from(EXIT_INTERNAL));
+        let why = "aethelgard: gate `simulate` exited 70\n".to_owned();
+        let run = |line: Option<&str>| {
+            let v = line.map(|l| serde_json::from_str::<Value>(l).unwrap());
+            crate::captured(|| internal_gate("simulate", v.as_ref().zip(line)))
+        };
+        let line = r#"{"ok":false,"error":{"kind":"MalformedSource","id":null,"message":"the register header is unusable"}}"#;
         assert_eq!(
-            (out, err, code.clone()),
-            (
-                format!("{line}\n"),
-                "aethelgard: gate `simulate` exited 70\n".to_owned(),
-                seventy.clone()
-            )
+            run(Some(line)),
+            (format!("{line}\n"), why.clone(), seventy.clone())
         );
-        let (out, err, code) = crate::captured(|| internal_gate("simulate", None));
-        assert_eq!(
-            (out, err, code),
-            (
-                String::new(),
-                "aethelgard: gate `simulate` exited 70\n".to_owned(),
-                seventy
-            )
-        );
+        for other in [
+            None,
+            Some(r#"{"ok":true,"verdict":"pass"}"#),
+            Some("42"),
+            Some("null"),
+            Some(r#""x""#),
+            Some(r#"{"ok":false,"error":{"kind":"K"}}"#),
+        ] {
+            assert_eq!(
+                run(other),
+                (String::new(), why.clone(), seventy.clone()),
+                "{other:?}"
+            );
+        }
     }
 
     /// `AET-WO-4420` BQ3: a twin gate's verdict that names no twin, or a malformed one, is refused; one that names

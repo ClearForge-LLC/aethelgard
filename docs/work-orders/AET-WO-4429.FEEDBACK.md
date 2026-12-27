@@ -133,3 +133,16 @@ No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so ev
   - the bin unit tests pass 348/348;
   - the B1 plant is killed again by the two contract tests;
   - `verify::refuse` given `""` is killed again by `verify_s_refusal_at_70_prints_its_json_and_its_message`.
+
+### F8. The re-review (architect 2026-12-27T04:30Z): D2's shape check, two nits
+
+- **D2, blocking: `internal_gate` forwarded any valid JSON** (a pass, `42`, `null`, `"x"`) at 70.
+  - Now it forwards the gate's last line only when the value already parsed into `ran.lines` has `ok` false and string `error.kind` and `error.message`. Anything else is diagnose-only.
+  - It forwards the raw text of that line, not the re-serialized value. serde_json here has no `preserve_order`, so re-serializing would reorder the keys.
+  - `a_gate_s_exit_70_refusal_is_forwarded_unchanged` now also runs the pass line, `42`, `null`, `"x"`, an error with no `message`, and no line. Each expects stdout empty, the stderr reason and exit 70.
+  - **Killed, failing test read:**
+    - forward without the shape check: the pass line was printed;
+    - forward dropped, rerun on the new code: stdout `""`.
+- **Nit, "byte for byte":** the stdout goes through `from_utf8_lossy`, so `internal_gate`'s doc, its test's doc and README row 20 now say "as parsed". The README also states the refusal shape.
+- **Nit, outside this PR's change (predates it):** a gate that exits 70 with a torn or non-JSON last line ends `verify` at exit 5 (`ToolError`, "printed a line that is not JSON"). The parse loop (`verify.rs:928-937`) refuses before the exit code is looked at, so `internal_gate` is never reached. I read the path; I didn't change it. Open for a ruling: should a gate's 70 be judged before its lines are parsed?
+- **Checks at this round** (on the targeted-checks ruling; `ci/prepush.sh` not run): `aethelgard-cli` clippy `--all-targets -D warnings` clean, fmt, bin unit tests 348/348, and the route guard. Main `08315e50` (#558, docs only) is not merged.
