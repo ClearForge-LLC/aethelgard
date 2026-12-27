@@ -2,7 +2,9 @@
 
 ## The headline
 
-**This is a direct-entry boot, not a bootrom boot.** The A4 bootrom does not run on Renode 1.17.0 (`STEP0.md`): Renode reads SAU_RBAR back unmasked, and the bootrom's own check of that read-back sends it to its panic. Past that check, the bootrom is full of coprocessor-7 (RCP) instructions Renode doesn't model. So the twin loads `hello_uart` into flash and enters at crt0 with the vector table in r0. A 60-byte stub ROM answers the one lookup the app makes.
+**This is a direct-entry boot, not a bootrom boot, and the build that prints is not the stock SDK build.** It sets `PICO_RUNTIME_SKIP_INIT_PER_CORE_ENABLE_COPROCESSORS=1`, which skips the per-core coprocessor setup; the stock build stops at its DCP instruction (F-3). Both were ruled at 06:10Z (D-1, D-2 in FEEDBACK).
+
+**Why direct entry:** The A4 bootrom does not run on Renode 1.17.0 (`STEP0.md`): Renode reads SAU_RBAR back unmasked, and the bootrom's own check of that read-back sends it to its panic. Past that check, the bootrom is full of coprocessor-7 (RCP) instructions Renode doesn't model. So the twin loads `hello_uart` into flash and enters at crt0 with the vector table in r0. A 60-byte stub ROM answers the one lookup the app makes.
 
 **`hello_uart` prints `AB Hello, UART!\n` (16 bytes, the expected text with CRLF off) on `rp2350.repl`.** The app is the build without the per-core coprocessor setup (`INPUTS.md`), because the unmodified build stops at its one DCP (coprocessor 4) instruction. It prints under both entries:
 - **E1:** crt0's `_enter_vtable_in_r0`, with r0 = `0x10000000`;
@@ -79,6 +81,9 @@ None is made here (ruling 02:10Z). Each would change Renode's source.
 - **F-3, a coprocessor-4 (DCP) model** (§3.6.2, "Double-precision coprocessor (DCP)", PDF p100).
   - **Not needed for a bootrom boot,** but for any unmodified pico-sdk app: `runtime_init_per_core_enable_coprocessors` runs `mrc p4` at start-up, and the unmodified `hello_uart` stops there (`hello-e1`, `hello-e0`).
   - **The twin's way round it** is the app's build flag (row 16).
+
+**A platform row the bootrom follow-up needs (D-1, ruled 06:10Z):**
+- **The NS SCB alias** (`0xE002ED00`, the Non-secure view of the SCB; §3.7.5, from p136). It is left out of `rp2350.repl`: only the bootrom writes it (`0xE002ED88`, `STEP0.md`), and direct entry skips the bootrom. A bootrom boot needs it mapped, alongside F-1 and F-2.
 
 **A platform follow-up, not a Renode change:**
 - **P-1, the atomic aliases of the modelled UART** (§2.1.3, p24). `0x40071000`–`0x40073FFF` would need a script that applies XOR, SET and CLR to the PL011 (row 4, A3). It wasn't needed for the bytes.

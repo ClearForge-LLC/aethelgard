@@ -9,6 +9,7 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 - **00:40Z:** the owner cut parallel builders to 3, and this WO is parked.
 - **00:45Z, correction:** "Every builder with a work order in hand finishes it … Then the cap applies." The handoff below stays as a note.
 - **02:10Z, "direct entry is right":** go on with direct entry and the stub ROM. Record SAU_RBAR's unmasked bits [4:0] and the unmodelled CP7 (RCP) instructions as Renode changes a bootrom boot would need, each a named follow-up with its datasheet section, and don't patch Renode. Keep the stub ROM to the lookups `hello_uart` makes, one stub row per answered function, saying what real ROM behaviour it skips. The D/A/R table says plainly that this is a direct-entry boot, not a bootrom boot.
+- **06:10Z, 5107 rulings:** D-1 accepted (leave the NS SCB alias out, and record it as a row the bootrom follow-up needs). D-2 accepted with the headline (TWIN.md's first lines say the printing build is not the stock SDK build, and the stock one stops at the DCP). F-1, F-2, F-3 and P-1 are the bootrom-boot follow-ups, for the roadmap. #562 merges as records on green. Both are applied in TWIN.md.
 
 ## Findings
 
@@ -20,10 +21,10 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 - **F6, `SUMMARY.txt`'s value grep matches nothing.** Its `^0x…$` pattern misses Renode's output lines, so the probe and dump lines are empty; and its unmapped list is cut at `head -40`, so it drops 10 of `nodcp-e1`'s 50 access lines. The values are in each case's `.log`, and TWIN.md reads them from there. Fix the grep before reusing `run-boot.sh`.
 - **F7, `a4-cpacr` does not settle step 0's confound.** With `0xc000` written to CPACR through the monitor first, the A4 lookup still faults at its first CP7 instruction (`0x8c`), and r1 = 4 shows the Secure lookup flag. But a monitor bus access to the SCB may not reach the Secure bank under TrustZone (step 0's reads came back 0), and CFSR reads 0, so the fault's kind is unknown (TWIN.md).
 
-## Deviations for the architect
+## Deviations (both ruled 06:10Z)
 
-- **D-1, the NS SCB alias is not in the platform.** The WO lists "the NS SCB alias" for `rp2350.repl`. Only the bootrom writes it (`0xE002ED88`, `STEP0.md`). The direct-entry run never touches it, and its absence is not in the run's unmapped list. Modelling it would be a stub with no caller. TWIN.md row 2 says so. **Lean:** leave it out; it belongs with F-1 and F-2, when a bootrom boot is attempted.
-- **D-2, "hello_uart prints" is the no-DCP build.** That is pico-examples' `hello_uart` source with one SDK option. The unmodified build stops at the DCP (F3). **Lean:** accept, with F-3 recorded. The other way is a DCP stub in Renode, which is a source change, or a PC hook (F4), which would be a second lock turn.
+- **D-1, the NS SCB alias is not in the platform** (ruled 06:10Z: accepted). The WO lists "the NS SCB alias" for `rp2350.repl`. Only the bootrom writes it (`0xE002ED88`, `STEP0.md`). The direct-entry run never touches it, and its absence is not in the run's unmapped list. Modelling it would be a stub with no caller. TWIN.md row 2 says so. **Lean:** leave it out; it belongs with F-1 and F-2, when a bootrom boot is attempted.
+- **D-2, "hello_uart prints" is the no-DCP build** (ruled 06:10Z: accepted, with the headline). That is pico-examples' `hello_uart` source with one SDK option. The unmodified build stops at the DCP (F3). **Lean:** accept, with F-3 recorded. The other way is a DCP stub in Renode, which is a source change, or a PC hook (F4), which would be a second lock turn.
 
 ## Predictions scored
 
