@@ -128,3 +128,8 @@ No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so ev
   - workspace clippy `-D warnings` and fmt;
   - bin unit tests 336/336; `validate_cli` 27, `solve_cli` 18, `mcp_tier1` 23;
   - the RUL-23 ratchet 10, the ir radio unit tests 3, and the route guard.
+- **`ci/prepush.sh`: not run for this round.** It sat 4th in the suite-lock queue from 02:40Z. The architect ruled at 03:50Z to push on targeted checks with CI judging (the 2026-12-26 ruling), so I left the queue. On the merged tree `e87b5aba` (main `a101c163`):
+  - clippy `-D warnings` is clean;
+  - the bin unit tests pass 348/348;
+  - the B1 plant is killed again by the two contract tests;
+  - `verify::refuse` given `""` is killed again by `verify_s_refusal_at_70_prints_its_json_and_its_message`.
