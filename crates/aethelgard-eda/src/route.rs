@@ -1776,6 +1776,37 @@ mod tests {
         assert!(e.contains("not joined on two"), "{e}");
     }
 
+    /// `AET-WO-4427` (a): a board with an `F.Cu` pour but no `F.Cu` sense
+    /// keep-out has no stitch, so a one-layer via keeps its own refusal; it
+    /// is not judged as a stitch (it is met on B.Cu, not on a plane).
+    #[test]
+    fn a_one_layer_via_on_a_poured_board_with_no_keep_out_is_refused_as_before() {
+        let mut stack = crate::stack::reference();
+        stack.pours = vec![("F.Cu".into(), GROUND.into())];
+        let board = Board {
+            outline: rect(0, 0, 20 * MM, 20 * MM),
+            parts: vec![
+                resistor("R1", 5 * MM, GROUND, "/A"),
+                resistor("R2", 15 * MM, GROUND, "/A"),
+            ],
+            stack,
+        };
+        let mut routed = route(&board).unwrap();
+        let at = (10 * MM, 16 * MM);
+        routed.vias.push(Via {
+            net: GROUND.into(),
+            at,
+        });
+        routed
+            .segments
+            .push(seg(GROUND, Layer::B, at, (10 * MM, 17 * MM)));
+        let e = connectivity(&board, &routed).unwrap_err();
+        assert!(
+            e.starts_with("via (10000000, 16000000) is not joined on two of the layers it crosses"),
+            "{e}"
+        );
+    }
+
     /// Adversarial A4: a declared plane whose net no pad draws from has no
     /// via; KiCad would report its copper isolated. It is refused here, by
     /// the router's own judge, before any tool runs.
