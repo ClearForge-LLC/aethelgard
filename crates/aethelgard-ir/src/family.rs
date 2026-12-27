@@ -31,7 +31,8 @@ pub fn of(part: &str) -> Option<Family> {
 /// CLI's other part gates (`check speeds`, `extract`, `verify`, `simulate`,
 /// `campaign`, `prove` and the board checks; `spike/5105/STEP0.md`) read the
 /// specification through `Specification::validate`, so they refuse as
-/// [`Gate::Validate`] (`AET-WO-5105` Q5 (a)). `Generate` is the board crate's
+/// [`Gate::Validate`] (`AET-WO-5105` Q5 (a), ruled on the bus at
+/// 2026-12-26T20:12Z; Amendment 1 holds Q1 to Q4). `Generate` is the board crate's
 /// generator (`svd-hal`'s `board::generate`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gate {

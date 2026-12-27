@@ -54,11 +54,8 @@ pub(crate) fn refused(err: CheckRefusal) -> Stop {
         | CheckRefusal::NoPinSpeed { .. }
         | CheckRefusal::GpioNotJudged { .. }
         | CheckRefusal::SwdPinNamed { .. }
-        | CheckRefusal::PartMismatch { .. } => EXIT_INVALID_SPEC,
-        // `AET-WO-5105`: `run` judges the topology's part first, exit 2, so
-        // the one `admit` refuses here is the vendored table's own: a
-        // corrupted build, as `UnsupportedPart` was (`AET-WO-4429`).
-        CheckRefusal::PartNotModelled(_) => EXIT_INTERNAL,
+        | CheckRefusal::PartMismatch { .. }
+        | CheckRefusal::PartNotModelled(_) => EXIT_INVALID_SPEC,
         CheckRefusal::Elf { .. }
         | CheckRefusal::Header { .. }
         | CheckRefusal::Conditional { .. }
@@ -103,12 +100,8 @@ pub fn check(
     let topology = parse_topology(&topology_bytes)?;
     // `AET-WO-5105`: a part the check does not model computes nothing, the
     // topology's `validate` included (whose analog pads are the part's).
-    // The input's fault, so exit 2 (`AET-WO-5102` F3).
     aethelgard_ir::family::modelled(&topology.mcu, aethelgard_ir::family::Gate::CheckPinout)
-        .map_err(|e| Stop {
-            code: EXIT_INVALID_SPEC,
-            ..refused(CheckRefusal::PartNotModelled(e))
-        })?;
+        .map_err(|e| refused(CheckRefusal::PartNotModelled(e)))?;
     topology.validate().map_err(|err| Stop {
         code: EXIT_INVALID_SPEC,
         kind: err.kind(),

@@ -77,10 +77,6 @@ pub enum Refusal {
     MotorProtocolsMixed { protocols: Vec<String> },
     #[error("{0}")]
     PartsTable(IrValidationError),
-    #[error(
-        "the power parts table holds no `mcu` row for `{part}`, so FLASH_SIZE_KB and the MCU line have no source"
-    )]
-    UnknownMcu { part: String },
     /// `AET-WO-5105`: an MCU part this generator does not model.
     #[error(transparent)]
     PartNotModelled(aethelgard_ir::family::NotModelled),
@@ -227,7 +223,6 @@ impl Refusal {
             Self::InvalidTopology(_) => "InvalidTopology",
             Self::MotorProtocolsMixed { .. } => "MotorProtocolsMixed",
             Self::PartsTable(e) => e.kind(),
-            Self::UnknownMcu { .. } => "UnknownMcu",
             Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::UnsupportedSeries { .. } => "UnsupportedSeries",
             Self::OscillatorNotCited { .. } => "OscillatorNotCited",
@@ -263,7 +258,7 @@ impl Refusal {
     /// The net, port, peripheral or part the refusal names, if one.
     pub fn id(&self) -> Option<&str> {
         match self {
-            Self::UnknownMcu { part } | Self::UnsupportedSeries { part, .. } => Some(part),
+            Self::UnsupportedSeries { part, .. } => Some(part),
             Self::PartNotModelled(e) => Some(&e.part),
             Self::ConsoleTwice { second, .. }
             | Self::RcInputTwice { second, .. }
@@ -464,16 +459,20 @@ fn family(signal: &str) -> Option<Family> {
     }
 }
 
-/// The MCU row: its flash and ArduPilot's names and kernel clocks.
+/// The MCU row: its flash and ArduPilot's names and kernel clocks. A part
+/// with no `mcu` row is one this generator does not model (`AET-WO-5105`
+/// Q4, which folds `UnknownMcu` into `PartNotModelled`).
 fn mcu_row(part: &str) -> Result<(i64, &'static McuArduPilot), Refusal> {
     let table = power_parts::table().map_err(Refusal::PartsTable)?;
-    let row = table.get(part).ok_or_else(|| Refusal::UnknownMcu {
-        part: part.to_owned(),
-    })?;
-    let PowerKind::Mcu(m) = &row.kind else {
-        return Err(Refusal::UnknownMcu {
+    let not_modelled = || {
+        Refusal::PartNotModelled(aethelgard_ir::family::NotModelled {
             part: part.to_owned(),
-        });
+            gate: aethelgard_ir::family::Gate::GenerateHwdef,
+        })
+    };
+    let row = table.get(part).ok_or_else(not_modelled)?;
+    let PowerKind::Mcu(m) = &row.kind else {
+        return Err(not_modelled());
     };
     Ok((m.flash_kilobytes.value, &m.ardupilot))
 }

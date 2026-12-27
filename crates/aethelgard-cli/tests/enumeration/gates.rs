@@ -82,7 +82,7 @@ impl Plant {
 }
 
 /// Each library gate, each plant, on both bases: refused by name. Each
-/// call's mutant (`spike/5105/mutants.sh`) is killed here.
+/// call's mutant (`spike/5105/mutants.py`) is killed here.
 #[test]
 fn every_library_gate_refuses_a_part_it_does_not_model() {
     for base in ["sentinel-01-minimal.json", "sentinel-02-bench.json"] {
@@ -115,6 +115,19 @@ fn every_library_gate_refuses_a_part_it_does_not_model() {
             // The silicon rules `generate` runs after its own check.
             refused(
                 answer!(aethelgard_svd_hal::board::check_silicon(&solved)),
+                p,
+                "generate",
+            );
+            // The two public entries `Plan::new` alone gates (review B1).
+            refused(
+                answer!(aethelgard_svd_hal::board::pin_speeds(&solved, &h7.table)),
+                p,
+                "generate",
+            );
+            refused(
+                answer!(aethelgard_svd_hal::board::register_fields(
+                    &solved, &h7.table
+                )),
                 p,
                 "generate",
             );
