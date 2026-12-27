@@ -25,7 +25,7 @@ Both runs were under the suite lock, through `capped-run` (16 GiB, swap 0, read 
 | 2 | `stm32f4-offline-nosvd.repl` (no `ApplySVD`) | **pass**: the same machine | **prints** |
 | 1 | `validate --file spike/5103/runs/f405.json` | **refused by name**, `PowerPartUnknown` (the gate `AET-WO-5105` keeps) | n/a |
 
-**Why run 1's two wrappers are refused.** `simulate --platform FILE` copies the platform into its scratch (`cli/main.rs:2632`, `input::platform`). Renode's Landlock read set is `renode_tool().read_only`, Renode's own directories (`main.rs:2626`). So `ApplySVD` of a file at `/inputs` or `/w` fails inside the sandbox. Renode logs "There was an error executing command" and still lists the CPU, and `renode::judge` stops on that pair (`cli/renode.rs:172-197`).
+**Why run 1's two wrappers are refused.** `simulate --platform FILE` copies the platform into its scratch (`cli/main.rs:2637`, `input::platform`). Renode's Landlock read set is `renode_tool()`'s `read_only`, the tool's own directories, Renode's install root, `/proc` and `/dev/urandom` (`main.rs:2467-2472`, used at `:2629-2633`). So `ApplySVD` of a file at `/inputs` or `/w` fails inside the sandbox. Renode logs "There was an error executing command" and still lists the CPU, and `renode::judge` stops on that pair (`cli/renode.rs:172-197`).
 - Read from the code, and consistent with run 2: the same SVD inside the tree passes.
 - Renode's own error text is not in the verdict (the `said` suffix was empty). So the Landlock denial is inferred, not quoted.
 
