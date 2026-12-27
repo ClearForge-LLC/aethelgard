@@ -25,7 +25,7 @@
 | `hello-hook` | unmodified | stub | E1 + PC hook | none | **inconclusive**: the hook's `self.PC = 0x10000f30` raised "expected RegisterValue, got int", and Renode aborted (`run5.log`); the no-DCP build answers the same question |
 | `a4-cpacr` | no-DCP | A4 | E1, CPACR `0xc000` written first | none | the lookup reaches the A4 bootrom's lookup at `0x8d` with r0 `0x5253`, r1 **4** (the Secure flag, so TrustZone is right), and faults on its first instruction, `mrc2 p7` at `0x8c` |
 
-**What `a4-cpacr` settles, and what not.** Step 0's `rom` case could not tell "Renode has no CP7" apart from "CP7 was never enabled". Here CPACR (`0xE000ED88`) was written with `0xc000`, full access for CP7, through the bus before entry, and the same instruction still faults. CPACR was not read back, so this narrows the confound but does not close it. Renode's source was not read here, so F-2 is that the RCP instruction faults with CP7 enabled as far as this run can show, and any fix starts by confirming it there.
+**What `a4-cpacr` does not settle.** Step 0's `rom` case could not tell "Renode has no CP7" apart from "CP7 was never enabled". Here the monitor wrote `0xc000` (full access for CP7) to CPACR (`0xE000ED88`) through the bus before entry, and the same instruction still faults. But step 0 found monitor bus reads of SCB registers come back 0 under TrustZone, so the bus write may never have reached the Secure CPACR. CFSR reads 0 too, so NOCP and UNDEFINSTR can't be told apart. **The confound stands.** F-2 rests on step 0 and the ~540 CP7 encodings, and any fix starts by checking Renode's source.
 
 ## The table: what is modelled, stubbed and assumed
 
@@ -37,7 +37,7 @@ The WO asks for "what is modelled, what is stubbed, and what is assumed, as a D/
 | # | Item | Class | Where | Datasheet | What the twin does | What real hardware or ROM does that the twin skips |
 |---|---|---|---|---|---|---|
 | 1 | Cortex-M33 core 0, TrustZone on, Secure | M | `rp2350.repl` `cpu` | §3.7, p117 | Renode's `CortexM` `cortex-m33`, `enableTrustZone: true` | core 1 and the Hazard3 RISC-V cores are not present |
-| 2 | NVIC, SysTick, SCB, SAU | M | `nvic` | §3.7.5, from p136 (SAU_RBAR p188) | Renode's models | SAU_RBAR bits [4:0] are not masked (F-1). The nvic logs an unhandled read and write at "offset 0x8 (RegionNumber)", the write carrying `0x20000000`. That is the RAM vector table's address, which `runtime_init_install_ram_vector_table` stores to VTOR (`0xE000ED08`, at `0x10000fb4`). Whether Renode dropped that VTOR write is not settled: the RAM table is a copy, so later faults reach the same handler either way. The Non-secure SCB alias `0xE002ED00` is not mapped: only the bootrom writes it (`STEP0.md`), and the direct-entry run never touches it |
+| 2 | NVIC, SysTick, SCB, SAU | M | `nvic` | §3.7.5, from p136 (SAU_RBAR p188) | Renode's models | SAU_RBAR bits [4:0] are not masked (F-1). ACTLR (`0xE000E008`) is not modelled. `spinlock_set_extexclall` (`0x10000360`) reads it and ORs in bit 29, EXTEXCLALL (`0x20000000`), and the nvic logs both accesses as unhandled at "offset 0x8 (RegionNumber)". So the twin skips EXTEXCLALL; this single-core app's spinlocks don't depend on it. The Non-secure SCB alias `0xE002ED00` is not mapped: only the bootrom writes it (`STEP0.md`), and the direct-entry run never touches it |
 | 3 | ROM, flash, SRAM | M | `rom`, `flash`, `sram` | §2.2, p28 | plain memory: 32 KiB, 4 MiB, 520 KiB | flash is plain memory, not XIP through QMI; no cache, no OTP, no boot image search |
 | 4 | UART0 | M | `uart0` | §12.1, p872 | Renode's `PL011` at `0x40070000` | `UARTDMACR`'s DMA enables (offset `0x48`, value `0x3`) are logged as unhandled and dropped. Its atomic aliases are unmapped, so `uart_init`'s two writes to `UARTLCR_H` through the XOR alias `0x4007102C` are dropped. The model stays at WLEN 0 (5 bits) and warns, but still sends whole bytes (A3). Baud rate and `clk_peri` are not checked |
 | 5 | CLOCKS: `CLK_REF_CTRL` and `CLK_REF_SELECTED` | S | `twin/clocks.py` | §8.1.7, pp489–490 | SELECTED = `1 << (CTRL.SRC & 3)` | no glitchless mux, no divider, no frequency; the switch is instant (A2) |
@@ -62,11 +62,11 @@ The WO asks for "what is modelled, what is stubbed, and what is assumed, as a D/
 The rule: distinct registers, with the atomic aliases folded into their base register; stubs that return a value are counted apart from registers that are only touched and left unmapped.
 
 - **Stubbed registers that return a value: 10.** The six constants (rows 8–13), and the four CLOCKS registers of rows 5–6: the two SELECTED registers derived, and the two CTRL registers stored.
-- **Stubbed storage:** the rest of the CLOCKS block (row 7). It holds what is written, and nothing waits on it. It is counted once.
+- **Stubbed storage:** the rest of the CLOCKS block (row 7), one stub row. It holds what is written, and nothing waits on it. How many of its registers the app touches is **uncounted**: `clocks.py` logs nothing.
 - **Stubbed ROM functions: 2,** the lookup and `bootrom_state_reset` (rows 14–15).
 - **Touched and unmapped: 36 registers,** 3 of them read (A1).
 
-**12 stubs in all,** against the WO's stop at about 40. Prediction S1.2 said 12–30 stubbed registers: 12 stubs hits it, but the 10 registers alone fall just under it.
+**12 counted stubs, plus the uncounted CLOCKS storage,** against the WO's stop at about 40. Prediction S1.2 said 12–30 stubbed registers: 12 stubs hits it, but the 10 registers alone fall just under it.
 
 **The platform is 67 lines** (`rp2350.repl`), plus `twin/clocks.py` (37 lines) and `twin/stubrom.py`.
 
@@ -75,7 +75,7 @@ The rule: distinct registers, with the atomic aliases folded into their base reg
 None is made here (ruling 02:10Z). Each would change Renode's source.
 
 - **F-1, SAU_RBAR RES0 masking** (§3.7.5, PDF p188). ARMv8-M defines SAU_RBAR bits [4:0] as RES0. Renode 1.17.0 reads back the written value unmasked: `0x4787`, not `0x4780`. The A4 bootrom checks the read-back at `0xd0`–`0xd4` and panics at `0xd6` (`STEP0.md`, `boot-tz`).
-- **F-2, a coprocessor-7 (RCP) model** (§3.6.3, "Redundancy coprocessor (RCP)", PDF p108). The A4 image holds about 540 CP7 encodings, starting with the lookup function at `0x8c`, and Renode models no CP7. `a4-cpacr` faults there with CP7 enabled in CPACR (not read back).
+- **F-2, a coprocessor-7 (RCP) model** (§3.6.3, "Redundancy coprocessor (RCP)", PDF p108). The A4 image holds about 540 CP7 encodings, starting with the lookup function at `0x8c`, and Renode models no CP7. `a4-cpacr` faults there too, but does not show that CP7 was enabled (see the case table).
 - **F-3, a coprocessor-4 (DCP) model** (§3.6.2, "Double-precision coprocessor (DCP)", PDF p100).
   - **Not needed for a bootrom boot,** but for any unmodified pico-sdk app: `runtime_init_per_core_enable_coprocessors` runs `mrc p4` at start-up, and the unmodified `hello_uart` stops there (`hello-e1`, `hello-e0`).
   - **The twin's way round it** is the app's build flag (row 16).

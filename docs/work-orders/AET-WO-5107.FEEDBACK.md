@@ -18,7 +18,7 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 - **F4, the PC hook case is inconclusive.** `cpu AddHook … "self.PC = 0x10000f30"` was refused: "expected RegisterValue, got int". The no-DCP build answers the same question, so it was not re-run. A later hook would wrap the value, e.g. `self.PC = RegisterValue.Create(…, 32)`; that form is untried.
 - **F5, the UART's atomic aliases are unmapped.** `uart_init` writes `UARTLCR_H` through the XOR alias `0x4007102C`, which is dropped, so Renode's PL011 stays at WLEN 0 and warns. It still sends whole bytes. Recorded as TWIN.md row 4, A3 and P-1. Not fixed: it would take another lock turn and isn't needed for the acceptance.
 - **F6, `SUMMARY.txt`'s value grep matches nothing.** Its `^0x…$` pattern misses Renode's output lines, so the probe and dump lines are empty; and its unmapped list is cut at `head -40`, so it drops 10 of `nodcp-e1`'s 50 access lines. The values are in each case's `.log`, and TWIN.md reads them from there. Fix the grep before reusing `run-boot.sh`.
-- **F7, `a4-cpacr` narrows step 0's confound.** With CPACR written `0xc000` first, the A4 lookup still faults at its first CP7 instruction (`0x8c`); r1 = 4 shows the Secure lookup flag. CPACR was not read back (TWIN.md).
+- **F7, `a4-cpacr` does not settle step 0's confound.** With `0xc000` written to CPACR through the monitor first, the A4 lookup still faults at its first CP7 instruction (`0x8c`), and r1 = 4 shows the Secure lookup flag. But a monitor bus access to the SCB may not reach the Secure bank under TrustZone (step 0's reads came back 0), and CFSR reads 0, so the fault's kind is unknown (TWIN.md).
 
 ## Deviations for the architect
 
@@ -52,7 +52,7 @@ The full table, with each section and what each skips, is TWIN.md. Twelve stubs:
 11. The ROM lookup (only `'SR'`): §5.4.1, `twin/stubrom.py`.
 12. `bootrom_state_reset`, a no-op: §5.4.8.1, `twin/stubrom.py`.
 
-The rest of the CLOCKS block is storage (§8.1.7), counted once and not as a stub. 36 more registers are touched and left unmapped (TWIN.md, A1).
+The rest of the CLOCKS block is stubbed storage (§8.1.7, TWIN row 7), one row; how many of its registers the app touches is uncounted. 36 more registers are touched and left unmapped (TWIN.md, A1).
 
 ## Gates
 
@@ -73,8 +73,9 @@ The rest of the CLOCKS block is storage (§8.1.7), counted once and not as a stu
   - the no-DCP build also leaving CP0 and the FPU off;
   - the hook case aborting Renode, not just refusing.
 
-  **Added from it**, as rows 2 and 4: two unhandled-register warnings, the nvic's "offset 0x8 (RegionNumber)" (value `0x20000000`, likely the RAM-vector-table VTOR write, unsettled) and `UARTDMACR`'s DMA bits.
+  **Added from it**, as rows 2 and 4: two unhandled-register warnings, the nvic's "offset 0x8 (RegionNumber)", which the advisor traced to ACTLR: `spinlock_set_extexclall` at `0x10000360` reads `0xE000E008` and ORs in `0x20000000`, bit 29, EXTEXCLALL (my first reading, the VTOR write, was wrong) and `UARTDMACR`'s DMA bits.
 - **The route:** `ci/route.sh check ci/docs-tests.tsv` ok, and `ci/test-route.sh` all passed. The diff (`b814bff5..HEAD`) classifies as code, under `spike/5107/` and this file only: records routed as code (ruling 00:35Z).
+- **The hash list:** `fab/sentinel-01-bench/ORDERED.sha256` passes `sha256sum -c` at this head.
 - **No crate, `ci/`, board or Renode change.** No datasheet PDF or its text is committed: only page numbers and short phrases.
 - **Hashes:** the run's `INPUTS.sha256` (`spike/5107/twin/run5/`) matches the committed `rp2350.repl`, `twin/clocks.py` and `twin/run-boot.sh`. `twin/stubrom.py` regenerates `stubrom.bin` to its recorded hash, `9fff14b9…`.
 - **Reduction pass (diff):** −142 net · 2 duplicates removed · 0 dead paths removed · 0 protected kept · 1 finding below.
