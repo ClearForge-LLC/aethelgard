@@ -2275,7 +2275,7 @@ pub fn verify(
     // drawn, solved or generated, so `verify` refuses what `validate` refuses
     // by the same kind, id, path and exit code (`INV-06`, `AET-WO-4424` F11).
     if let Err((r, code)) = crate::checks(&spec, &spec_sha256) {
-        return crate::emit(&r, code);
+        return crate::refused(&r, code);
     }
     // No fabrication package is written or compared for a board never drawn
     // (`AET-WO-1210` §1.4): `generate::tree` draws none for it (F1). Plain

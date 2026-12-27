@@ -1,0 +1,9 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2370094-i144912359.scope memory.max=6442450944 memory.swap.max=0 pids.max=4096
+1
+hello-norom: 0xD0000000 stalls with 0xFFFFFFFF and 0, after 2 tags
+hello-rom: 0xD0000000 stalls with 0xFFFFFFFF and 0, after 2 tags
+hello-rom-tz: 0xD0000000 stalls with 0xFFFFFFFF and 0, after 2 tags
+boot: 0xD0000000 stalls with 0xFFFFFFFF and 0, after 2 tags
+boot-tz: 0xD0000000 stalls with 0xFFFFFFFF and 0, after 2 tags
+== done
+exit=0

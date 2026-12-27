@@ -1,0 +1,26 @@
+[22:14:05.9799] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/out2/rp2350-tz.repl;  sysbus Tag <0xD0000000 4> "SIO.CPUID" 0x0;  sysbus.uart0 CreateFileBackend @/work/out2/boot-tz-0.uart true;  sysbus LoadBinary @/work/bootrom-combined.bin 0x0;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x0;  cpu SP 0xf0000000;  cpu PC 0xa1;  emulation RunFor "0.5";  cpu PC;  quit
+[22:14:06.0090] [INFO] System bus created.
+[22:14:06.2746] [INFO] Configuring Security Attribution Unit regions to default: 8
+[22:14:06.2751] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[22:14:06.4411] [INFO] sysbus: Loading block of 32768 bytes length at 0x0.
+[22:14:06.4481] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[22:14:06.6969] [INFO] rp: Machine started.
+[22:14:06.7104] [WARNING] sysbus: [cpu: 0xA4] (tag: 'SIO.CPUID') ReadDoubleWord from non existing peripheral at 0xD0000000, returning 0x00000000.
+[22:14:06.7119] [WARNING] sysbus: [cpu: 0xB8] WriteDoubleWord to non existing peripheral at 0xE002ED88, value 0xC000.
+[22:14:06.7125] [WARNING] nvic: SAU: Write to read-only register 0x4 (Type), value 0x0
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFFC, value 0x21000000.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF8, value 0xD6.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF4, value 0x0.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF0, value 0x0.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFEC, value 0x7.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE8, value 0x0.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE4, value 0x1.
+[22:14:06.7171] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE0, value 0xE000EDD0.
+[22:14:07.1997] [INFO] rp: Machine paused.
+0xeffffffe
+Renode is quitting
+[22:14:07.2152] [INFO] rp: Disposed.
+exit=0

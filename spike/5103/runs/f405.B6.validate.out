@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"UnwitnessedAcknowledgementStale","id":"PWR.CSR1","path":"acknowledge_unwitnessed[0].fields","message":"`acknowledge_unwitnessed[0]` acknowledges a register, but no witness ledger exists for this specification (the ledger cannot be built from its topology): an acknowledgement stands only for the ledger's rows (AET-WO-4230 R1)"}}

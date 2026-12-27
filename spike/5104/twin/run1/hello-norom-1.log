@@ -1,0 +1,22 @@
+[20:26:30.7123] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350-min.repl;   sysbus Tag <0xD0000000 4> "t0" 0xFFFFFFFF;  sysbus.uart0 CreateFileBackend @/work/out/hello-norom-1.uart true;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  emulation RunFor "0.5";  cpu PC;  cpu GetRegister 13;  quit
+[20:26:30.7372] [INFO] System bus created.
+[20:26:31.1753] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[20:26:31.4455] [INFO] rp: Machine started.
+[20:26:31.4602] [WARNING] sysbus: [cpu: 0x1000015E] (tag: 't0') ReadDoubleWord from non existing peripheral at 0xD0000000, returning 0xFFFFFFFF.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFFC, value 0x41000000.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFF8, value 0x10000158.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFF4, value 0x0.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFF0, value 0x0.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFEC, value 0x0.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFE8, value 0x0.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFE4, value 0x0.
+[20:26:31.4660] [WARNING] sysbus: [cpu: 0x10000158] WriteDoubleWord to non existing peripheral at 0xFFFFFFE0, value 0x8.
+[20:26:31.9482] [INFO] rp: Machine paused.
+0xeffffffe
+0xffffffe0
+Renode is quitting
+[20:26:31.9687] [INFO] rp: Disposed.
+exit=0
