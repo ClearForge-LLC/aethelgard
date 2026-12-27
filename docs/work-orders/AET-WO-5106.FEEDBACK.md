@@ -1,39 +1,52 @@
 # AET-WO-5106 FEEDBACK
 
-## The answer
+## The answer: STOPPED for a ruling (flag-and-stop: the engine can't load the pinned SVD without an image change)
 
-**The stock STM32F4 platform loads with no network, and an F405 firmware prints over UART on it** (`spike/5106/RESULTS.md`).
-- **Through the engine:** in its sandbox, `simulate --platform` passes on a wrapper that replaces the stock `sysbus` init. The wrapper either points `ApplySVD` at a file inside Renode's tree, or drops it.
-- **Directly:** Renode v1.17.0 boots 5103's hello and prints `AET-5103 F405 HELLO`.
-- **No changes:** no crate change, no image rebuild, no gate change.
+**An F405 firmware prints over UART, with no network, on Renode's stock F4 platform with its pinned, local SVD.** Renode v1.17.0 ran directly in the pinned image (accepted 00:35Z) and printed `AET-5103 F405 HELLO` (`spike/5106/RESULTS.md`).
 
-`PREDICTIONS.md` is scored: 6 right, Q4 half right, Q5 wrong.
+**The engine can't load it with that SVD unless the image changes.** In its sandbox, `simulate --platform` passed only on a wrapper replacing the stock `sysbus` init. The SVD was either bind-mounted into Renode's tree at run time, a stand-in for a RUL-15 image change, or dropped, which loses its reset values.
+
+No crate, gate, `ci/` or image file is changed. `PREDICTIONS.md` is scored: 4 right, Q4, Q8 and Q2 half right or not measured, Q5 wrong.
 
 ## Findings
 
-- **F1. The engine's sandbox reads an SVD only from Renode's own tree.** `simulate --platform FILE` copies the platform into its scratch, and Renode's read set is the tool's directories, its install root, `/proc` and `/dev/urandom` (`cli/main.rs:2467-2472`). A user-space SVD can't be read. Run 1's two wrappers were refused with "listed a CPU and also reported a load error".
-  - **Gap:** Renode's own error line is not in the verdict (`said` suffix empty), so the denial is inferred. A builder debugging this sees only the `ToolError`. That is a backlog item for the verdict, not this WO.
-- **F2. The SVD changes nothing Renode models.** The machine is identical with and without it: 58 peripherals, one CPU, the same names and types (run 2). It names registers in Renode's log. Without it the hello still prints, and even the stock platform boots when its download fails.
-- **F3. The stock platform fails in the engine only by the engine's rule.** Any `[ERROR]` line after a listed CPU is `platform_load_error` (`cli/renode.rs:174`). Directly, the same platform boots.
-- **F4. Every wrapper copies the stock init's three `Tag` lines.** A plain `init:` replaces the stock init whole (`InitAttribute.Merge`). If the copied lines drift from `stm32f4.repl:391-397` at a Renode bump, the twin silently differs. The F4 arm should hold them equal by test, against the image's `stm32f4.repl` sha256 (`a78bb20f…`).
-- **F5. 5103's twin run 1 is folded in** (`spike/5103/TWIN.md`, `spike/5103/twin/run1/`). Its harness errors (no bridge built, the UART not enabled) are fixed in `spike/5103/twin.sh` and `hello.rs`. The `hello.rs` fix is what prints here.
+- **F1. The engine refused the pinned SVD from user space.** Wrappers with it at `/inputs` or beside the wrapper were refused: "listed a CPU and also reported a load error". The same file inside Renode's tree passed.
+  - **The cause is inferred from the code, not measured.** `simulate --platform FILE` copies the platform into its scratch, and Renode's read set is the tool's directories, its install root, `/proc` and `/dev/urandom` (`cli/main.rs:2467-2472`), plus the scratch.
+  - Renode's own error line is not in the verdict (`said` suffix empty), so a builder debugging this sees only the `ToolError`. That is a backlog item for the verdict.
+- **F2. The SVD changes behaviour, not the machine.** The peripheral list is identical with and without it (run 2). But for an untagged read of an unmodelled register Renode returns the SVD's reset value (`SystemBus.cs:2538-2545`, `SVDParser.cs:96`), and without it 0. The hello, which reads only modelled USART registers, prints either way.
+- **F3. The stock platform fails in the engine by the engine's rule.** When a CPU is listed, any `[ERROR]` line is `platform_load_error` (`cli/renode.rs:174`). Directly, Renode boots it after 5 failed downloads, without the SVD.
+- **F4. Every wrapper copies the stock init's other lines** (`stm32f4.repl:395-398`). A plain `init:` replaces the stock init whole (`InitAttribute.Merge`). The F4 arm should hold them equal by test, against the image's `stm32f4.repl` sha256 (`a78bb20f…`).
+  - The wrappers' comments say 391-397. They are kept as run, since their sha256 are in the verdicts.
+- **F5. 5103's twin run 1 is folded in** (`spike/5103/TWIN.md`, `spike/5103/twin/run1/`). Its harness errors (no bridge built, the UART not enabled) are fixed in `spike/5103/twin.sh` and `hello.rs`, and the `hello.rs` fix is what prints here.
 
-## The proposal: how the F4 arm's twin platform gets its SVD (a fork for the architect)
+## The ruling asked: how the F4 twin gets its SVD
 
-| | (a) **No SVD** (`stm32f4-offline-nosvd.repl`) | (b) **The SVD carried in the image** (RUL-15) |
+| | (b) **The pinned SVD in the image** (RUL-15) | (a) **No SVD** |
 |---|---|---|
-| New inputs | none | one, pinned by URL and sha256 (`INPUTS.md`), in a tools-image change |
-| Engine loads it | yes (run 2) | yes, shown by the run-time mount stand-in (run 2 `-tree`) |
-| The machine | identical | identical |
-| What is lost | Renode's register names in its log for unmodelled accesses | nothing |
+| New inputs | one, pinned by URL and sha256 (`INPUTS.md`), in a tools-image change | none |
+| Engine loads it | yes, shown by the run-time bind-mount stand-in (run 2) | yes (run 2) |
+| Unmodelled, untagged reads | the SVD's reset values, as on stock Renode with network | 0 |
+| Work | a tools-image follow-up, through the image route | none |
 
-**Recommend (a)** for the F4 arm's first platform: the same machine, no new input, no image work. Take (b) only when a twin check needs Renode's register names. Either way the wrapper is emitted by the arm, and F4's test holds its copied lines.
+**Recommend (b):** it is the platform Renode ships, offline. (a) is a quiet behaviour change, which the arm would have to test for. Either way the arm emits the wrapper, and F4's test holds the copied lines.
 
 ## Gates
 
-- **Records only:** `git diff --name-only origin/main...HEAD` lists `spike/5106/`, `spike/5103/` (the folded run 1) and this FEEDBACK. No crate, gate, `ci/` or image file.
-- **The route:** `ci/route.sh classify` calls these records code, as it did for #553, since `spike/` is not on its docs-only list. CI runs in full.
+- **Records only:** `git diff --name-only origin/main...HEAD` lists `spike/5106/`, `spike/5103/` (the folded run 1) and this FEEDBACK.
+- **The route: acceptance not met as written.** `ci/route.sh classify` calls these records code, as it did for #553, since `spike/` is not on its docs-only list. CI runs in full, and changing the route is a `ci/` change, out of scope. CI green on this PR is pending at push.
 - **Runs:** 2 containers, each under the suite lock through `capped-run` with `--network none`. The lock was held 1 minute in total (01:51Z and 04:02Z). The wait was 1 h 8 min for run 1 and 2 h 9 min for run 2.
+- **Adversarial pass:** a fresh agent checked the records against the logs, the code and the Renode source. It found 2 wrong claims, now fixed:
+  - the SVD "only names registers";
+  - the wrappers' line range.
+
+  It found 5 overstatements, now fixed:
+  - "no image change" for the in-tree SVD;
+  - the inferred Landlock cause;
+  - "the stock platform loads";
+  - the RUNS.md gap for run 2;
+  - truncated hashes.
+
+  And nits in scoring and wording.
 
 ## Note: the park handoff, kept as written (parked 00:40Z, resumed 00:45Z by the correction)
 

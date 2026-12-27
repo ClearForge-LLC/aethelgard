@@ -23,6 +23,14 @@ flock -o ~/.cache/aet-architect/full-suite.lock \
 ```
 The CLI build in step `cli` is `--offline --locked`. A cargo home without the workspace's crates fails there, and the Renode steps after it don't need the CLI.
 
+## Run 2
+
+Before run 2, run 1's `/w/out` was renamed `/w/out-run1`. `twin2.sh` reuses run 1's CLI binary in `/t` and its `hello.elf` from `/w/out-run1`. The SVD is bind-mounted into the image's Renode tree. The command is run 1's, with these changes:
+```
+-v /scratch/forge/aet-5106-runs/inputs/STM32F40x.svd.gz:/opt/renode/platforms/cpus/STM32F40x.svd.gz:ro   (in place of the /inputs mount)
+bash /repo/spike/5106/twin2.sh                                                                           (in place of twin.sh)
+```
+
 ## The boot, the one command that matters
 
 Inside the image, with `/w/stm32f4-offline-inputs.repl` copied from this directory, and `hello.elf` built from `spike/5103/hello/`:

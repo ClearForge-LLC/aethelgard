@@ -18,10 +18,10 @@ Committed before any run, fetch or measurement. They rest on reading the pinned 
 | # | Score | Evidence |
 |---|---|---|
 | Q1 | **Right** | `stm32f4.repl:394`; sha256 `a78bb20f…` in the source tarball and the image's verdict alike |
-| Q2 | **Right, read.** Not measured: no run seeded the cache | `CachingFileFetcher.cs:155-167`; `run.rs:823` |
+| Q2 | **Not measured.** Read only: no run seeded the cache | `CachingFileFetcher.cs:155-167`; `run.rs:823` |
 | Q3 | **Right** | run 1 direct: "Loaded SVD … STM32F40x" from the wrapper's local file |
 | Q4 | **Half right.** The engine fails it (`platform_load_error`). Renode directly does **not** fail: it boots and prints without the SVD. Not predicted | `run1/` |
-| Q5 | **Wrong on the even odds.** The sandbox reads neither `/inputs` nor a file beside the wrapper, since the platform is copied into the scratch. Only Renode's own tree is readable (run 2 `-tree` passes) | `RESULTS.md` |
+| Q5 | **Wrong on the even odds.** The engine refused the wrapper with the SVD at `/inputs` and the one with it beside the wrapper. With the SVD inside Renode's tree it passed (run 2). The cause, that the read set excludes them, is inferred from the code | `RESULTS.md` |
 | Q6 | **Right** | `validate`: `PowerPartUnknown`; ruled at 00:35Z |
 | Q7 | **Right** | `AET-5103 F405 HELLO`, `edfc7d18…`; `Renode v1.17.0` |
-| Q8 | **Right, with a caveat.** No crate change and no image rebuild was made. But **the engine** can read an SVD only from Renode's tree, so carrying one needs the image (RUL-15) or a crate change. With no SVD, nothing is needed (run 2 `-nosvd`, an identical machine) | run 2 |
+| Q8 | **Half right.** Nothing was changed, and Renode itself takes the local SVD. But the engine loads the pinned SVD only from inside Renode's tree, which **needs an image change** (RUL-15), the flag-and-stop. Without the SVD nothing is needed, but unmodelled reads lose the SVD's reset values | run 2; `SVDParser.cs:96` |

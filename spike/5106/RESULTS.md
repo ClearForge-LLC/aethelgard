@@ -1,14 +1,14 @@
 # AET-WO-5106: results
 
-## The answer
+## The answer: a stop for a ruling
 
-**The stock STM32F4 platform loads with no network, and an F405 firmware prints over UART on it.**
-- **Loads in the engine's sandbox:** `aethelgard simulate --platform` passes on a wrapper with the SVD inside Renode's tree, and on one with no SVD (run 2). Renode reports sandbox `sockets_denied: true`, and the container runs with `--network none`.
-- **Boots:** 5103's `hello.rs` prints `AET-5103 F405 HELLO` on USART1 through Renode v1.17.0 run directly in the pinned image, with no network. The witness's sha256 is `edfc7d18…` on every platform tried.
+**An F405 firmware prints over UART, with no network, on Renode's stock F4 platform with its pinned SVD:** 5103's `hello.rs` prints `AET-5103 F405 HELLO` on USART1 through Renode v1.17.0 run directly in the pinned image. The witness's sha256 is `edfc7d18…` on every platform tried.
 
-**What it takes, without a crate change or an image rebuild:** a wrapper platform that replaces the stock `sysbus` init.
-- **Path 1:** point `ApplySVD` at a file inside Renode's own tree, the only tree the engine's sandbox reads. In run 2 that file is mounted there read-only at run time, as a stand-in for an image that carries it.
-- **Path 2:** drop `ApplySVD`. The machine Renode builds is identical with and without it (58 peripherals, one CPU, the same names and types), because the SVD only names registers in Renode's log.
+**The engine can't load that platform with the pinned SVD unless the image changes** (the WO's flag-and-stop). The stock platform fails in the engine (its SVD download). `simulate --platform` passed in its sandbox, `sockets_denied: true`, with `--network none`, only on wrappers that replace the stock `sysbus` init:
+- **(b), the SVD inside Renode's tree.** It passed only because the file was **bind-mounted** read-only into the image's `/opt/renode/platforms/cpus/` at run time. That stands in for an image that carries it, so it **needs a RUL-15 tools-image change**. Wrappers naming the same file in user space (`/inputs`, or beside the wrapper) were refused.
+- **(a), no SVD.** It needs nothing, and the machine Renode lists is identical: 58 peripherals, one CPU, the same names and types. **But not the same behaviour.** For an untagged read of a register Renode doesn't model, `SystemBus.cs:2538-2545` asks the SVD, and `SVDParser.cs:96` returns that register's SVD reset value. Without the SVD the read returns 0. Run 2 compared only the peripheral list, not reads.
+
+Neither is a crate change. The choice is the architect's (FEEDBACK).
 
 ## The runs
 
@@ -25,10 +25,10 @@ Both runs were under the suite lock, through `capped-run` (16 GiB, swap 0, read 
 | 2 | `stm32f4-offline-nosvd.repl` (no `ApplySVD`) | **pass**: the same machine | **prints** |
 | 1 | `validate --file spike/5103/runs/f405.json` | **refused by name**, `PowerPartUnknown` (the gate `AET-WO-5105` keeps) | n/a |
 
-**Why run 1's two wrappers are refused.** `simulate --platform FILE` copies the platform into its scratch (`cli/main.rs:2637`, `input::platform`). Renode's Landlock read set is `renode_tool()`'s `read_only`, the tool's own directories, Renode's install root, `/proc` and `/dev/urandom` (`main.rs:2467-2472`, used at `:2629-2633`). So `ApplySVD` of a file at `/inputs` or `/w` fails inside the sandbox. Renode logs "There was an error executing command" and still lists the CPU, and `renode::judge` stops on that pair (`cli/renode.rs:172-197`).
-- Read from the code, and consistent with run 2: the same SVD inside the tree passes.
+**Why run 1's two wrappers are refused: inferred, not measured.** `simulate --platform FILE` copies the platform into its scratch (`cli/main.rs:2637`, `input::platform`). Renode's Landlock read set is `renode_tool()`'s `read_only`, the tool's own directories, Renode's install root, `/proc` and `/dev/urandom` (`main.rs:2467-2472`, passed to the invocation at `:2648`), plus the scratch. So `ApplySVD` of a file at `/inputs` or `/w` fails inside the sandbox. Renode logs "There was an error executing command" and still lists the CPU, and `renode::judge` stops on that pair (`cli/renode.rs:172-197`).
+- Read from the code, and consistent with run 2: the same SVD inside the tree passes. The runs show the refusal and the in-tree pass, not the cause.
 - Renode's own error text is not in the verdict (the `said` suffix was empty). So the Landlock denial is inferred, not quoted.
 
-**Why the stock platform fails in the engine but boots directly.** Renode treats a failed SVD fetch as an `[ERROR]` log line and goes on. The engine's judge turns any `[ERROR]` after a listed CPU into `platform_load_error` (`renode.rs:174`). That is the engine's strictness, not a broken platform.
+**Why the stock platform fails in the engine but boots directly.** Renode treats a failed SVD fetch as an `[ERROR]` log line and goes on, without the SVD's reset values. When a CPU is listed, the engine's judge turns any `[ERROR]` line into `platform_load_error` (`renode.rs:174`). That is the engine's strictness, not a broken platform.
 
-**The copied init.** Each wrapper repeats the stock `sysbus` init's three `Tag` lines verbatim. If they drifted from `stm32f4.repl:391-397`, a later Renode would silently differ. That is a check for the F4 arm (FEEDBACK).
+**The copied init.** Each wrapper repeats the stock `sysbus` init's three `Tag` lines and one comment verbatim (`stm32f4.repl:395-398`, the init being 393-398). The wrappers' own comments say "lines 391-397", which is wrong; they are kept as run, since their sha256 are in the verdicts. If the copied lines drifted, a later Renode would silently differ. That is a check for the F4 arm (FEEDBACK).
