@@ -523,6 +523,13 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
     let c = stack.clearance_nm;
     let plane_region = routed.region_of(&net, &plane, o);
     let mut out = Vec::new();
+    // The finder's work is held to `check`'s own order: at most
+    // `MAX_ITEMS` placements tried, each against every item, on one board.
+    // A piece the bound cuts short gets no stitch: fewer stitches, never a
+    // wrong one (and the judge, deriving fewer, refuses the board's extra).
+    let mut trials = route::MAX_ITEMS;
+    let mut mine = vec![false; w * h];
+    let mut set: Vec<usize> = Vec::new();
     for (k, cells) in pieces.iter().enumerate() {
         let stranded_by_keep_out = cells
             .iter()
@@ -531,7 +538,10 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
             continue;
         }
         // the piece grown back inside `full`, as `joined` counts it
-        let mut mine = vec![false; w * h];
+        for &c in &set {
+            mine[c] = false;
+        }
+        set.clear();
         for &cell in cells {
             let (i, j) = (cell % w, cell / w);
             for (di, dj) in [(0i64, 0i64), (-1, 0), (1, 0), (0, -1), (0, 1)] {
@@ -541,8 +551,9 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
                 ) else {
                     continue;
                 };
-                if ni < w && nj < h && full.free[nj * w + ni] {
+                if ni < w && nj < h && full.free[nj * w + ni] && !mine[nj * w + ni] {
                     mine[nj * w + ni] = true;
+                    set.push(nj * w + ni);
                 }
             }
         }
@@ -563,19 +574,19 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
         };
         let pitch = route::PITCH_NM;
         let first = |v: i64| -((-v).div_euclid(pitch)) * pitch;
+        // the grid points in the piece's cells (a cell is narrower than the
+        // pitch, so at most one per axis), within its box
         let mut points: Vec<(i64, (i64, i64))> = Vec::new();
-        let mut y = first(bbox.y0);
-        while y <= bbox.y1 {
-            let mut x = first(bbox.x0);
-            while x <= bbox.x1 {
-                if let Some((i, j)) = core.cell((x, y))
-                    && mine[j * w + i]
-                {
-                    points.push((-depth(&mine, w, h, &full, (x, y), r), (x, y)));
-                }
-                x += pitch;
+        for &cell in &set {
+            let (i, j) = (cell % w, cell / w);
+            let (cx, cy) = core.centre(i, j);
+            let (x, y) = (first(cx - CELL_NM / 2), first(cy - CELL_NM / 2));
+            if (bbox.x0..=bbox.x1).contains(&x)
+                && (bbox.y0..=bbox.y1).contains(&y)
+                && core.cell((x, y)) == Some((i, j))
+            {
+                points.push((-depth(&mine, w, h, &full, (x, y), r), (x, y)));
             }
-            y += pitch;
         }
         points.sort_unstable_by_key(|&(d, (x, y))| (d, y, x));
         let fits = |p: (i64, i64)| {
@@ -604,8 +615,16 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
                         && part.inner_keepouts.iter().all(|k| !k.vias || !k.rect.overlaps(Rect::point(p.0, p.1).grow(r)))
                 })
         };
-        if let Some(&(_, p)) = points.iter().find(|&&(d, p)| -d >= r && fits(p)) {
-            out.push(p);
+        // deepest first, so the first too shallow ends the piece
+        for &(d, p) in &points {
+            if -d < r || trials == 0 {
+                break;
+            }
+            trials -= 1;
+            if fits(p) {
+                out.push(p);
+                break;
+            }
         }
     }
     out.sort_unstable_by_key(|&(x, y)| (y, x));

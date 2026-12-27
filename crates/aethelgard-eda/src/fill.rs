@@ -227,7 +227,7 @@ pub fn strip(
 /// `AET-WO-4427` (a), ruled (C) 2026-12-26T19:00Z: each stitch's `F.Cu`
 /// join, credited only from KiCad's fill as measured. A stitch is joined
 /// when its centre lies strictly inside a filled polygon of its net on
-/// `F.Cu` in the re-save of `check drc`'s own copy (`saved`); each that is
+/// `F.Cu`, not one KiCad marks an island, in the re-save of `check drc`'s own copy (`saved`); each that is
 /// not is named, in the stitches' order.
 pub fn unjoined(saved: &[saved::Zone], stitches: &[crate::route::Via]) -> Vec<String> {
     stitches
@@ -237,7 +237,9 @@ pub fn unjoined(saved: &[saved::Zone], stitches: &[crate::route::Via]) -> Vec<St
             !saved.iter().any(|z| {
                 z.layer == "F.Cu"
                     && z.net.as_deref() == Some(v.net.as_str())
-                    && z.fills.iter().any(|f| side(&f.points, q, 1) == Side::In)
+                    && z.fills
+                        .iter()
+                        .any(|f| !f.island && side(&f.points, q, 1) == Side::In)
             })
         })
         .map(|v| {
@@ -1327,7 +1329,8 @@ mod tests {
 
     /// `AET-WO-4427` (a), ruled (C): a stitch is joined only strictly inside
     /// a fill of its net on `F.Cu` as KiCad saved it; outside it, on its
-    /// edge, or in a fill of another net or layer, it is named.
+    /// edge, in a fill KiCad marks an island, or in a fill of another net
+    /// or layer, it is named.
     #[test]
     fn a_stitch_is_joined_only_inside_its_nets_f_cu_fill_as_saved() {
         let square = |net: &str, layer: &str| saved::Zone {
@@ -1357,6 +1360,9 @@ mod tests {
             ["stitch via (12.000, 5.000) mm on `GND` is not joined on F.Cu in KiCad's fill"]
         );
         assert_eq!(unjoined(&fill, &[via(10_000_000, 5_000_000)]).len(), 1);
+        let mut island = square("GND", "F.Cu");
+        island.fills[0].island = true;
+        assert_eq!(unjoined(&[island], &[via(5_000_000, 5_000_000)]).len(), 1);
         for other in [square("VDD_3V3", "F.Cu"), square("GND", "B.Cu")] {
             assert_eq!(unjoined(&[other], &[via(5_000_000, 5_000_000)]).len(), 1);
         }

@@ -1554,6 +1554,26 @@ fn check_kicad(
         }
         _ => Vec::new(),
     };
+    // Every fill read back must be KiCad's own: a stitched board whose copy
+    // already carries a fill is refused before KiCad runs, so a save KiCad
+    // did not make leaves no fill to credit.
+    if !stitches.is_empty() {
+        let filled = std::fs::read_to_string(&input.copy)
+            .map_err(|e| e.to_string())
+            .and_then(|t| aethelgard_eda::saved::zones(&t))
+            .map(|zones| zones.iter().map(|z| z.fills.len()).sum::<usize>());
+        if filled != Ok(0) {
+            return Err(run::Stop {
+                code: EXIT_UNREADABLE,
+                kind: "BoardFilled",
+                id: None,
+                message: format!(
+                    "the board has stitch vias and carries a fill ({}): a stitch's F.Cu join is credited only from KiCad's own fill, so the board is checked unfilled",
+                    filled.map_or_else(|e| e, |n| format!("{n} filled polygon(s)"))
+                ),
+            });
+        }
+    }
     let held = if stitches.is_empty() {
         None
     } else {
@@ -1609,6 +1629,11 @@ fn check_kicad(
             .map_err(|_| "the saved board is not UTF-8".to_owned())
             .and_then(|t| aethelgard_eda::saved::zones(&t))
             .map_err(|e| run::Stop::tool_error("kicad-cli", format!("the saved board: {e}")))?;
+        if let Some(tree) = &board {
+            aethelgard_eda::fill::zones(tree)
+                .and_then(|zones| aethelgard_eda::fill::matched(&zones, &saved, "check drc"))
+                .map_err(|e| run::Stop::tool_error("kicad-cli", e))?;
+        }
         findings.extend(
             aethelgard_eda::fill::unjoined(&saved, &stitches)
                 .into_iter()
