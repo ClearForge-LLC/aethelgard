@@ -624,11 +624,24 @@ fn stitching_within(
             && route::connectivity_given(board, &one, Some(&given)).is_ok()
     };
     // Two passes. The first puts each piece's first fitting point; when the
-    // judges accept that set whole, it stands: a judge refusing none of a
-    // set refuses none of its first stitches either (fewer holes cut no
-    // fill, and clearance is judged pairwise), so judging each in turn would
-    // put the same. Otherwise the second pass judges each point with those
-    // before it and gives a refused one way to the next.
+    // judges accept that set whole, it stands, since judging each in turn
+    // would put the same: a judge that accepts a set of stitches accepts
+    // every subset of it that is not empty, and each set the second pass
+    // judges holds the point it tries, so each stitch would be accepted
+    // with those before it. (Empty, a plane with no other via would be
+    // refused as reaching none.) Why removing a stitch from a set that
+    // keeps one cannot make either judge refuse:
+    // - `route::check` judges each item alone (its keep-outs, the edge) and
+    //   each pair of items (clearance): a subset has fewer of both;
+    // - `connectivity`: a stitch is a hole only in other nets' planes, so
+    //   removing it only adds fill there, and a flood that reached every
+    //   via and pad still does; on its own plane it is a seed, not a cut,
+    //   so the fill is the same and has one fewer via to reach; a stitch
+    //   joins no track, so no other item's join runs through it; and the
+    //   stitch rules are each stitch's own (its net, its keep-out square,
+    //   being given).
+    // Otherwise the second pass judges each point with those before it and
+    // gives a refused one way to the next.
     let mut mine = vec![false; w * h];
     let mut set: Vec<usize> = Vec::new();
     let mut done = Stitching::default();
@@ -1244,6 +1257,104 @@ mod tests {
             super::notes_of(&s)[0].starts_with("StitchCapped: "),
             "{s:?}"
         );
+    }
+
+    /// The reviewer's board with `VDD_3V3` planed on In2.Cu, and that plane's
+    /// via at (13, 2.5) reached only along a neck through (11, 1): a ground
+    /// stitch there would cut the via off, which only `connectivity` judges.
+    fn necked() -> (Board, Routed) {
+        const MM: i64 = 1_000_000;
+        let (mut board, mut routed) = walled(false);
+        board.stack.planes.push(("In2.Cu".into(), "VDD_3V3".into()));
+        let vdd = |n: &str, x: i64, y: i64| Pad {
+            number: n.into(),
+            net: Some("VDD_3V3".into()),
+            rect: Rect {
+                x0: x - 400_000,
+                y0: y - 300_000,
+                x1: x + 400_000,
+                y1: y + 300_000,
+            },
+            corner_nm: 0,
+            drill_nm: None,
+            join: None,
+        };
+        board.parts.push(Part {
+            rotation: 0,
+            reference: "R9".into(),
+            pads: vec![vdd("1", 3 * MM, 17 * MM), vdd("2", 17 * MM, 17 * MM)],
+            courtyard: Vec::new(),
+            keepouts: Vec::new(),
+            inner_keepouts: Vec::new(),
+        });
+        let w = board.stack.rule("VDD_3V3").width_nm;
+        let seg = |layer, a: (i64, i64), b: (i64, i64)| Segment {
+            net: "VDD_3V3".into(),
+            layer,
+            start: a,
+            end: b,
+            width_nm: w,
+        };
+        let via = |at| crate::route::Via {
+            net: "VDD_3V3".into(),
+            at,
+        };
+        routed.segments.extend([
+            seg(Layer::F, (3 * MM, 17 * MM), (3 * MM, 15 * MM)),
+            seg(Layer::F, (17 * MM, 17 * MM), (17 * MM, 15 * MM)),
+            seg(Layer::B, (13 * MM, 2_500_000), (13 * MM, 15 * MM)),
+        ]);
+        routed.vias.extend([
+            via((3 * MM, 15 * MM)),
+            via((17 * MM, 15 * MM)),
+            via((13 * MM, 2_500_000)),
+            via((13 * MM, 15 * MM)),
+        ]);
+        routed.vias.sort();
+        let r = |x0, y0, x1, y1| Rect { x0, y0, x1, y1 };
+        routed.zones.push(Zone {
+            net: "VDD_3V3".into(),
+            layer: "In2.Cu".into(),
+            region: vec![
+                // the block the pads' vias stand in
+                r(MM, 12 * MM, 19 * MM, 19 * MM),
+                // down from the neck to the block, at x = 11: 1.5 mm, so the
+                // judge's core (0.63 mm in from each side) is a strip
+                r(10_250_000, 250_000, 11_750_000, 12_500_000),
+                // the neck along y = 1, to the via's box
+                r(10_250_000, 250_000, 13_750_000, 1_750_000),
+                // the via's box, joined to the neck alone
+                r(12_250_000, 250_000, 13_750_000, 3_250_000),
+            ],
+        });
+        (board, routed)
+    }
+
+    /// A point that would cut a plane of another net off one of its vias
+    /// gives way to the next, by `connectivity` alone (`route::check`
+    /// accepts it): the independent review's In2 cut.
+    #[test]
+    fn a_point_whose_hole_cuts_another_net_s_plane_gives_way_to_the_next() {
+        let (board, routed) = necked();
+        assert!(judged(&board, &routed, &[]));
+        let at = crate::route::Via {
+            net: "GND".into(),
+            at: AT,
+        };
+        let mut one = routed.clone();
+        one.vias.push(at.clone());
+        one.vias.sort();
+        assert!(crate::route::check(&board, &one).is_ok());
+        let e = crate::route::connectivity(&board, &one).unwrap_err();
+        assert_eq!(
+            e,
+            "the In2.Cu plane of VDD_3V3 does not reach via (13000000, 2500000)"
+        );
+        let s = super::stitching(&board, &routed, &[]);
+        assert_eq!(s.vias.len(), 1, "{s:?}");
+        assert_ne!(s.vias[0], at);
+        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(judged(&board, &routed, &s.vias), "{s:?}");
     }
 
     /// The split is strict: a cell nearer one pad counts for it, a tie for
