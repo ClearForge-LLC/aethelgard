@@ -1,6 +1,20 @@
 # Aethelgard
 
-Generates a circuit board and the firmware that drives it from one specification, and refuses to call either finished until the pair has survived simulated electrical and software faults together, before any board is manufactured.
+Aethelgard turns one written specification of a small embedded board (its microcontroller, parts, buses and pins) into a schematic, a routed circuit board, and the firmware that drives it. It is for people building boards like a sensor board or a small flight controller who want the board and its firmware checked together, in simulation and under injected electrical and software faults, before anything is sent to be manufactured.
+
+<!-- Picture: a photo of a real board built from Aethelgard's output goes here once one is available. Do not use a rendering or a generated image. -->
+
+## Try it
+
+- **With Docker:** run the [Quickstart](#quickstart) block below. It fetches a pinned reference specification and the engine image, emits the reference board, and shows it pass KiCad's electrical and design rule checks. Then it shows a pin claimed twice refused by name. CI runs exactly this block, so it can't drift from what works.
+- **With Rust, no Docker:** `cargo install aethelgard-cli --version 0.3.0 --locked`. Only `validate` and `solve` work without the external tools ([Running it](#running-it)).
+  - **Known false pass in 0.3.0: don't fabricate a board from a 0.3.0 verdict.** It predates the per-part supply judgements and passes Sentinel-03's withdrawn package ([`RELEASE-0.3.0.md`](RELEASE-0.3.0.md), top). The engine image in the Quickstart is the supported interface.
+
+Today Aethelgard targets one microcontroller, the STM32H753 (every example uses it), and it is still in development.
+
+## What is built today
+
+Aethelgard refuses to call a board or its firmware finished until the pair has survived simulated electrical and software faults together.
 
 **Status:** phases P0 to P2 are complete. P3's work has merged, and its exit gate waits on the bench rows that need the sensors (first silicon ran on 2026-11-16). P4's flight-controller work is under way. P5, a second chip family and firmware ecosystem judged as one combination (`docs/northstar.md` §3.1), waits on its trigger. **Use the engine image by its digest, as the Quickstart below does: it is the supported interface.** The crates.io release is 0.3.0 (2026-11-28), all eleven crates: `cargo install aethelgard-cli --version 0.3.0 --locked` installs `aethelgard`, which reads specification 31. Like every release it is a pinned snapshot with no update promise (`RUL-21`), and `main` moves past it. **0.3.0 has a known false pass: it predates the per-part supply judgements and passes Sentinel-03's withdrawn package, so don't fabricate from a 0.3.0 verdict (`RELEASE-0.3.0.md`, top).** From one specification, `aethelgard` does five things:
 
