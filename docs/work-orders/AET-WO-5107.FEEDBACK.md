@@ -7,6 +7,12 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 - **Kickoff, 23:55Z:** "diagnose the fault after `CPUID` (CFSR, HFSR, the PC, a trace) before you change anything … Stop past about 40 stubs."
 - **00:35Z, the route:** "Records only, routed as code" means no crate, `ci/` or board change, and CI green on the code route.
 - **00:40Z:** the owner cut parallel builders to 3, and this WO is parked.
+- **00:45Z, correction:** "Every builder with a work order in hand finishes it … Then the cap applies." The handoff below stays as a note.
+- **02:10Z, "direct entry is right":** go on with direct entry and the stub ROM. Record SAU_RBAR's unmasked bits [4:0] and the unmodelled CP7 (RCP) instructions as Renode changes a bootrom boot would need, each a named follow-up with its datasheet section, and don't patch Renode. Keep the stub ROM to the lookups `hello_uart` makes, one stub row per answered function, saying what real ROM behaviour it skips. The D/A/R table says plainly that this is a direct-entry boot, not a bootrom boot.
+
+## Findings
+
+- **F1, run 4 (lock 04:02Z) ran no code.** The Python stubs used `request.value` and `request.isInit`. Renode 1.17's `PythonRequest` has only the PascalCase names (`Value`, `Offset`, `IsInit`, `IsWrite`), which the repo's board files already use. Every case stopped at the first stub read. Fixed in `4bfc7b3e`; run 4's output is kept in the run dir as `out-run4/`. Lesson: copy the attribute names from a stub already in the repo, not from memory.
 
 ## Handoff (parked 2026-12-27 at about 00:45Z)
 
