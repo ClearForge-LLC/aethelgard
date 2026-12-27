@@ -13,16 +13,16 @@
 - each case's log, its UART bytes (`.uart`) and, where traced, its PC trace;
 - the run's `INPUTS.sha256`, which matches the committed `rp2350.repl`, `twin/clocks.py` and `twin/run-boot.sh`, and `stubrom.py`'s output.
 
-**Note:** `SUMMARY.txt`'s probe and dump lines are empty, because Renode's output lines don't match its grep. The values are in each `.log`, after `Machine paused`.
+**Note:** `SUMMARY.txt` is incomplete. Its probe and dump lines are empty, because Renode's output lines don't match its grep, and its unmapped list stops at 40 lines (`head -40`), dropping the IO_BANK0, PADS and `UARTLCR_H` accesses. The values are in each `.log`, after `Machine paused`.
 
 | Case | App | ROM | Entry | UART | How it ends |
 |---|---|---|---|---|---|
 | `probe` | — | — | — | — | every stub reads as expected: `1 4 2 8 1 0x1FFFFFFF 0x80000000 0x80000000 0x80000000 0x80 0` (`probe.log`) |
 | `nodcp-e1` | no-DCP | stub | E1 | **`AB Hello, UART!\n`** | `main` returns at `0x1000018a`, then `exit` → `_exit`'s `bkpt` → `isr_hardfault`'s `bkpt` → lockup, which is what a core with no debugger does |
-| `nodcp-e0` | no-DCP | stub | E0 | **`AB Hello, UART!\n`** | as `nodcp-e1` |
-| `hello-e1` | unmodified | stub | E1 | none | the last PC is `0x10000f2c`, `mrc p4` (the DCP), then `isr_hardfault`; the log reads "Escalating IRQ UsageFault_S to HardFault"; ICSR `0x803` |
+| `nodcp-e0` | no-DCP | stub | E0 | **`AB Hello, UART!\n`** | not traced; its final registers equal `nodcp-e1`'s |
+| `hello-e1` | unmodified | stub | E1 | none | the last PC is `0x10000f2c`, `mrc p4` (the DCP; objdump prints it as `<UNDEFINED> 0xee100430`), then `isr_hardfault`; the log reads "Escalating IRQ UsageFault_S to HardFault"; ICSR `0x803` |
 | `hello-e0` | unmodified | stub | E0 | none | as `hello-e1` |
-| `hello-hook` | unmodified | stub | E1 + PC hook | none | **inconclusive**: the hook's `self.PC = 0x10000f30` was refused ("expected RegisterValue, got int"); the no-DCP build answers the same question |
+| `hello-hook` | unmodified | stub | E1 + PC hook | none | **inconclusive**: the hook's `self.PC = 0x10000f30` raised "expected RegisterValue, got int", and Renode aborted (`run5.log`); the no-DCP build answers the same question |
 | `a4-cpacr` | no-DCP | A4 | E1, CPACR `0xc000` written first | none | the lookup reaches the A4 bootrom's lookup at `0x8d` with r0 `0x5253`, r1 **4** (the Secure flag, so TrustZone is right), and faults on its first instruction, `mrc2 p7` at `0x8c` |
 
 **What `a4-cpacr` settles, and what not.** Step 0's `rom` case could not tell "Renode has no CP7" apart from "CP7 was never enabled". Here CPACR (`0xE000ED88`) was written with `0xc000`, full access for CP7, through the bus before entry, and the same instruction still faults. CPACR was not read back, so this narrows the confound but does not close it. Renode's source was not read here, so F-2 is that the RCP instruction faults with CP7 enabled as far as this run can show, and any fix starts by confirming it there.
@@ -37,9 +37,9 @@ The WO asks for "what is modelled, what is stubbed, and what is assumed, as a D/
 | # | Item | Class | Where | Datasheet | What the twin does | What real hardware or ROM does that the twin skips |
 |---|---|---|---|---|---|---|
 | 1 | Cortex-M33 core 0, TrustZone on, Secure | M | `rp2350.repl` `cpu` | §3.7, p117 | Renode's `CortexM` `cortex-m33`, `enableTrustZone: true` | core 1 and the Hazard3 RISC-V cores are not present |
-| 2 | NVIC, SysTick, SCB, SAU | M | `nvic` | §3.7.5, from p136 (SAU_RBAR p188) | Renode's models | SAU_RBAR bits [4:0] are not masked (F-1). The Non-secure SCB alias `0xE002ED00` is not mapped: only the bootrom writes it (`STEP0.md`), and the direct-entry run never touches it |
+| 2 | NVIC, SysTick, SCB, SAU | M | `nvic` | §3.7.5, from p136 (SAU_RBAR p188) | Renode's models | SAU_RBAR bits [4:0] are not masked (F-1). The nvic logs an unhandled read and write at "offset 0x8 (RegionNumber)", the write carrying `0x20000000`. That is the RAM vector table's address, which `runtime_init_install_ram_vector_table` stores to VTOR (`0xE000ED08`, at `0x10000fb4`). Whether Renode dropped that VTOR write is not settled: the RAM table is a copy, so later faults reach the same handler either way. The Non-secure SCB alias `0xE002ED00` is not mapped: only the bootrom writes it (`STEP0.md`), and the direct-entry run never touches it |
 | 3 | ROM, flash, SRAM | M | `rom`, `flash`, `sram` | §2.2, p28 | plain memory: 32 KiB, 4 MiB, 520 KiB | flash is plain memory, not XIP through QMI; no cache, no OTP, no boot image search |
-| 4 | UART0 | M | `uart0` | §12.1, p872 | Renode's `PL011` at `0x40070000` | its atomic aliases are unmapped, so `uart_init`'s two writes to `UARTLCR_H` through the XOR alias `0x4007102C` are dropped. The model stays at WLEN 0 (5 bits) and warns, but still sends whole bytes (A3). Baud rate and `clk_peri` are not checked |
+| 4 | UART0 | M | `uart0` | §12.1, p872 | Renode's `PL011` at `0x40070000` | `UARTDMACR`'s DMA enables (offset `0x48`, value `0x3`) are logged as unhandled and dropped. Its atomic aliases are unmapped, so `uart_init`'s two writes to `UARTLCR_H` through the XOR alias `0x4007102C` are dropped. The model stays at WLEN 0 (5 bits) and warns, but still sends whole bytes (A3). Baud rate and `clk_peri` are not checked |
 | 5 | CLOCKS: `CLK_REF_CTRL` and `CLK_REF_SELECTED` | S | `twin/clocks.py` | §8.1.7, pp489–490 | SELECTED = `1 << (CTRL.SRC & 3)` | no glitchless mux, no divider, no frequency; the switch is instant (A2) |
 | 6 | CLOCKS: `CLK_SYS_CTRL` and `CLK_SYS_SELECTED` | S | `twin/clocks.py` | §8.1.7, pp490–491 | SELECTED = `1 << (CTRL.SRC & 1)` | as row 5 |
 | 7 | CLOCKS: every other register in the block | S | `twin/clocks.py` | §8.1.7; aliases §2.1.3, p24 | stores what is written, through the XOR, SET and CLR aliases | no clock runs; frequency counters read what was written |
@@ -47,11 +47,11 @@ The WO asks for "what is modelled, what is stubbed, and what is assumed, as a D/
 | 9 | `XOSC.STATUS` | S | `xosc_status` | §8.2.8, p511 | reads STABLE (bit 31) | no oscillator, no startup delay |
 | 10 | `PLL_SYS.CS` | S | `pll_sys_cs` | §8.6.5, p535 | reads LOCK (bit 31) | no PLL, no lock time; the VCO settings are not checked |
 | 11 | `PLL_USB.CS` | S | `pll_usb_cs` | §8.6.5, p535 | as row 10 | as row 10 |
-| 12 | `BOOTRAM.BOOTLOCK7` | S | `bootlock7` | §4.3.1, p315 | reads `0x80`: always claimed | no lock: a second claimant would also succeed |
-| 13 | `SIO.CPUID` | S | `sio_cpuid` | §3.1.11, p58 | reads 0: core 0 | the rest of SIO is unmapped; this build's spinlocks are in RAM, so it never reads them |
-| 14 | ROM table lookup, `rom_func_lookup`'s target | S | `twin/stubrom.py` | §5.4.1, p347 | the halfword at `0x16` points to a lookup that answers only `'SR'`, and returns 0 ("not found") for any other code | the real lookup checks the flags in r1 (Secure, Non-secure, RISC-V) and holds the full table |
+| 12 | `BOOTRAM.BOOTLOCK7` | S | `bootlock7` | §4.3.1, p314 (the repl's comment says p315, an error kept so the file matches the run's hash) | reads `0x80`: always claimed | no lock: a second claimant would also succeed |
+| 13 | `SIO.CPUID` | S | `sio_cpuid` | §3.1.11, p50; the register, p58 | reads 0: core 0 | the rest of SIO is unmapped; this build's spinlocks are in RAM, so it never reads them |
+| 14 | ROM table lookup, `rom_func_lookup`'s target | S | `twin/stubrom.py` | §5.4.1, p347 | the halfword at `0x16` points to a lookup that answers only `'SR'`, and returns 0 ("not found") for any other code. Only `'SR'` was looked up, so the not-found branch (`0x2c`) never ran | the real lookup checks the flags in r1 (Secure, Non-secure, RISC-V) and holds the full table |
 | 15 | `bootrom_state_reset` (`'SR'`), the one answered function | S | `twin/stubrom.py` | §5.4.8.1, p353 | `bx lr`: a no-op; called twice (`runtime_init_bootrom_reset`, `runtime_init_per_core_bootrom_reset`) | the real function resets the bootrom's state per the flags in r0 (`0x1`, `0x2`, `0x4`) |
-| 16 | The DCP (coprocessor 4) | not present | the app's build flag | §3.6.2, p100 | the app is built with `PICO_RUNTIME_SKIP_INIT_PER_CORE_ENABLE_COPROCESSORS=1`, so it enables no coprocessor and runs no DCP instruction | the SDK's double-precision helpers can use the DCP; `hello_uart` calls none of them. The unmodified build stops at its `mrc p4` (F-3) |
+| 16 | The DCP (coprocessor 4) | not present | the app's build flag | §3.6.2, p100 | the app is built with `PICO_RUNTIME_SKIP_INIT_PER_CORE_ENABLE_COPROCESSORS=1`, so it enables no coprocessor and runs no DCP instruction | the skipped setup writes CPACR `0x300303`: CP0 (the GPIO coprocessor), CP4 (the DCP) and CP10 (the FPU). So the no-DCP build also runs with the FPU off (no "Enabling FPU" in its logs). `hello_uart` uses none of the three; an app with floating point would fault. The unmodified build stops at its `mrc p4` (F-3) |
 | 17 | Entry | A | `twin/run-boot.sh` | §5.2, p337 | PC = crt0's `_enter_vtable_in_r0` with r0 = `0x10000000` (E1), or the monitor sets VTOR, SP and PC (E0) | the bootrom's boot path: OTP, boot image search, flash setup, partition table, the CP7 and SAU setup |
 | A1 | Every unmapped access reads 0 and drops its writes | A | Renode | — | 36 registers, listed below | the real blocks: resets released, GPIO muxed to UART, pads set, the tick generators started |
 | A2 | Clock switches are instant | A | `twin/clocks.py` | §8.1.7 | | hardware may read SELECTED as 0 for a few cycles |
@@ -61,7 +61,7 @@ The WO asks for "what is modelled, what is stubbed, and what is assumed, as a D/
 
 The rule: distinct registers, with the atomic aliases folded into their base register; stubs that return a value are counted apart from registers that are only touched and left unmapped.
 
-- **Stubbed registers that return a value: 10.** The six constants (rows 8–13) and the four CLOCKS registers the app polls or derives (rows 5–6).
+- **Stubbed registers that return a value: 10.** The six constants (rows 8–13), and the four CLOCKS registers of rows 5–6: the two SELECTED registers derived, and the two CTRL registers stored.
 - **Stubbed storage:** the rest of the CLOCKS block (row 7). It holds what is written, and nothing waits on it. It is counted once.
 - **Stubbed ROM functions: 2,** the lookup and `bootrom_state_reset` (rows 14–15).
 - **Touched and unmapped: 36 registers,** 3 of them read (A1).
@@ -85,7 +85,7 @@ None is made here (ruling 02:10Z). Each would change Renode's source.
 
 ## The unmapped accesses
 
-From `nodcp-e1.log`, aliases folded, named from `RP2350.svd` (pico-sdk 2.3.1). Every one is a write unless marked **read**. The full list, with the alias each write used, is `twin/run5/unmapped-nodcp-e1.txt`.
+From `nodcp-e1.log`, aliases folded, named from `RP2350.svd` (pico-sdk 2.3.1). Every one is a write unless marked **read**. The folded list is `twin/run5/unmapped-nodcp-e1.txt`; the alias each write used is in `nodcp-e1.log`.
 
 | Block | Registers | What the app does there |
 |---|---|---|

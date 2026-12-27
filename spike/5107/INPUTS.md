@@ -32,7 +32,7 @@ make -j6 hello_uart
 | `hello_uart_nodcp.elf` | `05c7b63bf2dc457bd6455cc3b0155c9130c358bdc2bb08651454211b1ac10206` |
 | `hello_uart_nodcp.bin` | `f30cd1730c6d4919f0c4e5c54f34a181104e8c446c51aeb8c0d53420e001c014` |
 
-The ELF holds no `runtime_init_per_core_enable_coprocessors`, and no other coprocessor instruction (`objdump`).
+The ELF holds no `runtime_init_per_core_enable_coprocessors`. objdump prints the DCP instruction as `<UNDEFINED> instruction: 0xee100430`, not as `mrc`: there is 1 such line in `hello_uart.elf` and 0 in `hello_uart_nodcp.elf`. The skipped setup also enables CP0 (GPIO) and CP10 (the FPU), which this build leaves off (TWIN.md row 16).
 
 **The stub ROM, `stubrom.bin`** (60 bytes, written by `twin/stubrom.py`): `9fff14b9a479cf84d2c3bda16f867309ac89d78d37f008f0926dc2dd3616f37c`. What it answers is in `TWIN.md`.
 

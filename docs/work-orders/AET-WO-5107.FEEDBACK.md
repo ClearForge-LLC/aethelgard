@@ -17,7 +17,7 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 - **F3, the unmodified build stops at its DCP instruction.** `mrc p4` at `0x10000f2c`, in `runtime_init_per_core_enable_coprocessors`, escalates to HardFault (`hello-e1`, `hello-e0`). The no-DCP build only sets `PICO_RUNTIME_SKIP_INIT_PER_CORE_ENABLE_COPROCESSORS=1`, an SDK option (`INPUTS.md`). Follow-up F-3 in TWIN.md.
 - **F4, the PC hook case is inconclusive.** `cpu AddHook … "self.PC = 0x10000f30"` was refused: "expected RegisterValue, got int". The no-DCP build answers the same question, so it was not re-run. A later hook would wrap the value, e.g. `self.PC = RegisterValue.Create(…, 32)`; that form is untried.
 - **F5, the UART's atomic aliases are unmapped.** `uart_init` writes `UARTLCR_H` through the XOR alias `0x4007102C`, which is dropped, so Renode's PL011 stays at WLEN 0 and warns. It still sends whole bytes. Recorded as TWIN.md row 4, A3 and P-1. Not fixed: it would take another lock turn and isn't needed for the acceptance.
-- **F6, `SUMMARY.txt`'s value grep matches nothing.** Its `^0x…$` pattern misses Renode's output lines, so the probe and dump lines are empty. The values are in each case's `.log`, and TWIN.md reads them from there. Fix the grep before reusing `run-boot.sh`.
+- **F6, `SUMMARY.txt`'s value grep matches nothing.** Its `^0x…$` pattern misses Renode's output lines, so the probe and dump lines are empty; and its unmapped list is cut at `head -40`, so it drops 10 of `nodcp-e1`'s 50 access lines. The values are in each case's `.log`, and TWIN.md reads them from there. Fix the grep before reusing `run-boot.sh`.
 - **F7, `a4-cpacr` narrows step 0's confound.** With CPACR written `0xc000` first, the A4 lookup still faults at its first CP7 instruction (`0x8c`); r1 = 4 shows the Secure lookup flag. CPACR was not read back (TWIN.md).
 
 ## Deviations for the architect
@@ -56,6 +56,24 @@ The rest of the CLOCKS block is storage (§8.1.7), counted once and not as a stu
 
 ## Gates
 
+- **Adversarial pass:** a fresh subagent, read-only, given the files and not my conclusions. It confirmed:
+  - the 16 UART bytes;
+  - every hash;
+  - the stub ROM's encoding, and that only `'SR'` is looked up (twice, as `0x10000e24` is entered twice);
+  - the clocks aliases against p24;
+  - the 36 unmapped registers;
+  - a sample of the page cites.
+
+  **Fixed from it:**
+  - TWIN's false claim that `unmapped-nodcp-e1.txt` holds the aliases;
+  - the truncated `SUMMARY.txt` (F6);
+  - the page cites: BOOTLOCK7 is p314, not p315, and the repl's comment keeps p315 so the file still matches the run's hash; `SIO.CPUID` is on p50 and p58;
+  - the stub ROM's not-found branch, which never ran;
+  - the objdump wording of the DCP check (`<UNDEFINED> 0xee100430`);
+  - the no-DCP build also leaving CP0 and the FPU off;
+  - the hook case aborting Renode, not just refusing.
+
+  **Added from it**, as rows 2 and 4: two unhandled-register warnings, the nvic's "offset 0x8 (RegionNumber)" (value `0x20000000`, likely the RAM-vector-table VTOR write, unsettled) and `UARTDMACR`'s DMA bits.
 - **The route:** `ci/route.sh check ci/docs-tests.tsv` ok, and `ci/test-route.sh` all passed. The diff (`b814bff5..HEAD`) classifies as code, under `spike/5107/` and this file only: records routed as code (ruling 00:35Z).
 - **No crate, `ci/`, board or Renode change.** No datasheet PDF or its text is committed: only page numbers and short phrases.
 - **Hashes:** the run's `INPUTS.sha256` (`spike/5107/twin/run5/`) matches the committed `rp2350.repl`, `twin/clocks.py` and `twin/run-boot.sh`. `twin/stubrom.py` regenerates `stubrom.bin` to its recorded hash, `9fff14b9…`.
