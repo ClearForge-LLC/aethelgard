@@ -125,7 +125,31 @@ The aim was a 25 s run on the `cd94775a` branch, with a start on the other branc
 | cdb r03 | 1427ae02 | stopped at 8.13 s | 89 s to 8 s | 16.6 |
 | cdb r04 | 1427ae02 | stopped at 8.13 s | 98 s to 8 s | 16.6 |
 
-- **The long run's checks** (landmarks, 0 late, `replay_ok`) hold on `1427ae02` in every 25 s run: F1b, F2b, grow and cdb r01. **On `cd94775a` they are still not measured.**
+- **The long run's checks** (landmarks, 0 late, `replay_ok`) hold on `1427ae02` in every 25 s run: F1b, F2b, grow and cdb r01. On `cd94775a` they were not yet measured; the next section measures them.
 - **Against the baseline's rate,** 4 starts in a row on `1427ae02` had a probability of 0.36⁴ ≈ 1.7 %.
 - **A hint, not a finding:** these runs were fast (cdb r01's 25 s took 566 s, against grow's 1,372 s), and in the baseline the three fastest runs (r04, r09, r10, 280–282 s) all took `1427ae02`. Whether host speed chooses the branch is not measured.
 - **Spend:** 872 s lock-held in 2 containers. A third (r05–r08) waited 69 min for the lock and was withdrawn before it started, so the report would not wait on the queue.
+
+## The throttled starts asked at 23:55Z (E-cores, as ruled at 01:00Z)
+
+- **Podman can't throttle here** (`out/kit/cpuprobe.out`, under the lock and through `capped-run`): `--cpus 1` and `--cpu-quota 50000` are accepted (rc 0), but the container's scope has no `cpu.max`. `capped-run` runs podman with `--cgroups=disabled`, and `app.slice` delegates only `memory pids`, so no limit applies.
+- **Level 1 ran instead:** `CPUS=8-19`, the twelve E-cores. Affinity read back in the container: `Cpus_allowed_list: 8-19` (`out/kit/e12.out`). Its first start, e12 r01, took `cd94775a`, so `branch.sh` ran it to 25 s and stopped. Level 2 (`CPUS=8-9`) was not needed.
+- **The branch, from the trace:** m1 is at 8,137,749,890 ns (`od` at 299267), and base r01's 10 s `cd94775a` trace is a byte prefix of e12 r01's (`tracediff`: "one is a prefix of the other").
+
+**The long run's checks on both branches:**
+
+| check | `1427ae02` (grow r01, = F1b) | `cd94775a` (e12 r01) |
+|---|---|---|
+| trace_sha256 | `76be2bdd…`, 380,732 events | `d19fe195…`, 381,203 events |
+| first transfer | 5,318,301,842 ns | 5,318,301,842 ns |
+| late transfers | 0 | 0 |
+| `replay_ok` | true | true |
+| lift-off (1 cm measure) | 12.18 s | 12.18 s |
+| hover, 14.5–18.5 s | 0.862–0.916 m | 0.862–0.916 m |
+| max roll, pitch in the hover | 0.019°, 0.027° | 0.027°, 0.032° |
+| touch-down | 20.68 s | 20.69 s |
+| `end_reads` | [135302412, 1021436672, 133] | [135302412, 1021623208, 133] |
+
+- **The throttle did not throttle.** e12 r01 ran 16.1 s of wall per virtual second over 5–10 s (530 s to 25 s, load at start 0.95). That is faster than cdb r01 on P-cores (18.0 s, 566 s, load 8.1) and grow unpinned (47.3 s, 1,371 s). Host load moved the speed more than core type did.
+- **So the speed hint is weakened, not confirmed:** a run as fast as the P-core runs took `cd94775a`. What selects the branch is still not identified.
+- **Spend:** 535 s lock-held, 1 container, plus the probe (under 1 s).

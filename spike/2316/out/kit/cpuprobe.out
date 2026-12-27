@@ -1,0 +1,12 @@
+lock 01:52:15
+## --cpus 1
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p783537-i151662206.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+20
+rc 0
+## --cpu-quota 50000
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p783584-i151722088.scope memory.max=8589934592 memory.swap.max=0 pids.max=8192
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+20
+rc 0
+end 01:52:15
