@@ -472,7 +472,7 @@ pub fn paths(spec: &Specification) -> Result<Vec<Path>, IrValidationError> {
         ) else {
             continue;
         };
-        if m.supply == spec.mcu.supply
+        if !crate::radio::own_rail(spec, m)
             || crate::power::uart_b_nets(spec, &port.label).is_some()
             || !w.mcu_nets.contains(port.rx.net.as_str())
         {

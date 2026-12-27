@@ -1,0 +1,19 @@
+[01:52:12.8694] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create;  machine LoadPlatformDescription @/w/stm32f4-offline-inputs.repl;  sysbus LoadELF @/w/out/hello.elf;  usart1 CreateFileBackend @/w/out/uart-stm32f4-offline-inputs.txt true;  start;  sleep 2;  pause;  quit
+[01:52:12.8930] [INFO] System bus created.
+[01:52:13.2013] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[01:52:13.3550] [INFO] sysbus: Detected gzipped file, ungzipping.
+[01:52:13.3573] [INFO] sysbus: Successfully ungzipped.
+[01:52:13.3808] [INFO] sysbus: Loaded SVD: /tmp/renode-1731/7cce82d9-6440-4b9c-90af-ab571795ae99.tmp. Name: STM32F40x. Description: STM32F40x.
+[01:52:13.3968] [INFO] sysbus: Loading block of 8 bytes length at 0x8000000.
+[01:52:13.4019] [INFO] sysbus: Loading block of 69 bytes length at 0x8000008.
+Starting emulation...
+[01:52:13.4474] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[01:52:13.4533] [INFO] cpu: Setting initial values: PC = 0x8000009, SP = 0x20020000.
+[01:52:13.4546] [INFO] machine-0: Machine started.
+Pausing emulation...
+[01:52:15.6018] [INFO] machine-0: Machine paused.
+Renode is quitting
+[01:52:15.6240] [INFO] machine-0: Disposed.

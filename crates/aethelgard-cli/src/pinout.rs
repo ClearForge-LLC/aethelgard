@@ -46,7 +46,7 @@ fn read(path: &Path) -> Result<Vec<u8>, Stop> {
     })
 }
 
-fn refused(err: CheckRefusal) -> Stop {
+pub(crate) fn refused(err: CheckRefusal) -> Stop {
     let code = match err {
         // Two witnesses of one image that disagree: never a verdict (RUL-10).
         CheckRefusal::DecodesDisagree { .. } => EXIT_TOOL_ERROR,

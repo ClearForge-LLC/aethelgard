@@ -1,0 +1,12 @@
+// AET-WO-5106 run 2: Renode's stock STM32F4 platform with the SVD at a path inside the image's Renode tree, mounted read-only there at run time to stand in for an image that carries it (RUL-15); the image is not changed.
+// A plain init replaces the stock sysbus init whole (InitAttribute.Merge); its other lines are repeated verbatim
+// from platforms/cpus/stm32f4.repl at renode f1dd1b4a (sha256 a78bb20f...), lines 391-397.
+using "platforms/cpus/stm32f4.repl"
+
+sysbus:
+    init:
+        ApplySVD @/opt/renode/platforms/cpus/STM32F40x.svd.gz
+        Tag <0x40021000, 0x40021003> "GPIOE_MODER" 0xFFFFFFFF
+        Tag <0x40021004, 0x40021007> "GPIOE_OTYPER" 0x00000008
+        // FLASH and USB tags are required for CubeMX-based projects to pass the initialization phase
+        Tag <0x50000010, 0x5000003f> "USB:RESET" 0x80000000

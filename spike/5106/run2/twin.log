@@ -1,0 +1,31 @@
+queued=01:53Z load=7.01 5.58 5.40 head=b7bce0c4
+locked=04:02Z mem=49 load=3.93 10.75 11.52
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p2126415-i153105827.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== network 04:02:24Z
+no name resolution (rc=2)
+== svd-in-tree 04:02:24Z
+d71b3e11c870ec83346eb994e98a57c5eacdf0082d2949ed495d7a3828bf41ec  /opt/renode/platforms/cpus/STM32F40x.svd.gz
+-rwxr-xr-x 2 root root 133369192 Dec 27 01:52 /t/debug/aethelgard
+== simulate-platform /w/stm32f4-offline-tree.repl 04:02:24Z
+rc=0
+{"ok":true,"verdict":"pass","check":"simulate","input":{"path":"/w/stm32f4-offline-tree.repl","sha256":"5fb7bd09f1e8c1b65bf26d7c8be44a69697d3b46096dc1c02f2097492def9ad6"},"tool":{"name":"renode","version":"Renode v1.17.0","build":"1.17.0+20260907gitf1dd1b4af.aet1605","exit_code":0},"sandbox":{"landlock_abi":8,"tcp_confined":true,"scoped":true,"sockets_denied":true,"uid_boundary":false,"uid_boundary_unmet":"user_namespace"},"machine":{"cpus":["cpu"],"peripherals":[{"name":"bitbandPeripherals","type":"BitBanding"},{"name":"bitbandSram","type":"BitBanding"},{"name":"can1","type":"STMCAN"},{"name":"can2","type":"STMCAN"},{"name":"cpu","type":"CortexM"},{"name":"crc","type":"STM32_CRC"},{"name":"dma1","type":"STM32DMA"},{"name":"dma2","type":"STM32DMA"},{"name":"ethernet","type":"SynopsysEthernetMAC"},{"name":"exti","type":"STM32F4_EXTI"},{"name":"flash","type":"MappedMemory"},{"name":"flash_controller","type":"STM32F4_FlashController"},{"name":"fsmcBank1","type":"MappedMemory"},{"name":"gpioPortA","type":"STM32_GPIOPort"},{"name":"gpioPortB","type":"STM32_GPIOPort"},{"name":"gpioPortC","type":"STM32_GPIOPort"},{"name":"gpioPortD","type":"STM32_GPIOPort"},{"name":"gpioPortE","type":"STM32_GPIOPort"},{"name":"gpioPortF","type":"STM32_GPIOPort"},{"name":"gpioPortG","type":"STM32_GPIOPort"},{"name":"gpioPortH","type":"STM32_GPIOPort"},{"name":"gpioPortI","type":"STM32_GPIOPort"},{"name":"gpioPortJ","type":"STM32_GPIOPort"},{"name":"gpioPortK","type":"STM32_GPIOPort"},{"name":"i2c1","
+== simulate-platform /w/stm32f4-offline-nosvd.repl 04:02:26Z
+rc=0
+{"ok":true,"verdict":"pass","check":"simulate","input":{"path":"/w/stm32f4-offline-nosvd.repl","sha256":"bd63ab8b440e4145446ef1424829534295822679caa95ce3ee1a52e5aafc8892"},"tool":{"name":"renode","version":"Renode v1.17.0","build":"1.17.0+20260907gitf1dd1b4af.aet1605","exit_code":0},"sandbox":{"landlock_abi":8,"tcp_confined":true,"scoped":true,"sockets_denied":true,"uid_boundary":false,"uid_boundary_unmet":"user_namespace"},"machine":{"cpus":["cpu"],"peripherals":[{"name":"bitbandPeripherals","type":"BitBanding"},{"name":"bitbandSram","type":"BitBanding"},{"name":"can1","type":"STMCAN"},{"name":"can2","type":"STMCAN"},{"name":"cpu","type":"CortexM"},{"name":"crc","type":"STM32_CRC"},{"name":"dma1","type":"STM32DMA"},{"name":"dma2","type":"STM32DMA"},{"name":"ethernet","type":"SynopsysEthernetMAC"},{"name":"exti","type":"STM32F4_EXTI"},{"name":"flash","type":"MappedMemory"},{"name":"flash_controller","type":"STM32F4_FlashController"},{"name":"fsmcBank1","type":"MappedMemory"},{"name":"gpioPortA","type":"STM32_GPIOPort"},{"name":"gpioPortB","type":"STM32_GPIOPort"},{"name":"gpioPortC","type":"STM32_GPIOPort"},{"name":"gpioPortD","type":"STM32_GPIOPort"},{"name":"gpioPortE","type":"STM32_GPIOPort"},{"name":"gpioPortF","type":"STM32_GPIOPort"},{"name":"gpioPortG","type":"STM32_GPIOPort"},{"name":"gpioPortH","type":"STM32_GPIOPort"},{"name":"gpioPortI","type":"STM32_GPIOPort"},{"name":"gpioPortJ","type":"STM32_GPIOPort"},{"name":"gpioPortK","type":"STM32_GPIOPort"},{"name":"i2c1",
+9d7863eb9f1eeb1b03458f7ae6de1f2f1724e464dd7dea0b2b73af8ed57b5b9c  /w/out/hello.elf
+== renode-direct /w/stm32f4-offline-tree.repl 04:02:27Z
+rc=0
+[04:02:29.2326] [INFO] sysbus: Loaded SVD: /tmp/renode-64/8775259f-7207-407a-8c09-a5e3cde9d111.tmp. Name: STM32F40x. Description: STM32F40x.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-stm32f4-offline-tree.txt
+== renode-direct /w/stm32f4-offline-nosvd.repl 04:02:31Z
+rc=0
+(monitor) mach create;  machine LoadPlatformDescription @/w/stm32f4-offline-nosvd.repl;  sysbus LoadELF @/w/out/hello.elf;  usart1 CreateFileBackend @/w/out/uart-stm32f4-offline-nosvd.txt true;  start;  sleep 2;  pause;  quit
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-stm32f4-offline-nosvd.txt
+== end 04:02:35Z
+rc=0 end=04:02Z load=3.72 10.48 11.42
