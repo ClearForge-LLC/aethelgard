@@ -147,7 +147,7 @@ Run on the tree of commit 1 with main `fe3a3788` merged; main's later #534 chang
 
 ## (a): stitching (this PR, `AET-WO-4427 (2/2)`)
 
-Branch `wo/aet-4427-stitch`, from main `ec065eb2` (#545), with main `b814bff5` merged (#547–#555; #550 touches `supply.rs` and the CLI's 70 paths, none of this diff's lines).
+Branch `wo/aet-4427-stitch`, from main `ec065eb2` (#545), with main `b814bff5` merged (#547–#555; #550 touches `supply.rs` and the CLI's 70 paths, none of this diff's lines), and main `2305a460` merged before the final runs (`faa27f06`, clean; it touches `schematic.rs`, `schematic_power.rs`, `supply.rs` and the CLI, no `ci/` and no workflow).
 
 **The rulings, verbatim.** The 15:10Z ruling is quoted above. The architect's go, 18:50Z: "Build (a) as ruled at 15:10Z: a stitch via's F.Cu join is credited only from KiCad's measured fill, and a missing join is refused by name. Run the full suite on the built board before you push, not only the hash list." The fork I raised on where the join is measured, ruled (C) at 19:20Z:
 
@@ -262,8 +262,8 @@ Reduction pass (diff): −13 net · 3 duplicates removed · 1 dead path removed 
   - "the F.Cu pour's net" is looked up twice (pour and judge). A helper would save about four lines;
   - the writer's first `stitches` call only skips the read-back on boards with none.
 - **After the mutants (F13), by me:**
-  - the judge's precondition loses its keep-out half (mutant J5 changed a message only);
-  - two backing layers are labelled `belt-and-suspenders:`: the writer's judge filter, and `check drc`'s own connectivity refusal.
+  - I removed the keep-out half of the judge's precondition, then **restored it** (`f846fe5e`, F13). The removal was after the change review, so it was unreviewed gate logic. It also changed the refusal on a board with an `F.Cu` pour and no `F.Cu` keep-out to "joined on the `GND` plane alone", which is false for a via met on B.Cu. A surviving mutant calls for a test, not a deletion;
+  - two backing layers are labelled `belt-and-suspenders:`: the writer's judge filter, and `check drc`'s own connectivity refusal. That is my call, and the architect should confirm it.
 
 ### F12. What (a) moves in `ci/expect/` (mine, as ruled at 07:35Z; aet1325 told on the bus)
 
@@ -298,10 +298,10 @@ Every verdict is unchanged (pass). The ground bound rises by 5–6 µΩ: the sti
 
 ### F13. Mutants, one per guard this change adds
 
-There are 24 mutants, one per guard (kit `mut-a.py`, four streams, each on its own copy of the workspace, in the image under the lock). Each is run against the suites the guard lives in: `aethelgard-eda`'s tests, and the tier-1 stitch test. The first run, on `b5be733b`, killed 11. I added plants for the survivors that a plant can reach (below), and reran those plus the three judge mutants on the tree committed as `80d0e532`. All 9 were killed, and the clean tier-1 test passed in 143 s.
+There are 24 mutants, one per guard (kit `mut-a.py`, four streams, each on its own copy of the workspace, in the image under the lock). Each is run against the suites the guard lives in: `aethelgard-eda`'s tests, and the tier-1 stitch test. The first run, on `b5be733b`, killed 11. I added plants for the survivors that a plant can reach (below), and reran those plus the three judge mutants on the tree committed as `80d0e532`. All 9 were killed, and the clean tier-1 test passed in 143 s. J5 is killed by a unit test added after that (below).
 
-**Killed (16):**
-- the judge: J1 (a stitch off the pour's net), J2 (in a keep-out), J4 (not one of the derived);
+**Killed (17):**
+- the judge: J1 (a stitch off the pour's net), J2 (in a keep-out), J4 (not one of the derived), J5 (the precondition's keep-out half). J5 is killed by `route::tests::a_one_layer_via_on_a_poured_board_with_no_keep_out_is_refused_as_before`, an `F.Cu` pour with no keep-out and a ground via met on B.Cu. Under the mutant it is refused as "joined on the `GND` plane alone", which is false; on the head it is refused as before (run on the host, both ways);
 - the finder:
   - P1 (the stranded-by-keep-out test);
   - P11 (judged vias set aside);
@@ -320,8 +320,7 @@ There are 24 mutants, one per guard (kit `mut-a.py`, four streams, each on its o
 
 `check drc` on the stitched board with a filled polygon in its `F.Cu` `GND` zone must give exit 3, `BoardFilled`.
 
-**Survived (8), each with its reason:**
-- **J5, the judge's precondition: removed.** Its keep-out half changed a message only. A board with no `F.Cu` keep-out derives no stitch, so each one-layer via there is refused by the stitch rules anyway. So the precondition is now `Some(pour)` alone (a reduction, F11).
+**Survived (7), each with its reason:**
 - **P4, P5 and P9: equivalent within the raster's half cell.** These are the clearance checks to vias, to array vias and to drilled pads. Every via, array via and drilled pad of another net is blocked in the `F.Cu` raster with the fill's margin (clearance, at least 202.5 µm, plus half a cell's diagonal). One of the pour's own net within its radius plus 212.5 µm of a piece joins the piece. So a point at depth ≥ r is clear of each by construction, and no plant reaches these checks. The writer's judge filter backs them (`route::check`).
 - **P6, earlier stitches: no plant.** Two stitches stand in different pieces. Pieces are separated in the raster by a keep-out box (a track's width plus twice the clearance) or by another net's copper with its margin on each side. Each stitch is at depth ≥ r in its piece, so two are at least 2r + 2c apart. The writer's filter judges each stitch alone, so a pair that was too close would be held by this separation only, not by a test.
 - **P12, the trial cap.** It bounds work only: no board here reaches 20,000 trials. It fails closed, giving fewer stitches.
