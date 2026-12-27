@@ -73,7 +73,7 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
 - **Folded kinds:**
   - eda `EmitError::UnknownPart` for the MCU is now `EmitError::PartNotModelled`. `UnknownPart` stays for devices, and for the held part on a foreign table.
   - hwdef's `UnknownMcu` at `generate`'s head is now `Refusal::PartNotModelled`.
-  - pincheck's `UnsupportedPart` is removed, and `PartNotModelled` replaces it, exit 2 (it was 70, `AET-WO-5102` F3). The CLI README's two rows follow.
+  - pincheck's `UnsupportedPart` is removed, and `PartNotModelled` replaces it. For the topology's part, `check pinout` refuses it itself, first, at exit 2 (`AET-WO-5102` F3). The one `admit` can still refuse is the vendored table's own part, and that stays exit 70, as `UnsupportedPart` was. The CLI README's two rows follow. *Corrected after #557:* as pushed in #561 at `164c7dda`, every `PartNotModelled` from `check pinout` was exit 2, which moved that corrupted-build case from 70 to 2. #557's exit-70 contract test, which named `UnsupportedPart`, failed to compile on CI's merge (architect, 06:10Z). Its case is now `PartNotModelled` at 70, with JSON on stdout and the message on stderr.
 
 **Tests moved, each with its doc citing 5105:**
 - `ir/tests/solve.rs`:
@@ -129,7 +129,9 @@ For the build: I predicted that every CLI gate would refuse every plant as `Part
   - *Reported:* F8 (helpers), F4 (`PartMismatch` and the other future guards), and that the `identifier_boundaries` good values are checked with the domain renamed everywhere rather than one field set.
   - *Nothing found:* no H7 byte or order can move (the predicate is a no-op for the held string); no new chip fact; no plant passes with its call dropped.
 - **Reduction pass (diff,** a fresh subagent, read only; I applied what survived checking**):** −25 net · 0 duplicates removed · 1 dead path removed (nine `Gate` variants no caller built, and the `check_kinds` doc's `UnknownPart` sentence) · 3 protected kept (`belt-and-suspenders:` in `Model::new`, `reserved_refusal`, `hand_free`) · 3 findings above (F3, F4, F5). Its lean to remove the CLI's `pin_table` arms (F3) I did not take.
-- **Mutants:** 12 of 12 killed (`spike/5105/mutants.py`, logs read), one per call; M11 and M12 after the adversarial pass.
+- **Mutants:** 14 of 14 killed (`spike/5105/mutants.py`, logs read), one per guard. M11 and M12 came after the adversarial pass, and M13 and M14 after the merge with #557, for `check pinout`'s exit split:
+  - M13 maps `admit`'s refusal to 2; the bin's `every_exit_70_refusal_keeps_the_contract` fails, `2` against `70`.
+  - M14 drops the CLI call's exit 2; the `gates` CLI plant fails, `70` against `2`.
   - Each kill's assertion is at its own gate's line.
   - Each shows what the dropped call let through: the old kinds (`PowerPartUnknown`, `UnknownPart`, `UnknownMcu`, `PartMismatch`), another gate's name, or `ok` (M5, M9).
   - Every source was restored byte for byte and touched.

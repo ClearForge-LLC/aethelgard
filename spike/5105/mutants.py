@@ -49,6 +49,14 @@ MUTANTS = [
     ("M12 check_silicon", "crates/aethelgard-svd-hal/src/board.rs",
      "    aethelgard_ir::family::modelled(&solved.mcu, aethelgard_ir::family::Gate::Generate)\n        .map_err(BoardError::PartNotModelled)?;\n    // Every enabled",
      "    // Every enabled"),
+    # after the merge with #557 (AET-WO-4429): check pinout's exit split. M13's killer is the bin's
+    # every_exit_70_refusal_keeps_the_contract (cargo test -p aethelgard-cli --bin aethelgard every_exit_70)
+    ("M13 admit's part at 70", "crates/aethelgard-cli/src/pinout.rs",
+     "        CheckRefusal::PartNotModelled(_) => EXIT_INTERNAL,",
+     "        CheckRefusal::PartNotModelled(_) => EXIT_INVALID_SPEC,"),
+    ("M14 topology's part at 2", "crates/aethelgard-cli/src/pinout.rs",
+     "        .map_err(|e| Stop {\n            code: EXIT_INVALID_SPEC,\n            ..refused(CheckRefusal::PartNotModelled(e))\n        })?;",
+     "        .map_err(|e| refused(CheckRefusal::PartNotModelled(e)))?;"),
 ]
 
 

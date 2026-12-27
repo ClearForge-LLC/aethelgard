@@ -4921,9 +4921,14 @@ mod tests {
         let malformed = || R::MalformedSource { detail: "d".into() };
         let stops = [
             twin_stop(aethelgard_twin::TwinError::Register(malformed())),
-            pinout::refused(aethelgard_pincheck::Refusal::UnsupportedPart {
-                part: "STM32F405RGTx".into(),
-            }),
+            // `AET-WO-5105`: `UnsupportedPart` folded into `PartNotModelled`;
+            // from `admit`, only the vendored table's own part reaches it.
+            pinout::refused(aethelgard_pincheck::Refusal::PartNotModelled(
+                aethelgard_ir::family::NotModelled {
+                    part: "STM32F405RGTx".into(),
+                    gate: aethelgard_ir::family::Gate::CheckPinout,
+                },
+            )),
         ];
         let refusals = [
             pin_table_refusal("STM32H753ZITx", &P::MalformedSource { detail: "d".into() }),
