@@ -1,0 +1,13 @@
+// AET-WO-5106: Renode's stock STM32F4 platform, with its SVD read from a local file, never fetched.
+// A plain init replaces the stock sysbus init whole (InitAttribute.Merge), so its other lines are repeated
+// verbatim from platforms/cpus/stm32f4.repl at renode f1dd1b4a (sha256 a78bb20f...), lines 391-397.
+// The SVD is pinned by URL and sha256 in INPUTS.md; this file names it at /w/beside/STM32F40x.svd.gz.
+using "platforms/cpus/stm32f4.repl"
+
+sysbus:
+    init:
+        ApplySVD @/w/beside/STM32F40x.svd.gz
+        Tag <0x40021000, 0x40021003> "GPIOE_MODER" 0xFFFFFFFF
+        Tag <0x40021004, 0x40021007> "GPIOE_OTYPER" 0x00000008
+        // FLASH and USB tags are required for CubeMX-based projects to pass the initialization phase
+        Tag <0x50000010, 0x5000003f> "USB:RESET" 0x80000000

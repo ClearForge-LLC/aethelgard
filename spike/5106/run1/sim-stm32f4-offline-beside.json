@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"ToolError","id":"renode","message":"renode listed a CPU and also reported a load error"}}

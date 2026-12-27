@@ -1,0 +1,24 @@
+[22:08:34.9532] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create;  machine LoadPlatformDescription @platforms/cpus/stm32f4.repl;  sysbus LoadELF @/runs/twin/hello.elf;  usart1 CreateFileBackend @/runs/twin/uart.txt true;  start;  sleep 2;  pause;  quit
+[22:08:34.9847] [INFO] System bus created.
+[22:08:35.3201] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[22:08:35.3801] [INFO] Reading cache
+[22:08:35.3812] [INFO] Downloading https://dl.antmicro.com/projects/renode/svd/STM32F40x.svd.gz.
+[22:08:36.2761] [INFO] Download done.
+[22:08:36.2765] [INFO] Decompressing file
+[22:08:36.2784] [INFO] Decompression done
+[22:08:36.4143] [INFO] sysbus: Loaded SVD: /tmp/renode-3384/c1970c92-46d7-44fa-ac0b-947459d5603a.tmp. Name: STM32F40x. Description: STM32F40x.
+[22:08:36.4316] [INFO] sysbus: Loading block of 8 bytes length at 0x8000000.
+[22:08:36.4366] [INFO] sysbus: Loading block of 63 bytes length at 0x8000008.
+Starting emulation...
+[22:08:36.4826] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[22:08:36.4885] [INFO] cpu: Setting initial values: PC = 0x8000009, SP = 0x20020000.
+[22:08:36.4896] [INFO] machine-0: Machine started.
+[22:08:36.5051] [WARNING] usart1: Trying to transmit a character, but the transmitter is not enabled. dropping.
+[22:08:36.5051] [WARNING] usart1: Trying to transmit a character, but the transmitter is not enabled. dropping. (20)
+Pausing emulation...
+[22:08:38.6369] [INFO] machine-0: Machine paused.
+Renode is quitting
+[22:08:38.6589] [INFO] machine-0: Disposed.
