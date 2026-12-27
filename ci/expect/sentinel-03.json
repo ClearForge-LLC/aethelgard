@@ -16,7 +16,7 @@
         "domain": "VDD_3V3",
         "load": "U1",
         "load_milliamps": 750,
-        "drop_bound_microvolts": 70219,
+        "drop_bound_microvolts": 70228,
         "verdict": "pass",
         "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       },
@@ -24,7 +24,7 @@
         "domain": "VDD_3V3_RF",
         "load": "U30",
         "load_milliamps": 505,
-        "drop_bound_microvolts": 96550,
+        "drop_bound_microvolts": 96553,
         "verdict": "pass",
         "ground_split": {"joins": 1, "net": "GND_PWR", "parts": ["R70"]}
       }

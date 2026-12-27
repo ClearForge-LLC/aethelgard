@@ -1,6 +1,6 @@
 # AET-WO-4427 FEEDBACK
 
-Builder `aet4415`. Branch `wo/aet-4427-fill`, from main `01c898f4` (#535), with main `18e8aa4f` merged before building (#536–#541, red: `validate_cli` failed E0004), and main `10f9e72e` merged before push (#543 the fix; #542 and #544 docs; #534 CI, no crate). This PR lands commit 1 alone, as the 15:10Z ruling allows; (a) is next. Predictions `1cf76030`, committed before any measurement. Step 0's record is `spike/4427/STOP.md` (`6261ada1`).
+Builder `aet4415`. Branch `wo/aet-4427-fill`, from main `01c898f4` (#535), with main `18e8aa4f` merged before building (#536–#541, red: `validate_cli` failed E0004), and main `10f9e72e` merged before push (#543 the fix; #542 and #544 docs; #534 CI, no crate). That PR (#545, merged) landed commit 1 alone, as the 15:10Z ruling allows. (a) follows on its own branch, `wo/aet-4427-stitch`, under its own heading below. Predictions `1cf76030`, committed before any measurement. Step 0's record is `spike/4427/STOP.md` (`6261ada1`).
 
 ## Rulings quoted
 
@@ -142,7 +142,231 @@ Run on the tree of commit 1 with main `fe3a3788` merged; main's later #534 chang
 ## Backlog
 
 - **B1 (CI, `AET-WO-4426` / aet5100's `ci/`):** a CI line that runs `check fill --rows --base-rows` on the bound board and compares both files with the committed blocks byte for byte. It is the only check that kills F5's last mutant (base rows given the sense set). `ci/` scripts are fenced from this work order, so it is proposed, not built.
+- **B2 (engine, a later work order if wanted):** the stitch finder counts a piece joined when any `GND` copper is within reach, so two pieces that could take a via, 16.371 mm² and 3.252 mm², stay islands (F8). The cut is safe: fewer stitches, never a wrong one. A finder that floods `GND` copper by layer would win them back. It isn't tuned here.
+- **B3 (CI):** `check drc` now saves its own copy's fill on a stitched board, but no CI line runs `--save-board` and the probe both (F9's cut probe is kit-only). The unit test and the tier-1 plants hold the judge; a fixture of a KiCad re-save less one polygon would hold the read-back end to end.
 
-## Next
+## (a): stitching (this PR, `AET-WO-4427 (2/2)`)
 
-(a), as ruled at 15:10Z: main's placement plus the stitch vias, each F.Cu join credited only from KiCad's measured fill on `check drc`'s prepared copy and refused by name otherwise, with §5's plants (a stitch off GND, inside a sense keep-out, joining a sense branch), the hand-edited row and U11-under-700 plants, the full suite on the built board, and the `ci/expect/` re-pin it moves. Its measurements from step 0 are `spike/4427/STOP.md`'s (a) row: 8 vias, 379.452 mm² won against main's `a3`.
+Branch `wo/aet-4427-stitch`, from main `ec065eb2` (#545), with main `b814bff5` merged (#547–#555; #550 touches `supply.rs` and the CLI's 70 paths, none of this diff's lines).
+
+**The rulings, verbatim.** The 15:10Z ruling is quoted above. The architect's go, 18:50Z: "Build (a) as ruled at 15:10Z: a stitch via's F.Cu join is credited only from KiCad's measured fill, and a missing join is refused by name. Run the full suite on the built board before you push, not only the hash list." The fork I raised on where the join is measured, ruled (C) at 19:20Z:
+
+> Build (C). `check drc` judges each stitch's F.Cu join on its own scratch copy's saved fill, adding `--save-board` only when the board as read has stitches. Nothing leaves scratch, and the input is never saved (`RUL-03`). A board with no stitches runs byte-for-byte as today.
+> - It fails closed wherever `check drc` runs, verify and CI included.
+> - In FEEDBACK, record this ruling and show both: a stitched board refused when a join is cut, and an unstitched board unchanged.
+
+### F8. What is built
+
+- **The finder, `pour::stitches`** (`aethelgard-eda`). On a board with an `F.Cu` sense keep-out, an `F.Cu` pour and a plane of the pour's net, it finds each piece of that pour that is unjoined only because of a keep-out. "Only because" means unjoined in the pour as drawn, and part of a joined component of the same pour drawn without the keep-outs. It puts one through via in each such piece, at the router's grid point deepest inside it. The point must:
+  - lie inside the plane's region;
+  - keep the clearance to every via, array and earlier stitch;
+  - keep the clearance to every track of every net, so a stitch touches no track and can join no sense branch;
+  - stay out of every courtyard ring and inner via keep-out, and clear of every drilled pad.
+
+  It counts joins generously: a piece within reach of any copper of the net counts as joined. So it errs toward fewer stitches, never a wrong one. Its work is held to `check`'s own order: at most `MAX_ITEMS` placements are tried on one board (change review, F10).
+- **The writer** (`pcb::write_placed_at`). It writes the board bare, reads it back as `extract` does, derives the stitches there, keeps each one `connectivity` and `check` accept on that read board, and writes them. Placement, routing, the ladder's figures and its record are the router's.
+- **The judge** (`route::connectivity`, run by emit's read-back and by `extract` on every board). A via joined on fewer than two layers is refused unless it is a stitch: on the `F.Cu` pour's net, outside every sense keep-out, and one of the stitches the board derives again. Its `F.Cu` join is not credited there. `connectivity` returns the stitches.
+- **The credit, (C)** (`check drc`). When the board as read has stitches:
+  - `check drc` hands its own scratch copy to KiCad as writable, adds `--save-board` after `--refill-zones`, and reads the re-save back;
+  - the re-save's zones must be the board's own (`fill::matched`, as `check fill`);
+  - each stitch whose centre is not strictly inside a non-island filled polygon of its net on `F.Cu` is a `StitchNotJoined` error, by name;
+  - a stitched board whose copy already carries a fill is refused before KiCad runs (`BoardFilled`), so every fill read back is KiCad's;
+  - on a board whose sense branch derives an `F.Cu` keep-out, a via-judge refusal refuses `check drc` too (`NetLabelsDisagree`, exit 3). Otherwise a moved stitch would have skipped the join judge.
+
+  A board with no stitch runs exactly as before: no `--save-board`, no writable copy, no read-back.
+
+**Measured on the built board** (head `bed38043`, image build, 2026-12-27 01:23–01:47Z, load 5):
+
+| | main (`1a1bad124c07bcf3`) | (a) (`cc1fcd8d991f9c5e`) |
+|---|---|---|
+| Sentinel-03's board | rung 3, pour step 1 | rung 3, pour step 1; main's text plus 6 via blocks (48 lines), nothing else |
+| Stitches | — | 6: (80.125, 97.625), (84.625, 89.75), (85.625, 71), (86.625, 75.375), (91.25, 51), (110.625, 41.875) mm |
+| `base` | 135 islands, 709.915 mm² (rows) | byte-equal rows |
+| `a3` | 147 islands, 1,092.916 mm² (rows; 1,092.913 exact) | 141, 733.087 (733.085 exact): 359.829 mm² won back |
+| The keep-out's stranded `GND` F.Cu islands | 12, 383.000 mm² | 6, 23.172 mm² |
+| U11 F.Cu (engine; R5 ≥ 700) | 1,597 | 1,597 |
+| Engine below KiCad, all nine | yes (step 0, 0.10) | the nine engine figures equal main's; every stitch lies in an island it joins, none in a pad's piece, and every touch row is unchanged, so KiCad's pad pieces don't shrink |
+| `check drc`, `check fill`, `extract`, `verify --fab-out` | pass | pass, exit 0 each; the package is written with both credits by name |
+| Sentinel-03 emit | 86 s (step 0) | 102 s (load 5; an earlier screen took 124 s at load 16–22) |
+
+**Every other board is byte-identical.** The hash list emits every example with `check drc` on each; its one differing line is `sentinel-03/sentinel-03.kicad_pcb` (`h-none` from main against `h-a`). `check drc` exits 0 on every board.
+
+**Failed predictions, with the measured values.**
+- Step 0's probe stitched 8 pieces and won 379.452 mm². The production finder stitches 6 and wins 359.829.
+- Two pieces it leaves unstitched are big enough for a via: 16.371 mm² at (90.9, 89.6) and 3.252 at (76.4, 97.9). The finder counts a piece joined when it lies within reach of any `GND` copper (a pad's thermal gap, a track, a via), and both lie close to `GND` pads. That is by design: it errs toward fewer stitches. I record it as a finding and don't tune it (B2).
+- The emit time is above step 0's 86 s: the writer reads the board back once more, and runs the two judges once per stitch.
+
+**The rung failures on the way (owned; fixed before measuring).**
+- The first build derived the stitches from emit's in-memory board. The judge derives them from the board as read. Rungs 3 and 7 then failed "not one of the board's stitches", rung 4 failed "the In1.Cu plane of GND does not reach via (94.5, 123)", and the ladder chose rung 0.
+- Deriving them from the read-back, with each stitch kept only if the judges accept it, put the board back on main's rung 3.
+- The first finder also stitched every unjoined piece (35 vias, and `base` moved). The "stranded by keep-out" test narrowed it to the keep-out's pieces.
+
+### F9. The §5 plants, each refused by name
+
+Planted on the bound board (tier-1 `the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_by_name`), as `extract` reads it, and through `check drc` where noted:
+
+| Plant | Refused |
+|---|---|
+| the stitch moved one grid step | `NetLabelsDisagree`: "via (82000000, 51000000) is joined on the `GND` plane alone and is not one of the board's stitches"; `check drc` alike, exit 3 |
+| the stitch on `VDD_3V3` (its class's via size) | "via … on `VDD_3V3` is joined on one layer: only a stitch of `GND`, the F.Cu pour's net, may be" |
+| a stitch inside the keep-out | "stitch via (81625000, 60000000) stands in the pour keep-out `sense U32.1`" |
+| a stitch on the sense branch's track, mid-track | "stitch via (81000000, 60000000) stands in the pour keep-out `sense U32.1`" |
+| a stitch at a branch track's end | the branch takes it as its own via, and its keep-out on B.Cu is missing: "the board's 1 pour keep-out(s), ["sense U32.1 on F.Cu"], are not the 2 its sense branches derive" |
+| a fill put into the stitched board's `F.Cu` `GND` zone | `check drc`: `BoardFilled`, "the board has stitch vias and carries a fill (1 filled polygon(s)): …", exit 3, before KiCad |
+| an expectation row edited by hand: `a3 touch U11.9 GND F.Cu yes` → `no` | `check fill --expect`: exit 1, "touches: the board is not the one the file states: run only [(("U11.9", "GND", "F.Cu"), true)], file only [… false]" |
+| an island row's area edited by hand (16.371 → 16.372) | not refused, by the file's standing design ("Counts per net and layer are gated; areas are reported", AET-WO-4423 A3b): exit 0. A gated edit is refused, above |
+| a version that drops U11's F.Cu to 699 | emit refuses it by name: `BuckPourShort`, id `U11`, "no step of the pour ladder keeps every buck's copper at its junction screen's need; nearest: U11 on F.Cu 699 mm2 under 700 mm2" (mutant U11, F13: U11's F.Cu figure forced to 699 where the schematic reads it) |
+
+**Cutting a join from the board file never reaches the join judge.** Earlier guards refuse each try first:
+- an extra pour keep-out over a stitch: "the board's 2 pour keep-out(s), ["cut on F.Cu", "sense U32.1 on F.Cu"], are not the 1 its sense branches derive";
+- the `F.Cu` zone's `min_thickness` raised to 3 mm: "zone `GND` on F.Cu: its fill is not the engine's solid fill";
+- a fill put into the board: `BoardFilled`.
+
+So the join judge is shown twice:
+- **a unit test on saved fills** (`fill::tests::a_stitch_is_joined_only_inside_its_nets_f_cu_fill_as_saved`): inside joins; outside, on the edge, an island, another net or another layer is named;
+- **a kit probe** (`probe-cut.patch`, reverted, never committed). It takes KiCad's real re-save inside `check drc` and removes the filled polygon that holds the first stitch. Unprobed: exit 0, `pass`, no finding. Probed: exit 1, `fail`, `StitchNotJoined`: "stitch via (80.125, 97.625) mm on `GND` is not joined on F.Cu in KiCad's fill".
+
+**An unstitched board is unchanged.** main's binary was built from `b814bff5` in its own target dir and run beside this one. On each of these, `check drc`'s verdict JSON is equal key for key once the sandbox fields are left out, including `ran`, `findings` and `verdict`:
+- `sentinel-01`;
+- `sentinel-02-bench`;
+- main's own Sentinel-03 board, whose keep-out is there but which has no stitch.
+
+None of them gets a writable copy, `--save-board` or a read-back. The stitched board passes `check drc` in 5 s (main's board: 3 s).
+
+### F10. The adversarial pass: the change review, by a fresh read-only reviewer
+
+Change review: 2 findings (0 blocking), 3 hardening, 3 threat-model updates.
+- **Medium: a stitch's join could be credited from the board's own `filled_polygon`** if KiCad exited accepted without rewriting the copy. Fixed: a stitched board whose copy carries any fill is refused before KiCad runs (`BoardFilled`), so a save KiCad did not make leaves no fill, and `unjoined` refuses it.
+- **Medium: the finder's work was unbounded**, one board-sized buffer per stranded piece, plus a box scan and a `fits` per candidate. Fixed:
+  - one buffer, cleared cell by cell;
+  - candidates come from the piece's own cells, not its box;
+  - at most `MAX_ITEMS` placements are tried on one board, so the finder's work is of `check`'s own order (`MAX_ITEMS` items against each other).
+
+  A piece the bound cuts short gets no stitch. In the judge that fails closed: fewer derived, the board's extra refused.
+- **Hardening, all three taken:**
+  - the re-save is bound to the board's zones (`fill::matched`, as `check fill`);
+  - `unjoined` credits no island;
+  - the third (the plane-alone rule) is answered under F11.
+- **Threat-model updates, for the gate audit:**
+  - `check drc --spec` now reads routing and runs `connectivity` on a board with an `F.Cu` sense keep-out;
+  - it reads KiCad's re-save of an arbitrary board when the board has stitches;
+  - `extract` and `verify` accept a derived stitch with no fill measured, and only `check drc` credits its join.
+
+### F11. The reduction pass (diff), by a fresh subagent
+
+Reduction pass (diff): −13 net · 3 duplicates removed · 1 dead path removed · 0 protected kept · 3 findings below.
+- **Removed, dead:** the "not joined on the plane alone" refusal. A derived stitch keeps clear of every track, and the plane's flood refuses a via it does not reach, so a via that passes "one of the board's stitches" is joined on the plane alone. The B.Cu-zone case the reviewer raised is the same: such a board has no plane, so it derives no stitch, and every one-layer via is refused as not one of the board's stitches.
+- **Removed, duplicates:** three hand-written point-grown rects became `Rect::point(..).grow(..)`, and `segment_distance`'s cast closure became `f64_of`.
+- **Found, kept:**
+  - the judge's keep-out refusal is subsumed by derivation, but names a distinct plant;
+  - "the F.Cu pour's net" is looked up twice (pour and judge). A helper would save about four lines;
+  - the writer's first `stitches` call only skips the read-back on boards with none.
+- **After the mutants (F13), by me:**
+  - the judge's precondition loses its keep-out half (mutant J5 changed a message only);
+  - two backing layers are labelled `belt-and-suspenders:`: the writer's judge filter, and `check drc`'s own connectivity refusal.
+
+### F12. What (a) moves in `ci/expect/` (mine, as ruled at 07:35Z; aet1325 told on the bus)
+
+`ci/expect/s03-bound-fill.tsv`:
+- the `a3` block, written from `check fill --rows` on the built board: six rows go, none is added, and the rest keep their order. The six are the islands the stitches join, `GND F.Cu`: 3.367 at (80.4, 97.2), 5.940 at (85.7, 90.7), 32.218 at (87.6, 78.6), 12.733 at (87.6, 71.8), 247.214 at (98.7, 58.9), and 58.357 at (113.2, 45.6);
+- the `base` block: no byte moves. `--base-rows` on the built board writes it byte for byte;
+- the header, by hand:
+  - `a3`'s sha `1a1bad124c07bcf3` becomes `cc1fcd8d991f9c5e`, with "its stitch vias in it (AET-WO-4427 (a))";
+  - the row sums "709.915 and 1092.916" become "709.915 and 733.087";
+  - `a3`'s "147 island(s), 1092.913 mm2" becomes "141 island(s), 733.085 mm2", adding "of which 6 stitch vias join 6, 359.829 mm2 (…; before it, 147 and 1092.913)";
+  - two lines are rewrapped.
+
+`ci/expect/sentinel-03.json`, by hand, as its `about` requires. Both windows, U30 and U31.B:
+- `bounds_microohms.tap` 27199 → 27204;
+- `ground.bound_microvolts` 44073 → 44078;
+- `bottom_microvolts` "3205325" → "3205320".
+
+U31.B's leg only:
+- `ground.bound_microohms` 26367 → 26373;
+- `ground.drop_microvolts` 129568 → 129597;
+- the credit's "129.568 mV, together 236.666 mV" → "129.597 mV, together 236.695 mV", in the window's `leg.credit` and in `fab_out.credits`.
+
+`extract.supplies`, missed in my first re-pin and found by the full suite (`via_ring_tier1`):
+- `VDD_3V3`'s `drop_bound_microvolts` 70219 → 70228;
+- `VDD_3V3_RF`'s 96550 → 96553.
+
+The full run's own `extract` on the built board had them (`f-a/x.json`). I checked only what `ci/s03-expect.py` reads, and it doesn't read the supplies' bounds; `via_ring_tier1` alone compares them. Owned.
+
+Outside `ci/expect/`, one test constant moves the same way: `fanout_tier1`'s `COPPER`, the digest of Sentinel-03's routed tracks and vias as read back. It goes from `5e025b56…` to `d42ed64b…`, because the board now carries its stitch vias.
+
+Every verdict is unchanged (pass). The ground bound rises by 5–6 µΩ: the stitches move the bound, slightly and toward caution. I have not traced which term moves it. Step 0's probe moved the same fields by 7–34 µΩ/µV, and a.6 predicted no move (missed then, missed again here). `ci/s03-expect.py` passes `windows`, `verify` and `fab` on the built board against the re-pinned file.
+
+### F13. Mutants, one per guard this change adds
+
+There are 24 mutants, one per guard (kit `mut-a.py`, four streams, each on its own copy of the workspace, in the image under the lock). Each is run against the suites the guard lives in: `aethelgard-eda`'s tests, and the tier-1 stitch test. The first run, on `b5be733b`, killed 11. I added plants for the survivors that a plant can reach (below), and reran those plus the three judge mutants on the tree committed as `80d0e532`. All 9 were killed, and the clean tier-1 test passed in 143 s.
+
+**Killed (16):**
+- the judge: J1 (a stitch off the pour's net), J2 (in a keep-out), J4 (not one of the derived);
+- the finder:
+  - P1 (the stranded-by-keep-out test);
+  - P11 (judged vias set aside);
+  - P2b (the depth break), P3 (the plane's reach): both by the new plane plant;
+  - P7 (every track), P8 (courtyards), P10 (inner via keep-outs): each by its new plant;
+- the writer gate W2;
+- `unjoined`: F1 (`In`, not `On`), F2 (`F.Cu` only), F3 (islands credit nothing);
+- `check drc`: D1 (`BoardFilled`), by the new filled-board plant;
+- the U11 plant (F9).
+
+**The new plants** are in the tier-1 stitch test, on the bound board as read. Each is put at the stitch the finder finds, (81.875, 51):
+- a B.Cu track of another net through it;
+- a courtyard 0.4 mm square around it;
+- an inner via keep-out on the plane;
+- the plane's zone cut to reach only the grid point a pitch above it. That point is inside the piece but shallower than the via's radius, and the piece must then get no stitch.
+
+`check drc` on the stitched board with a filled polygon in its `F.Cu` `GND` zone must give exit 3, `BoardFilled`.
+
+**Survived (8), each with its reason:**
+- **J5, the judge's precondition: removed.** Its keep-out half changed a message only. A board with no `F.Cu` keep-out derives no stitch, so each one-layer via there is refused by the stitch rules anyway. So the precondition is now `Some(pour)` alone (a reduction, F11).
+- **P4, P5 and P9: equivalent within the raster's half cell.** These are the clearance checks to vias, to array vias and to drilled pads. Every via, array via and drilled pad of another net is blocked in the `F.Cu` raster with the fill's margin (clearance, at least 202.5 µm, plus half a cell's diagonal). One of the pour's own net within its radius plus 212.5 µm of a piece joins the piece. So a point at depth ≥ r is clear of each by construction, and no plant reaches these checks. The writer's judge filter backs them (`route::check`).
+- **P6, earlier stitches: no plant.** Two stitches stand in different pieces. Pieces are separated in the raster by a keep-out box (a track's width plus twice the clearance) or by another net's copper with its margin on each side. Each stitch is at depth ≥ r in its piece, so two are at least 2r + 2c apart. The writer's filter judges each stitch alone, so a pair that was too close would be held by this separation only, not by a test.
+- **P12, the trial cap.** It bounds work only: no board here reaches 20,000 trials. It fails closed, giving fewer stitches.
+- **W1, the writer's judge filter.** It is reachable only through a defect in the finder's own checks, so it is labelled `belt-and-suspenders:` with what it backs up.
+- **D2, `check drc`'s own connectivity refusal.** On Sentinel-03, `power_gate` refuses the same board first. This refusal holds `check drc` on a specification without a power tree, so it is labelled `belt-and-suspenders:`.
+
+### F14. Gates for (a)
+
+The pinned tools image, under `capped-run` at 32 GiB, under the suite lock, one container at a time.
+
+**The full suite on `80d0e532`** (05:54–07:29Z):
+- `cargo fmt --all -- --check`: clean;
+- `cargo clippy --locked --offline --workspace --all-targets -- -D warnings`: clean;
+- `cargo test --locked --offline --workspace --no-fail-fast`: 3,706 passed, 3 failed, 0 ignored, in 208 binaries.
+
+All three failures were mine, each fixed:
+- **`reader_fence`:** `BoardFilled`'s read of the prepared copy was a direct read with no role. It now goes through `run::tool_file`, as every read of a tool-reachable file must.
+- **`via_ring_tier1`:** the supplies' drop bounds in `ci/expect/sentinel-03.json` had moved, and I had missed them (F12). Re-pinned.
+- **`fanout_tier1`:** Sentinel-03's copper digest, which moves with the stitch vias (F12). Updated.
+
+**On the fixed head**, run as one container (07:31–07:55Z):
+- fmt and clippy: clean;
+- `fanout_tier1` 2 passed (129.8 s), against weights of 275.4 s and 448 s;
+- `reader_fence` 2 passed;
+- `readiness_tier1` 27 passed (147.2 s), against its block's 462.9 s weight;
+- `via_ring_tier1` 10 passed (1,182.9 s), against 1,850.6 s.
+
+No other binary's input moved between the two runs. No test is added: the stitch test grows, and nothing it runs is over its threshold, so no `ci/test-weights.tsv` row is needed.
+
+**On the host, with no container:**
+- `ci/test-shard.sh`: 194 PASS, exit 0;
+- `ci/test-route.sh`: 105 PASS, exit 0.
+
+**The built board** (F8, F9, F12):
+- every example emits as on main. The examples' hash list moves only `sentinel-03.kicad_pcb`, from `1a1bad12…` to `cc1fcd8d…`, and `check drc` passes on each;
+- on Sentinel-03, `check fill` exits 0, `extract` 0, `verify` 0 and `fab` 0;
+- `ci/s03-expect.py` passes `windows`, `verify` and `fab` against the re-pinned file;
+- the engine's figures are main's, U11's F.Cu among them (1597 / 3181 / 3437 mm²), and the measured table in F8 is unchanged.
+
+The commits since that run change no emitted byte. They change the judge's precondition (on boards with no `F.Cu` keep-out), two comments, `BoardFilled`'s reader and tests.
+
+## Next (after (a))
+
+Nothing further is ruled for 4427. B1–B3 (Backlog) are proposals.
+
+**Open for the architect:** the ground and supply bounds moved by small amounts, each toward caution, and a.6 had predicted no move: 5–6 µΩ/µV in both windows, and +9 and +3 µV on the supplies' drops (F12). I re-pinned them as `ci/expect/` is mine (07:35Z ruling), and I name them here and on the bus rather than stopping at §7. If you read them as §7's "unpredicted measured value", this PR waits on your ruling.
+
+**Held, not pushed:** the 06:40Z window had closed before the full suite went green, so there is no token until the next window. The head is committed locally on `wo/aet-4427-stitch`.

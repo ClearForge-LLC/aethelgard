@@ -1560,8 +1560,9 @@ fn check_kicad(
     // already carries a fill is refused before KiCad runs, so a save KiCad
     // did not make leaves no fill to credit.
     if !stitches.is_empty() {
-        let filled = std::fs::read_to_string(&input.copy)
+        let filled = run::tool_file(&scratch.tool, &input.copy, MAX_INPUT_BYTES)
             .map_err(|e| e.to_string())
+            .and_then(|b| String::from_utf8(b).map_err(|_| "not UTF-8".to_owned()))
             .and_then(|t| aethelgard_eda::saved::zones(&t))
             .map(|zones| zones.iter().map(|z| z.fills.len()).sum::<usize>());
         if filled != Ok(0) {
