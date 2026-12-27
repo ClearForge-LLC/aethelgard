@@ -1,0 +1,139 @@
+[05:33:51.1048] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350.repl;  sysbus.uart0 CreateFileBackend @/work/out/nodcp-e0.uart true;  sysbus LoadBinary @/work/in/stubrom.bin 0x0;  sysbus LoadBinary @/work/in/hello_uart_nodcp.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  logLevel 0 nvic;   emulation RunFor "0.02";  cpu PC;  cpu SP;  cpu LR;  cpu GetRegister 0;  cpu GetRegister 1;  cpu GetRegister 2;  cpu GetRegister 3;  cpu GetRegister 4;  cpu GetRegister 12;  sysbus ReadDoubleWord 0xE000ED04;  sysbus ReadDoubleWord 0xE000ED08;  sysbus ReadDoubleWord 0xE000ED28;  sysbus ReadDoubleWord 0xE000ED2C;  quit
+[05:33:51.1301] [INFO] System bus created.
+[05:33:51.3952] [INFO] Configuring Security Attribution Unit regions to default: 8
+[05:33:51.3957] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[05:33:51.5545] [INFO] sysbus: Loading block of 60 bytes length at 0x0.
+[05:33:51.5614] [INFO] sysbus: Loading block of 6128 bytes length at 0x10000000.
+[05:33:51.8246] [INFO] rp: Machine started.
+[05:33:51.8448] [WARNING] sysbus: [cpu: 0x10000ED8] WriteDoubleWord to non existing peripheral at 0x40022000, value 0xEFEF3B7F.
+[05:33:51.8449] [WARNING] sysbus: [cpu: 0x10000EDA] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x3F3FFF6.
+[05:33:51.8452] [WARNING] sysbus: [cpu: 0x10000F02] ReadDoubleWord from non existing peripheral at 0x5011004C.
+[05:33:51.8649] [WARNING] sysbus: [cpu: 0x10000E7C] WriteDoubleWord to non existing peripheral at 0x40048000, value 0xAA0.
+[05:33:51.8649] [WARNING] sysbus: [cpu: 0x10000E7E] WriteDoubleWord to non existing peripheral at 0x4004800C, value 0x11A.
+[05:33:51.8649] [WARNING] sysbus: [cpu: 0x10000E80] WriteDoubleWord to non existing peripheral at 0x4004A000, value 0xFAB000.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DAC] WriteDoubleWord to non existing peripheral at 0x40022000, value 0x4000.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DB2] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x4000.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DC6] WriteDoubleWord to non existing peripheral at 0x40050008, value 0x7D.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DC8] WriteDoubleWord to non existing peripheral at 0x40053004, value 0x21.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DD2] WriteDoubleWord to non existing peripheral at 0x4005000C, value 0x52000.
+[05:33:51.8701] [WARNING] sysbus: [cpu: 0x10000DD4] WriteDoubleWord to non existing peripheral at 0x40053004, value 0x8.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DAC] WriteDoubleWord to non existing peripheral at 0x40022000, value 0x8000.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DB2] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x8000.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DC6] WriteDoubleWord to non existing peripheral at 0x40058008, value 0x64.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DC8] WriteDoubleWord to non existing peripheral at 0x4005B004, value 0x21.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DD2] WriteDoubleWord to non existing peripheral at 0x4005800C, value 0x55000.
+[05:33:51.8702] [WARNING] sysbus: [cpu: 0x10000DD4] WriteDoubleWord to non existing peripheral at 0x4005B004, value 0x8.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108004, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108000, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108010, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x4010800C, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x4010801C, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108018, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108028, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108024, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108034, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108030, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108040, value 0xC.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x4010803C, value 0x1.
+[05:33:51.8728] [WARNING] sysbus: [cpu: 0x10000F24] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x1FFFFFFF.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E080C, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0810, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0814, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0818, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E081C, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0820, value 0x0.
+[05:33:51.8729] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0824, value 0x0.
+[05:33:51.8749] [WARNING] sysbus: [cpu: 0x10000896] WriteDoubleWord to non existing peripheral at 0x400B0020, value 0x8.
+[05:33:51.8756] [DEBUG] nvic: Cleared pending IRQ HardwareIRQ#3 (19).
+[05:33:51.8760] [WARNING] sysbus: [cpu: 0x100008AA] WriteDoubleWord to non existing peripheral at 0x400B2040, value 0x8.
+[05:33:51.8763] [WARNING] nvic: Unhandled read from offset 0x8 (RegionNumber).
+[05:33:51.8764] [WARNING] nvic: Unhandled write to offset 0x8 (RegionNumber), value 0x20000000.
+[05:33:51.8770] [DEBUG] nvic: Priority 0x80 set for interrupt 16.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 17.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 18.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 19.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 20.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 21.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 22.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 23.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 24.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 25.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 26.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 27.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 28.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 29.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 30.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 31.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 32.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 33.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 34.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 35.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 36.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 37.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 38.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 39.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 40.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 41.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 42.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 43.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 44.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 45.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 46.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 47.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 48.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 49.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 50.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 51.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 52.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 53.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 54.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 55.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 56.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 57.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 58.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 59.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 60.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 61.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 62.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 63.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 64.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 65.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 66.
+[05:33:51.8771] [DEBUG] nvic: Priority 0x80 set for interrupt 67.
+[05:33:51.8772] [WARNING] sysbus: [cpu: 0x10000BC4] WriteDoubleWord to non existing peripheral at 0x40022000, value 0x4000000.
+[05:33:51.8772] [WARNING] sysbus: [cpu: 0x10000BC6] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x4000000.
+[05:33:51.8793] [WARNING] sysbus: [cpu: 0x10000C12] WriteDoubleWord to non existing peripheral at 0x4007102C, value 0x0.
+[05:33:51.8794] [WARNING] sysbus: [cpu: 0x10000C30] WriteDoubleWord to non existing peripheral at 0x4007102C, value 0x70.
+[05:33:51.8810] [WARNING] uart0: Unhandled write to offset 0x48. Unhandled bits: [0-1] when writing value 0x3. Tags: RXDMAE - Receive DMA enable (0x1), TXDMAE - Transmit DMA enable (0x1).
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x1000028C] ReadDoubleWord from non existing peripheral at 0x40038004.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002AE] WriteDoubleWord to non existing peripheral at 0x40039004, value 0x40.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002B2] WriteDoubleWord to non existing peripheral at 0x40028004, value 0x2.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002B4] WriteDoubleWord to non existing peripheral at 0x4003B004, value 0x100.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x1000028C] ReadDoubleWord from non existing peripheral at 0x40038008.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002AE] WriteDoubleWord to non existing peripheral at 0x40039008, value 0x40.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002B2] WriteDoubleWord to non existing peripheral at 0x4002800C, value 0x2.
+[05:33:51.8812] [WARNING] sysbus: [cpu: 0x100002B4] WriteDoubleWord to non existing peripheral at 0x4003B008, value 0x100.
+[05:33:51.8820] [WARNING] uart0: DATA read or written while 5-bit word length is set (WLEN=0). Only 7-bit and 8-bit words are fully supported.
+[05:33:51.8820] [WARNING] uart0: DATA read or written while 5-bit word length is set (WLEN=0). Only 7-bit and 8-bit words are fully supported. (15)
+[05:33:51.8857] [DEBUG] nvic: Escalating IRQ DebugMonitor_S to HardFault.
+[05:33:51.8860] [DEBUG] nvic: Synchronous fault DebugMonitor_S cannot escalate to HardFault, entering Lockup.
+[05:33:51.8884] [INFO] rp: Machine paused.
+0xeffffffe
+0x20081fb8
+0xfffffff1
+0xfffffffc
+0x100010e9
+0x0
+0x40070000
+0x100001cc
+0x100
+0x00000003
+0x00000000
+0x00000000
+0x00000000
+Renode is quitting
+[05:33:51.9087] [INFO] rp: Disposed.
+exit=0

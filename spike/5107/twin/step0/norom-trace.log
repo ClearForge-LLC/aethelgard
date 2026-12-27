@@ -1,0 +1,83 @@
+[01:51:41.8411] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350-min.repl;  sysbus Tag <0xD0000000 4> "SIO.CPUID" 0x0;  sysbus.uart0 CreateFileBackend @/work/out3/norom-trace.uart true;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  sysbus LoadSymbolsFrom @/work/hello_uart.elf;  cpu CreateExecutionTracing "tr" @/work/out3/norom-trace.trace PC;  cpu LogFunctionNames true;  logLevel 0 cpu;  logLevel 0 nvic;  emulation RunFor "0.001";   sysbus ReadDoubleWord 0xE000ED04;  sysbus ReadDoubleWord 0xE000ED08;  sysbus ReadDoubleWord 0xE000ED24;  sysbus ReadDoubleWord 0xE000ED28;  sysbus ReadDoubleWord 0xE000ED2C;  sysbus ReadDoubleWord 0xE000ED34;  sysbus ReadDoubleWord 0xE000ED38;  sysbus ReadDoubleWord 537403328 ;  sysbus ReadDoubleWord 537403332 ;  sysbus ReadDoubleWord 537403336 ;  sysbus ReadDoubleWord 537403340 ;  sysbus ReadDoubleWord 537403344 ;  sysbus ReadDoubleWord 537403348 ;  sysbus ReadDoubleWord 537403352 ;  sysbus ReadDoubleWord 537403356 ;  sysbus ReadDoubleWord 537403360 ;  sysbus ReadDoubleWord 537403364 ;  sysbus ReadDoubleWord 537403368 ;  sysbus ReadDoubleWord 537403372 ;  sysbus ReadDoubleWord 537403376 ;  sysbus ReadDoubleWord 537403380 ;  sysbus ReadDoubleWord 537403384 ;  sysbus ReadDoubleWord 537403388 ;  cpu PC;  cpu SP;  cpu LR;  cpu GetRegister 0;  cpu GetRegister 1;  cpu GetRegister 2;  cpu GetRegister 3;  cpu GetRegister 4;  cpu GetRegister 12;  cpu GetRegister 14;  cpu GetRegister 15;  cpu GetRegister 16;  cpu GetRegister 25;  quit
+[01:51:41.8680] [INFO] System bus created.
+[01:51:42.2890] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[01:51:42.5628] [INFO] rp: Machine started.
+[01:51:42.5745] [INFO] cpu: Entering function _reset_handler (entry) at 0x1000015A
+[01:51:42.5770] [WARNING] sysbus: [cpu: 0x1000015E] (tag: 'SIO.CPUID') ReadDoubleWord from non existing peripheral at 0xD0000000, returning 0x00000000.
+[01:51:42.5778] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x4 (guessed) at 0x10000166
+[01:51:42.5778] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0xC (guessed) at 0x1000016E
+[01:51:42.5780] [INFO] cpu: Entering function data_cpy (entry) at 0x10000196
+[01:51:42.5780] [INFO] cpu: Entering function data_cpy_loop (entry) at 0x10000192
+[01:51:42.5780] [INFO] cpu: Entering function data_cpy_loop (entry) at 0x10000192 (92)
+[01:51:42.5787] [INFO] cpu: Entering function data_cpy_done (entry) at 0x1000019A
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x10 (guessed) at 0x10000172
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x6 (guessed) at 0x10000168
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0xC (guessed) at 0x1000016E
+[01:51:42.5787] [INFO] cpu: Entering function data_cpy (entry) at 0x10000196
+[01:51:42.5787] [INFO] cpu: Entering function data_cpy_done (entry) at 0x1000019A
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x10 (guessed) at 0x10000172
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x6 (guessed) at 0x10000168
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0xC (guessed) at 0x1000016E
+[01:51:42.5787] [INFO] cpu: Entering function data_cpy (entry) at 0x10000196
+[01:51:42.5787] [INFO] cpu: Entering function data_cpy_done (entry) at 0x1000019A
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x10 (guessed) at 0x10000172
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x6 (guessed) at 0x10000168
+[01:51:42.5787] [INFO] cpu: Entering function hold_non_core0_in_bootrom+0x12 (guessed) at 0x10000174
+[01:51:42.5787] [INFO] cpu: Entering function bss_fill_test (entry) at 0x1000017E
+[01:51:42.5787] [INFO] cpu: Entering function bss_fill_loop (entry) at 0x1000017C
+[01:51:42.5787] [INFO] cpu: Entering function bss_fill_loop (entry) at 0x1000017C (128)
+[01:51:42.5790] [INFO] cpu: Entering function platform_entry (entry) at 0x10000182
+[01:51:42.5790] [INFO] cpu: Entering function runtime_init (entry) at 0x1000110C
+[01:51:42.5790] [INFO] cpu: Entering function runtime_run_initializers (entry) at 0x10000EAC
+[01:51:42.5791] [INFO] cpu: Entering function runtime_run_initializers at 0x10000EB6
+[01:51:42.5791] [INFO] cpu: Entering function runtime_init_bootrom_reset (entry) at 0x10000F58
+[01:51:42.5791] [INFO] cpu: Entering function rom_func_lookup (entry) at 0x10000E24
+[01:51:42.5791] [INFO] cpu: Entering function rom_func_lookup at 0x10000E32
+[01:51:42.5804] [DEBUG] nvic: Escalating IRQ UsageFault to HardFault.
+[01:51:42.5835] [INFO] cpu: Entering function isr_hardfault (entry) at 0x1000011C
+[01:51:42.5836] [DEBUG] nvic: Synchronous fault DebugMonitor cannot escalate to HardFault, entering Lockup.
+[01:51:42.5875] [INFO] rp: Machine paused.
+[01:51:42.5922] [INFO] Created new disassembler for triple thumb, cpu cortex-m33
+0x00000803
+0x10000000
+0x00000004
+0x00020000
+0x40000000
+0x00000000
+0x00000000
+0x18000000
+0x00000000
+0x00000000
+0x10000F63
+0x10000E34
+0x01000000
+0x100014F4
+0x10000EBD
+0xE000ED08
+0x10001530
+0x10001530
+0x10001117
+0xE000ED08
+0x100001CC
+0x00000000
+0x10000187
+0xeffffffe
+0x20081fb8
+0xffffffb8
+0x5253
+0x10
+0x18000000
+0x0
+0x100014f4
+0x0
+0xffffffb8
+0xeffffffe
+There was an error executing command 'cpu GetRegister 16': 
+Wrong register index: 16
+(rp) [01:51:42.6069] [INFO] Stopping the execution tracer worker and dumping the trace to a file...
+[01:51:42.6078] [INFO] Execution tracer stopped, output file: /work/out3/norom-trace.trace
+[01:51:42.6156] [INFO] rp: Disposed.
+exit=0

@@ -1,0 +1,71 @@
+[05:33:46.0785] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/rp2350.repl;  sysbus.uart0 CreateFileBackend @/work/out/hello-e0.uart true;  sysbus LoadBinary @/work/in/stubrom.bin 0x0;  sysbus LoadBinary @/work/in/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x10000000;  cpu SP 0x20082000;  cpu PC 0x1000015b;  logLevel 0 nvic;   emulation RunFor "0.02";  cpu PC;  cpu SP;  cpu LR;  cpu GetRegister 0;  cpu GetRegister 1;  cpu GetRegister 2;  cpu GetRegister 3;  cpu GetRegister 4;  cpu GetRegister 12;  sysbus ReadDoubleWord 0xE000ED04;  sysbus ReadDoubleWord 0xE000ED08;  sysbus ReadDoubleWord 0xE000ED28;  sysbus ReadDoubleWord 0xE000ED2C;  quit
+[05:33:46.1027] [INFO] System bus created.
+[05:33:46.3685] [INFO] Configuring Security Attribution Unit regions to default: 8
+[05:33:46.3690] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[05:33:46.5316] [INFO] sysbus: Loading block of 60 bytes length at 0x0.
+[05:33:46.5390] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[05:33:46.7986] [INFO] rp: Machine started.
+[05:33:46.8190] [WARNING] sysbus: [cpu: 0x10000ED8] WriteDoubleWord to non existing peripheral at 0x40022000, value 0xEFEF3B7F.
+[05:33:46.8190] [WARNING] sysbus: [cpu: 0x10000EDA] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x3F3FFF6.
+[05:33:46.8193] [WARNING] sysbus: [cpu: 0x10000F02] ReadDoubleWord from non existing peripheral at 0x5011004C.
+[05:33:46.8387] [WARNING] sysbus: [cpu: 0x10000E7C] WriteDoubleWord to non existing peripheral at 0x40048000, value 0xAA0.
+[05:33:46.8387] [WARNING] sysbus: [cpu: 0x10000E7E] WriteDoubleWord to non existing peripheral at 0x4004800C, value 0x11A.
+[05:33:46.8387] [WARNING] sysbus: [cpu: 0x10000E80] WriteDoubleWord to non existing peripheral at 0x4004A000, value 0xFAB000.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DAC] WriteDoubleWord to non existing peripheral at 0x40022000, value 0x4000.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DB2] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x4000.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DC6] WriteDoubleWord to non existing peripheral at 0x40050008, value 0x7D.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DC8] WriteDoubleWord to non existing peripheral at 0x40053004, value 0x21.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DD2] WriteDoubleWord to non existing peripheral at 0x4005000C, value 0x52000.
+[05:33:46.8438] [WARNING] sysbus: [cpu: 0x10000DD4] WriteDoubleWord to non existing peripheral at 0x40053004, value 0x8.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DAC] WriteDoubleWord to non existing peripheral at 0x40022000, value 0x8000.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DB2] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x8000.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DC6] WriteDoubleWord to non existing peripheral at 0x40058008, value 0x64.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DC8] WriteDoubleWord to non existing peripheral at 0x4005B004, value 0x21.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DD2] WriteDoubleWord to non existing peripheral at 0x4005800C, value 0x55000.
+[05:33:46.8439] [WARNING] sysbus: [cpu: 0x10000DD4] WriteDoubleWord to non existing peripheral at 0x4005B004, value 0x8.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108004, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108000, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108010, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x4010800C, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x4010801C, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108018, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108028, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108024, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108034, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x40108030, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1C] WriteDoubleWord to non existing peripheral at 0x40108040, value 0xC.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E1E] WriteDoubleWord to non existing peripheral at 0x4010803C, value 0x1.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000F40] WriteDoubleWord to non existing peripheral at 0x40023000, value 0x1FFFFFFF.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E080C, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0810, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0814, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0818, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E081C, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0820, value 0x0.
+[05:33:46.8464] [WARNING] sysbus: [cpu: 0x10000E5A] WriteDoubleWord to non existing peripheral at 0x400E0824, value 0x0.
+[05:33:46.8484] [WARNING] sysbus: [cpu: 0x10000896] WriteDoubleWord to non existing peripheral at 0x400B0020, value 0x8.
+[05:33:46.8491] [DEBUG] nvic: Cleared pending IRQ HardwareIRQ#3 (19).
+[05:33:46.8495] [WARNING] sysbus: [cpu: 0x100008AA] WriteDoubleWord to non existing peripheral at 0x400B2040, value 0x8.
+[05:33:46.8496] [DEBUG] nvic: Enabling FPU.
+[05:33:46.8508] [DEBUG] nvic: Escalating IRQ UsageFault_S to HardFault.
+[05:33:46.8534] [DEBUG] nvic: Synchronous fault DebugMonitor_S cannot escalate to HardFault, entering Lockup.
+[05:33:46.8557] [INFO] rp: Machine paused.
+0xeffffffe
+0x20081fc0
+0xfffffff9
+0x1
+0x0
+0xe000e000
+0x300303
+0x10001528
+0x0
+0x00000803
+0x00000000
+0x00000000
+0x00000000
+Renode is quitting
+[05:33:46.8769] [INFO] rp: Disposed.
+exit=0

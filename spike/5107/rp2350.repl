@@ -1,0 +1,67 @@
+// AET-WO-5107: the RP2350 spike platform for Renode 1.17.0 (Arm core 0, Secure, direct entry).
+// Addresses come from RP2350.svd (pico-sdk 2.3.1, sha256 e75578fb...491fd). Every stub cites its section in
+// rp2350-datasheet.pdf (RP-008373-DS-4, sha256 b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537),
+// and TWIN.md lists them all. Every other access is unmapped: Renode logs it and reads 0.
+// /work is spike/5107, as twin/run-boot.sh mounts it.
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m33"
+    enableTrustZone: true
+    nvic: nvic
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    -> cpu@0
+
+// The ROM region holds twin/stubrom.py's image, not the A4 bootrom (STEP0.md says why).
+rom: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x8000
+
+flash: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x400000
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x82000
+
+// UART0: section 12.1 (UART, p872). Renode's PL011 model, unmodified.
+uart0: UART.PL011 @ sysbus 0x40070000
+
+// CLOCKS: section 8.1.7 (pp489-491). CTRL/SELECTED for clk_ref and clk_sys, the rest as storage; see twin/clocks.py.
+clocks: Python.PythonPeripheral @ sysbus 0x40010000
+    size: 0x4000
+    initable: true
+    filename: "/work/twin/clocks.py"
+
+// RESETS.RESET_DONE: section 7.5.3 (p462). Every block reads as out of reset (bits 28:0, RESETS_RESET_BITS).
+resets_done: Python.PythonPeripheral @ sysbus 0x40020008
+    size: 0x4
+    initable: false
+    script: "request.Value = 0x1fffffff"
+
+// XOSC.STATUS: section 8.2.8 (p511). STABLE, bit 31.
+xosc_status: Python.PythonPeripheral @ sysbus 0x40048004
+    size: 0x4
+    initable: false
+    script: "request.Value = 0x80000000"
+
+// PLL_SYS.CS and PLL_USB.CS: section 8.6.5 (p535). LOCK, bit 31.
+pll_sys_cs: Python.PythonPeripheral @ sysbus 0x40050000
+    size: 0x4
+    initable: false
+    script: "request.Value = 0x80000000"
+
+pll_usb_cs: Python.PythonPeripheral @ sysbus 0x40058000
+    size: 0x4
+    initable: false
+    script: "request.Value = 0x80000000"
+
+// BOOTRAM.BOOTLOCK7: section 4.3.1 (p315). "The value returned on successful claim is 1 << n": always claimed.
+bootlock7: Python.PythonPeripheral @ sysbus 0x400E0828
+    size: 0x4
+    initable: false
+    script: "request.Value = 0x80"
+
+// SIO.CPUID: section 3.1.11 (p58). Core 0.
+sio_cpuid: Python.PythonPeripheral @ sysbus 0xD0000000
+    size: 0x4
+    initable: false
+    script: "request.Value = 0"

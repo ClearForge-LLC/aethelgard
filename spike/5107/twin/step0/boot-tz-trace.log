@@ -1,0 +1,69 @@
+[01:51:45.0907] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create "rp";  machine LoadPlatformDescription @/work/out3/rp2350-tz.repl;  sysbus Tag <0xD0000000 4> "SIO.CPUID" 0x0;  sysbus.uart0 CreateFileBackend @/work/out3/boot-tz-trace.uart true;  sysbus LoadBinary @/work/bootrom-combined.bin 0x0;  sysbus LoadBinary @/work/hello_uart.bin 0x10000000;  cpu VectorTableOffset 0x0;  cpu SP 0xf0000000;  cpu PC 0xa1;  sysbus LoadSymbolsFrom @/work/hello_uart.elf;  cpu CreateExecutionTracing "tr" @/work/out3/boot-tz-trace.trace PC;  cpu LogFunctionNames true;  logLevel 0 cpu;  logLevel 0 nvic;  emulation RunFor "0.001";   sysbus ReadDoubleWord 0xE000ED04;  sysbus ReadDoubleWord 0xE000ED08;  sysbus ReadDoubleWord 0xE000ED24;  sysbus ReadDoubleWord 0xE000ED28;  sysbus ReadDoubleWord 0xE000ED2C;  sysbus ReadDoubleWord 0xE000ED34;  sysbus ReadDoubleWord 0xE000ED38;  sysbus ReadDoubleWord 537403328 ;  sysbus ReadDoubleWord 537403332 ;  sysbus ReadDoubleWord 537403336 ;  sysbus ReadDoubleWord 537403340 ;  sysbus ReadDoubleWord 537403344 ;  sysbus ReadDoubleWord 537403348 ;  sysbus ReadDoubleWord 537403352 ;  sysbus ReadDoubleWord 537403356 ;  sysbus ReadDoubleWord 537403360 ;  sysbus ReadDoubleWord 537403364 ;  sysbus ReadDoubleWord 537403368 ;  sysbus ReadDoubleWord 537403372 ;  sysbus ReadDoubleWord 537403376 ;  sysbus ReadDoubleWord 537403380 ;  sysbus ReadDoubleWord 537403384 ;  sysbus ReadDoubleWord 537403388 ;  cpu PC;  cpu SP;  cpu LR;  cpu GetRegister 0;  cpu GetRegister 1;  cpu GetRegister 2;  cpu GetRegister 3;  cpu GetRegister 4;  cpu GetRegister 12;  cpu GetRegister 14;  cpu GetRegister 15;  cpu GetRegister 16;  cpu GetRegister 25;  quit
+[01:51:45.1182] [INFO] System bus created.
+[01:51:45.3874] [INFO] Configuring Security Attribution Unit regions to default: 8
+[01:51:45.3879] [INFO] Configuring Implementation-Defined Attribution Unit regions to default: 8
+[01:51:45.5548] [INFO] sysbus: Loading block of 32768 bytes length at 0x0.
+[01:51:45.5616] [INFO] sysbus: Loading block of 6164 bytes length at 0x10000000.
+[01:51:45.8309] [INFO] rp: Machine started.
+[01:51:45.8420] [INFO] cpu: Entering function without name at 0xA0
+[01:51:45.8444] [WARNING] sysbus: [cpu: 0xA4] (tag: 'SIO.CPUID') ReadDoubleWord from non existing peripheral at 0xD0000000, returning 0x00000000.
+[01:51:45.8455] [DEBUG] nvic: Disabling FPU.
+[01:51:45.8461] [WARNING] sysbus: [cpu: 0xB8] WriteDoubleWord to non existing peripheral at 0xE002ED88, value 0xC000.
+[01:51:45.8466] [WARNING] nvic: SAU: Write to read-only register 0x4 (Type), value 0x0
+[01:51:45.8478] [INFO] cpu: Entering function without name at 0xD6
+[01:51:45.8491] [DEBUG] nvic: Escalating IRQ UsageFault_S to HardFault.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFFC, value 0x21000000.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF8, value 0xD6.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF4, value 0x0.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFF0, value 0x0.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFEC, value 0x7.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE8, value 0x0.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE4, value 0x1.
+[01:51:45.8518] [WARNING] sysbus: [cpu: 0xD6] WriteDoubleWord to non existing peripheral at 0xEFFFFFE0, value 0xE000EDD0.
+[01:51:45.8526] [INFO] cpu: Entering function without name at 0x3EC
+[01:51:45.8527] [DEBUG] nvic: Synchronous fault DebugMonitor_S cannot escalate to HardFault, entering Lockup.
+[01:51:45.8543] [INFO] rp: Machine paused.
+[01:51:45.8613] [INFO] Created new disassembler for triple thumb, cpu cortex-m33
+0x00000803
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0x00000000
+0xeffffffe
+0xefffffe0
+0xfffffff9
+0xe000edd0
+0x1
+0x0
+0x7
+0x4787
+0x0
+0xfffffff9
+0xeffffffe
+There was an error executing command 'cpu GetRegister 16': 
+Wrong register index: 16
+(rp) [01:51:45.8742] [INFO] Stopping the execution tracer worker and dumping the trace to a file...
+[01:51:45.8752] [INFO] Execution tracer stopped, output file: /work/out3/boot-tz-trace.trace
+[01:51:45.8824] [INFO] rp: Disposed.
+exit=0
