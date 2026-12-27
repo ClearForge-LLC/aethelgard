@@ -1643,7 +1643,7 @@ fn pads_on<'a>(board: &'a Board, reference: &str, net: &str) -> Vec<&'a Pad> {
 pub fn load_of(spec: &aethelgard_ir::Specification, d: &str, the_mcu: &str) -> String {
     spec.declared_radio_modules()
         .iter()
-        .find(|m| m.supply == d && m.supply != spec.mcu.supply)
+        .find(|m| m.supply == d && aethelgard_ir::radio::own_rail(spec, m))
         .map_or_else(|| the_mcu.to_owned(), |m| m.reference.clone())
 }
 

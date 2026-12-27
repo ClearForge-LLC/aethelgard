@@ -509,7 +509,7 @@ fn tie_unfitted(
 pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
     let (spec, spec_sha256) = match crate::read_spec(Some(spec_path)) {
         Ok(s) => s,
-        Err((r, code)) => return crate::emit(&r, code),
+        Err((r, code)) => return crate::refused(&r, code),
     };
     if let Err(r) = crate::draws_a_board(&spec, "extract") {
         return crate::emit(&r, EXIT_INVALID_SPEC);
@@ -524,7 +524,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
     };
     let board_sha256 = crate::tree::sha256(&bytes);
     let refuse = |kind: &'static str, message: String, code: u8| {
-        crate::emit(&Refusal::new(kind, None, message), code)
+        crate::refused(&Refusal::new(kind, None, message), code)
     };
     let Ok(text) = std::str::from_utf8(&bytes) else {
         return refuse(
@@ -548,7 +548,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
         Ok(d) => d,
         Err(path) => {
             let s = crate::undeclared(path);
-            return crate::emit(&Refusal::new(s.kind, s.id.as_deref(), s.message), s.code);
+            return crate::stopped(s);
         }
     };
     let bounded = bound::read(text, &stack)

@@ -534,18 +534,16 @@ struct RefusalBody {
 }
 
 fn refuse(kind: &str, id: Option<&str>, message: String, code: u8) -> ExitCode {
-    crate::emit(
-        &Refusal {
-            ok: false,
-            error: RefusalBody {
-                kind: kind.to_owned(),
-                id: id.map(str::to_owned),
-                message,
-                entries: None,
-            },
+    let r = Refusal {
+        ok: false,
+        error: RefusalBody {
+            kind: kind.to_owned(),
+            id: id.map(str::to_owned),
+            message,
+            entries: None,
         },
-        code,
-    )
+    };
+    crate::refused_as(&r, &r.error.message, code)
 }
 
 fn mismatch(gate: &str, what: &str, want: &str, have: Option<&str>) -> ExitCode {
@@ -952,10 +950,12 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
                 u8::try_from(code).unwrap_or(EXIT_TOOL_ERROR),
             ))
         }
-        EXIT_INTERNAL_I32 => {
-            crate::diagnose(&format!("gate `{name}` exited 70"));
-            Err(ExitCode::from(EXIT_INTERNAL))
-        }
+        EXIT_INTERNAL_I32 => Err(internal_gate(
+            name,
+            ran.lines
+                .last()
+                .zip(String::from_utf8_lossy(&out.stdout).lines().last()),
+        )),
         other => Err(refuse(
             "ToolError",
             Some("aethelgard"),
@@ -966,6 +966,29 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
 }
 
 const EXIT_INTERNAL_I32: i32 = EXIT_INTERNAL as i32;
+
+/// `AET-WO-4429` D2 (review, ruled 2026-12-27T00:40Z; shape, re-review
+/// 04:30Z): a gate that exited 70 stops `verify` at 70. Its last line, as
+/// parsed (`last`: the value and the text it was read from, lossy UTF-8), is
+/// forwarded on stdout in its own key order only when it is a refusal:
+/// `ok` false, and `error.kind` and `error.message` strings. Anything else
+/// (a pass, a bare value, no line) leaves stdout empty. Its own stderr was
+/// copied already; `verify` adds why it stopped.
+fn internal_gate(name: &str, last: Option<(&Value, &str)>) -> ExitCode {
+    let why = format!("gate `{name}` exited 70");
+    let refusal = last.filter(|(v, _)| {
+        v["ok"] == Value::Bool(false)
+            && v["error"]["kind"].is_string()
+            && v["error"]["message"].is_string()
+    });
+    match refusal.map(|(_, l)| serde_json::value::RawValue::from_string(l.to_owned())) {
+        Some(Ok(line)) => crate::refused_as(&line, &why, EXIT_INTERNAL),
+        _ => {
+            crate::diagnose(&why);
+            ExitCode::from(EXIT_INTERNAL)
+        }
+    }
+}
 
 /// Why a gate whose line counts nothing judged nothing, when the line does
 /// not say (`AET-WO-2306`).
@@ -2308,7 +2331,7 @@ pub fn verify(
     };
     let (spec, spec_sha256) = match crate::parse_spec(&bytes) {
         Ok(s) => s,
-        Err((r, code)) => return crate::emit(&r, code),
+        Err((r, code)) => return crate::refused(&r, code),
     };
     // `AET-WO-4425` (Q2, ruled 2026-12-25T08:05Z): `validate`'s checks, the one
     // function both call, right after the parse and before anything is
@@ -2359,7 +2382,10 @@ pub fn verify(
             Ok((l, limits))
         }) {
             Ok(l) => l,
-            Err(e) => return refuse(e.kind(), e.id(), e.message(), EXIT_INTERNAL),
+            Err(e) => {
+                let (r, code) = crate::ledger_unbuilt(&e);
+                return crate::refused(&r, code);
+            }
         };
     // `AET-WO-4300k` (d): an acknowledged condition no condition produces is
     // refused as a stale ledger entry is, in every mode.
@@ -3534,6 +3560,60 @@ fn proof_and_boot_gates(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `AET-WO-4429` (review B1): `verify`'s own refusal keeps the exit-70
+    /// contract through the real printer: its JSON on stdout and its own
+    /// message on stderr.
+    #[test]
+    fn verify_s_refusal_at_70_prints_its_json_and_its_message() {
+        let (out, err, code) = crate::captured(|| {
+            refuse(
+                "PackageBuiltUnstated",
+                None,
+                "no package: m".into(),
+                EXIT_INTERNAL,
+            )
+        });
+        assert_eq!(code, format!("{:?}", ExitCode::from(EXIT_INTERNAL)));
+        assert_eq!(
+            out,
+            "{\"ok\":false,\"error\":{\"kind\":\"PackageBuiltUnstated\",\"id\":null,\"message\":\"no package: m\"}}\n"
+        );
+        assert_eq!(err, "aethelgard: no package: m\n");
+    }
+
+    /// `AET-WO-4429` D2: a gate that exited 70 forwards the refusal it
+    /// printed, as parsed, with why `verify` stopped on stderr. Any other
+    /// last line (a pass, a bare value, an error without a message) or none
+    /// leaves stdout empty (re-review 04:30Z).
+    #[test]
+    fn a_gate_s_exit_70_refusal_is_forwarded_unchanged() {
+        let seventy = format!("{:?}", ExitCode::from(EXIT_INTERNAL));
+        let why = "aethelgard: gate `simulate` exited 70\n".to_owned();
+        let run = |line: Option<&str>| {
+            let v = line.map(|l| serde_json::from_str::<Value>(l).unwrap());
+            crate::captured(|| internal_gate("simulate", v.as_ref().zip(line)))
+        };
+        let line = r#"{"ok":false,"error":{"kind":"MalformedSource","id":null,"message":"the register header is unusable"}}"#;
+        assert_eq!(
+            run(Some(line)),
+            (format!("{line}\n"), why.clone(), seventy.clone())
+        );
+        for other in [
+            None,
+            Some(r#"{"ok":true,"verdict":"pass"}"#),
+            Some("42"),
+            Some("null"),
+            Some(r#""x""#),
+            Some(r#"{"ok":false,"error":{"kind":"K"}}"#),
+        ] {
+            assert_eq!(
+                run(other),
+                (String::new(), why.clone(), seventy.clone()),
+                "{other:?}"
+            );
+        }
+    }
 
     /// `AET-WO-4420` BQ3: a twin gate's verdict that names no twin, or a malformed one, is refused; one that names
     /// it is read.

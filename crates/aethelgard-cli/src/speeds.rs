@@ -104,7 +104,12 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
     };
     let speeds_table = match aethelgard_ir::speeds::table() {
         Ok(t) => t,
-        Err(e) => return crate::emit(&Refusal::new(e.kind(), None, e.to_string()), 70),
+        Err(e) => {
+            return crate::refused(
+                &Refusal::new(e.kind(), None, e.to_string()),
+                crate::EXIT_INTERNAL,
+            );
+        }
     };
     // Nothing here bounds the copper: say so, and who does (adversarial 4).
     let capacitance = match aethelgard_eda::schematic::emit(&spec, &topology, &table) {

@@ -913,7 +913,7 @@ fn regulator(
                 .iter()
                 // a module on the MCU's own rail owns nothing: that
                 // regulator is the MCU's (adversarial F4)
-                .find(|m| m.supply == reg.output && m.supply != b.spec.mcu.supply)
+                .find(|m| m.supply == reg.output && aethelgard_ir::radio::own_rail(b.spec, m))
                 .map(|m| m.reference.clone());
             let own = |b: &mut Builder<'_>, ic: &str| {
                 if let Some(p) = b.parts.last_mut() {
