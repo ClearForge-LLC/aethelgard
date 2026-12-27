@@ -35,33 +35,33 @@ clocks: Python.PythonPeripheral @ sysbus 0x40010000
 resets_done: Python.PythonPeripheral @ sysbus 0x40020008
     size: 0x4
     initable: false
-    script: "request.value = 0x1fffffff"
+    script: "request.Value = 0x1fffffff"
 
 // XOSC.STATUS: section 8.2.8 (p511). STABLE, bit 31.
 xosc_status: Python.PythonPeripheral @ sysbus 0x40048004
     size: 0x4
     initable: false
-    script: "request.value = 0x80000000"
+    script: "request.Value = 0x80000000"
 
 // PLL_SYS.CS and PLL_USB.CS: section 8.6.5 (p535). LOCK, bit 31.
 pll_sys_cs: Python.PythonPeripheral @ sysbus 0x40050000
     size: 0x4
     initable: false
-    script: "request.value = 0x80000000"
+    script: "request.Value = 0x80000000"
 
 pll_usb_cs: Python.PythonPeripheral @ sysbus 0x40058000
     size: 0x4
     initable: false
-    script: "request.value = 0x80000000"
+    script: "request.Value = 0x80000000"
 
 // BOOTRAM.BOOTLOCK7: section 4.3.1 (p315). "The value returned on successful claim is 1 << n": always claimed.
 bootlock7: Python.PythonPeripheral @ sysbus 0x400E0828
     size: 0x4
     initable: false
-    script: "request.value = 0x80"
+    script: "request.Value = 0x80"
 
 // SIO.CPUID: section 3.1.11 (p58). Core 0.
 sio_cpuid: Python.PythonPeripheral @ sysbus 0xD0000000
     size: 0x4
     initable: false
-    script: "request.value = 0"
+    script: "request.Value = 0"

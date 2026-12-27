@@ -11,20 +11,20 @@
 # Hardware takes a few cycles to switch, and may briefly read all-0s; this model switches at once (an assumption).
 # Every other register reads back what was written.
 # The atomic aliases (datasheet section 2.1.3, PDF p24) are +0x1000 XOR, +0x2000 SET and +0x3000 CLR.
-if request.isInit:
+if request.IsInit:
     regs = {}
 else:
-    reg = request.offset & 0xfff
-    alias = (request.offset >> 12) & 3
-    if request.isRead:
+    reg = request.Offset & 0xfff
+    alias = (request.Offset >> 12) & 3
+    if not request.IsWrite:
         if reg == 0x38:
-            request.value = 1 << (regs.get(0x30, 0) & 3)
+            request.Value = 1 << (regs.get(0x30, 0) & 3)
         elif reg == 0x44:
-            request.value = 1 << (regs.get(0x3c, 0) & 1)
+            request.Value = 1 << (regs.get(0x3c, 0) & 1)
         else:
-            request.value = regs.get(reg, 0)
-    elif request.isWrite:
-        v = int(request.value) & 0xffffffff
+            request.Value = regs.get(reg, 0)
+    else:
+        v = int(request.Value) & 0xffffffff
         old = regs.get(reg, 0)
         if alias == 0:
             new = v
