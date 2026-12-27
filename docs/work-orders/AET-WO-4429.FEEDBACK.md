@@ -95,3 +95,36 @@ No CLI-level plant reaches a 70: `check pinout` always loads the H7 table, so ev
     - the enumeration test's `of` closure repeats `stopped`'s conversion, test code only.
 - `bash ci/prepush.sh`: green at `933ca2d6` (main `d9f8977f` merged), 21:22–23:48Z, "every step passed". The pushed head adds only this FEEDBACK line. Main had moved to `b814bff5` (#552, #553, #555); none of it touches `crates/`, `ci/` or `.github/`, so it is not merged (the 2026-12-26 ruling: CI judges the merge).
 - `AET-WO-4428`'s queued prepush at `bb893e2d`: green, 18:39–22:02Z. It found nothing, so nothing is added.
+
+### F7. The review round (architect 2026-12-27T00:40Z): B1, D1, D2 and two nits
+
+- **B1 (blocking):** the tests called `refused_to` directly, so a silenced `refused` survived them.
+  - Now every printer (`emit`, `diagnose`, and through them `refused`, `refused_as` and `stopped`) writes through `on_streams`. Under a test's `captured` it writes to buffers instead.
+  - The contract tests drive the real `refused` and `stopped`. Two new verify tests drive the real `refuse` and `internal_gate`.
+  - **Killed (each run's failing tests read):**
+    - the review's plant, `refused` silent at 70: stdout `""`, in `a_refused_70_prints_its_refusal_and_its_reason` and `every_exit_70_refusal_keeps_the_contract`;
+    - `stopped` calling `emit` instead of `refused`: the enumeration and the scan;
+    - `verify::refuse` given `""` as its message: stderr `aethelgard: \n`, in `verify_s_refusal_at_70_prints_its_json_and_its_message`.
+  - **Rerun against the new tests, all still killed:**
+    - the five F4 mutants in the script: rule skipped, rule at every exit, acknowledgement internal dropped, speeds bypass, campaign stop bypass;
+    - by hand, `own_rail` always false: killed by the same three `validate_cli` tests.
+- **D1, ruled "print it":**
+  - `emit`'s vendored-library failure (`main.rs` `emit_design`) and `generate`'s internal error (`main.rs` `generated`) now refuse by `library_unusable` and `generator_input_unusable` through `refused`, with the error's own kind.
+  - The test pins `LibraryCorrupt` for a missing library file and `MalformedSource` for a register header.
+  - Their messages keep the old stderr words, held by `d1_refuses_in_its_old_words`. A mutant of the library message is killed by it.
+  - Both are removed from the README's nothing-on-stdout list.
+  - `verify` reaches the second site too: `verify.rs:2317` calls `crate::generated` and returns its code. I read that path; no test drives it.
+- **D2, ruled "forward it when it's in hand":** `gate()` already held the child's stdout (`out.stdout`), so no plumbing was added.
+  - At a gate's 70, `internal_gate` forwards the gate's last stdout line byte for byte (a `RawValue`), through `refused_as`, with `gate `<name>` exited 70` as the stderr reason.
+  - A gate that printed nothing leaves stdout empty.
+  - Held by `a_gate_s_exit_70_refusal_is_forwarded_unchanged`. Dropping the forward is killed (stdout `""`).
+- **What moves** (only a corrupted build reaches any of it):
+  - `emit` and `generate` print a JSON refusal on stdout at those 70s, with stderr unchanged;
+  - `verify` forwards a gate's 70 refusal on stdout.
+- **Not held by a test:** the call sites. Reverting the two D1 sites or `gate()`'s 70 arm to `diagnose` would pass, as in #550 F6. The mappings and printers they call are held.
+- **Nit 2:** the scan's doc comment now states its limits. It reads a refusal only by a first argument spelled `&Refusal…`, `&r` or `&refusal`, and does not judge a diagnose-only `ExitCode::from(70)`.
+- **Nit 1:** `own_rail` sits above `references`' doc comment, which `references` keeps again.
+- **Checks run before `ci/prepush.sh`:**
+  - workspace clippy `-D warnings` and fmt;
+  - bin unit tests 336/336; `validate_cli` 27, `solve_cli` 18, `mcp_tier1` 23;
+  - the RUL-23 ratchet 10, the ir radio unit tests 3, and the route guard.

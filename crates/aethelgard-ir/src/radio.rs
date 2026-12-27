@@ -512,9 +512,6 @@ fn refuse(
 
 // ---------------------------------------------------------------- names
 
-/// Every reference a radio module declares: its own, its enable resistor
-/// and capacitor, its strap resistors (in pin order), then its decoupling,
-/// in document order.
 /// Whether `m` is on a rail of its own, not the MCU's: the one test of the
 /// supply gate's load, the power schematic's owner, the boot line's
 /// monitor clauses and the off-domain rule (`AET-WO-4429`, from #550 F8).
@@ -522,6 +519,9 @@ pub fn own_rail(spec: &Specification, m: &RadioModule) -> bool {
     m.supply != spec.mcu.supply
 }
 
+/// Every reference a radio module declares: its own, its enable resistor
+/// and capacitor, its strap resistors (in pin order), then its decoupling,
+/// in document order.
 pub(crate) fn references(spec: &Specification) -> Vec<&str> {
     let mut out = Vec::new();
     for m in spec.declared_radio_modules() {

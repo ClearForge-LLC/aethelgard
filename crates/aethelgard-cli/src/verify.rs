@@ -932,10 +932,10 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
                 u8::try_from(code).unwrap_or(EXIT_TOOL_ERROR),
             ))
         }
-        EXIT_INTERNAL_I32 => {
-            crate::diagnose(&format!("gate `{name}` exited 70"));
-            Err(ExitCode::from(EXIT_INTERNAL))
-        }
+        EXIT_INTERNAL_I32 => Err(internal_gate(
+            name,
+            String::from_utf8_lossy(&out.stdout).lines().last(),
+        )),
         other => Err(refuse(
             "ToolError",
             Some("aethelgard"),
@@ -946,6 +946,21 @@ fn gate(name: &'static str, args: Vec<OsString>) -> Result<Ran, ExitCode> {
 }
 
 const EXIT_INTERNAL_I32: i32 = EXIT_INTERNAL as i32;
+
+/// `AET-WO-4429` D2 (review, ruled 2026-12-27T00:40Z): a gate that exited 70
+/// stops `verify` at 70. The refusal it printed, if any, its last line, is
+/// forwarded on stdout byte for byte; its own stderr was copied already, and
+/// `verify` adds why it stopped.
+fn internal_gate(name: &str, last: Option<&str>) -> ExitCode {
+    let why = format!("gate `{name}` exited 70");
+    match last.map(|l| serde_json::value::RawValue::from_string(l.to_owned())) {
+        Some(Ok(refusal)) => crate::refused_as(&refusal, &why, EXIT_INTERNAL),
+        _ => {
+            crate::diagnose(&why);
+            ExitCode::from(EXIT_INTERNAL)
+        }
+    }
+}
 
 /// Why a gate whose line counts nothing judged nothing, when the line does
 /// not say (`AET-WO-2306`).
@@ -3456,6 +3471,54 @@ fn proof_and_boot_gates(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `AET-WO-4429` (review B1): `verify`'s own refusal keeps the exit-70
+    /// contract through the real printer: its JSON on stdout and its own
+    /// message on stderr.
+    #[test]
+    fn verify_s_refusal_at_70_prints_its_json_and_its_message() {
+        let (out, err, code) = crate::captured(|| {
+            refuse(
+                "PackageBuiltUnstated",
+                None,
+                "no package: m".into(),
+                EXIT_INTERNAL,
+            )
+        });
+        assert_eq!(code, format!("{:?}", ExitCode::from(EXIT_INTERNAL)));
+        assert_eq!(
+            out,
+            "{\"ok\":false,\"error\":{\"kind\":\"PackageBuiltUnstated\",\"id\":null,\"message\":\"no package: m\"}}\n"
+        );
+        assert_eq!(err, "aethelgard: no package: m\n");
+    }
+
+    /// `AET-WO-4429` D2: a gate that exited 70 forwards the refusal it
+    /// printed byte for byte, with why `verify` stopped on stderr; a gate
+    /// that printed none leaves stdout empty.
+    #[test]
+    fn a_gate_s_exit_70_refusal_is_forwarded_unchanged() {
+        let line = r#"{"ok":false,"error":{"kind":"MalformedSource","id":null,"message":"the register header is unusable"}}"#;
+        let (out, err, code) = crate::captured(|| internal_gate("simulate", Some(line)));
+        let seventy = format!("{:?}", ExitCode::from(EXIT_INTERNAL));
+        assert_eq!(
+            (out, err, code.clone()),
+            (
+                format!("{line}\n"),
+                "aethelgard: gate `simulate` exited 70\n".to_owned(),
+                seventy.clone()
+            )
+        );
+        let (out, err, code) = crate::captured(|| internal_gate("simulate", None));
+        assert_eq!(
+            (out, err, code),
+            (
+                String::new(),
+                "aethelgard: gate `simulate` exited 70\n".to_owned(),
+                seventy
+            )
+        );
+    }
 
     /// A file of this test's own, written with `text`, and its sha256.
     fn planted(name: &str, text: &str) -> (PathBuf, String) {

@@ -3895,13 +3895,9 @@ pub(crate) fn refused(refusal: &Refusal, code: u8) -> ExitCode {
 
 /// [`refused`] for a refusal of another shape (`verify`'s), with its message.
 pub(crate) fn refused_as(report: &impl Serialize, message: &str, code: u8) -> ExitCode {
-    ExitCode::from(refused_to(
-        &mut io::stdout().lock(),
-        &mut io::stderr(),
-        report,
-        message,
-        code,
-    ))
+    ExitCode::from(on_streams(|out, err| {
+        refused_to(out, err, report, message, code)
+    }))
 }
 
 /// `AET-WO-4429` (ii), ruled 2026-12-26T21:12Z: the one rule for what a
@@ -3911,8 +3907,8 @@ pub(crate) fn refused_as(report: &impl Serialize, message: &str, code: u8) -> Ex
 /// table). Every refusal the CLI prints comes here (`stopped`, `refused`,
 /// `verify`'s and `campaign`'s `refuse`).
 fn refused_to(
-    out: &mut impl Write,
-    err: &mut impl Write,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
     report: &impl Serialize,
     message: &str,
     code: u8,
@@ -4523,8 +4519,7 @@ fn emit_design(file: &Path, out: &Path) -> ExitCode {
     let emission = match aethelgard_eda::schematic::emit(&spec, &topology, &table) {
         Ok(e) => e,
         Err(err @ aethelgard_eda::schematic::EmitError::Library(_)) => {
-            diagnose(&format!("the vendored library is unusable: {err}"));
-            return ExitCode::from(EXIT_INTERNAL);
+            return refused(&library_unusable(&err), EXIT_INTERNAL);
         }
         Err(err) => {
             return emit(
@@ -4640,6 +4635,27 @@ fn emit_design(file: &Path, out: &Path) -> ExitCode {
     )
 }
 
+/// `AET-WO-4429` D1 (review, ruled 2026-12-27T00:40Z): `emit`'s vendored
+/// library failing its own check is refused by its kind, as `prove --spec`
+/// refuses it, not only named on stderr.
+fn library_unusable(err: &aethelgard_eda::schematic::EmitError) -> Refusal {
+    Refusal::new(
+        err.kind(),
+        None,
+        format!("the vendored library is unusable: {err}"),
+    )
+}
+
+/// `AET-WO-4429` D1: `generate`'s vendored input failing its own check, by
+/// its kind and `id`, as [`library_unusable`].
+fn generator_input_unusable(err: &aethelgard_cli::generate::GenerateError) -> Refusal {
+    Refusal::new(
+        err.kind(),
+        err.id(),
+        format!("a vendored generator input is unusable: {err}"),
+    )
+}
+
 /// Everything `generate` writes for a solved specification, and the sha256
 /// of the topology. Every refusal is printed here; the caller gets its exit
 /// code.
@@ -4651,8 +4667,7 @@ fn generated(
     let files = match aethelgard_cli::generate::tree(spec, topology, table) {
         Ok(files) => files,
         Err(err) if err.internal() => {
-            diagnose(&format!("a vendored generator input is unusable: {err}"));
-            return Err(ExitCode::from(EXIT_INTERNAL));
+            return Err(refused(&generator_input_unusable(&err), EXIT_INTERNAL));
         }
         Err(err) => {
             return Err(emit(
@@ -4767,16 +4782,11 @@ fn undeclared(path: &'static str) -> run::Stop {
 /// Writes exactly one JSON line to stdout. A report that cannot be written
 /// exits 70, never the code the report would have carried.
 fn emit(report: &impl Serialize, code: u8) -> ExitCode {
-    ExitCode::from(emit_to(
-        &mut io::stdout().lock(),
-        &mut io::stderr(),
-        report,
-        code,
-    ))
+    ExitCode::from(on_streams(|out, err| emit_to(out, err, report, code)))
 }
 
 /// [`emit`] on `out`, with its diagnostic on `err`.
-fn emit_to(out: &mut impl Write, err: &mut impl Write, report: &impl Serialize, code: u8) -> u8 {
+fn emit_to(out: &mut dyn Write, err: &mut dyn Write, report: &impl Serialize, code: u8) -> u8 {
     let written = serde_json::to_writer(&mut *out, report)
         .map_err(io::Error::from)
         .and_then(|()| out.write_all(b"\n"))
@@ -4792,11 +4802,47 @@ fn emit_to(out: &mut impl Write, err: &mut impl Write, report: &impl Serialize, 
 
 /// Diagnostics go to stderr; a closed stderr is not worth a panic.
 fn diagnose(message: &str) {
-    diagnose_to(&mut io::stderr(), message);
+    on_streams(|_, err| diagnose_to(err, message));
 }
 
-fn diagnose_to(err: &mut impl Write, message: &str) {
+fn diagnose_to(err: &mut dyn Write, message: &str) {
     let _ = writeln!(err, "aethelgard: {message}");
+}
+
+#[cfg(test)]
+thread_local! {
+    /// What this thread prints, while a test's [`captured`] runs.
+    static CAPTURED: std::cell::RefCell<Option<(Vec<u8>, Vec<u8>)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` on stdout and stderr: every printer above goes through here, so
+/// a test can read what the real `refused`, `stopped`, `emit` and
+/// `diagnose` print (`AET-WO-4429` review B1).
+fn on_streams<T>(f: impl FnOnce(&mut dyn Write, &mut dyn Write) -> T) -> T {
+    #[cfg(test)]
+    {
+        if let Some((mut out, mut err)) = CAPTURED.with_borrow_mut(Option::take) {
+            let r = f(&mut out, &mut err);
+            CAPTURED.with_borrow_mut(|c| *c = Some((out, err)));
+            return r;
+        }
+    }
+    f(&mut io::stdout().lock(), &mut io::stderr())
+}
+
+/// Runs `f` with this thread's stdout and stderr captured: (stdout,
+/// stderr, the exit code as `ExitCode`'s `Debug`).
+#[cfg(test)]
+pub(crate) fn captured(f: impl FnOnce() -> ExitCode) -> (String, String, String) {
+    CAPTURED.with_borrow_mut(|c| *c = Some((Vec::new(), Vec::new())));
+    let code = f();
+    let (out, err) = CAPTURED.with_borrow_mut(Option::take).unwrap();
+    (
+        String::from_utf8(out).unwrap(),
+        String::from_utf8(err).unwrap(),
+        format!("{code:?}"),
+    )
 }
 
 #[cfg(test)]
@@ -4829,15 +4875,14 @@ mod tests {
         assert!(mcu_pin_table("STM32H753ZITx").is_ok());
     }
 
-    /// [`refused_to`] on buffers: (stdout, stderr, exit).
-    fn printed(r: &Refusal, code: u8) -> (String, String, u8) {
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let exit = refused_to(&mut out, &mut err, r, &r.error.message, code);
-        (
-            String::from_utf8(out).unwrap(),
-            String::from_utf8(err).unwrap(),
-            exit,
-        )
+    /// What the real [`refused`] prints for `r` at `code`: (stdout, stderr,
+    /// exit), through [`captured`] (review B1: never `refused_to` alone).
+    fn printed(r: &Refusal, code: u8) -> (String, String, String) {
+        captured(|| refused(r, code))
+    }
+
+    fn exit(code: u8) -> String {
+        format!("{:?}", ExitCode::from(code))
     }
 
     /// `AET-WO-4429` (ii): a refused exit 70 prints its JSON refusal on
@@ -4848,25 +4893,36 @@ mod tests {
         let line = format!("{}\n", serde_json::to_string(&r).unwrap());
         assert_eq!(
             printed(&r, EXIT_INTERNAL),
-            (line.clone(), "aethelgard: m\n".to_owned(), EXIT_INTERNAL)
+            (
+                line.clone(),
+                "aethelgard: m\n".to_owned(),
+                exit(EXIT_INTERNAL)
+            )
         );
         for code in [EXIT_INVALID_SPEC, EXIT_UNREADABLE, EXIT_FAIL] {
-            assert_eq!(printed(&r, code), (line.clone(), String::new(), code));
+            assert_eq!(printed(&r, code), (line.clone(), String::new(), exit(code)));
         }
     }
 
-    /// `AET-WO-4429` step 0, group B: every refusal the CLI makes at exit 70
-    /// that a test can build keeps the contract. None is reachable without a
-    /// corrupted build; the rest (`board_tree`'s, the parts and speeds
-    /// tables', `verify`'s package and ledger steps) reach [`refused_to`] by
-    /// construction, which `every_refusal_at_a_varying_code_takes_the_rule`
-    /// holds.
+    /// `AET-WO-4429` step 0, group B, and D1: every refusal the CLI makes at
+    /// exit 70 that a test can build, printed by the printer its path uses
+    /// (`stopped` for a `Stop`, `refused` for a refusal), keeps the
+    /// contract. None is reachable without a corrupted build; the rest
+    /// (`board_tree`'s, the parts and speeds tables', `verify`'s package
+    /// and ledger steps) reach the same printers by construction, which
+    /// `every_refusal_at_a_varying_code_takes_the_rule` backs.
     #[test]
     fn every_exit_70_refusal_keeps_the_contract() {
         use aethelgard_svd_hal::PinTableError as P;
         use aethelgard_svd_hal::cmsis::RegisterError as R;
-        let of = |s: run::Stop| (Refusal::new(s.kind, s.id.as_deref(), s.message), s.code);
-        let built = [
+        let malformed = || R::MalformedSource { detail: "d".into() };
+        let stops = [
+            twin_stop(aethelgard_twin::TwinError::Register(malformed())),
+            pinout::refused(aethelgard_pincheck::Refusal::UnsupportedPart {
+                part: "STM32F405RGTx".into(),
+            }),
+        ];
+        let refusals = [
             pin_table_refusal("STM32H753ZITx", &P::MalformedSource { detail: "d".into() }),
             pin_table_refusal(
                 "STM32H753ZITx",
@@ -4877,31 +4933,80 @@ mod tests {
                 },
             ),
             ledger_unbuilt(&aethelgard_cli::ledger::LedgerError::Fields("f".into())),
-            of(twin_stop(aethelgard_twin::TwinError::Register(
-                R::MalformedSource { detail: "d".into() },
-            ))),
-            of(pinout::refused(
-                aethelgard_pincheck::Refusal::UnsupportedPart {
-                    part: "STM32F405RGTx".into(),
-                },
-            )),
+            (
+                library_unusable(&aethelgard_eda::schematic::EmitError::Library(
+                    aethelgard_eda::library::LibraryError::MissingFile { path: "p" },
+                )),
+                EXIT_INTERNAL,
+            ),
+            (
+                generator_input_unusable(&aethelgard_cli::generate::GenerateError::Twin(
+                    aethelgard_twin::TwinError::Register(malformed()),
+                )),
+                EXIT_INTERNAL,
+            ),
         ];
-        for (r, code) in &built {
+        let mut seen = Vec::new();
+        for s in stops {
+            assert_eq!(s.code, EXIT_INTERNAL, "{}", s.kind);
+            let (kind, message) = (s.kind, s.message.clone());
+            seen.push((kind, message, captured(|| stopped(s))));
+        }
+        for (r, code) in &refusals {
             assert_eq!(*code, EXIT_INTERNAL, "{}", r.error.kind);
-            let (out, err, exit) = printed(r, *code);
-            assert_eq!(exit, EXIT_INTERNAL);
+            seen.push((r.error.kind, r.error.message.clone(), printed(r, *code)));
+        }
+        for (kind, message, (out, err, code)) in seen {
+            assert_eq!(code, exit(EXIT_INTERNAL), "{kind}");
+            assert_eq!(out.lines().count(), 1, "{kind}: {out:?}");
             let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-            assert_eq!(out.lines().count(), 1, "{out}");
-            assert_eq!(v["ok"], false);
-            assert_eq!(v["error"]["kind"], r.error.kind);
-            assert_eq!(err, format!("aethelgard: {}\n", r.error.message));
+            assert_eq!(
+                (&v["ok"], &v["error"]["kind"]),
+                (&false.into(), &kind.into())
+            );
+            assert_eq!(v["error"]["message"], message);
+            assert_eq!(err, format!("aethelgard: {message}\n"), "{kind}");
         }
     }
 
-    /// `AET-WO-4429`: no refusal reaches stdout around the rule. Every
-    /// `emit(` of a refusal names a fixed exit that is not `70`; a refusal at
-    /// a code that varies goes through `refused` or `stopped`, and nothing
-    /// is emitted at `70` directly.
+    /// `AET-WO-4429` D1: the two sites that now refuse keep their stderr
+    /// words, and say their kind on stdout.
+    #[test]
+    fn d1_refuses_in_its_old_words() {
+        let lib = library_unusable(&aethelgard_eda::schematic::EmitError::Library(
+            aethelgard_eda::library::LibraryError::MissingFile { path: "p" },
+        ));
+        let gen_ = generator_input_unusable(&aethelgard_cli::generate::GenerateError::Twin(
+            aethelgard_twin::TwinError::Register(
+                aethelgard_svd_hal::cmsis::RegisterError::MalformedSource { detail: "d".into() },
+            ),
+        ));
+        assert_eq!(
+            [
+                (lib.error.kind, lib.error.message.as_str()),
+                (gen_.error.kind, gen_.error.message.as_str())
+            ],
+            [
+                (
+                    "LibraryCorrupt",
+                    "the vendored library is unusable: pinned `p` is absent from aethelgard-kicad-lib: a corrupted build"
+                ),
+                (
+                    "MalformedSource",
+                    "a vendored generator input is unusable: malformed register source: d"
+                )
+            ]
+        );
+    }
+
+    /// `AET-WO-4429`: a backstop, not the contract's test (that is the two
+    /// above, through the real printers). Every `emit(` of a refusal names a
+    /// fixed exit that is not `70`; a refusal at a code that varies goes
+    /// through `refused` or `stopped`, and nothing is emitted at `70`
+    /// directly. Its limits: a refusal is recognised only by a first
+    /// argument spelled `&Refusal…`, `&r` or `&refusal`, and a bare
+    /// `ExitCode::from(70)` after `diagnose` (a diagnose-only site) is not
+    /// judged.
     #[test]
     fn every_refusal_at_a_varying_code_takes_the_rule() {
         let fixed = [
