@@ -66,7 +66,7 @@ The rule: distinct registers, with the atomic aliases folded into their base reg
 - **Stubbed ROM functions: 2,** the lookup and `bootrom_state_reset` (rows 14–15).
 - **Touched and unmapped: 36 registers,** 3 of them read (A1).
 
-**12 stubs in all,** against the WO's stop at about 40. Prediction S1.2 (12–30) holds at its low end.
+**12 stubs in all,** against the WO's stop at about 40. Prediction S1.2 said 12–30 stubbed registers: 12 stubs hits it, but the 10 registers alone fall just under it.
 
 **The platform is 67 lines** (`rp2350.repl`), plus `twin/clocks.py` (37 lines) and `twin/stubrom.py`.
 

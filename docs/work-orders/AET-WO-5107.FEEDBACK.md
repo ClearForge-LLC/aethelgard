@@ -13,8 +13,59 @@ Builder aet3310. Kickoff 2026-12-26 23:55Z. Branch `wo/aet-5107-rp2350-twin` fro
 ## Findings
 
 - **F1, run 4 (lock 04:02Z) ran no code.** The Python stubs used `request.value` and `request.isInit`. Renode 1.17's `PythonRequest` has only the PascalCase names (`Value`, `Offset`, `IsInit`, `IsWrite`), which the repo's board files already use. Every case stopped at the first stub read. Fixed in `4bfc7b3e`; run 4's output is kept in the run dir as `out-run4/`. Lesson: copy the attribute names from a stub already in the repo, not from memory.
+- **F2, run 5 (lock 05:33Z): `hello_uart` prints `AB Hello, UART!\n`** (`spike/5107/twin/run5/nodcp-e1.uart`, `nodcp-e0.uart`). This is a direct-entry boot on the stub ROM, with the no-DCP build. `spike/5107/TWIN.md` has the case table, the stub table, the count and the follow-ups.
+- **F3, the unmodified build stops at its DCP instruction.** `mrc p4` at `0x10000f2c`, in `runtime_init_per_core_enable_coprocessors`, escalates to HardFault (`hello-e1`, `hello-e0`). The no-DCP build only sets `PICO_RUNTIME_SKIP_INIT_PER_CORE_ENABLE_COPROCESSORS=1`, an SDK option (`INPUTS.md`). Follow-up F-3 in TWIN.md.
+- **F4, the PC hook case is inconclusive.** `cpu AddHook … "self.PC = 0x10000f30"` was refused: "expected RegisterValue, got int". The no-DCP build answers the same question, so it was not re-run. A later hook would wrap the value, e.g. `self.PC = RegisterValue.Create(…, 32)`; that form is untried.
+- **F5, the UART's atomic aliases are unmapped.** `uart_init` writes `UARTLCR_H` through the XOR alias `0x4007102C`, which is dropped, so Renode's PL011 stays at WLEN 0 and warns. It still sends whole bytes. Recorded as TWIN.md row 4, A3 and P-1. Not fixed: it would take another lock turn and isn't needed for the acceptance.
+- **F6, `SUMMARY.txt`'s value grep matches nothing.** Its `^0x…$` pattern misses Renode's output lines, so the probe and dump lines are empty. The values are in each case's `.log`, and TWIN.md reads them from there. Fix the grep before reusing `run-boot.sh`.
+- **F7, `a4-cpacr` narrows step 0's confound.** With CPACR written `0xc000` first, the A4 lookup still faults at its first CP7 instruction (`0x8c`); r1 = 4 shows the Secure lookup flag. CPACR was not read back (TWIN.md).
 
-## Handoff (parked 2026-12-27 at about 00:45Z)
+## Deviations for the architect
+
+- **D-1, the NS SCB alias is not in the platform.** The WO lists "the NS SCB alias" for `rp2350.repl`. Only the bootrom writes it (`0xE002ED88`, `STEP0.md`). The direct-entry run never touches it, and its absence is not in the run's unmapped list. Modelling it would be a stub with no caller. TWIN.md row 2 says so. **Lean:** leave it out; it belongs with F-1 and F-2, when a bootrom boot is attempted.
+- **D-2, "hello_uart prints" is the no-DCP build.** That is pico-examples' `hello_uart` source with one SDK option. The unmodified build stops at the DCP (F3). **Lean:** accept, with F-3 recorded. The other way is a DCP stub in Renode, which is a source change, or a PC hook (F4), which would be a second lock turn.
+
+## Predictions scored
+
+| # | Prediction | Score | Evidence |
+|---|---|---|---|
+| S0.1 | the bootless case faults in `runtime_init`'s first ROM lookup, not in crt0 | **hit** | STEP0.md, `norom` |
+| S0.2 | `0xeffffffe` is a lockup value; CFSR non-zero, HFSR FORCED | **hit** | CFSR `0x00020000`, HFSR `0x40000000` |
+| S0.3 | the cause is the empty ROM table, not a peripheral poll | **hit** | `ldrh` at `0x16` reads 0, then `bx 0` |
+| S1.1 | with the A4 bootrom, direct entry reaches `main` before the bootrom boot does; the bootrom path needs OTP, QMI and boot-path registers | **miss** | neither reached `main`. Direct entry faults at the A4 lookup's CP7 instruction (`a4-cpacr`); the boot path stops at the SAU_RBAR check (STEP0.md), long before OTP or QMI. `main` was reached only on the stub ROM |
+| S1.2 | prints with 12–30 stubs; the bootrom path needs more than 40 and is the one that stops | **half** | prints with 12 stubs, of which 10 are registers: inside the range if the 2 ROM functions count, just under it if they don't (TWIN.md, the count). The bootrom path does stop, but on Renode gaps (F-1, F-2), not on a stub count |
+| S1.3 | no Renode source change for direct entry; the bootrom path may need one, for the NS SCB alias | **half** | direct entry needed none. The bootrom path needs two, F-1 and F-2, and the NS alias write only logs a warning |
+| S1.4 | the platform is 40–80 lines | **hit** | 67 |
+
+**Where the model was wrong:** I expected the bootrom to fail on missing peripherals (OTP, QMI), as an ST part fails on its clock tree. It failed on core features (SAU masking and the coprocessors) before it touched a peripheral. A second-vendor part's first blocker can sit in the core model, not the peripheral list.
+
+## Every stub
+
+The full table, with each section and what each skips, is TWIN.md. Twelve stubs:
+1. `CLK_REF_CTRL` and 2. `CLK_REF_SELECTED`: §8.1.7, `twin/clocks.py`.
+3. `CLK_SYS_CTRL` and 4. `CLK_SYS_SELECTED`: §8.1.7, `twin/clocks.py`.
+5. `RESETS.RESET_DONE` = `0x1fffffff`: §7.5.3.
+6. `XOSC.STATUS` = STABLE: §8.2.8.
+7. `PLL_SYS.CS` and 8. `PLL_USB.CS` = LOCK: §8.6.5.
+9. `BOOTRAM.BOOTLOCK7` = `0x80`: §4.3.1.
+10. `SIO.CPUID` = 0: §3.1.11.
+11. The ROM lookup (only `'SR'`): §5.4.1, `twin/stubrom.py`.
+12. `bootrom_state_reset`, a no-op: §5.4.8.1, `twin/stubrom.py`.
+
+The rest of the CLOCKS block is storage (§8.1.7), counted once and not as a stub. 36 more registers are touched and left unmapped (TWIN.md, A1).
+
+## Gates
+
+- **The route:** `ci/route.sh check ci/docs-tests.tsv` ok, and `ci/test-route.sh` all passed. The diff (`b814bff5..HEAD`) classifies as code, under `spike/5107/` and this file only: records routed as code (ruling 00:35Z).
+- **No crate, `ci/`, board or Renode change.** No datasheet PDF or its text is committed: only page numbers and short phrases.
+- **Hashes:** the run's `INPUTS.sha256` (`spike/5107/twin/run5/`) matches the committed `rp2350.repl`, `twin/clocks.py` and `twin/run-boot.sh`. `twin/stubrom.py` regenerates `stubrom.bin` to its recorded hash, `9fff14b9…`.
+- **Reduction pass (diff):** −142 net · 2 duplicates removed · 0 dead paths removed · 0 protected kept · 1 finding below.
+  - **The duplicates:**
+    - `twin/step0/rp2350-min.repl` was byte-identical to `spike/5104/twin/rp2350-min.repl`, which STEP0.md now cites.
+    - The four `run5/*.trace.tail` files repeated the last 30 PCs already in `SUMMARY.txt` and the full traces.
+  - **The finding:** `run-boot.sh`'s `hello-hook` case is dead as written (F4). It is kept because the committed script must match the hash of the script that ran.
+
+## Handoff (parked 2026-12-27 at about 00:45Z; kept as a note per the 00:45Z ruling, superseded above)
 
 - **Local head:** this commit, on `wo/aet-5107-rp2350-twin`. Nothing is pushed, and no token is held.
 - **Done:**

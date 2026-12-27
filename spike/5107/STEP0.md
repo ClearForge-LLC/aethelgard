@@ -1,6 +1,6 @@
 # AET-WO-5107 step 0: the fault after `CPUID`, named before any change
 
-**Run:** `twin/run-diag.sh` (a copy of the driver that ran) on 5104's platform `twin/step0/rp2350-min.repl` (sha256 `92b0989c…26de8`), unchanged, with `SIO.CPUID` tagged 0. It was one container through `capped-run` (6 GiB, swap 0, 4096 tasks), under the full-suite lock. It was queued at 00:43Z, took the lock at 01:51Z and finished in under a minute. Logs and traces are in `twin/step0/` (`run3.log` is the driver's own output).
+**Run:** `twin/run-diag.sh` (a copy of the driver that ran) on 5104's platform `spike/5104/twin/rp2350-min.repl` (sha256 `92b0989c…26de8`), unchanged, with `SIO.CPUID` tagged 0. It was one container through `capped-run` (6 GiB, swap 0, 4096 tasks), under the full-suite lock. It was queued at 00:43Z, took the lock at 01:51Z and finished in under a minute. Logs and traces are in `twin/step0/` (`run3.log` is the driver's own output).
 
 **Inputs:** `hello_uart.elf` `98f9171d…76cfbc`, `hello_uart.bin` `417cff64…f1cc39`, and `bootrom-combined.bin` `c5f9c48c…9c84bc` (A4). They are the 5104 builds, listed in `spike/5104/INPUTS.md`. The disassembly below comes from the Arm GNU toolchain's 14.2.rel1 `objdump`, run over those files.
 
