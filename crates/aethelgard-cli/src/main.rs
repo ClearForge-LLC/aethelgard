@@ -2973,6 +2973,19 @@ fn simulate_with(
         report.not_at_rest =
             aethelgard_twin::rest::not_at_rest(&r.topology, &r.image.identity.checks);
     }
+    // A guarded run's release and ledger, and which twin Renode loaded (`AET-WO-4420` BQ3): the verdict's and a
+    // foreign archive's alike.
+    let tviburi = release.map(|l| verdict::TviburiReport {
+        release: l.bound.release,
+        ledger: l.bound.ledger,
+        guarded: booted
+            .as_ref()
+            .and_then(|b| b.guarded.as_ref())
+            .map(|g| g.guarded.clone().into_iter().collect())
+            .unwrap_or_default(),
+        entries: booted.as_ref().map(|b| b.twin.clone()).unwrap_or_default(),
+    });
+    let twin = verdict::Twin::of(tviburi.as_ref());
     if let (Some(report), Some((d, archive)), Some((_, capture, _)), Some(r)) =
         (foreign_report.as_mut(), &declared, &timeline, &ready)
     {
@@ -3033,6 +3046,9 @@ fn simulate_with(
                         ),
                     ],
                     r.virtual_ns,
+                    &twin,
+                    tool.sha256.as_deref(),
+                    tviburi.as_ref(),
                 )?)
             }
             _ => None,
@@ -3128,21 +3144,14 @@ fn simulate_with(
     // A test's hang guard is on the verdict, a boot's or a load's
     // (`AET-WO-1919` (2)), so no run with one passes for a run without
     // (`simulate --wall-bound-ms`).
-    v.tviburi = release.map(|l| verdict::TviburiReport {
-        release: l.bound.release,
-        ledger: l.bound.ledger,
-        guarded: booted
-            .as_ref()
-            .and_then(|b| b.guarded.as_ref())
-            .map(|g| g.guarded.clone().into_iter().collect())
-            .unwrap_or_default(),
-    });
+    v.tviburi = tviburi;
     v.wall_bound_ms = (bounds.wall != default)
         .then(|| u64::try_from(bounds.wall.as_millis()).unwrap_or(u64::MAX));
     if let Some(r) = &ready {
         // `validate` read the topology's parts already, so the table is there.
         v.lifecycle = r.topology.lifecycle_banner().unwrap_or_default();
     }
+    v.twin = Some(twin);
     // What judged the boot, as each tool reported it (`AET-WO-2205` §1.1).
     if let Some(build) = build.filter(|_| ready.is_some()) {
         use aethelgard_chaos::campaign::{ENGINE, RENODE};
@@ -3176,12 +3185,6 @@ fn simulate_with(
         ));
     }
     v.tools.extend(tools);
-    // A guarded run's release and ledger judged it too (`AET-WO-4417d2c`).
-    if let Some(t) = &v.tviburi {
-        use aethelgard_chaos::campaign::{TVIBURI, TVIBURI_LEDGER};
-        v.tools.push((TVIBURI, t.release.clone()));
-        v.tools.push((TVIBURI_LEDGER, t.ledger.clone()));
-    }
     v.tools.sort();
     Ok(v)
 }
@@ -3200,6 +3203,8 @@ struct Booted {
     /// as its `platform` (Q2, ruled 2026-11-30T11:37Z): what ran, never the
     /// stock file's. `None` for a stock run, whose archive names its input.
     guarded_sha256: Option<String>,
+    /// A guarded run's twin entries, in load order (`AET-WO-4420` Amendment 1); none for a stock run.
+    twin: Vec<verdict::TwinEntry>,
 }
 
 impl Booted {
@@ -3248,6 +3253,17 @@ fn analog_pass(
             format!("cannot write the booted platform: {e}"),
         )
     })?;
+    let twin = match (&guarded, guard) {
+        (Some(g), Some((_, release))) => tviburi::stock_files(&renode_tool()?.root)
+            .and_then(|stock| tviburi::entries(release, &g.loaded, &stock))
+            .map_err(|message| run::Stop {
+                code: EXIT_TOOL_UNAVAILABLE,
+                kind: "TviburiUnbound",
+                id: Some(aethelgard_twin::tviburi::DIR.to_owned()),
+                message,
+            })?,
+        _ => Vec::new(),
+    };
     let guarded = match (guarded, guard) {
         (Some(g), Some((_, release))) => Some(aethelgard_cli::records::GuardedRun {
             overlay: overlay_copy(&scratch.tool, &release.overlay)?,
@@ -3263,6 +3279,7 @@ fn analog_pass(
             instances,
             guarded,
             guarded_sha256,
+            twin,
         },
     ))
 }
@@ -5196,6 +5213,7 @@ mod tests {
                 .to_owned(),
             guarded: Default::default(),
             own: own.to_owned(),
+            loaded: Vec::new(),
         };
         assert!(none_left(&g("tviburiRcc:\n    hseFrequency: 8000000\n")).is_ok());
         let left = none_left(&g("// rcc: a comment\nrcc:\n    x: 1\nspi1: @ rcc\n"))
@@ -5257,6 +5275,7 @@ mod tests {
             instances: Vec::new(),
             guarded: None,
             guarded_sha256: guarded_sha256.map(str::to_owned),
+            twin: Vec::new(),
         };
         let input = "stock".to_owned();
         assert_eq!(booted(None).archived(&input), "stock");
@@ -5272,6 +5291,8 @@ mod tests {
             &run::Tool {
                 name: "renode",
                 path: PathBuf::from("/renode"),
+
+                sha256: None,
             },
             "1".to_owned(),
             0,
@@ -5299,6 +5320,7 @@ mod tests {
                 &run::Tool {
                     name: "renode",
                     path: PathBuf::from("/renode"),
+                    sha256: None,
                 },
                 "1".to_owned(),
                 0,
@@ -5332,6 +5354,7 @@ mod tests {
             release: "sha256:r".to_owned(),
             ledger: "sha256:l".to_owned(),
             guarded: Vec::new(),
+            entries: Vec::new(),
         });
         assert_eq!(
             serde_json::to_value(&v).unwrap()["tviburi"],

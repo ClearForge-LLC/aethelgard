@@ -1,8 +1,11 @@
 # RUL-23 ratchet baseline (AET-WO-5102). Rewrite only with AET_RUL23_WRITE=1.
 crates/aethelgard-chaos/src/campaign.rs	const GPIO_INPUT_ASSERTED_FINDING	1
 crates/aethelgard-chaos/src/campaign.rs	const RECORD_UNSET	1
+crates/aethelgard-chaos/src/campaign.rs	const RENODE_FILES	4
 crates/aethelgard-chaos/src/campaign.rs	const SERIAL_STATIC_FINDING	1
 crates/aethelgard-chaos/src/campaign.rs	const SERIAL_TOLERANCE	1
+crates/aethelgard-chaos/src/campaign.rs	const TVIBURI_FILE	1
+crates/aethelgard-chaos/src/campaign.rs	const TVIBURI_H7_GROUP	1
 crates/aethelgard-chaos/src/campaign.rs	const TWIN_MAX_VIRTUAL_NS	1
 crates/aethelgard-chaos/src/campaign.rs	fn brown_out_fails	1
 crates/aethelgard-chaos/src/campaign.rs	fn check_droop_records	2
@@ -188,9 +191,14 @@ crates/aethelgard-cli/src/renode/foreign.rs	struct ClockReport	5
 crates/aethelgard-cli/src/renode/foreign.rs	struct Erase	1
 crates/aethelgard-cli/src/renode/foreign.rs	struct PullReport	1
 crates/aethelgard-cli/src/renode/foreign.rs	struct RccRead	1
+crates/aethelgard-cli/src/run.rs	fn bind	3
 crates/aethelgard-cli/src/speeds.rs	<file>	3
 crates/aethelgard-cli/src/speeds.rs	fn ospeedr	1
 crates/aethelgard-cli/src/speeds.rs	fn speeds	1
+crates/aethelgard-cli/src/tviburi.rs	enum Falls	2
+crates/aethelgard-cli/src/tviburi.rs	fn attribute	11
+crates/aethelgard-cli/src/tviburi.rs	fn entries	3
+crates/aethelgard-cli/src/tviburi.rs	fn stock_files	1
 crates/aethelgard-cli/src/verdict.rs	const GPIO_RESIDUAL	1
 crates/aethelgard-cli/src/verdict.rs	impl MotorReport :: fn new	1
 crates/aethelgard-cli/src/verdict.rs	impl SerialReport :: fn new	1
@@ -847,7 +855,7 @@ crates/aethelgard-twin/src/dshot.rs	struct Transfer	1
 crates/aethelgard-twin/src/guard.rs	<file>	8
 crates/aethelgard-twin/src/guard.rs	fn drop_pwr	2
 crates/aethelgard-twin/src/guard.rs	fn drop_registrations	1
-crates/aethelgard-twin/src/guard.rs	fn guard	11
+crates/aethelgard-twin/src/guard.rs	fn guard	13
 crates/aethelgard-twin/src/hse.rs	<file>	8
 crates/aethelgard-twin/src/hse.rs	const HSE_RESIDUAL	3
 crates/aethelgard-twin/src/hse.rs	const RCC_CFGR_RESET	1
@@ -868,11 +876,9 @@ crates/aethelgard-twin/src/pins.rs	fn plan	5
 crates/aethelgard-twin/src/pins.rs	impl Output :: fn bsrr_bit	2
 crates/aethelgard-twin/src/pins.rs	impl Output :: fn bsrr_other	1
 crates/aethelgard-twin/src/pins.rs	struct Output	1
-crates/aethelgard-twin/src/platform.rs	<file>	3
+crates/aethelgard-twin/src/platform.rs	<file>	4
 crates/aethelgard-twin/src/platform.rs	const DMAMUX1_SPI_RX	3
 crates/aethelgard-twin/src/platform.rs	const DMAMUX1_USART_RX	2
-crates/aethelgard-twin/src/platform.rs	const RENODE_FILES	3
-crates/aethelgard-twin/src/platform.rs	const STOCK_FILE	1
 crates/aethelgard-twin/src/platform.rs	fn clocked	3
 crates/aethelgard-twin/src/platform.rs	fn emit	1
 crates/aethelgard-twin/src/platform.rs	fn emit_clock	5
@@ -939,4 +945,4 @@ crates/aethelgard-twin/src/serial.rs	struct PwrRule	8
 crates/aethelgard-twin/src/serial.rs	struct RccRule	11
 crates/aethelgard-twin/src/timer.rs	fn observers	2
 crates/aethelgard-twin/src/timer.rs	struct Observer	3
-crates/aethelgard-twin/src/tviburi.rs	fn restates	2
+crates/aethelgard-twin/src/tviburi.rs	fn restates	3
