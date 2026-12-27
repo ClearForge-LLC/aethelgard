@@ -50,3 +50,17 @@ Reduction pass (diff): −33 lines net · 5 duplicate files removed · 0 dead pa
 ## Stop
 
 STOPPED on WO §8, "two runs differ under every setting tried", as ruled at 15:10Z. No setting tried gives 11 identical runs: every run is one of two traces that branch at one DShot transfer end. Replay held in all 18. **The question for the owner** (STOP §2) is whether a lock-step flight verdict needs re-run stability, or whether replay from the run's own trace is enough. One measurement was proposed for that ruling: the other branch's 25 s outcome. Asked at 16:55Z and tried, it reached the branch in 0 of 4 starts, so it is still not measured. Record branch `wo/aet-2316-rerun-spike`, no PR.
+
+## Handoff, parked 2026-12-27 00:40Z (the owner cut parallel builders to 3)
+
+- **Head:** this commit, local. The remote is at `68414ef1`, which holds the stop and the 16:55Z measurement.
+- **Done:** the stop (STOP, RESULTS, the close above) and the 16:55Z measurement (0 of 4 starts took `cd94775a`).
+- **Asked at 23:55Z and not done:** the same 25 s case with the container's CPU throttled, at two levels, 4 starts each.
+  - **Blocked on the method:** `~/bin/capped-run` has no CPU option, and it runs podman with `--cgroups=disabled`. So podman's `--cpus` and `--cpu-quota` likely have no cgroup to apply to.
+  - The CPU controller is delegated to `user@1001.service`, but `app.slice`'s `subtree_control` is `memory pids`. A `systemd-run --user --scope -p CPUQuota=` would enable it, and that needs a `capped-run` option, which is furnace777's to add by PR.
+  - My probe of `--cpus 1` and `--cpu-quota 50000` through `capped-run` waited in the lock queue and was withdrawn at the park before it ran, so the refusal itself is not yet seen.
+- **Next, when restarted:**
+  1. Run that probe under the lock, and post podman's answer.
+  2. If podman refuses, ask the architect for one of these: a `capped-run` CPU option (furnace777); or a slower host by another route, for example a pinned `stress-ng` competitor on Renode's core, which loads a shared box and needs a ruling.
+  3. Then the 8 throttled starts, `branch.sh` as is.
+- **Open question:** which throttling method is acceptable on Furnace.
