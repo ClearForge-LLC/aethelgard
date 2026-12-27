@@ -411,10 +411,10 @@ fn an_unknown_version_is_refused() {
 #[test]
 fn an_older_trace_is_refused_with_what_changed_since_it() {
     use aethelgard_chaos::event::{TRACE_CHANGES, TRACE_VERSION, changes_since};
-    assert_eq!(TRACE_VERSION, 21);
+    assert_eq!(TRACE_VERSION, 22);
     assert_eq!(TRACE_CHANGES.last().map(|c| c.version), Some(TRACE_VERSION));
     let versions: Vec<u64> = TRACE_CHANGES.iter().map(|c| c.version).collect();
-    assert_eq!(versions, (2..=21).collect::<Vec<_>>());
+    assert_eq!(versions, (2..=22).collect::<Vec<_>>());
     let at = 1 + 1 + "aethelgard-trace".len();
     let refused = |found: u8| {
         let mut trace = header_bytes();
@@ -422,7 +422,7 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
         let dir = commit_raw(&format!("since-v{found}"), &trace, 0, [0; 32]);
         replay_dir(&dir).expect_err("refused")
     };
-    for (found, want) in [(14u8, vec![15, 16, 17, 18, 19, 20, 21]), (20, vec![21])] {
+    for (found, want) in [(14u8, vec![15, 16, 17, 18, 19, 20, 21, 22]), (21, vec![22])] {
         let e = refused(found);
         let E::UnknownVersion {
             item: "header",
@@ -438,7 +438,7 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
         let text = e.to_string();
         assert!(
             text.starts_with(&format!(
-                "unknown format version {found} in header; this reader is version 21, and since then: {} (",
+                "unknown format version {found} in header; this reader is version 22, and since then: {} (",
                 found + 1
             )),
             "{text}"
@@ -470,20 +470,20 @@ fn an_older_trace_is_refused_with_what_changed_since_it() {
             .to_string()
             .contains("since then: 15 (AET-WO-2304b)")
     );
-    let e = refused(22);
+    let e = refused(23);
     assert!(
         matches!(
             e,
             E::UnknownVersion {
                 item: "header",
-                found: 22,
+                found: 23,
                 changes: [],
             }
         ),
         "{e:?}"
     );
-    assert_eq!(e.to_string(), "unknown format version 22 in header");
-    assert!(changes_since(21).is_empty() && changes_since(22).is_empty());
+    assert_eq!(e.to_string(), "unknown format version 23 in header");
+    assert!(changes_since(22).is_empty() && changes_since(23).is_empty());
 }
 
 /// A header with `tools`, `[name, version, [] or [sha256]]` each, as
@@ -645,6 +645,64 @@ fn a_second_manifest_or_any_stray_entry_is_refused() {
     let (dir, _) = write_run("stray-dir", 0x0400, &events(5));
     fs::create_dir(dir.join("sub")).unwrap();
     assert!(matches!(replay_dir(&dir), Err(E::UnexpectedEntry(n)) if n == "sub"));
+}
+
+/// `AET-WO-4420` BQ1 (a): a run directory may hold `release.cbor`, written once beside the trace and read back as
+/// written; any other form, an oversized one or a symlink in its place is refused by name.
+#[test]
+fn the_release_beside_the_trace_reads_back_and_any_other_form_is_refused() {
+    use aethelgard_chaos::{ReleaseHashes, write_release};
+    let hashes = ReleaseHashes {
+        release: [3; 32],
+        ledger: [4; 32],
+    };
+    let (dir, _) = write_run("release-ok", 0x0400, &events(5));
+    assert_eq!(replay_dir(&dir).unwrap().release, None);
+    write_release(&dir, hashes).unwrap();
+    assert_eq!(replay_dir(&dir).unwrap().release, Some(hashes));
+    let form = |v: &Value| {
+        let mut b = Vec::new();
+        cbor::encode(v, &mut b);
+        b
+    };
+    let h = |n: u8, len: usize| Value::Bytes(vec![n; len]);
+    for (i, bytes) in [
+        form(&Value::Array(vec![Value::Uint(2), h(3, 32), h(4, 32)])),
+        form(&Value::Array(vec![Value::Uint(1), h(3, 31), h(4, 32)])),
+        form(&Value::Array(vec![Value::Uint(1), h(3, 32)])),
+        form(&Value::Array(vec![
+            Value::Uint(1),
+            h(3, 32),
+            h(4, 32),
+            h(5, 1),
+        ])),
+        vec![0x83, 0x01],
+        vec![0; 129],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (dir, _) = write_run(&format!("release-bad-{i}"), 0x0400, &events(5));
+        fs::write(dir.join("release.cbor"), bytes).unwrap();
+        assert!(
+            matches!(replay_dir(&dir), Err(E::MalformedRelease(_))),
+            "{i}: {:?}",
+            replay_dir(&dir).err()
+        );
+    }
+    let (dir, _) = write_run("release-link", 0x0400, &events(5));
+    write_release(&dir, hashes).unwrap();
+    fs::rename(
+        dir.join("release.cbor"),
+        dir.parent().unwrap().join("moved"),
+    )
+    .unwrap();
+    symlink(
+        dir.parent().unwrap().join("moved"),
+        dir.join("release.cbor"),
+    )
+    .unwrap();
+    assert!(matches!(replay_dir(&dir), Err(E::UnexpectedEntry(n)) if n == "release.cbor"));
 }
 
 #[test]

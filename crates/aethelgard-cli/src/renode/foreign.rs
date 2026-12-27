@@ -4093,8 +4093,9 @@ fn digest(hex: &str) -> Option<[u8; 32]> {
     unhex(hex)?.try_into().ok()
 }
 
-/// The run archived under `archive` (trace 21, kinds 38 to 40), named by
-/// its id, a function of the input, the specification and the firmware.
+/// The run archived under `archive` (trace 22: kinds 41 and 42 when they apply, then kinds 38 to 40), named by its id,
+/// a function of the input, the specification and the firmware. Its header names the twin as a campaign run's does
+/// (`AET-WO-4420` FQ1 (a), [`crate::campaign::twin_rows`]).
 #[allow(clippy::too_many_arguments)]
 pub fn archive(
     archive: &Path,
@@ -4105,6 +4106,9 @@ pub fn archive(
     platform_sha256: &str,
     tools: Vec<(String, String)>,
     virtual_ns: u64,
+    twin: &crate::verdict::Twin,
+    renode_sha256: Option<&str>,
+    tviburi: Option<&crate::verdict::TviburiReport>,
 ) -> Result<String, Stop> {
     use aethelgard_chaos::event::{Event, Header};
     use aethelgard_chaos::record::Record;
@@ -4116,7 +4120,7 @@ pub fn archive(
         digest(platform_sha256).ok_or_else(|| bad("the platform's hash"))?,
     );
     let run_id = aethelgard_chaos::campaign::run_id(&input, &spec, &firmware);
-    let header = Header {
+    let mut header = Header {
         run_id,
         artifacts: vec![
             ("firmware".to_owned(), firmware),
@@ -4127,8 +4131,14 @@ pub fn archive(
         tools,
         tool_sha256: Vec::new(),
     };
+    let internal = |m: String| Stop::tool_error("aethelgard", m);
+    crate::campaign::twin_rows(&mut header, twin, renode_sha256).map_err(internal)?;
     use aethelgard_chaos::record::{FOREIGN_PART_BYTES, FOREIGN_PART_STIMULI};
-    let mut records = Vec::new();
+    let release = crate::campaign::release_hashes(tviburi).map_err(internal)?;
+    let mut records: Vec<Record> = crate::campaign::guarded_record(tviburi)
+        .into_iter()
+        .chain(crate::campaign::stand_ins_record())
+        .collect();
     let file: Vec<&[u8]> = d.file.chunks(FOREIGN_PART_BYTES).collect();
     for (k, part) in file.iter().enumerate() {
         records.push(Record::ForeignInput {
@@ -4180,6 +4190,9 @@ pub fn archive(
     let dir = archive.join(&id);
     (|| {
         let mut writer = aethelgard_chaos::TraceWriter::create(&dir, &header)?;
+        if let Some(r) = release {
+            aethelgard_chaos::write_release(&dir, r)?;
+        }
         for record in records {
             let timestamp = record.timestamp(virtual_ns);
             writer.append(&Event::Record { timestamp, record })?;
@@ -4285,7 +4298,21 @@ fn foreign_records(replayed: &aethelgard_chaos::Replayed) -> Result<ForeignRecor
             ))
         }
     }
-    for r in &replayed.state.records {
+    // A guarded run's kind 41 and a stand-ins run's kind 42 lead, each at most once and in that order
+    // (`AET-WO-4420` FQ1 (a)).
+    let records = &replayed.state.records;
+    let lead = records
+        .iter()
+        .take_while(|r| matches!(r, Record::TviburiGuarded { .. } | Record::StandIns { .. }))
+        .count();
+    let kinds: Vec<u64> = records[..lead].iter().map(Record::kind).collect();
+    if !matches!(kinds[..], [] | [41] | [42] | [41, 42]) {
+        return Err(
+            "its kinds 41 and 42 are not each at most once, in that order, before its input"
+                .to_owned(),
+        );
+    }
+    for r in &records[lead..] {
         let kind = r.kind();
         if kind != phase && kind != phase + 1 || kind < 38 {
             return Err(
@@ -4382,10 +4409,37 @@ pub fn replay(replayed: &aethelgard_chaos::Replayed) -> Result<Replayed, Stop> {
             invalid(
                 "NotAForeignRun",
                 format!(
-                    "the archive is not one foreign input run (kinds 38 to 40, in order): {why}"
+                    "the archive is not one foreign input run (kinds 41 and 42 if any, then 38 to 40, in order): {why}"
                 ),
             )
         })?;
+    // Its header held to its records, as a campaign run's is (`AET-WO-4420` Q9, built as FQ1 (a) rules), after a
+    // stand-ins run is refused in a build without the feature (Q2 (a), BQ4).
+    let records = &replayed.state.records;
+    crate::run::refuse_stand_ins(
+        &format!("run {}", crate::input::hex(replayed.header.run_id)),
+        crate::verify::stand_ins_archived(records),
+        cfg!(feature = "stand-ins"),
+    )
+    .map_err(|message| Stop {
+        code: crate::EXIT_TOOL_UNAVAILABLE,
+        kind: "ToolUnbound",
+        id: None,
+        message,
+    })?;
+    use aethelgard_chaos::campaign::{Run, check_header};
+    check_header(
+        &replayed.header,
+        records,
+        replayed.release.as_ref(),
+        Run::Foreign,
+    )
+    .map_err(|why| {
+        invalid(
+            "NotAForeignRun",
+            format!("the archive's header is not the one its records give: {why}"),
+        )
+    })?;
     let (label, peripheral, file, captured) = (
         label.as_str(),
         peripheral.as_str(),

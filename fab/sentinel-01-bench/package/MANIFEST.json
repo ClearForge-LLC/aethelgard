@@ -56,7 +56,7 @@
       ]
     }
   ],
-  "verdict_sha256": "4cd1a5e6532ee586a3dbb974d80f428b82fcdeaf69fe238298c54787452200d3",
+  "verdict_sha256": "abcd99a91c402055d7e592f398f0f24a3915efbc529757299e99c4be4a6371fc",
   "files": {
     "FAB-NOTES.md": "194a3cb7b7075d307839663074eacf97cefbc3cc4ff4cde819527fce6b981ad4",
     "sentinel-01-bench-B_Cu.gbl": "f62ed503c45239b2a87272f319bd0f3c5868b3a2665862211ba0c07eb732c81d",
