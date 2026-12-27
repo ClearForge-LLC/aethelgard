@@ -43,9 +43,9 @@
 
 **One measurement was missing for that ruling; it is now measured (03:29Z, below).** Until then, no run on the `cd94775a` branch had flown `flight25b` to 25 s. F1 took that branch but had another input after 9.63 s. Every 25 s flight of this input (F1b, F2b, grow) took the other branch. So whether the two branches give the same flight outcome (lift-off, hover band, touch-down, disarm) is still not measured.
 - **Tried after the stop (16:55Z):** 4 starts, all on `1427ae02` (RESULTS, the last section). The other branch's 25 s outcome was not reached then.
-- **Measured at 03:29Z (23:55Z ask):** an E-core start took `cd94775a` and flew 25 s. Every long-run check holds on both branches: same first transfer, 0 late, `replay_ok`, lift-off 12.18 s, hover 0.862–0.916 m, touch-down 20.68 vs 20.69 s. The branches differ in trace bytes and in hover attitude by under 0.01° (RESULTS, the last section).
+- **Measured at 03:29Z (23:55Z ask), n = 1:** an E-core start took `cd94775a` and flew 25 s. The architect's six checks give the same values as the other branch: first transfer, 0 late, `replay_ok`, lift-off (1 cm measure), and hover and touch-down inside 2315's P9.2 bands. Differences: roll and pitch maxima (0.027° and 0.032° against 0.019° and 0.027°), touch-down 20.69 against 20.68 s, the event count and `end_reads`. The flight states first differ at 10.92 s, by at most 0.3 mm in height. The branch was reached by chance (p ≈ 0.64), not by the throttle, which slowed nothing. The arm on that branch is not decoded (RESULTS, the last section).
 - 2315 STOP §8 sent it to C0. C0's runs, at 10 s, end before the motors start.
-- **Proposed, not run:** 25 s runs of the base until one lands on `cd94775a`. The branch shows in Renode's log at 8.1338 s, about 5 min into a run, so a run on the other branch can be stopped there. With p ≈ 0.64 for `cd94775a`, the expected cost is about 25–35 min lock-held.
+- **Proposed at the stop, then run:** 25 s runs until one lands on `cd94775a`. 0 of 4 did at 16:55Z; the first E-core start did at 03:29Z (below).
 - Its outcome against F1b's envelope (`spike/2315/RESULTS.md`, F1b) would show whether an outcome gate (2315 STOP §8) passes both branches.
 
 ## 3. What C1 inherits

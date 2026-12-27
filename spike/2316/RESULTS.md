@@ -94,6 +94,7 @@ So 2315's F1/F1b split is the same two-way choice, seen again in every setting.
 
 On the record branch, from `spike/2316/`:
 - **The classes:** `awk -F'\t' 'NR>1{print substr($9,1,8)}' out/tally.tsv | sort | uniq -c`.
+- **The flight outcome** (lift-off is the first row with h > 0.01 m; hover is 14.5–18.5 s; touch-down is the first ground contact more than 1 s after lift-off): `awk -F'\t' 'NR>1{t=$1/1e9; if(!lo && $2>0.01){lo=t} if(t>=14.5&&t<=18.5){if(mn==""||$2<mn)mn=$2; if($2>mx)mx=$2; r=($4<0?-$4:$4); p=($5<0?-$5:$5); if(r>ra)ra=r; if(p>pa)pa=p} if(lo && t>lo+1 && $15==1 && !td){td=t}} END{print lo, mn, mx, ra, pa, td}' state.tsv` on the Furnace copy.
 - **Wall per virtual second over a span** (here 5–10 s, with Renode's share): `awk -F'\t' 'NR>1{w[$1]=$2; r[$1]=$3} END{print (w[10]-w[5])/5, (r[10]-r[5])/(w[10]-w[5])}' out/runs/base/r01/seconds.tsv`.
 - **Replay and `end_reads`:** `jq -r '.replay_ok, .end_reads' out/runs/*/*/summary.json`.
 - **The woken instants:** `cat out/runs/*/*/woken.txt`.
@@ -136,7 +137,7 @@ The aim was a 25 s run on the `cd94775a` branch, with a start on the other branc
 - **Level 1 ran instead:** `CPUS=8-19`, the twelve E-cores. Affinity read back in the container: `Cpus_allowed_list: 8-19` (`out/kit/e12.out`). Its first start, e12 r01, took `cd94775a`, so `branch.sh` ran it to 25 s and stopped. Level 2 (`CPUS=8-9`) was not needed.
 - **The branch, from the trace:** m1 is at 8,137,749,890 ns (`od` at 299267), and base r01's 10 s `cd94775a` trace is a byte prefix of e12 r01's (`tracediff`: "one is a prefix of the other").
 
-**The long run's checks on both branches:**
+**The long run's checks on both branches** (n = 1 on `cd94775a`; the four 25 s runs on `1427ae02` are byte-identical to one another, so a further split after 10 s on `cd94775a` is untested). Graded against 2315's P9.2 bands where they exist:
 
 | check | `1427ae02` (grow r01, = F1b) | `cd94775a` (e12 r01) |
 |---|---|---|
@@ -144,12 +145,15 @@ The aim was a 25 s run on the `cd94775a` branch, with a start on the other branc
 | first transfer | 5,318,301,842 ns | 5,318,301,842 ns |
 | late transfers | 0 | 0 |
 | `replay_ok` | true | true |
-| lift-off (1 cm measure) | 12.18 s | 12.18 s |
-| hover, 14.5–18.5 s | 0.862–0.916 m | 0.862–0.916 m |
-| max roll, pitch in the hover | 0.019°, 0.027° | 0.027°, 0.032° |
-| touch-down | 20.68 s | 20.69 s |
+| lift-off (1 cm measure; not 2315's definition, so not graded on P9.2) | 12.18 s | 12.18 s, same |
+| hover, 14.5–18.5 s (P9.2: 0.85–0.93 m) | 0.862–0.916 m | 0.862–0.916 m ✓ |
+| max roll, pitch in the hover (P9.2: within 0.05°) | 0.019°, 0.027° | 0.027°, 0.032° ✓ |
+| touch-down (P9.2: 20.6–20.8 s) | 20.68 s | 20.69 s ✓ |
 | `end_reads` | [135302412, 1021436672, 133] | [135302412, 1021623208, 133] |
 
-- **The throttle did not throttle.** e12 r01 ran 16.1 s of wall per virtual second over 5–10 s (530 s to 25 s, load at start 0.95). That is faster than cdb r01 on P-cores (18.0 s, 566 s, load 8.1) and grow unpinned (47.3 s, 1,371 s). Host load moved the speed more than core type did.
-- **So the speed hint is weakened, not confirmed:** a run as fast as the P-core runs took `cd94775a`. What selects the branch is still not identified.
+- **Where the flights differ:** `state.tsv` first differs at 10.92 s (line 1093). The largest height difference is 0.3 mm, at 20.26 s.
+- **The arm** is not among these checks; it is not decoded on `cd94775a` (F-ARM).
+- **The throttle did not throttle.** e12 r01 ran 16.1 s of wall per virtual second over 5–10 s (530 s to 25 s, load at start 0.95). That is faster than cdb r01 on P-cores (18.0 s, 566 s, load 8.1) and grow unpinned (47.3 s, 1,371 s). Pinning to a subset of cores and host load are confounded here: no unpinned low-load run exists. So which one set the speed is not measured.
+- **So the selector was not tested.** One start on `cd94775a` is the base-rate outcome (p ≈ 0.64), and nothing was slowed; the branch was reached by chance, not by throttle. Speed does not separate the branches in the data held: s1 r03 took `cd94775a` at 207 s to 8 s and base r05 took `1427ae02` at 255 s; e12 r01 took `cd94775a` at 93 s and the cdb starts took `1427ae02` at 84–102 s. What selects the branch is not identified.
+- **Deviation from the 01:00Z wording:** the probe's "no throttle" was read from the absent `cpu.max` (and `nproc` 20), not from wall time per virtual second. Of the 8 starts allowed, 1 ran; level 2 (`CPUS=8-9`) was not run.
 - **Spend:** 535 s lock-held, 1 container, plus the probe (under 1 s).
