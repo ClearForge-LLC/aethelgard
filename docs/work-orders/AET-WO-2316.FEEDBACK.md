@@ -21,6 +21,7 @@
 | **F-CDB: the 16:55Z measurement did not reach `cd94775a`.** 4 starts, all `1427ae02`; the long run's checks hold on that branch only, as before | RESULTS, the last section | the `INV-04` gap stays open | more starts, or a way to choose the branch, in a later work order | recorded |
 | **F-SLIP: `branch.sh` kept the stamp's closing bracket,** so its stop never matched and cdb r01 ran 25 s. Fixed in `9aee563a` before r02 | `sh/branch.sh:15` | my defect | — | fixed; r01 kept as a 25 s run |
 | **F-PODMAN: one container ran outside `capped-run` and the suite lock:** `podman run --rm --network none <tools image> sh -c 'command -v setsid timeout'`, at about 16:50Z, to check `setsid` was in the image | the session, before `branch.sh` | a process slip | read a tool's presence through `img.sh`, like any container | disclosed; not repeated |
+| **F-PCORE: Furnace's CPU is hybrid, and pinning to P-cores made Renode 2–3× faster.** Core Ultra 7 265K: cores 0–7 are P-cores (`/sys/devices/cpu_core/cpus`), 8–19 E-cores (`cpu_atom`, capacity 756 against 1024). Measured: the 4 cdb starts, at `CPUS=0-5`, reached 8 s in 84–102 s against 198–285 s for the 17 unpinned 10 s runs, and all 4 took `1427ae02`. Unpinned runs float across both kinds, so host speed varies per run. Whether speed selects the branch is what the throttled starts test | RESULTS, the last section; `out/runs/*/*/seconds.tsv` | the best lead on the branch selector (architect, 01:00Z) | the throttled starts below | measured |
 
 ## Rulings quoted
 
