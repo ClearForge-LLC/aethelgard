@@ -294,7 +294,17 @@ The full run's own `extract` on the built board had them (`f-a/x.json`). I check
 
 Outside `ci/expect/`, one test constant moves the same way: `fanout_tier1`'s `COPPER`, the digest of Sentinel-03's routed tracks and vias as read back. It goes from `5e025b56…` to `d42ed64b…`, because the board now carries its stitch vias.
 
-Every verdict is unchanged (pass). The ground bound rises by 5–6 µΩ: the stitches move the bound, slightly and toward caution. I have not traced which term moves it. Step 0's probe moved the same fields by 7–34 µΩ/µV, and a.6 predicted no move (missed then, missed again here). `ci/s03-expect.py` passes `windows`, `verify` and `fab` on the built board against the re-pinned file.
+Every verdict is unchanged (pass). **a.6 predicted no move: scored a miss.** The architect ruled at 11:15Z that the re-pin stands with its cause named. The cause, measured by a probe that calls `supply::supplies` at the extract's own 400 iterations (kit `4427/probe-b`, under the lock). On each board, the probe reproduces the pinned figures exactly: stitched 70228/96553, tap 27204, ground 44078; main's board 70219/96550, 27199, 44073.
+
+- **Which nets moved.** The largest move is on VDD_3V3, not GND. Every one of the 16 VDD_3V3 supply-pin bounds rises, each by 3–12 µΩ (pin 6 29976 → 29988, pin 17 33117 → 33129, pin 108 29855 → 29858, pin 144 30072 → 30082). (My 10:4xZ bus note said 5–12; pin 108 moves 3.) The GND returns rise by 0–2 µΩ: VDD_3V3's ten move 0 or 1, VDD_3V3_RF's two move 2. Then come the RF windows' shared `tap` and `ground` (+5) and U31.B's ground leg (+6). VDD_3V3_RF's own supply pin doesn't move (107205). The supplies' drops move with their legs: +9 and +3 µV.
+- **Why six stitch vias move them, and upward.** A stitch via is drilled through the whole stack, not just the two layers it joins. In2.Cu is Sentinel-03's VDD_3V3 plane. There each stitch is another net's via, so it is a knockout (`supply.rs:839`, `v.net != net`) of radius `knockout_raw(600 µm)` = 515 µm, with the fill's opening ring around it. KiCad's fill clears the same antipad. Six new holes in the 3V3 plane remove copper from the regulator-to-load path. Less copper can only raise a resistance (Rayleigh), so the bound rises, toward caution. On In1.Cu, the GND plane, each stitch's junction region replaces sheet cells (`supply.rs:922-926`) with a junction priced at the worst hole position. That is a smaller hole, a drill rather than an antipad, and it gives the smaller GND moves. The stitch's `F.Cu` island isn't modelled copper. Physically it is a DC dead end: its barrel carries no current, so it adds no parallel path to offset either.
+- **The size fits.** An insulating hole of radius a in a sheet of resistance Rs, where the current spreads over a width W, adds about 2πa²·Rs/W² (the dilute limit, σ_eff = σ(1 − 2f)). With ρ at 125 °C and the model's 1.181 factor (2.88e-8 Ω·m) and the plane's 15 µm minimum, Rs = 1.92 mΩ/sq. At a = 515 µm, one hole adds 32 µΩ where the current runs 10 mm wide, and 3.5 µΩ at 30 mm wide. The measured 3–12 µΩ across six holes, most of them off the main path, falls in that range. A via's own resistance is not the measure: its barrel is about 2.7 mΩ (300 µm drill, 18 µm plating, 1.6 mm), but here it carries no DC current.
+- **Which stitch moves which bound.** The probe was run again on the stitched board less each stitch, one at a time. Within ±2 of rounding, the six shares add up to the totals:
+  - VDD_3V3's rise comes from the three stitches on the x ≈ 85 mm column: (84.625, 89.75) 0–5 µΩ per pin; (86.625, 75.375) 2–7; (85.625, 71) 1–3; and (91.25, 51) at most 1;
+  - the RF windows' moves all come from (110.625, 41.875): the GND returns +2, the tap and ground +5, and the drop +3 µV. VDD_3V3_RF's own pin doesn't move. This is the GND side, the junction cells on In1.Cu;
+  - (80.125, 97.625) moves nothing: no modelled path runs past it.
+- **Not run:** the same probe at 4,000 iterations, which would show how much of the move is the solver. The cause was ruled named at 11:15Z, so I stopped that run when it started (12:11Z), to free the lock.
+Step 0's probe moved the same fields by 7–34 µΩ/µV. It was not probed: the mechanism is likely the same, but I haven't measured it. a.6 predicted no move, missed then and missed again here. The lesson for the next prediction: any new through via of one net moves every other net's plane bounds, toward caution. `ci/s03-expect.py` passes `windows`, `verify` and `fab` on the built board against the re-pinned file.
 
 ### F13. Mutants, one per guard this change adds
 
@@ -329,43 +339,51 @@ There are 24 mutants, one per guard (kit `mut-a.py`, four streams, each on its o
 
 ### F14. Gates for (a)
 
-The pinned tools image, under `capped-run` at 32 GiB, under the suite lock, one container at a time.
+All runs use the pinned tools image, under `capped-run` at 32 GiB and under the suite lock, one container at a time. Every figure below is from the final code head.
 
-**The full suite on `80d0e532`** (05:54–07:29Z):
+**The first full suite, on `80d0e532`** (05:54–07:29Z): fmt and clippy were clean; 3,706 passed and 3 failed, all three mine:
+- `reader_fence`: `BoardFilled`'s read of the prepared copy had no role. It now goes through `run::tool_file`;
+- `via_ring_tier1`: the supplies' drop bounds, missed in my re-pin (F12). They are re-pinned;
+- `fanout_tier1`: Sentinel-03's copper digest (F12), updated.
+
+A rerun of just those binaries on the fix was green. It was not the whole suite, and I wrongly posted it on the bus as "green on the final head" (corrected there). Since then, J5's precondition has been restored with its unit test (`f846fe5e`, F11 and F13), and main `2305a460` has been merged (`faa27f06`).
+
+**The board, on `faa27f06`** (`final-a.sh`, 07:59–08:26Z):
+- main `2305a460` built from its own tree emits every example. `invalid-zero-domain` and `sentinel-02-bench-hse8` exit 2, as on main; the rest exit 0. The head emits the same list, with the same exits. `check drc` exits 0 on every emitted board;
+- the examples' hash list, against main's, moves only `sentinel-03.kicad_pcb`: `1a1bad12…` → `cc1fcd8d…`;
+- on Sentinel-03:
+  - `check fill` 0;
+  - `--expect` against the committed `ci/expect/s03-bound-fill.tsv` 0;
+  - `extract` 0 (1,084 s);
+  - `verify` 0 (1,316 s);
+- `check drc`'s plants (F9):
+  - stitched, pass;
+  - a join cut by a keep-out, `BoardUnreadable`;
+  - a thin fill, `BoardUnreadable`;
+  - a moved stitch, `NetLabelsDisagree`;
+  - a filled board, `BoardFilled`;
+- main's board passes;
+- `check drc` under main's binary and this one gives the same report on Sentinel-01, Sentinel-02-bench and main's Sentinel-03, less sandbox, input and tool;
+- on the host, `ci/s03-expect.py` passes `windows`, `verify` and `fab` on these outputs against the re-pinned file. The engine's figures are main's, U11's F.Cu among them (1597 / 3181 / 3437 mm²).
+
+**The whole suite, on `089349fa`** (08:27–10:11Z), the board's code plus a FEEDBACK-only commit:
 - `cargo fmt --all -- --check`: clean;
 - `cargo clippy --locked --offline --workspace --all-targets -- -D warnings`: clean;
-- `cargo test --locked --offline --workspace --no-fail-fast`: 3,706 passed, 3 failed, 0 ignored, in 208 binaries.
+- `cargo test --locked --offline --workspace --no-fail-fast`: 3,735 passed, 0 failed, 0 ignored, 208 binaries, 6,246 s.
 
-All three failures were mine, each fixed:
-- **`reader_fence`:** `BoardFilled`'s read of the prepared copy was a direct read with no role. It now goes through `run::tool_file`, as every read of a tool-reachable file must.
-- **`via_ring_tier1`:** the supplies' drop bounds in `ci/expect/sentinel-03.json` had moved, and I had missed them (F12). Re-pinned.
-- **`fanout_tier1`:** Sentinel-03's copper digest, which moves with the stitch vias (F12). Updated.
+**On the host, after the merge:**
+- `ci/test-shard.sh` 194 PASS, exit 0;
+- `ci/test-route.sh` 105 PASS, exit 0.
 
-**On the fixed head**, run as one container (07:31–07:55Z):
-- fmt and clippy: clean;
-- `fanout_tier1` 2 passed (129.8 s), against weights of 275.4 s and 448 s;
-- `reader_fence` 2 passed;
-- `readiness_tier1` 27 passed (147.2 s), against its block's 462.9 s weight;
-- `via_ring_tier1` 10 passed (1,182.9 s), against 1,850.6 s.
+No test binary is added: the stitch test grows. Each binary it touches stays under its weight: `readiness_tier1` 147 s against 462.9 s, `via_ring_tier1` 1,183 s against 1,850.6 s, and `fanout_tier1` 130 s against 275.4 s and 448 s. So no `ci/test-weights.tsv` row is needed.
 
-No other binary's input moved between the two runs. No test is added: the stitch test grows, and nothing it runs is over its threshold, so no `ci/test-weights.tsv` row is needed.
+The commit after `089349fa` changes FEEDBACK only.
 
-**On the host, with no container:**
-- `ci/test-shard.sh`: 194 PASS, exit 0;
-- `ci/test-route.sh`: 105 PASS, exit 0.
-
-**The built board** (F8, F9, F12):
-- every example emits as on main. The examples' hash list moves only `sentinel-03.kicad_pcb`, from `1a1bad12…` to `cc1fcd8d…`, and `check drc` passes on each;
-- on Sentinel-03, `check fill` exits 0, `extract` 0, `verify` 0 and `fab` 0;
-- `ci/s03-expect.py` passes `windows`, `verify` and `fab` against the re-pinned file;
-- the engine's figures are main's, U11's F.Cu among them (1597 / 3181 / 3437 mm²), and the measured table in F8 is unchanged.
-
-The commits since that run change no emitted byte. They change the judge's precondition (on boards with no `F.Cu` keep-out), two comments, `BoardFilled`'s reader and tests.
+**A lock slip, owned.** I stopped the probe's task at 12:11Z. Stopping it released the lock, but the container kept running, and another builder's container started beside it. I found it and stopped it by its id 45 s later. Next time I stop the container first, then the task.
 
 ## Next (after (a))
 
 Nothing further is ruled for 4427. B1–B3 (Backlog) are proposals.
 
-**Open for the architect:** the ground and supply bounds moved by small amounts, each toward caution, and a.6 had predicted no move: 5–6 µΩ/µV in both windows, and +9 and +3 µV on the supplies' drops (F12). I re-pinned them as `ci/expect/` is mine (07:35Z ruling), and I name them here and on the bus rather than stopping at §7. If you read them as §7's "unpredicted measured value", this PR waits on your ruling.
-
-**Held, not pushed:** the 06:40Z window had closed before the full suite went green, so there is no token until the next window. The head is committed locally on `wo/aet-4427-stitch`.
+- **§7, ruled at 11:15Z:** the re-pin stands, with its cause named in F12. a.6 is scored a miss.
+- **For the architect to confirm:** the two `belt-and-suspenders:` labels (F11, F13: the writer's judge filter W1, and `check drc`'s connectivity refusal D2).
