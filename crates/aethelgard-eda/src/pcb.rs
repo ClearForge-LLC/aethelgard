@@ -3901,6 +3901,9 @@ pub(crate) fn write_placed_at(
                         r.message
                     ))
                 })?;
+            // belt-and-suspenders: the finder's own checks keep each stitch
+            // clear as `check` judges it; this filter holds the written board to
+            // the judges themselves, should the finder and they ever disagree
             let kept: Vec<route::Via> = crate::pour::stitches(&read.board, &read.routed, &[])
                 .into_iter()
                 .filter(|v| {

@@ -964,6 +964,103 @@ fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_
             .unwrap()
             .is_empty()
     );
+    // The finder's own checks, each planted at the stitch it finds: what
+    // the F.Cu pour does not see (another layer's track, a courtyard, an
+    // inner via keep-out, the plane's reach) moves the stitch or leaves the
+    // piece none, and no stitch is found too shallow for its via.
+    {
+        use aethelgard_eda::pcb::Rect;
+        use aethelgard_eda::route::{InnerKeepout, Layer, Part, Segment};
+        let p0 = at[0];
+        let near = |d: i64| Rect {
+            x0: p0.0 - d,
+            y0: p0.1 - d,
+            x1: p0.0 + d,
+            y1: p0.1 + d,
+        };
+        let plant = |courtyard: Vec<((i64, i64), (i64, i64))>, inner: Vec<InnerKeepout>| Part {
+            reference: "PLANT".to_owned(),
+            rotation: 0,
+            pads: Vec::new(),
+            courtyard,
+            keepouts: Vec::new(),
+            inner_keepouts: inner,
+        };
+        let found = |b: &aethelgard_eda::route::Board, r: &aethelgard_eda::route::Routed| {
+            aethelgard_eda::pour::stitches(b, r, &at)
+                .iter()
+                .map(|v| v.at)
+                .collect::<Vec<_>>()
+        };
+        let plane = read
+            .board
+            .stack
+            .planes
+            .iter()
+            .find(|(_, n)| n == "GND")
+            .map(|(l, _)| l.clone())
+            .unwrap();
+        let (r, c) = (
+            read.board.stack.rule("GND").via_nm / 2,
+            read.board.stack.clearance_nm,
+        );
+        let mut track = read.routed.clone();
+        track.segments.push(Segment {
+            net: "PLANT".to_owned(),
+            layer: Layer::B,
+            start: (p0.0 - 1_000_000, p0.1),
+            end: (p0.0 + 1_000_000, p0.1),
+            width_nm: 200_000,
+        });
+        let mut yard = read.board.clone();
+        let q = near(200_000);
+        yard.parts.push(plant(
+            vec![
+                ((q.x0, q.y0), (q.x1, q.y0)),
+                ((q.x1, q.y0), (q.x1, q.y1)),
+                ((q.x1, q.y1), (q.x0, q.y1)),
+                ((q.x0, q.y1), (q.x0, q.y0)),
+            ],
+            Vec::new(),
+        ));
+        let mut inner = read.board.clone();
+        inner.parts.push(plant(
+            Vec::new(),
+            vec![InnerKeepout {
+                layer: plane.clone(),
+                rect: near(100_000),
+                vias: true,
+                fill: false,
+            }],
+        ));
+        for (what, got) in [
+            ("a B.Cu track", found(&read.board, &track)),
+            ("a courtyard", found(&yard, &read.routed)),
+            ("an inner via keep-out", found(&inner, &read.routed)),
+        ] {
+            assert!(!got.contains(&p0), "{what}: {got:?}");
+        }
+        // the plane reaches only the grid point a pitch above the stitch,
+        // inside the piece but nearer its edge than the via's radius
+        let s = (p0.0, p0.1 - aethelgard_eda::route::PITCH_NM);
+        let mut reach = read.routed.clone();
+        let z = reach
+            .zones
+            .iter_mut()
+            .find(|z| z.net == "GND" && z.layer == plane)
+            .unwrap();
+        z.region = vec![Rect {
+            x0: s.0 - r - c,
+            y0: s.1 - r - c,
+            x1: s.0 + r + c,
+            y1: s.1 + r + c,
+        }];
+        assert_eq!(
+            found(&read.board, &reach),
+            [],
+            "a plane that does not reach it"
+        );
+    }
     let refused = |text: &str| {
         let e = aethelgard_eda::extract::read(text, &stack)
             .err()
@@ -1017,20 +1114,46 @@ fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_
     let dir = std::env::temp_dir().join(format!("aet-4427-stitch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let moved = dir.join("moved.kicad_pcb");
-    std::fs::write(&moved, with(&block.replace("(at 81.875 51)", "(at 82 51)"))).unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
-        .args(["check", "drc", "--board"])
-        .arg(&moved)
-        .arg("--spec")
-        .arg(bound_spec())
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
-    let out = String::from_utf8_lossy(&o.stdout);
-    assert_eq!(o.status.code(), Some(3), "{out}");
+    let drc = |name: &str, board: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, board).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+            .args(["check", "drc", "--board"])
+            .arg(&path)
+            .arg("--spec")
+            .arg(bound_spec())
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+        )
+    };
+    let (code, out) = drc(
+        "moved.kicad_pcb",
+        &with(&block.replace("(at 81.875 51)", "(at 82 51)")),
+    );
+    assert_eq!(code, Some(3), "{out}");
     assert!(
         out.contains("NetLabelsDisagree") && out.contains("is not one of the board's stitches"),
+        "{out}"
+    );
+    // a stitched board that carries a fill already is refused before KiCad
+    // runs: only the fill KiCad makes in the check's own copy is credited
+    let head = "\t(zone\n\t\t(net \"GND\")\n\t\t(layer \"F.Cu\")\n";
+    assert_eq!(text.matches(head).count(), 1);
+    let z0 = text.find(head).unwrap();
+    let z1 = z0 + text[z0..].find("\n\t)\n").unwrap();
+    let filled = format!(
+        "{}\n\t\t(filled_polygon\n\t\t\t(layer \"F.Cu\")\n\t\t\t(pts\n\t\t\t\t(xy 80 97) (xy 81 97) (xy 81 98) (xy 80 98)\n\t\t\t)\n\t\t){}",
+        &text[..z1],
+        &text[z1..]
+    );
+    let (code, out) = drc("filled.kicad_pcb", &filled);
+    assert_eq!(code, Some(3), "{out}");
+    assert!(
+        out.contains("BoardFilled") && out.contains("1 filled polygon(s)"),
         "{out}"
     );
     let _ = std::fs::remove_dir_all(&dir);

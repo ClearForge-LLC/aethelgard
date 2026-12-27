@@ -1533,7 +1533,9 @@ fn check_kicad(
     // saved (`RUL-03`); a board with no stitch runs as before.
     // On a board whose sense branches derive an `F.Cu` keep-out, a board the
     // via judge refuses is refused here too, by its reason: its stitches
-    // cannot be judged (`extract` refuses it alike).
+    // cannot be judged (`extract` refuses it alike). belt-and-suspenders:
+    // `power_gate` refuses such a board first when the specification declares
+    // a power tree; this refusal holds `check drc` to it without one.
     let stitches = match (&declared, &board) {
         (Some(stack), Some(tree)) if matches!(check, kicad::Check::Drc) => {
             match aethelgard_eda::route::read(tree, stack) {

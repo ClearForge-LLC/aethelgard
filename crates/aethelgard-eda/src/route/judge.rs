@@ -976,7 +976,9 @@ pub fn connectivity(board: &Board, routed: &Routed) -> Result<Vec<Via>, String> 
             .iter()
             .find(|(l, _)| l == "F.Cu")
             .map(|(_, n)| n.as_str());
-        let (Some(pour), true) = (pour, keep_outs.iter().any(|(_, l, _)| *l == Layer::F)) else {
+        // (a board with no `F.Cu` keep-out derives no stitch, so each of its
+        // one-layer vias is refused below)
+        let Some(pour) = pour else {
             return Err(format!(
                 "via {:?} is not joined on two of the layers it crosses",
                 first.at
