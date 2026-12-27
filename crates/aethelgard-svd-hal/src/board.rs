@@ -337,8 +337,8 @@ fn hsi_slowest(hz: u64) -> u64 {
 /// not hold is refused by the clock's name, so a refused tree is never
 /// generated. `SolvedTopology::validate` refuses most such trees first.
 pub fn check_silicon(solved: &SolvedTopology) -> Result<(), BoardError> {
-    // `AET-WO-5105`: its rules are the H7's (RM0433), so a part the generator
-    // does not model is refused before any is read.
+    // `AET-WO-5105`: its rules are one family's, so a part the generator does
+    // not model is refused before any is read.
     aethelgard_ir::family::modelled(&solved.mcu, aethelgard_ir::family::Gate::Generate)
         .map_err(BoardError::PartNotModelled)?;
     // Every enabled kernel-clocked peripheral's clock at its start, first
