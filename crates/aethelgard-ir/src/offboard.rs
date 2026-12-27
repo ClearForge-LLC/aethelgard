@@ -393,14 +393,12 @@ fn claimants(spec: &Specification) -> Vec<Claimant<'_>> {
 /// Step 26, in this order: the reservations, the MCU row where needed, each
 /// motor output's pull and hand pin, then each hand pin on a
 /// connector-facing net.
-pub(crate) fn validate(spec: &Specification) -> Result<(), IrValidationError> {
+pub(crate) fn validate(
+    spec: &Specification,
+    family: crate::family::Family,
+) -> Result<(), IrValidationError> {
     use OffboardKind as K;
-    // a part no family holds is solved as the H7's, as before M1 (`lib.rs:3452`'s
-    // contract); M2 replaces this default with a refusal
-    let engine = crate::reserved_pins(
-        crate::family::of(&spec.mcu.part).unwrap_or(crate::family::Family::H7),
-        spec.mcu.hse.as_ref(),
-    );
+    let engine = crate::reserved_pins(family, spec.mcu.hse.as_ref());
     let mut seen = BTreeSet::new();
     for (i, r) in spec.mcu.reserved_pins.iter().enumerate() {
         let at = format!("mcu.reserved_pins[{i}].pin");

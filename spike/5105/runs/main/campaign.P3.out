@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PowerPartUnknown","id":"NOPE123","path":"mcu.part","message":"scenario `pullup-3k3`, base: `mcu.part`: `NOPE123` has no MCU row in the power parts table, and a motor output's pull and every pin of a net at a connector, by hand or solved, are judged against it"}}

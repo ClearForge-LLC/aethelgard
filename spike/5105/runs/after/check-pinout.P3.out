@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PartNotModelled","id":"NOPE123","message":"`NOPE123` is not a part the check pinout gate models, so it computes nothing from it"}}

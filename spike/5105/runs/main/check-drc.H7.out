@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"ToolMissing","id":"kicad-cli","message":"`kicad-cli` is not on PATH"}}

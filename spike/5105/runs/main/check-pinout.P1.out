@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PartMismatch","id":"STM32F405RGTx","message":"the topology is for `STM32F405RGTx`; the pin table is for `STM32H753ZITx`"}}

@@ -3850,24 +3850,10 @@ fn validate(file: Option<&Path>) -> ExitCode {
 /// `verify` call, so the two refuse alike (`INV-06`, `4424` F11).
 pub(crate) fn checks(spec: &Specification, sha256: &str) -> Result<(), (Refusal, u8)> {
     let invalid = |r| (r, EXIT_INVALID_SPEC);
-    mcu_family(spec).map_err(invalid)?;
     drawable(spec).map_err(invalid)?;
     acknowledgements_current(spec, sha256, mcu_pin_table)?;
     conditions_current(spec).map_err(invalid)?;
     drawing_holds(spec, sha256).map_err(invalid)
-}
-
-/// `AET-WO-4418` I10: an `mcu.part` with no pin table is refused here as
-/// `solve` and `generate` refuse it (`UnknownPart`, `id` the part), on every
-/// power path: `validate` said ok to `mcu.part: "BMP581"` and only `solve`
-/// refused it. The library's `validate` takes no pin table, so its solver
-/// tests may name a synthetic part with a table of their own.
-///
-/// `AET-WO-5102` (item 2, ruled (c)): the part's family is decided here,
-/// once, by [`aethelgard_ir::family::of`], in `pin_table`'s own words, so
-/// no refusal's kind, text, exit code or order moves.
-fn mcu_family(spec: &Specification) -> Result<aethelgard_ir::family::Family, Refusal> {
-    aethelgard_ir::family::of(&spec.mcu.part).ok_or_else(|| unknown_part(&spec.mcu.part))
 }
 
 /// `UnknownPart` for `part`, in `pin_table`'s own words, `id` the part.
@@ -4887,7 +4873,7 @@ mod tests {
         assert_eq!(
             (u.error.kind, u.error.id, u.error.message),
             (r.error.kind, r.error.id, r.error.message),
-            "mcu_family's refusal is the table's"
+            "unknown_part's refusal is the table's"
         );
         assert!(mcu_pin_table("STM32H753ZITx").is_ok());
     }
@@ -4934,10 +4920,9 @@ mod tests {
         use aethelgard_svd_hal::cmsis::RegisterError as R;
         let malformed = || R::MalformedSource { detail: "d".into() };
         let stops = [
+            // `check pinout`'s `UnsupportedPart` is gone: `AET-WO-5105` folds
+            // it into `PartNotModelled`, exit 2 (architect, 06:35Z).
             twin_stop(aethelgard_twin::TwinError::Register(malformed())),
-            pinout::refused(aethelgard_pincheck::Refusal::UnsupportedPart {
-                part: "STM32F405RGTx".into(),
-            }),
         ];
         let refusals = [
             pin_table_refusal("STM32H753ZITx", &P::MalformedSource { detail: "d".into() }),

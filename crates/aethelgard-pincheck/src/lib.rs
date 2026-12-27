@@ -223,8 +223,10 @@ pub enum Refusal {
     },
     #[error("allow-list: {message}")]
     Allow { kind: &'static str, message: String },
-    #[error("the pin table is for {part}; the check knows only {PART}")]
-    UnsupportedPart { part: String },
+    /// `AET-WO-5105`: a part, the table's or the topology's, the check does
+    /// not model.
+    #[error(transparent)]
+    PartNotModelled(aethelgard_ir::family::NotModelled),
     /// `AET-WO-1218` (`1217` R2): the topology names an MCU other than the
     /// pin table's, exactly. `SolvedTopology::validate` takes the analog
     /// pads from `topology.mcu`, so a renamed MCU would drop them unseen.
@@ -272,7 +274,7 @@ impl Refusal {
             Self::Header { .. } => "MalformedHeader",
             Self::Conditional { .. } => "HwdefConditionalUnsupported",
             Self::DecodesDisagree { .. } => "DecodesDisagree",
-            Self::UnsupportedPart { .. } => "UnsupportedPart",
+            Self::PartNotModelled(_) => aethelgard_ir::family::NotModelled::KIND,
             Self::PartMismatch { .. } => "PartMismatch",
             Self::InvalidPin { .. } => "InvalidPin",
             Self::NoPinSpeed { .. } => "NoPinSpeed",
@@ -290,7 +292,7 @@ impl Refusal {
             | Self::NoPinSpeed { net }
             | Self::SwdPinNamed { net, .. } => Some(net.clone()),
             Self::GpioNotJudged { id, .. } => Some(id.clone()),
-            Self::UnsupportedPart { part } => Some(part.clone()),
+            Self::PartNotModelled(e) => Some(e.part.clone()),
             Self::PartMismatch { topology, .. } => Some(topology.clone()),
             Self::Elf { .. } | Self::Allow { .. } => None,
         }
@@ -480,13 +482,11 @@ fn topology_pin(net: &str, pin: &str) -> Result<PinId, Refusal> {
 }
 
 fn named(topology: &SolvedTopology, package: &PinTable) -> Result<Named, Refusal> {
-    match aethelgard_ir::family::of(&package.part) {
-        Some(aethelgard_ir::family::Family::H7) => {}
-        None => {
-            return Err(Refusal::UnsupportedPart {
-                part: package.part.clone(),
-            });
-        }
+    // `AET-WO-5105`: the table's part, then the topology's, before anything
+    // is computed from either.
+    for part in [&package.part, &topology.mcu] {
+        aethelgard_ir::family::modelled(part, aethelgard_ir::family::Gate::CheckPinout)
+            .map_err(Refusal::PartNotModelled)?;
     }
     if topology.mcu != package.part {
         return Err(Refusal::PartMismatch {

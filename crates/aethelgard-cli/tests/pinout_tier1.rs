@@ -161,7 +161,8 @@ fn every_exit_code_of_check_pinout() {
 /// `AET-WO-1218` (`1217` R2): the reference topology with `FLASH_CS` moved
 /// to `PC2`, whose pad takes only an analog input. On the H753 `validate`
 /// refuses it (`AnalogPadPin`); with `mcu` renamed, the pads `validate`
-/// reads are no row's, and the check refuses the topology by its part.
+/// reads are no row's, and the check refuses the topology by its part
+/// (`PartNotModelled` since `AET-WO-5105` Q4, `PartMismatch` before).
 #[test]
 fn a_pad_claim_is_refused_whatever_the_topology_calls_its_mcu() {
     let d = dir("pad-mcu");
@@ -170,8 +171,8 @@ fn a_pad_claim_is_refused_whatever_the_topology_calls_its_mcu() {
     t["gpio"]["FLASH_CS"]["pin"] = "PC2".into();
     for (mcu, kind) in [
         ("STM32H753ZITx", "AnalogPadPin"),
-        ("STM32H743ZITx", "PartMismatch"),
-        ("stm32h753zitx", "PartMismatch"),
+        ("STM32H743ZITx", "PartNotModelled"),
+        ("stm32h753zitx", "PartNotModelled"),
     ] {
         t["mcu"] = mcu.into();
         let path = d.join(format!("{mcu}.json"));
@@ -188,7 +189,8 @@ fn a_pad_claim_is_refused_whatever_the_topology_calls_its_mcu() {
 /// `AET-WO-4410` (6), `1218` F4: every refusal the topology alone decides is
 /// reported before the ELF is read, so an unreadable or missing ELF beside it
 /// never hides it: `validate`'s own (`PinDeviceUndeclared`, a chip select
-/// at `low`), `PartMismatch` (`1218`) and `SwdPinNamed` (`4410` (3)).
+/// at `low`), the part (`PartMismatch` in `1218`, `PartNotModelled` since
+/// `AET-WO-5105` Q4) and `SwdPinNamed` (`4410` (3)).
 #[test]
 fn a_topology_refusal_is_reported_beside_an_unreadable_elf() {
     let d = dir("order");
@@ -202,7 +204,7 @@ fn a_topology_refusal_is_reported_beside_an_unreadable_elf() {
         (
             "part",
             |t| t["mcu"] = "STM32H743ZITx".into(),
-            "PartMismatch",
+            "PartNotModelled",
         ),
         (
             "low",

@@ -718,8 +718,12 @@ fn a_hand_pin_at_a_connector_with_no_held_structure_is_refused() {
     );
 }
 
+/// `AET-WO-5105` (Amendment 1, Q1 (a) and Q3): an MCU part no gate models
+/// is refused first, as `PartNotModelled` at `mcu.part`, whether or not a
+/// step needs its row; before 5105 it was `PowerPartUnknown` where the row
+/// was needed, and admitted where it was not.
 #[test]
-fn an_mcu_with_no_row_is_refused_where_the_row_is_needed() {
+fn an_mcu_with_no_row_is_refused_whether_or_not_the_row_is_needed() {
     // Without the pin device, whose step 24 names the part first.
     let mut v = d1();
     v["pin_devices"] = json!([]);
@@ -730,7 +734,7 @@ fn an_mcu_with_no_row_is_refused_where_the_row_is_needed() {
         let e = refused(v);
         assert_eq!(
             (e.kind(), e.id(), e.path()),
-            ("PowerPartUnknown", Some("STM32H743ZITx"), Some("mcu.part")),
+            ("PartNotModelled", Some("STM32H743ZITx"), Some("mcu.part")),
             "{e}"
         );
     };
@@ -744,7 +748,7 @@ fn an_mcu_with_no_row_is_refused_where_the_row_is_needed() {
     v["serial_ports"] = json!([]);
     unface(&mut v, "CMD_TX");
     unface(&mut v, "CMD_RX");
-    spec(&v).validate().unwrap();
+    unknown(&v);
 }
 
 /// What every refusal for want of a pin at a connector says of the pins it

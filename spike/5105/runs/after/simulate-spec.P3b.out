@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"PartNotModelled","id":"NOPE123","path":"mcu.part","message":"`NOPE123` is not a part the validate gate models, so it computes nothing from it"}}

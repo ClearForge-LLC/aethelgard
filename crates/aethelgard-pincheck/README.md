@@ -27,7 +27,7 @@ A pin is **configured** when it is output or alternate and not at its reset stat
 
 The exception is a `DEFAULTGPIO` line before the `MCU` line, which sets every pin of ports A–K. With `OUTPUT`, the package check then names every pin the LQFP144 does not bond out, and no allow-list can clear them (`AET-WO-4400a` FEEDBACK, decision for `4400b`).
 
-**Order** (`AET-WO-4410` (6), `1218` F4). Every refusal the topology and the package alone decide (`validate`, `UnsupportedPart`, `PartMismatch`, `GpioNotJudged`, `InvalidPin`, `NoPinSpeed`, `SwdPinNamed`) runs before the ELF, `hwdef.h` or the allow-list is read (`admit`), so a topology refusal is never hidden behind an unreadable image.
+**Order** (`AET-WO-4410` (6), `1218` F4). Every refusal the topology and the package alone decide (`validate`, `PartNotModelled`, `PartMismatch`, `GpioNotJudged`, `InvalidPin`, `NoPinSpeed`, `SwdPinNamed`) runs before the ELF, `hwdef.h` or the allow-list is read (`admit`), so a topology refusal is never hidden behind an unreadable image.
 
 **A function-like `#define`** of any name the reader reads, `NAME(` with no blank before the `(`, is refused by name (`MalformedHeader`, `AET-WO-4410` (5), review 3 A15), never read as "not defined". A blank or a comment before `(` is object-like, as GCC reads it; `%:define` and a continuation before `(` are not escapes.
 

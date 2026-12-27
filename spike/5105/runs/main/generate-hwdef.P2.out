@@ -1,0 +1,1 @@
+{"ok":false,"error":{"kind":"UnknownMcu","id":"RP2350A","message":"the power parts table holds no `mcu` row for `RP2350A`, so FLASH_SIZE_KB and the MCU line have no source"}}
