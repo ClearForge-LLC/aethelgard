@@ -32,3 +32,5 @@ Both runs were under the suite lock, through `capped-run` (16 GiB, swap 0, read 
 **Why the stock platform fails in the engine but boots directly.** Renode treats a failed SVD fetch as an `[ERROR]` log line and goes on, without the SVD's reset values. When a CPU is listed, the engine's judge turns any `[ERROR]` line into `platform_load_error` (`renode.rs:174`). That is the engine's strictness, not a broken platform.
 
 **The copied init.** Each wrapper repeats the stock `sysbus` init's three `Tag` lines and one comment verbatim (`stm32f4.repl:395-398`, the init being 393-398). The wrappers' own comments say "lines 391-397", which is wrong; they are kept as run, since their sha256 are in the verdicts. If the copied lines drifted, a later Renode would silently differ. That is a check for the F4 arm (FEEDBACK).
+
+**Code lines** are cited at base `b814bff5`. After `main` `a101c163` (#554) was merged in, only `cli/run.rs` moved: `:823` (`HOME` set to the workdir) is `:882`. The `main.rs` and `renode.rs` lines cited are unchanged.
