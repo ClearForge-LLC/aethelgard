@@ -1834,6 +1834,7 @@ Added 2026-11-12 (Mythos review A9, B8). Reviewed at every phase gate. A row lea
 | 2026-12-26 | §7.1 | The owner's direction: a custom board, its shape included, fed to Aethelgard and populated, placed, wired and judged, is fundamental. The exact rectangle with holes, fixed parts and keep-outs exists (`1325`, #540). A new row covers going back to placement when routing fails, and the shaped-outlines row is recorded as a durable intent: the 2026-11-28 ruling sequenced it, never set it aside, and it may still come later, its timing the owner's | Scotty, 2026-12-26 |
 | 2026-12-26 | §7.1 | The placement retry ruled: beside the Sentinel work after `4427` (a); a bounded search with a report; a KiCad-drawn outline as the way in; the default budget from step 0's measurement, set by the architect and the builder | Scotty, 2026-12-26T19:06Z and 19:10Z |
 | 2026-12-26 | §7.1 | `AET-WO-4428` merged (#550). `AET-WO-4429` written: exit 70 has one contract, and every path keeps it (the six stdout paths, the README row, the ledger's two mappings, #550's F6 mutants) | the architect's review of #550 |
+| 2026-12-26 | §5 P5 | `AET-WO-5103` (#553) and `5104` (#555) merged: neither family is modelled, and both are refused by `5105`. Two spikes are written from their twin findings: `AET-WO-5106` (the stock F4 twin loads offline with a pinned SVD, and an F405 firmware boots) and `AET-WO-5107` (the RP2350 boots in Renode: TrustZone, SIO `CPUID`, the NS SCB alias) | the architect, from `5103` T1 and `5104`'s twin |
 
 ## 9. Provenance
 
