@@ -1,0 +1,15 @@
+# AET-WO-4430 (1) and (3), ruled 2026-12-28T20:25Z (a): Sentinel-03's stitch notes, as `emit` writes them (its
+# `notes`, each line starting `Stitch`), in order. via_ring_tier1 holds the emitted notes to these lines exactly, so a change
+# in their count, kind, start or area fails CI. Each is a GND F.Cu piece the sense keep-out strands that no stitch joins, and
+# each is an island the a3 block of s03-bound-fill.tsv measures (by its box's centre, which `check fill` reports):
+#   (89.825, 69.325)  ->  a3 (89.8, 69.4), 0.263 mm2
+#   (90.875, 69.325)  ->  a3 (91.0, 69.4), 0.263 mm2
+#   (83.025, 92.775)  ->  a3 (83.6, 92.7), 0.529 mm2
+#   (79.225, 99.375)  ->  a3 (79.2, 101.0), 2.494 mm2
+# The area is the finder's raster's (its core, 50 um cells), not KiCad's fill. a3's other two such islands, (90.9, 89.6)
+# 16.371 mm2 and (76.4, 97.9) 3.252 mm2, the finder counts joined (a GND pad within its thermal reach: C28.1 and R8.1;
+# C95.1), so no note names them (AET-WO-4430 FEEDBACK).
+StitchUnfit: the F.Cu pour's piece from (89.825, 69.325) mm, 0.025000 mm2, gets no stitch: no point in it is deep enough for the via and clear of the copper and keep-outs around it
+StitchUnfit: the F.Cu pour's piece from (90.875, 69.325) mm, 0.025000 mm2, gets no stitch: no point in it is deep enough for the via and clear of the copper and keep-outs around it
+StitchUnfit: the F.Cu pour's piece from (83.025, 92.775) mm, 0.057500 mm2, gets no stitch: no point in it is deep enough for the via and clear of the copper and keep-outs around it
+StitchUnfit: the F.Cu pour's piece from (79.225, 99.375) mm, 1.230000 mm2, gets no stitch: no point in it is deep enough for the via and clear of the copper and keep-outs around it

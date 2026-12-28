@@ -449,14 +449,36 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
 pub const MAX_JUDGED: usize = 64;
 
 /// What [`stitches`] made of a board: the stitches, each stranded piece
-/// whose every fitting point the judges refused (where it starts, nm, and
-/// its area, µm²), and whether a work bound cut the finder short. `emit`
-/// reports the last two (`AET-WO-4427` (a), the independent review's B1).
+/// left without one, and whether a work bound cut the finder short. `emit`
+/// reports each piece left (`AET-WO-4427` (a), the independent review's B1;
+/// `AET-WO-4430` (1): every one, whatever stopped it).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Stitching {
     pub vias: Vec<route::Via>,
-    pub refused: Vec<((i64, i64), u64)>,
+    pub left: Vec<Left>,
     pub capped: bool,
+}
+
+/// A stranded piece the finder left without a stitch: where it starts (nm),
+/// its area (µm²), and why.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Left {
+    pub at: (i64, i64),
+    pub um2: u64,
+    pub why: Why,
+}
+
+/// Why a stranded piece has no stitch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    /// No point in it is deep enough for the via and clear of what `fits`
+    /// tests.
+    NoFit,
+    /// The judges refused every point in it that fits.
+    Refused,
+    /// A work bound stopped the finder in it; `refused`, after the judges
+    /// had refused a point in it.
+    Capped { refused: bool },
 }
 
 /// [`stitches`], with what it left undone.
@@ -474,10 +496,10 @@ pub fn may_stitch(stack: &crate::stack::Stack) -> bool {
 }
 
 /// `emit`'s notes on the stitching of the board it wrote, `text` (the
-/// independent review's B1 and `MAX_ITEMS`, ruled 2026-12-27T13:00Z): each
-/// stranded piece the judges turned every point away from, by where it
-/// starts and its area, and a work bound reached. A board with no sense
-/// branch, or none of these, has none. The board's stitches are read as the
+/// independent review's B1 and `MAX_ITEMS`, ruled 2026-12-27T13:00Z;
+/// `AET-WO-4430` (1)): each stranded piece left without a stitch, by where
+/// it starts, its area and why. A board with no sense branch, or none
+/// left, has none. The board's stitches are read as the
 /// judge reads them, so the finder runs on the board as it did when writing.
 pub fn stitch_notes(text: &str, stack: &crate::stack::Stack) -> Vec<String> {
     if !may_stitch(stack) {
@@ -486,36 +508,47 @@ pub fn stitch_notes(text: &str, stack: &crate::stack::Stack) -> Vec<String> {
     let Ok(read) = crate::extract::read(text, stack) else {
         return Vec::new();
     };
-    let Ok(on) = route::connectivity(&read.board, &read.routed) else {
-        return Vec::new();
-    };
-    let at: Vec<(i64, i64)> = on.iter().map(|v| v.at).collect();
+    let at: Vec<(i64, i64)> = read.stitches.iter().map(|v| v.at).collect();
     notes_of(&stitching(&read.board, &read.routed, &at))
 }
 
-/// [`stitch_notes`]' text, one line per piece refused and one for a bound.
+/// [`stitch_notes`]' text, one line per piece left.
 fn notes_of(s: &Stitching) -> Vec<String> {
     let mm = |v: i64| format!("{}.{:03}", v / 1_000_000, (v % 1_000_000).abs() / 1000);
-    let mut notes: Vec<String> = s
-        .refused
+    s.left
         .iter()
-        .map(|&((x, y), um2)| {
+        .map(|l| {
+            let (kind, why) = match l.why {
+                Why::NoFit => (
+                    "StitchUnfit",
+                    "no point in it is deep enough for the via and clear of the copper and keep-outs around it".to_string(),
+                ),
+                Why::Refused => (
+                    "StitchRefused",
+                    "the judges refuse every point in it that fits".to_string(),
+                ),
+                Why::Capped { refused } => (
+                    "StitchCapped",
+                    format!(
+                        "the stitch finder reached its work bound ({} placements, {MAX_JUDGED} calls of the judges) in it{}",
+                        route::MAX_ITEMS,
+                        if refused {
+                            ", after the judges refused a point in it"
+                        } else {
+                            ""
+                        }
+                    ),
+                ),
+            };
             format!(
-                "StitchRefused: the F.Cu pour's piece from ({}, {}) mm, {}.{:06} mm2, gets no stitch: the judges refuse every point in it that fits",
-                mm(x),
-                mm(y),
-                um2 / 1_000_000,
-                um2 % 1_000_000
+                "{kind}: the F.Cu pour's piece from ({}, {}) mm, {}.{:06} mm2, gets no stitch: {why}",
+                mm(l.at.0),
+                mm(l.at.1),
+                l.um2 / 1_000_000,
+                l.um2 % 1_000_000
             )
         })
-        .collect();
-    if s.capped {
-        notes.push(format!(
-            "StitchCapped: the stitch finder reached its work bound ({} placements, {MAX_JUDGED} calls of the judges): a piece after it gets no stitch",
-            route::MAX_ITEMS
-        ));
-    }
-    notes
+        .collect()
 }
 
 /// [`stitching`] within `trials` placements and `judged` calls of the judges.
@@ -656,7 +689,7 @@ fn stitching_within(
     let mut done = Stitching::default();
     for judging in [false, true] {
         let mut out: Vec<(i64, i64)> = Vec::new();
-        let mut refused: Vec<((i64, i64), u64)> = Vec::new();
+        let mut left: Vec<Left> = Vec::new();
         let mut capped = false;
         // The finder's work is held to `check`'s own order: at most
         // `MAX_ITEMS` placements tried, each against every item, on one
@@ -755,12 +788,15 @@ fn stitching_within(
             // first in (y, x) order among the points deep enough; the first
             // too shallow ends the piece
             let mut turned_away = false;
+            let mut cut = false;
+            let mut placed = false;
             for &(d, p) in &points {
                 if -d < r {
                     break;
                 }
                 if trials == 0 {
                     capped = true;
+                    cut = true;
                     break;
                 }
                 trials -= 1;
@@ -770,6 +806,7 @@ fn stitching_within(
                 if judging {
                     if judged == 0 {
                         capped = true;
+                        cut = true;
                         break;
                     }
                     judged -= 1;
@@ -781,19 +818,30 @@ fn stitching_within(
                     }
                 }
                 out.push(p);
-                turned_away = false;
+                placed = true;
                 break;
             }
-            if turned_away {
-                let (x, y) = core.centre(cells[0] % w, cells[0] / w);
-                let um2 = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
-                refused.push(((x, y), um2 * u64::try_from(cells.len()).unwrap_or(0)));
+            if !placed {
+                let cell = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
+                left.push(Left {
+                    at: core.centre(cells[0] % w, cells[0] / w),
+                    um2: cell * u64::try_from(cells.len()).unwrap_or(0),
+                    why: if cut {
+                        Why::Capped {
+                            refused: turned_away,
+                        }
+                    } else if turned_away {
+                        Why::Refused
+                    } else {
+                        Why::NoFit
+                    },
+                });
             }
         }
         out.sort_unstable_by_key(|&(x, y)| (y, x));
         done = Stitching {
             vias: out.iter().map(|&at| via(at)).collect(),
-            refused,
+            left,
             capped,
         };
         if !judging && (out.is_empty() || accepted(&out)) {
@@ -1190,7 +1238,7 @@ mod tests {
         let s = super::stitching(&board, &routed, &[]);
         assert_eq!(s.vias.len(), 1, "{s:?}");
         assert_ne!(s.vias[0].at, AT);
-        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(s.left.is_empty() && !s.capped, "{s:?}");
         assert!(judged(&board, &routed, &s.vias), "{s:?}");
         let mut one = routed.clone();
         one.vias.push(crate::route::Via {
@@ -1214,7 +1262,7 @@ mod tests {
         let s = super::stitching(&board, &routed, &[]);
         assert_eq!(s.vias.len(), 1, "{s:?}");
         assert_ne!(s.vias[0].at, AT);
-        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(s.left.is_empty() && !s.capped, "{s:?}");
         assert!(judged(&board, &routed, &s.vias), "{s:?}");
     }
 
@@ -1234,8 +1282,13 @@ mod tests {
         );
         let s = super::stitching_within(&board, &routed, &[], crate::route::MAX_ITEMS, 100_000);
         assert!(s.vias.is_empty() && !s.capped, "{s:?}");
-        assert_eq!(s.refused.len(), 1, "{s:?}");
-        let ((x, y), um2) = s.refused[0];
+        assert_eq!(s.left.len(), 1, "{s:?}");
+        let super::Left {
+            at: (x, y),
+            um2,
+            why,
+        } = s.left[0];
+        assert_eq!(why, super::Why::Refused, "{s:?}");
         assert!(
             x > 10_000_000 && x < 16_000_000 && y < 6_000_000 && um2 > 10_000_000,
             "{s:?}"
@@ -1248,6 +1301,80 @@ mod tests {
         );
     }
 
+    /// `AET-WO-4430` (1), the second independent review's input: the walled
+    /// board with a leg of the sense branch snaking on B.Cu over the
+    /// stranded piece. The leg's keep-out covers every point of the piece,
+    /// so none fits: the piece gets no stitch, and the finder says so, as
+    /// unfit. (With `fits` blind to the keep-out, the judges would refuse
+    /// each point instead: another reason, so that mutant is caught too.)
+    #[test]
+    fn a_piece_no_point_fits_is_reported_as_unfit() {
+        const UM: i64 = 1_000;
+        let (board, mut routed) = walled(false);
+        let w = board.stack.rule("GND").width_nm;
+        let seg = |layer, a: (i64, i64), b: (i64, i64)| Segment {
+            net: "GND".into(),
+            layer,
+            start: a,
+            end: b,
+            width_nm: w,
+        };
+        routed.segments.push(seg(
+            Layer::F,
+            (16_000 * UM, 6_000 * UM),
+            (16_000 * UM, 9_000 * UM),
+        ));
+        routed.vias.push(crate::route::Via {
+            net: "GND".into(),
+            at: (16_000 * UM, 9_000 * UM),
+        });
+        routed.vias.sort();
+        // down at x = 15.5, then up and down every 0.5 mm to x = 11, the
+        // far end turning onto a via on the stub at (10, 5.5)
+        let mut path = vec![
+            (16_000 * UM, 9_000 * UM),
+            (15_500 * UM, 9_000 * UM),
+            (15_500 * UM, 1_500 * UM),
+        ];
+        for k in 1..=9 {
+            let x = (15_500 - 500 * k) * UM;
+            let (a, b) = if k % 2 == 1 {
+                (1_500, 5_500)
+            } else {
+                (5_500, 1_500)
+            };
+            path.extend([(x, a * UM), (x, b * UM)]);
+        }
+        path.push((10_000 * UM, 5_500 * UM));
+        routed.vias.push(crate::route::Via {
+            net: "GND".into(),
+            at: (10_000 * UM, 5_500 * UM),
+        });
+        routed.vias.sort();
+        path.dedup();
+        for pair in path.windows(2) {
+            routed.segments.push(seg(Layer::B, pair[0], pair[1]));
+        }
+        assert!(
+            judged(&board, &routed, &[]),
+            "the board itself is accepted: {:?} {:?}",
+            crate::route::check(&board, &routed).err(),
+            crate::route::connectivity(&board, &routed).err()
+        );
+        let s = super::stitching(&board, &routed, &[]);
+        assert!(s.vias.is_empty() && !s.capped, "{s:?}");
+        assert_eq!(
+            s.left.iter().map(|l| l.why).collect::<Vec<_>>(),
+            [super::Why::NoFit],
+            "{s:?}"
+        );
+        let notes = super::notes_of(&s);
+        assert!(
+            notes.len() == 1 && notes[0].starts_with("StitchUnfit: the F.Cu pour's piece from ("),
+            "{notes:?}"
+        );
+    }
+
     /// The work bound stops the finder, and it says so: no placement left
     /// puts no stitch; none of the judges' calls left puts none the judges
     /// were to rule on.
@@ -1256,15 +1383,39 @@ mod tests {
         let (board, routed) = walled(false);
         let s = super::stitching_within(&board, &routed, &[], 0, super::MAX_JUDGED);
         assert!(s.vias.is_empty() && s.capped, "{s:?}");
+        assert_eq!(
+            s.left.iter().map(|l| l.why).collect::<Vec<_>>(),
+            [super::Why::Capped { refused: false }],
+            "{s:?}"
+        );
         let s = super::stitching_within(&board, &routed, &[], 1, super::MAX_JUDGED);
         assert!(s.vias.len() == 1 && !s.capped, "{s:?}");
         let (mut board, routed) = walled(false);
         kept_out(&mut board, Rect::point(AT.0, AT.1).grow(100_000));
         let s = super::stitching_within(&board, &routed, &[], crate::route::MAX_ITEMS, 0);
         assert!(s.vias.is_empty() && s.capped, "{s:?}");
+        let notes = super::notes_of(&s);
         assert!(
-            super::notes_of(&s)[0].starts_with("StitchCapped: "),
+            notes.len() == 1
+                && notes[0].starts_with("StitchCapped: ")
+                && !notes[0].contains("refused"),
+            "{notes:?}"
+        );
+        // `AET-WO-4430` (4): a refusal and then the bound in one piece is one
+        // note, the bound's, which says a point was refused first
+        let s = super::stitching_within(&board, &routed, &[], crate::route::MAX_ITEMS, 1);
+        assert!(s.vias.is_empty() && s.capped, "{s:?}");
+        assert_eq!(
+            s.left.iter().map(|l| l.why).collect::<Vec<_>>(),
+            [super::Why::Capped { refused: true }],
             "{s:?}"
+        );
+        let notes = super::notes_of(&s);
+        assert!(
+            notes.len() == 1
+                && notes[0].starts_with("StitchCapped: ")
+                && notes[0].ends_with(", after the judges refused a point in it"),
+            "{notes:?}"
         );
     }
 
@@ -1362,7 +1513,7 @@ mod tests {
         let s = super::stitching(&board, &routed, &[]);
         assert_eq!(s.vias.len(), 1, "{s:?}");
         assert_ne!(s.vias[0], at);
-        assert!(s.refused.is_empty() && !s.capped, "{s:?}");
+        assert!(s.left.is_empty() && !s.capped, "{s:?}");
         assert!(judged(&board, &routed, &s.vias), "{s:?}");
     }
 

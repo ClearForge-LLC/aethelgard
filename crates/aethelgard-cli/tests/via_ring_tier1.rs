@@ -78,6 +78,35 @@ fn s03_extracted() -> &'static (i32, Value) {
     })
 }
 
+/// `AET-WO-4430` (1) and (3), ruled 2026-12-28T20:25Z (a): Sentinel-03's
+/// stitch notes as `emit` writes them, each a stranded ground piece left
+/// without a stitch, pinned with the `a3` island each is.
+const STITCH_NOTES: &str = "ci/expect/s03-stitch-notes.txt";
+
+/// `AET-WO-4430` (1) and (3): `emit`'s output carries the finder's notes on
+/// the board it wrote (`schematic::emit_moved`'s `.chain(..)`), and on
+/// Sentinel-03 they are exactly the pinned ones: a change in their count,
+/// kind, start or area fails here.
+#[test]
+fn sentinel_03_s_stitch_notes_are_the_pinned_ones() {
+    let (code, report, _) = s03_emitted();
+    assert_eq!(*code, 0, "{report}");
+    let emitted: Vec<&str> = report["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_str().unwrap())
+        .filter(|n| n.starts_with("Stitch"))
+        .collect();
+    let pinned = fs::read_to_string(root().join(STITCH_NOTES)).unwrap();
+    let pinned: Vec<&str> = pinned
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+        .collect();
+    assert_eq!(pinned.len(), 4, "{pinned:?}");
+    assert_eq!(emitted, pinned);
+}
+
 /// `AET-WO-4423` A0 (`RUL-22`): the one source for what Sentinel-03 is
 /// expected to do, written by hand only. CI's two s03 jobs judge their runs
 /// against it (`ci/s03-expect.py`); the two tests below hold it to the board
