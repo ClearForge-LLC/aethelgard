@@ -1,0 +1,17 @@
+[22:31:36.8348] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create;  machine LoadPlatformDescription @/w/v17.repl;  sysbus LoadELF @/w/hello.elf;  usart1 CreateFileBackend @/w/out/uart-v17-plain.txt true;  start;  sleep 2;  pause;  quit
+[22:31:36.8580] [INFO] System bus created.
+[22:31:37.1562] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[22:31:37.3292] [INFO] sysbus: Loaded SVD: /opt/renode/platforms/cpus/STM32F405.svd. Name: STM32F405. Description: STM32F405.
+[22:31:37.3445] [INFO] sysbus: Loading block of 8 bytes length at 0x8000000.
+[22:31:37.3493] [INFO] sysbus: Loading block of 69 bytes length at 0x8000008.
+Starting emulation...
+[22:31:37.3893] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[22:31:37.3951] [INFO] cpu: Setting initial values: PC = 0x8000009, SP = 0x20020000.
+[22:31:37.3964] [INFO] machine-0: Machine started.
+Pausing emulation...
+[22:31:39.5432] [INFO] machine-0: Machine paused.
+Renode is quitting
+[22:31:39.5648] [INFO] machine-0: Disposed.
