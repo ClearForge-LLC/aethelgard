@@ -22,6 +22,7 @@ Each component under the GNU GPL or LGPL is listed with its version in this imag
 No other part of the image is under the GPL or LGPL:
 - **Rust 1.99.1** and Kani's `nightly-2026-08-21`, through rustup: MIT OR Apache-2.0. Their GPL licence texts cover parts of Rust's source tree that these components do not install.
 - **Kani 0.68.0:** MIT OR Apache-2.0. It bundles CBMC (BSD-4-Clause) and kissat (MIT); see `/opt/kani/kani-0.68.0/license-notes.txt`.
+- **ST's STM32F405 SVD,** `CMSIS/SVD/STM32F405.svd` version `1.7`, unchanged, at `/opt/renode/platforms/cpus/STM32F405.svd` (sha256 `6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716`): Apache-2.0, "Copyright (c) 2024 STMicroelectronics.", as the file's own header says. The licence text is beside it, at `/opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0` (sha256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`). Both come from ST's device family pack `Keil.STM32F4xx_DFP` `3.1.1`, <https://keilpack.azureedge.net/pack/Keil.STM32F4xx_DFP.3.1.1.pack> (sha256 `345231106fe697df24bbe9133aeeec1b0383d7891c4adf4f47bbb8b478e9f2f0`), and the file is its own source (`AET-WO-5108`).
 
 ## Fetching the mirrored Debian sources
 

@@ -1,10 +1,135 @@
-# AET-WO-5108 FEEDBACK: the tools image carries the pinned STM32F40x SVD
+# AET-WO-5108 FEEDBACK: the tools image carries ST's STM32F405 SVD
 
-**The answer: STOPPED at step 0, for a ruling.** The SVD can be fetched and checked the way the image already fetches
-everything (`RUL-15` as written, no amendment). But once a new file is in Renode's tree, the engine no longer admits
-the image until its pins change, and those pins can't change in one green PR. This is the work order's second
-flag-and-stop, "the engine needs a code change", hit at admitting the image rather than at finding the file. Nothing
-is built. Base: main `2305a460`.
+**The answer: built to Amendment 1, with R1 (b). This is PR 1 of 2.**
+- **The image:** the tools image fetches ST's `Keil.STM32F4xx_DFP` 3.1.1 pack, checks it, and takes only
+  `STM32F405.svd` v1.7 (Apache-2.0) and the pack's `LICENSE-Apache-2.0`, each checked. It places them in Renode's
+  tree, at `/opt/renode/platforms/cpus/STM32F405.svd` and `…/STM32F405.svd.LICENSE-Apache-2.0`.
+- **The pins:** Renode's pinned set goes from **1970 files to 1972** (`9b527137…` → `15f74329…`). The engine pins the
+  new set and, for one cycle, still admits the old one (`run::PREVIOUS_SETS`). So `ci.yml` on `container/IMAGE`
+  (`8fa6db49`) and `tools-image.yml` on the new image are both green.
+- **The recorded hash:** the SVD and its licence are inside Renode's recorded hash, as ruled. It moves from
+  `9244a0af…` to `e27da62c…`.
+- **PR 2** follows `main`'s publish. It moves `container/IMAGE`, empties `PREVIOUS_SETS` (a tier-1 test makes it),
+  and carries the bench package's CI-written `MANIFEST.json`, whose state-sequence hashes move with the recorded hash.
+  It also does the published-image run.
+- **One deviation from the WO's wording:** the engine proves the load, not the hello. `simulate --firmware` needs
+  `--spec`, the platform must be the one emitted for that spec, and `AET-WO-5105` refuses an F405 spec. So the hello
+  prints through Renode run directly in the same image, as in 5106. This was posted 2026-12-28 23:0xZ.
+
+Base: main `64622f5e` (Amendment 1, #568).
+
+## Architect, 2026-12-28: Amendment 1 and R1
+
+- **21:25Z:** the owner ruled R3: ship the SVD if ST's terms allow it. ST's own current copy is Apache-2.0, so
+  Amendment 1 (#568) replaces the unlicensed v1.5 mirror with ST's `STM32F405.svd` v1.7. Step 0 compares the two
+  first.
+- **21:50Z, "go".** R1 is (b): a one-cycle transition pin, **with the SVD and its licence inside the recorded hash.**
+  Leaving the file that sets every untagged reset value out of the record would be a silent hole. The PR names both
+  counts. Extracting with `python3 -I` is fine, if it's present and pinned. Only the two members are extracted, and
+  each is checked.
+
+## Amendment 1 step 0 (`spike/5108/STEP0.md`)
+
+- **The diff:**
+  - USART1 SR, DR and CR1, the only registers the hello touches, are the same in v1.5 and v1.7;
+  - at the 1,228 addresses both files hold, 0 reset values and 0 sizes differ;
+  - 41 addresses are only in v1.5 (37 of them NVIC, which Renode models), and 161 only in v1.7.
+- **The hello, with Renode run directly** (pinned image, `--network none`):
+  - it prints `AET-5103 F405 HELLO` (`edfc7d18…`) on both files, plain and with every peripheral access logged;
+  - the logs are the same apart from the SVD-load lines;
+  - none of its 44 accesses is answered by the SVD.
+- **No stop condition held.**
+
+## Item 2: what changed
+
+- **`container/Dockerfile`:**
+  - one `RUN`, after Kani so every layer above stays cached: the pack by `curl` and sha256; the two members by
+    `python3 -I` (python3.13 3.13.5-2+deb13u5, from the KiCad base image pinned by digest); each member by sha256;
+    `install -o root -g root -m 0644`; the pack and the extraction removed;
+  - the first form used `;` inside the Python. `check-pins.sh` refused it ("';' … would let a failed check pass"),
+    so it is one expression instead; the check was not loosened.
+- **`container/TOOLS` and `run::TOOL_SETS`:** Renode at `15f74329e280f4af198313f6e3adb2e8198dab706af00431e329c6d8ce35951b` 1972.
+- **`run::PREVIOUS_SETS` and `run::admitted()`:**
+  - `PREVIOUS_SETS` holds `8fa6db49`'s Renode pin (`9b527137…` 1970). `bound` binds against `admitted()`, which is
+    `TOOL_SETS` then `PREVIOUS_SETS`.
+  - `bind` admits a set equal to any of its tool's pins. A refusal names each pin, and with one pin its text is
+    unchanged.
+  - The recorded hash is unchanged: it leaves out only `*.repl`.
+- **Three tier-1 tests:**
+  - `a_set_binds_to_any_of_its_tool_s_pins`;
+  - `the_engine_admits_its_pins_and_the_previous_image_s`;
+  - `previous_sets_are_exactly_the_pinned_image_s`, under which `PREVIOUS_SETS` is non-empty exactly while
+    `container/IMAGE` is `8fa6db49`, so PR 2 must empty it.
+- **`container/TOOLS-SOURCES.md`:** the SVD, its licence and the pack, in the list of parts not under the GPL or LGPL.
+- **Wording:** `run.rs` and the CLI README say the engine admits the previous image's set until the IMAGE bump.
+- **`spike/5108/`:** `STEP0.md` and its files; `rehearse-a.sh`, `rehearse-b.sh` and `rehearse/`.
+
+## The rehearsal (`spike/5108/rehearse/`, one hold of the suite lock, 2026-12-28 22:58Z)
+
+All three containers ran the pinned image (`8fa6db49`) through `capped-run` (16 GiB, swap 0, read back).
+
+| Container | Network | What | Result |
+|---|---|---|---|
+| A | pasta | the Dockerfile's own new `RUN`, read from the file (`run.txt` `aead817a…`), run as Docker runs it | rc 0. Both files land, root 0644, with their hashes. The pack and `/tmp/dfp` are gone |
+| A | | the same text with the pack's hash wrong | rc 1: `/tmp/stm32f4xx-dfp.pack: FAILED` |
+| A | | the same text with the SVD's hash wrong | rc 1: `/tmp/dfp/CMSIS/SVD/STM32F405.svd: FAILED` |
+| A | | `tool-manifest.sh write`, then `check` against the new `container/TOOLS` | `set renode 15f74329… 1972`, every other set unchanged. `TOOLS BOUND: 6 sets, 2976 files` |
+| A | | the CLI, `cargo build --locked --offline -p aethelgard-cli` (no `stand-ins`) | `d6ce728b…` |
+| B | none | the two files and A's manifest at their image paths, as the new image holds them: `doctor` | Renode bound (the new pin) |
+| B | | `simulate --platform spike/5108/stm32f4-st-v17.repl` | pass, no `[ERROR]`. 1 CPU, 58 peripherals. `tool.sha256` `e27da62c…`, the recorded hash computed from the manifest |
+| B | | the hello, Renode run directly on the same wrapper | "Loaded SVD … STM32F405". UART `AET-5103 F405 HELLO`, `edfc7d18…` |
+| C | none | the pinned image as it is: `doctor` | Renode bound (the previous pin) |
+
+- `doctor` exited 1 in B and C only because the bridge wasn't built for the rehearsal (`BridgeUnavailable`). Every
+  tool it judged was bound.
+- The wrong-hash plant for the licence line wasn't run. That line has the same `sha256sum -c` shape.
+- After the rehearsal, only comments in `run.rs` and the README's wording changed. The code A built is the code
+  pushed.
+
+## Gates
+
+- **Mutants, one per new guard, against `run::tests`; every kill read:**
+  - M1, `bind` takes the first pin only: killed by `a_set_binds_to_any_of_its_tool_s_pins`, whose `Err` names both pins;
+  - M2, `admitted()` drops `PREVIOUS_SETS`: killed by `the_engine_admits_its_pins_and_the_previous_image_s`;
+  - M3, `PREVIOUS_SETS` emptied: killed by `previous_sets_are_exactly_the_pinned_image_s`, which names
+    `container/IMAGE`'s `8fa6db49`.
+- **The adversarial pass** (a fresh agent; read-only; Opus, since this is admission logic). Nothing blocks. It
+  recomputed `15f74329…` 1972 itself, and it expects both workflows green. Its findings:
+  - F1, comments and the README still described one pin per tool: fixed.
+  - F2, the 21:50Z ruling wasn't in the repository: recorded above.
+  - F3, test gaps:
+    - nothing in tier 1 holds `bound()`'s wiring to `admitted()`. Engine-smoke and `ci.yml`'s tier 2 hold it on the
+      old image, and container C did here;
+    - `the_engine_admits…` is close to a tautology, but it is the test that kills M2;
+    - the licence plant wasn't run.
+  - F4, a release cut while `PREVIOUS_SETS` is non-empty would keep both pins: **no release tag until PR 2 merges.**
+  - F5:
+    - the first draft put the SVD in the GPL/LGPL table: moved to the list of other licences;
+    - the hashes stand in both the Dockerfile and `TOOLS-SOURCES.md`, with no check that ties them, as for the
+      Renode asset: reported, not changed.
+  - F6, a long doc line: rewrapped.
+- **Reduction pass (diff): nothing to remove · 0 duplicates removed · 0 dead paths removed · 0 protected kept · 1
+  finding below.** The pack, SVD and licence hashes are in both the Dockerfile and `TOOLS-SOURCES.md` (F5).
+- `check-pins.sh` and `test-check-pins.sh` pass. The tiered gate, `ci/prepush.sh`, is recorded in the PR.
+
+## Predictions, scored
+
+The predictions were made at the 12-27 step 0, for the v1.5 file. Amendment 1 changed the file.
+- **P1, the change: right, with two differences.**
+  - One `RUN` after Kani, as predicted.
+  - The count is 1972, not 1971, because Amendment 1 adds the licence beside the SVD.
+  - `check-pins.sh` needed no change, but it refused the first Python form, which used `;`.
+- **P2, a wrong hash fails naming the file: right.** It failed for the pack and for the SVD.
+- **P3, CI cost:** scored when CI runs. The image grows by 2,028,390 bytes (the SVD plus the licence), not 74 KB.
+- **P4, the engine loads offline with no `[ERROR]`, and the hello prints: right in the rehearsal** (58 peripherals,
+  1 CPU). The published-image run is PR 2's.
+- **P5:**
+  - Renode's recorded hash moves from `9244a0af…` to `e27da62c…`: right, as computed and as `simulate` recorded it;
+  - the IMAGE digest goes from `8fa6db49…` before to `main`'s publish after, which comes in PR 2.
+
+---
+
+# The 2026-12-27 stop (history)
 
 ## Architect, 2026-12-27T08:40Z: the stop accepted
 

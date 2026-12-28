@@ -1,0 +1,26 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3801511-i230263999.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== network 22:58:37Z
+no name resolution (rc=2)
+== inputs 22:58:37Z
+f3cabfdddae5bb898e07e511be0678d8b0dee554d1ba260192926d915bbafb6f  /TOOLS-MANIFEST
+d6ce728baf53aa4ceb79bf1d8487fddadd7edb9ca4cfaabe483971615435444b  /t/debug/aethelgard
+/opt/renode/platforms/cpus/STM32F405.svd
+/opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0
+== doctor 22:58:37Z
+rc=1
+kicad-cli bound True
+renode bound True
+aethelgard-bridge bound None
+cargo bound True
+cargo-kani bound True
+== simulate --platform 22:58:39Z
+rc=0
+pass {'name': 'renode', 'version': 'Renode v1.17.0', 'sha256': 'e27da62ccd8ddb9cb946c5696b4660291e65cceca69f155c987a73ecd70f4c18', 'build': '1.17.0+20260907gitf1dd1b4af.aet1605', 'exit_code': 0} cpus ['cpu'] peripherals 58
+== renode direct, the hello 22:58:40Z
+rc=0
+[22:58:42.1561] [INFO] sysbus: Loaded SVD: /opt/renode/platforms/cpus/STM32F405.svd. Name: STM32F405. Description: STM32F405.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/new/uart.txt
+== end 22:58:44Z
