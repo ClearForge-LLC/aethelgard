@@ -488,12 +488,32 @@ In the container, `final-a`'s s03 emit took 82 s on main and 102 s on the head. 
 
 The judge's own derivation in `connectivity` is almost never reached.
 
-**The remedy is the architect's to pick** (posted at 16:20Z):
-- (i) weights only: `ci/shard.sh refit` on that run raises 145 rows and 6 blocks;
-- (ii) cut the writer's first finder call, roughly half the finder's time, with the board bytes unchanged by construction;
+**The remedy, ruled (ii) at 2026-12-28T16:20Z** ("it removes duplicated work, and its bytes are unchanged by construction. It's a reduction"). The other options were:
+- (i) weights only, a refit raising 145 rows and 6 blocks from one run of the PR's own slower code;
 - (iii) as is, with the weights in a follow-up.
 
-I recommend (ii).
+**Built (`e1f270b0`):**
+- The writer reads its board back when the board can carry a stitch at all: it has sense branches and an `F.Cu` pour. This is `pour::may_stitch`, the test `stitch_notes` already made, now one function both call.
+- It then runs the finder once, on the board read back. With no stitch found, the board is written as it was.
+- **Bytes.** Wherever the old in-memory call found a stitch, the board is the same. Where it found none and the board read back would strand a piece, the old board lacked a stitch the judge derives, and drc would have refused it.
+- **Measured:**
+  - Sentinel-03 stays `cc1fcd8d…`, with the same four notes;
+  - its release emit on the host, interleaved, took 59.0 and 59.3 s on the merge base and 73.0 and 74.2 s here (user 185 and 187 s; 218 and 221 s). Before, it was 78.5 and 78.7 s;
+  - so the stitching now costs about 24 % of the wall time, down from 28 %, and 17 % of the user time, down from 23 %. What remains is one finder call and one read-back per board written.
+- **`emit`'s notes stay as they were.** Taking them from the writer's call would thread a value through `write_placed_at`'s six callers to the rung `emit` keeps. That isn't clean, and the notes cost 1–2 s once per emit.
+- **Mutants:**
+  - `may_stitch` forced false: killed by `readiness_tier1` `the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_by_name`;
+  - forced true: equivalent, since it only reads back a board on which the finder returns at once.
+
+**Gates on `e1f270b0`** (pinned image, `capped-run` at 32 GiB, under the suite lock, one container at a time):
+- the whole suite (12-28 16:24–17:55Z): fmt and clippy clean; 3,740 passed, 0 failed, 0 ignored, 208 binaries, 5,469 s;
+- `final-a.sh` (17:55–18:21Z): every line as on `f31987bb` but the timings:
+  - the same list and exits;
+  - `check drc` 0 on every board;
+  - only `sentinel-03.kicad_pcb` moves, `1a1bad12…` → `cc1fcd8d…`;
+  - `check fill`, `--expect`, `extract` (1,073 s) and `verify` (1,303 s) all 0;
+  - the drc plants give the same names, and the reports match main's;
+  - the s03 emit in the container took 80 s on main and 100 s on the head.
 
 ## Next (after (a))
 
@@ -501,4 +521,4 @@ Nothing further is ruled for 4427. B1–B3 (Backlog) are proposals.
 
 - **§7, ruled at 11:15Z:** the re-pin stands, with its cause named in F12. a.6 is scored a miss.
 - **The independent review (13:00Z):** B1 and the three small items are fixed (F15). Its two FEEDBACK rows are B4 and B5 in the Backlog.
-- **CI's time guard (F16):** the remedy is the architect's to pick. Until then, #566 is held at the head this commit is on.
+- **CI's time guard (F16):** remedy (ii) is built and gated. If the guard still trips on `a_turned_imu…`, one weights row for that unit alone, refit from that green run's artifacts, rides a follow-up push, after I tell the architect.
