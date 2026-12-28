@@ -3880,11 +3880,43 @@ pub(crate) fn write_placed_at(
     for (i, a) in route::envelope_areas(o, stack).iter().enumerate() {
         out.push(envelope_zone(project, i, a));
     }
+    let mut tail = Vec::new();
     if let Some(routed) = &routed {
         // `AET-WO-4423` A3: each sense branch's pour keep-out
         let areas = route::sense::areas(&board, routed).map_err(EmitError::BoardUnroutable)?;
-        out.extend(copper(project, routed, o, stack, &areas)?);
+        tail = copper(project, routed, o, stack, &areas)?;
+        // `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: a stitch via in each
+        // ground piece the keep-out strands. They are found on the board as
+        // `extract` reads it back, as the judge finds them, and each is
+        // written only if the judges accept it there; the ladder's figures
+        // and record are the router's. The finder runs once, on the board
+        // read back (ruled 2026-12-28T16:20Z); the board is read back only
+        // when it can carry a stitch at all, and with none found it is
+        // written as it was.
+        if crate::pour::may_stitch(stack) {
+            let mut bare = out.clone();
+            bare.extend(tail.iter().cloned());
+            bare.push(Sx::node("embedded_fonts", &["no"]));
+            let read =
+                crate::extract::read(&sexpr::write(&Sx::List(bare)), stack).map_err(|r| {
+                    EmitError::Internal(format!(
+                        "the emitted board does not read back: {}",
+                        r.message
+                    ))
+                })?;
+            // every stitch the finder puts, the judges accept with the ones
+            // before it: it judges each itself (`pour::stitching`), since the
+            // judge derives the stitches by the finder and refuses any other
+            let kept = crate::pour::stitches(&read.board, &read.routed, &[]);
+            if !kept.is_empty() {
+                let mut stitched = routed.clone();
+                stitched.vias.extend(kept);
+                stitched.vias.sort();
+                tail = copper(project, &stitched, o, stack, &areas)?;
+            }
+        }
     }
+    out.extend(tail);
     out.push(Sx::node("embedded_fonts", &["no"]));
     let text = sexpr::write(&Sx::List(out));
     // `AET-WO-4415b`: a declared fan-out cap, judged on the board as

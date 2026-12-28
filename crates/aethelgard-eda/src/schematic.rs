@@ -1097,9 +1097,14 @@ pub fn emit_moved(
                 .map(BomRow::from)
                 .collect::<Vec<_>>(),
         ),
+        notes: stack
+            .notes
+            .iter()
+            .cloned()
+            .chain(crate::pour::stitch_notes(&board, &stack))
+            .collect(),
         board,
         ladder,
-        notes: stack.notes.clone(),
     })
 }
 
