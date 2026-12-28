@@ -83,6 +83,30 @@ fn s03_extracted() -> &'static (i32, Value) {
 /// without a stitch, pinned with the `a3` island each is.
 const STITCH_NOTES: &str = "ci/expect/s03-stitch-notes.txt";
 
+/// `AET-WO-4430`, ruled 2026-12-28T23:10Z (a): the stitch notes of
+/// Sentinel-03 without `fab_tolerances` (`a_board_without_tolerances_is_routed_as_before`).
+const PLAIN_STITCH_NOTES: &str = "ci/expect/s03-plain-stitch-notes.txt";
+
+/// The pinned lines of a stitch-notes file: every line but its `#` header.
+fn pinned_notes(path: &str) -> Vec<String> {
+    fs::read_to_string(root().join(path))
+        .unwrap()
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// A report's notes, each as written.
+fn notes(report: &Value) -> Vec<&str> {
+    report["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_str().unwrap())
+        .collect()
+}
+
 /// `AET-WO-4430` (1) and (3): `emit`'s output carries the finder's notes on
 /// the board it wrote (`schematic::emit_moved`'s `.chain(..)`), and on
 /// Sentinel-03 they are exactly the pinned ones: a change in their count,
@@ -91,18 +115,11 @@ const STITCH_NOTES: &str = "ci/expect/s03-stitch-notes.txt";
 fn sentinel_03_s_stitch_notes_are_the_pinned_ones() {
     let (code, report, _) = s03_emitted();
     assert_eq!(*code, 0, "{report}");
-    let emitted: Vec<&str> = report["notes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|n| n.as_str().unwrap())
+    let emitted: Vec<&str> = notes(report)
+        .into_iter()
         .filter(|n| n.starts_with("Stitch"))
         .collect();
-    let pinned = fs::read_to_string(root().join(STITCH_NOTES)).unwrap();
-    let pinned: Vec<&str> = pinned
-        .lines()
-        .filter(|l| !l.starts_with('#') && !l.is_empty())
-        .collect();
+    let pinned = pinned_notes(STITCH_NOTES);
     assert_eq!(pinned.len(), 4, "{pinned:?}");
     assert_eq!(emitted, pinned);
 }
@@ -573,7 +590,9 @@ fn a_board_no_rung_fits_is_refused_with_every_net_over_its_bound() {
 }
 
 /// A specification without `fab_tolerances` is routed as before: the
-/// engine's vias and the class's declared one, no ladder, no notes.
+/// engine's vias and the class's declared one, no ladder, and no note but
+/// the stitch finder's (`AET-WO-4430`, ruled 2026-12-28T23:10Z (a): its
+/// stranded pieces left unfit, pinned exactly).
 #[test]
 fn a_board_without_tolerances_is_routed_as_before() {
     let mut v = s03();
@@ -584,7 +603,14 @@ fn a_board_without_tolerances_is_routed_as_before() {
     let (code, r, board) = emit("plain", &write("plain", &v));
     assert_eq!(code, 0, "{r}");
     assert!(r.get("capacitance_ladder").is_none(), "{r}");
-    assert!(r.get("notes").is_none(), "{r}");
+    let emitted = notes(&r);
+    assert!(
+        emitted.iter().all(|n| n.starts_with("Stitch")),
+        "{emitted:?}"
+    );
+    let pinned = pinned_notes(PLAIN_STITCH_NOTES);
+    assert_eq!(pinned.len(), 5, "{pinned:?}");
+    assert_eq!(emitted, pinned);
     let sizes = vias(board.as_ref().unwrap());
     assert!(
         sizes.contains_key(&("0.6".to_string(), "0.3".to_string())),
