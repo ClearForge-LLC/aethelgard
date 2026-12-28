@@ -189,11 +189,15 @@ pub enum EmitError {
     BuckPourShort { short: Vec<BuckCopper> },
     /// `AET-WO-1314`: `extract`'s own reader or bound, which the ladder
     /// consults, refused the ladder's own board by name; its kind and path
-    /// are `extract`'s. `AET-WO-4430` (2): also the writer's read-back of a
-    /// board that can carry a stitch, the same reader on the board before
-    /// its stitches.
+    /// are `extract`'s.
     #[error("the capacitance ladder cannot judge the board: {}", .0.message)]
     LadderRefused(crate::extract::Refused),
+    /// `AET-WO-4430` (2): the writer's own read-back of the board it wrote
+    /// (to find its stitches, or to judge its fan-out cap) refused it by
+    /// name; its kind and path are `extract`'s. The ladder refuses by it,
+    /// never counting the rung as one that did not route.
+    #[error("the emitted board does not read back: {}", .0.message)]
+    ReadBack(crate::extract::Refused),
     /// `AET-WO-4415b`: a declared `fanout_max_um` the routed board does not
     /// meet (`FanoutUnmet`, judged as `extract`'s gate judges it), or whose
     /// covered pins the gate's own terminals refuse; its kind and id are the
@@ -328,7 +332,7 @@ impl EmitError {
             Self::ViaRingUnheld { .. } => "ViaRingUnheld",
             Self::CapacitanceOverBound { .. } => "CapacitanceOverBound",
             Self::BuckPourShort { .. } => "BuckPourShort",
-            Self::LadderRefused(r) | Self::Fanout(r) => r.kind,
+            Self::LadderRefused(r) | Self::ReadBack(r) | Self::Fanout(r) => r.kind,
             Self::Neck { kind, .. } => kind,
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
@@ -369,7 +373,7 @@ impl EmitError {
             Self::ViaRingUnheld { class, .. } => Some(class),
             Self::CapacitanceOverBound { over } => over.first().map(|(n, _, _)| n.as_str()),
             Self::BuckPourShort { short } => short.first().map(|(b, _, _, _)| b.as_str()),
-            Self::LadderRefused(r) | Self::Fanout(r) => r.id.as_deref(),
+            Self::LadderRefused(r) | Self::ReadBack(r) | Self::Fanout(r) => r.id.as_deref(),
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
@@ -1302,16 +1306,15 @@ pub fn placement(
 
 /// A rung's board, or `None` where the rung did not route (its error kept
 /// in `first_error`, the ladder's refusal when no rung routes). A board its
-/// own read-back refuses is refused by that reason, as the ladder's own read
-/// refuses one, never counted as a rung that did not route (`AET-WO-4430`
-/// (2)).
+/// writer's read-back refused refuses the ladder by that reason
+/// ([`EmitError::ReadBack`]), never counted as a rung that did not route.
 fn rung_board(
     result: Result<String, EmitError>,
     first_error: &mut Option<EmitError>,
 ) -> Result<Option<String>, EmitError> {
     match result {
         Ok(text) => Ok(Some(text)),
-        Err(e @ EmitError::LadderRefused(_)) => Err(e),
+        Err(e @ EmitError::ReadBack(_)) => Err(e),
         Err(e) => {
             first_error.get_or_insert(e);
             Ok(None)
@@ -2738,8 +2741,8 @@ mod tests {
         };
         let mut first = None;
         assert_eq!(
-            rung_board(Err(EmitError::LadderRefused(refused.clone())), &mut first),
-            Err(EmitError::LadderRefused(refused))
+            rung_board(Err(EmitError::ReadBack(refused.clone())), &mut first),
+            Err(EmitError::ReadBack(refused))
         );
         assert_eq!(first, None);
         let unrouted = EmitError::Internal("planted: not routed".into());

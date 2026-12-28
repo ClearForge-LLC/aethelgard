@@ -3912,12 +3912,9 @@ pub(crate) fn write_placed_at(
     // `AET-WO-4415b`: a declared fan-out cap, judged on the board as
     // written, by the gate's own walk; a rung that misses it is refused.
     if routed.is_some() && !stack.fanout.covered.is_empty() {
-        let read = crate::extract::read(&text, stack).map_err(|r| {
-            EmitError::Internal(format!(
-                "the emitted board does not read back: {}",
-                r.message
-            ))
-        })?;
+        // `AET-WO-4430` (2): refused by the reader's own reason, never an
+        // internal error a ladder rung would count as not routed
+        let read = crate::extract::read(&text, stack).map_err(EmitError::ReadBack)?;
         if let Some(r) =
             crate::supply::fanout_unmet(&read.board, &read.routed, &stack.fanout.covered)
                 .map_err(EmitError::Fanout)?
@@ -3949,26 +3946,25 @@ pub(crate) fn placed_board(
     })
 }
 
+/// The stitches the finder puts on the board `text` as `extract` reads it
+/// back. Every stitch it puts, the judges accept with the ones before it:
+/// it judges each itself (`pour::stitching`), since the judge derives the
+/// stitches by the finder and refuses any other. A board that does not
+/// read back is refused by the reader's own reason ([`EmitError::ReadBack`],
+/// `AET-WO-4430` (2)).
+fn stitched_on_read_back(
+    text: &str,
+    stack: &crate::stack::Stack,
+) -> Result<Vec<route::Via>, EmitError> {
+    let read = crate::extract::read(text, stack).map_err(EmitError::ReadBack)?;
+    Ok(crate::pour::stitches(&read.board, &read.routed, &[]))
+}
+
 /// The declared join on each through-hole pad of a part that has one
 /// (`AET-WO-1309`), as the pad's own `zone_connect` ([`Join::token`]). A
 /// part with none declared is unchanged.
 ///
 /// [`Join::token`]: crate::stack::Join::token
-/// The stitches the finder puts on the board `text` as `extract` reads it
-/// back. Every stitch it puts, the judges accept with the ones before it:
-/// it judges each itself (`pour::stitching`), since the judge derives the
-/// stitches by the finder and refuses any other. A board that does not
-/// read back is refused by the reader's own reason, as the ladder's own
-/// read refuses a rung's board, never masked as a rung that did not route
-/// (`AET-WO-4430` (2)).
-fn stitched_on_read_back(
-    text: &str,
-    stack: &crate::stack::Stack,
-) -> Result<Vec<route::Via>, EmitError> {
-    let read = crate::extract::read(text, stack).map_err(EmitError::LadderRefused)?;
-    Ok(crate::pour::stitches(&read.board, &read.routed, &[]))
-}
-
 fn join(fp: &mut Sx, stack: &crate::stack::Stack) {
     // `AET-WO-4300k` (a), Q2 ruled 10:30Z step 1: on a board with thermal
     // pours, an SMD pad on `GND` joins them solid (a buck's thermal pad among
@@ -4236,9 +4232,8 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
 #[cfg(test)]
 mod tests {
     /// `AET-WO-4430` (2): a board the writer's read-back refuses is refused
-    /// by the reader's own reason, which the ladder carries out as it
-    /// carries its own read's (`LadderRefused`), never an internal error a
-    /// ladder rung would count as not routed.
+    /// by the reader's own reason (`ReadBack`), which the ladder refuses by,
+    /// never an internal error a ladder rung would count as not routed.
     #[test]
     fn a_board_that_does_not_read_back_is_refused_by_the_reader_s_reason() {
         let stack = crate::stack::reference();
@@ -4248,7 +4243,7 @@ mod tests {
         };
         assert_eq!(
             super::stitched_on_read_back(text, &stack),
-            Err(super::EmitError::LadderRefused(refused))
+            Err(super::EmitError::ReadBack(refused))
         );
     }
 
