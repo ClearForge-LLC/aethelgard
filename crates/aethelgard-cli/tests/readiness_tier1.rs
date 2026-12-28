@@ -939,3 +939,222 @@ fn a_tie_trying_kicad_s_net_tie_waiver_is_refused_by_name() {
         r.message
     );
 }
+
+/// `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: the bound board stitches the
+/// ground its sense keep-out strands, each stitch joined on the `GND` plane
+/// alone and the one the board derives; a board with no bound monitor has
+/// none. A stitch moved, on another net, standing in the keep-out, or a via
+/// joining the sense branch, is refused by name, as `extract` reads it.
+#[test]
+fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_by_name() {
+    let text = board03_bound();
+    let stack = bound_stack();
+    let read = aethelgard_eda::extract::read(text, &stack).unwrap();
+    let stitches = aethelgard_eda::route::connectivity(&read.board, &read.routed).unwrap();
+    let at: Vec<(i64, i64)> = stitches.iter().map(|v| v.at).collect();
+    assert_eq!(
+        stitches,
+        aethelgard_eda::pour::stitches(&read.board, &read.routed, &at)
+    );
+    assert_eq!(at, [(81_875_000, 51_000_000)], "{stitches:?}");
+    let u = aethelgard_eda::extract::read(board03_unbound(), &Stack::of(&unbound().0).unwrap())
+        .unwrap();
+    assert!(
+        aethelgard_eda::route::connectivity(&u.board, &u.routed)
+            .unwrap()
+            .is_empty()
+    );
+    // The finder's own checks, each planted at the stitch it finds: what
+    // the F.Cu pour does not see (another layer's track, a courtyard, an
+    // inner via keep-out, the plane's reach) moves the stitch or leaves the
+    // piece none, and no stitch is found too shallow for its via.
+    {
+        use aethelgard_eda::pcb::Rect;
+        use aethelgard_eda::route::{InnerKeepout, Layer, Part, Segment};
+        let p0 = at[0];
+        let near = |d: i64| Rect {
+            x0: p0.0 - d,
+            y0: p0.1 - d,
+            x1: p0.0 + d,
+            y1: p0.1 + d,
+        };
+        let plant = |courtyard: Vec<((i64, i64), (i64, i64))>, inner: Vec<InnerKeepout>| Part {
+            reference: "PLANT".to_owned(),
+            rotation: 0,
+            pads: Vec::new(),
+            courtyard,
+            keepouts: Vec::new(),
+            inner_keepouts: inner,
+        };
+        let found = |b: &aethelgard_eda::route::Board, r: &aethelgard_eda::route::Routed| {
+            aethelgard_eda::pour::stitches(b, r, &at)
+                .iter()
+                .map(|v| v.at)
+                .collect::<Vec<_>>()
+        };
+        let plane = read
+            .board
+            .stack
+            .planes
+            .iter()
+            .find(|(_, n)| n == "GND")
+            .map(|(l, _)| l.clone())
+            .unwrap();
+        let (r, c) = (
+            read.board.stack.rule("GND").via_nm / 2,
+            read.board.stack.clearance_nm,
+        );
+        let mut track = read.routed.clone();
+        track.segments.push(Segment {
+            net: "PLANT".to_owned(),
+            layer: Layer::B,
+            start: (p0.0 - 1_000_000, p0.1),
+            end: (p0.0 + 1_000_000, p0.1),
+            width_nm: 200_000,
+        });
+        let mut yard = read.board.clone();
+        let q = near(200_000);
+        yard.parts.push(plant(
+            vec![
+                ((q.x0, q.y0), (q.x1, q.y0)),
+                ((q.x1, q.y0), (q.x1, q.y1)),
+                ((q.x1, q.y1), (q.x0, q.y1)),
+                ((q.x0, q.y1), (q.x0, q.y0)),
+            ],
+            Vec::new(),
+        ));
+        let mut inner = read.board.clone();
+        inner.parts.push(plant(
+            Vec::new(),
+            vec![InnerKeepout {
+                layer: plane.clone(),
+                rect: near(100_000),
+                vias: true,
+                fill: false,
+            }],
+        ));
+        for (what, got) in [
+            ("a B.Cu track", found(&read.board, &track)),
+            ("a courtyard", found(&yard, &read.routed)),
+            ("an inner via keep-out", found(&inner, &read.routed)),
+        ] {
+            assert!(!got.contains(&p0), "{what}: {got:?}");
+        }
+        // the plane reaches only the grid point a pitch above the stitch,
+        // inside the piece but nearer its edge than the via's radius
+        let s = (p0.0, p0.1 - aethelgard_eda::route::PITCH_NM);
+        let mut reach = read.routed.clone();
+        let z = reach
+            .zones
+            .iter_mut()
+            .find(|z| z.net == "GND" && z.layer == plane)
+            .unwrap();
+        z.region = vec![Rect {
+            x0: s.0 - r - c,
+            y0: s.1 - r - c,
+            x1: s.0 + r + c,
+            y1: s.1 + r + c,
+        }];
+        assert_eq!(
+            found(&read.board, &reach),
+            [],
+            "a plane that does not reach it"
+        );
+    }
+    let refused = |text: &str| {
+        let e = aethelgard_eda::extract::read(text, &stack)
+            .err()
+            .expect("must refuse");
+        format!("{}: {}", e.kind, e.message)
+    };
+    let via = "\t(via\n\t\t(at 81.875 51)\n";
+    assert_eq!(text.matches(via).count(), 1);
+    let block_end =
+        text.find(via).unwrap() + text[text.find(via).unwrap()..].find("\n\t)\n").unwrap() + 4;
+    let block = &text[text.find(via).unwrap()..block_end];
+    let with = |b: &str| text.replacen(block, b, 1);
+    let added = |x: &str, y: &str| {
+        let extra = block
+            .replace("(at 81.875 51)", &format!("(at {x} {y})"))
+            .replace("(uuid \"", "(uuid \"0");
+        text.replacen(block, &format!("{block}{extra}"), 1)
+    };
+    let on_supply = block
+        .replace("(net \"GND\")", "(net \"VDD_3V3\")")
+        .replace("(size 0.72)", "(size 0.75)");
+    for (board, want) in [
+        (
+            with(&block.replace("(at 81.875 51)", "(at 82 51)")),
+            "NetLabelsDisagree: via (82000000, 51000000) is joined on the `GND` plane alone and is not one of the board's stitches",
+        ),
+        (
+            with(&on_supply),
+            "NetLabelsDisagree: via (81875000, 51000000) on `VDD_3V3` is joined on one layer: only a stitch of `GND`, the F.Cu pour's net, may be",
+        ),
+        (
+            added("81.625", "60"),
+            "NetLabelsDisagree: stitch via (81625000, 60000000) stands in the pour keep-out `sense U32.1`",
+        ),
+        // on the branch's track: inside its keep-out, or, at a track's end,
+        // the branch's own via, whose keep-out the board does not carry
+        (
+            added("81", "60"),
+            "NetLabelsDisagree: stitch via (81000000, 60000000) stands in the pour keep-out `sense U32.1`",
+        ),
+        (
+            added("81", "50.125"),
+            "BoardUnreadable: the board's 1 pour keep-out(s), [\"sense U32.1 on F.Cu\"], are not the 2 its sense branches derive",
+        ),
+    ] {
+        let e = refused(&board);
+        assert!(e.starts_with(want), "{e}");
+    }
+    // `check drc` refuses the moved stitch alike, before KiCad runs: its
+    // stitches cannot be judged on the fill (ruled (C), 19:00Z)
+    let dir = std::env::temp_dir().join(format!("aet-4427-stitch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let drc = |name: &str, board: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, board).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
+            .args(["check", "drc", "--board"])
+            .arg(&path)
+            .arg("--spec")
+            .arg(bound_spec())
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+        )
+    };
+    let (code, out) = drc(
+        "moved.kicad_pcb",
+        &with(&block.replace("(at 81.875 51)", "(at 82 51)")),
+    );
+    assert_eq!(code, Some(3), "{out}");
+    assert!(
+        out.contains("NetLabelsDisagree") && out.contains("is not one of the board's stitches"),
+        "{out}"
+    );
+    // a stitched board that carries a fill already is refused before KiCad
+    // runs: only the fill KiCad makes in the check's own copy is credited
+    let head = "\t(zone\n\t\t(net \"GND\")\n\t\t(layer \"F.Cu\")\n";
+    assert_eq!(text.matches(head).count(), 1);
+    let z0 = text.find(head).unwrap();
+    let z1 = z0 + text[z0..].find("\n\t)\n").unwrap();
+    let filled = format!(
+        "{}\n\t\t(filled_polygon\n\t\t\t(layer \"F.Cu\")\n\t\t\t(pts\n\t\t\t\t(xy 80 97) (xy 81 97) (xy 81 98) (xy 80 98)\n\t\t\t)\n\t\t){}",
+        &text[..z1],
+        &text[z1..]
+    );
+    let (code, out) = drc("filled.kicad_pcb", &filled);
+    assert_eq!(code, Some(3), "{out}");
+    assert!(
+        out.contains("BoardFilled") && out.contains("1 filled polygon(s)"),
+        "{out}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

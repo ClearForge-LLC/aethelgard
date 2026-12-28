@@ -956,7 +956,7 @@ pub(super) fn touches(pad: &Pad, p: (i64, i64), r: i64) -> bool {
 
 /// True when a via of radius `r` centred at `p` puts copper in `part`'s
 /// courtyard, outside the part's own ring interior `hole` (K1).
-pub(super) fn in_courtyard(part: &Part, hole: Option<Rect>, p: (i64, i64), r: i64) -> bool {
+pub(crate) fn in_courtyard(part: &Part, hole: Option<Rect>, p: (i64, i64), r: i64) -> bool {
     !hole.is_some_and(|h| h.contains(Rect::point(p.0, p.1)))
         && (under(&part.courtyard, p) || near(&part.courtyard, p, r))
 }

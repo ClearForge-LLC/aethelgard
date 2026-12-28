@@ -224,6 +224,40 @@ pub fn strip(
     Ok((out, want))
 }
 
+/// `AET-WO-4427` (a), ruled (C) 2026-12-26T19:00Z: each stitch's `F.Cu`
+/// join, credited only from KiCad's fill as measured. A stitch is joined
+/// when its centre lies strictly inside a filled polygon of its net on
+/// `F.Cu`, not one KiCad marks an island, in the re-save of `check drc`'s own copy (`saved`); each that is
+/// not is named, in the stitches' order.
+pub fn unjoined(saved: &[saved::Zone], stitches: &[crate::route::Via]) -> Vec<String> {
+    stitches
+        .iter()
+        .filter(|v| {
+            let q = (i128::from(v.at.0), i128::from(v.at.1));
+            !saved.iter().any(|z| {
+                z.layer == "F.Cu"
+                    && z.net.as_deref() == Some(v.net.as_str())
+                    && z.fills
+                        .iter()
+                        .any(|f| !f.island && side(&f.points, q, 1) == Side::In)
+            })
+        })
+        .map(|v| {
+            format!(
+                "stitch via ({:.3}, {:.3}) mm on `{}` is not joined on F.Cu in KiCad's fill",
+                mm_of(v.at.0),
+                mm_of(v.at.1),
+                v.net
+            )
+        })
+        .collect()
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn mm_of(nm: i64) -> f64 {
+    nm as f64 / 1e6
+}
+
 /// Refuses a re-save whose zones are not the emitted board's: the same
 /// count, and the same nets and layers.
 pub fn matched(emitted: &[Zone], saved: &[saved::Zone], which: &str) -> Result<(), String> {
@@ -1291,6 +1325,47 @@ mod tests {
         pins.extend(pin("U33.1"));
         let e = strip(&pair, &two, &pins).unwrap_err();
         assert!(e.contains("`sense U33.1` shares its line"), "{e}");
+    }
+
+    /// `AET-WO-4427` (a), ruled (C): a stitch is joined only strictly inside
+    /// a fill of its net on `F.Cu` as KiCad saved it; outside it, on its
+    /// edge, in a fill KiCad marks an island, or in a fill of another net
+    /// or layer, it is named.
+    #[test]
+    fn a_stitch_is_joined_only_inside_its_nets_f_cu_fill_as_saved() {
+        let square = |net: &str, layer: &str| saved::Zone {
+            net: Some(net.to_owned()),
+            layer: layer.to_owned(),
+            fills: vec![saved::Fill {
+                points: vec![
+                    (0, 0),
+                    (10_000_000, 0),
+                    (10_000_000, 10_000_000),
+                    (0, 10_000_000),
+                ],
+                island: false,
+            }],
+        };
+        let via = |x: i64, y: i64| crate::route::Via {
+            net: "GND".to_owned(),
+            at: (x, y),
+        };
+        let fill = [square("GND", "F.Cu")];
+        assert!(unjoined(&fill, &[via(5_000_000, 5_000_000)]).is_empty());
+        assert_eq!(
+            unjoined(
+                &fill,
+                &[via(5_000_000, 5_000_000), via(12_000_000, 5_000_000)]
+            ),
+            ["stitch via (12.000, 5.000) mm on `GND` is not joined on F.Cu in KiCad's fill"]
+        );
+        assert_eq!(unjoined(&fill, &[via(10_000_000, 5_000_000)]).len(), 1);
+        let mut island = square("GND", "F.Cu");
+        island.fills[0].island = true;
+        assert_eq!(unjoined(&[island], &[via(5_000_000, 5_000_000)]).len(), 1);
+        for other in [square("VDD_3V3", "F.Cu"), square("GND", "B.Cu")] {
+            assert_eq!(unjoined(&[other], &[via(5_000_000, 5_000_000)]).len(), 1);
+        }
     }
 
     /// The never copy changes exactly the top-level fill zones' setting: a
