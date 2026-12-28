@@ -464,6 +464,15 @@ pub fn stitching(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Stitchi
     stitching_within(board, routed, vias, route::MAX_ITEMS, MAX_JUDGED)
 }
 
+/// Whether a board on `stack` can carry a stitch at all: it has sense
+/// branches, whose keep-outs are what strand a piece, and an `F.Cu` pour
+/// (the finder puts none otherwise). The writer reads its board back to
+/// find the stitches only then, and `emit` takes its notes only then
+/// (AET-WO-4427, ruled 2026-12-28T16:20Z: the finder runs once per board).
+pub fn may_stitch(stack: &crate::stack::Stack) -> bool {
+    !stack.senses.is_empty() && stack.pours.iter().any(|(l, _)| l == "F.Cu")
+}
+
 /// `emit`'s notes on the stitching of the board it wrote, `text` (the
 /// independent review's B1 and `MAX_ITEMS`, ruled 2026-12-27T13:00Z): each
 /// stranded piece the judges turned every point away from, by where it
@@ -471,7 +480,7 @@ pub fn stitching(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Stitchi
 /// branch, or none of these, has none. The board's stitches are read as the
 /// judge reads them, so the finder runs on the board as it did when writing.
 pub fn stitch_notes(text: &str, stack: &crate::stack::Stack) -> Vec<String> {
-    if stack.senses.is_empty() || !stack.pours.iter().any(|(l, _)| l == "F.Cu") {
+    if !may_stitch(stack) {
         return Vec::new();
     }
     let Ok(read) = crate::extract::read(text, stack) else {

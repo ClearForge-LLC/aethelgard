@@ -3889,8 +3889,11 @@ pub(crate) fn write_placed_at(
         // ground piece the keep-out strands. They are found on the board as
         // `extract` reads it back, as the judge finds them, and each is
         // written only if the judges accept it there; the ladder's figures
-        // and record are the router's.
-        if !crate::pour::stitches(&board, routed, &[]).is_empty() {
+        // and record are the router's. The finder runs once, on the board
+        // read back (ruled 2026-12-28T16:20Z); the board is read back only
+        // when it can carry a stitch at all, and with none found it is
+        // written as it was.
+        if crate::pour::may_stitch(stack) {
             let mut bare = out.clone();
             bare.extend(tail.iter().cloned());
             bare.push(Sx::node("embedded_fonts", &["no"]));
