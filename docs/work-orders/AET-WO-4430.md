@@ -34,5 +34,6 @@
 
 ## Flag and stop
 
-- If reporting `!placed` pieces adds a note on Sentinel-03 or any shipped spec, stop: that's a piece we thought was stitched.
+- If reporting `!placed` pieces adds a note on a shipped spec that `ci/expect/s03-bound-fill.tsv`'s `a3` rows (or the spec's own fill record) do not account for, stop: that's a piece we thought was stitched. **Amended 2026-12-28T20:25Z** at the builder's stop: Sentinel-03's four `StitchUnfit` notes are known unstitched islands (#566's `a3` header: 12 stranded, 6 stitched), so they are expected, and are pinned in `ci/expect/s03-stitch-notes.txt`, each mapped to its `a3` row.
+- **Ruled 2026-12-28T21:05Z:** the writer's fan-out read-back (`AET-WO-4415b`) takes the same `ReadBack` error, in this WO: it is the same rule. It has no plant (no spec gives a fanned board that doesn't read back), and is named in FEEDBACK.
 - If (2)'s fix changes any board's bytes or any exit code on the shipped specs, stop.
