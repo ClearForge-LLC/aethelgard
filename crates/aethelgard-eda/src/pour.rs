@@ -715,6 +715,13 @@ fn stitching_within(
         // judge, deriving fewer, refuses the board's extra); its note says so.
         let mut trials = trials;
         let mut judged = judged;
+        // a piece left, by its first cell and its raster's area
+        let left_of = |cells: &[usize], why| Left {
+            at: core.centre(cells[0] % w, cells[0] / w),
+            um2: u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0)
+                * u64::try_from(cells.len()).unwrap_or(0),
+            why,
+        };
         for (k, cells) in pieces.iter().enumerate() {
             let stranded_by_keep_out = cells
                 .iter()
@@ -723,12 +730,7 @@ fn stitching_within(
                 continue;
             }
             let Some(plane_region) = &plane_region else {
-                let cell = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
-                left.push(Left {
-                    at: core.centre(cells[0] % w, cells[0] / w),
-                    um2: cell * u64::try_from(cells.len()).unwrap_or(0),
-                    why: Why::NoPlane,
-                });
+                left.push(left_of(cells, Why::NoPlane));
                 continue;
             };
             // the piece grown back inside `full`, as `joined` counts it
@@ -846,11 +848,9 @@ fn stitching_within(
                 break;
             }
             if !placed {
-                let cell = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
-                left.push(Left {
-                    at: core.centre(cells[0] % w, cells[0] / w),
-                    um2: cell * u64::try_from(cells.len()).unwrap_or(0),
-                    why: if cut {
+                left.push(left_of(
+                    cells,
+                    if cut {
                         Why::Capped {
                             refused: turned_away,
                         }
@@ -859,7 +859,7 @@ fn stitching_within(
                     } else {
                         Why::NoFit
                     },
-                });
+                ));
             }
         }
         out.sort_unstable_by_key(|&(x, y)| (y, x));
