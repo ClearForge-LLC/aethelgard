@@ -610,11 +610,16 @@ fn stitching_within(
     let full = raster(board, routed, &keep_outs, "F.Cu", &net, 0);
     let (w, h) = (core.w, core.h);
     let (label, pieces) = components(&core);
-    // the copper of `net` on F.Cu, each grown by a cell more: erring joined
+    // the copper of `net` on F.Cu, each grown by a cell more: erring joined.
+    // A pad counts only if KiCad's fill joins it (`AET-WO-4432` (a)): an
+    // SMD pad with no solid join is a small passive's, which the emitter
+    // writes `zone_connect 0` (`pcb::join`, `AET-WO-4300k`) and the fill
+    // never touches (measured on Sentinel-03: every such pad is `touch no`).
     let reach = CELL_NM + CELL_NM * 3 / 4 + route::MIN_THICKNESS_NM / 2;
     let mut joins: Vec<Shape> = Vec::new();
     for p in board.parts.iter().flat_map(|p| &p.pads) {
-        if p.net.as_deref() == Some(net.as_str()) {
+        let fill_joins = p.drill_nm.is_some() || p.join == Some(crate::stack::Join::Solid);
+        if fill_joins && p.net.as_deref() == Some(net.as_str()) {
             joins.push(Shape::Rect(p.rect.grow(route::THERMAL_GAP_NM + reach)));
         }
     }
