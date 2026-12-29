@@ -6,6 +6,7 @@
 >   - `extract` fails both drop limits, VDD_3V3 at ≤ 286.7 mV against 110 and VDD_3V3_RF at ≤ 220.8 mV against 145.
 > - **More generally,** a 0.3.0 verdict on any board does not include the per-part supply judgements `main` makes. Don't fabricate from a 0.3.0 verdict. Use the engine image by its digest, as the README says.
 > - **The fix:** a corrected release follows the false-pass fixes the same audit found.
+> - **0.4.0 is that release** (`RELEASE-0.4.0.md`, `AET-WO-1803`): it refuses Sentinel-03's withdrawn package, and it carries the audit's false-pass fixes.
 
 **Published 2026-11-28 from `ec440f71`, all eleven crates,** from a cloud session whose network proxy held the token (never in a file, the environment or an argument); the token was revoked afterward. The table below is corrected: as first written it put `aethelgard-twin` (step 6) before `aethelgard-chaos`, which twin depends on. That publish stopped at twin with `failed to select a version for the requirement aethelgard-chaos = "^0.3.0"`, before any upload, and went on in this order. The step 0 workspace dry run did not catch it, because `cargo publish --workspace` orders the crates itself. `aethelgard --version` from the crates.io install printed `aethelgard 0.3.0 (commit unknown)`, and `validate` of `examples/sentinel-03.json` exited 0.
 

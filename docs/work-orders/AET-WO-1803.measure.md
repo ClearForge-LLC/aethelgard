@@ -75,6 +75,7 @@ Each claim is marked **[measured]** (run here, today), **[read]** (read from the
 | Sentinel-03, serial-dshot-9600, -9600-open | `crates/aethelgard-hwdef/tests/fixtures/*.defaults.parm:1` (3 files) | the same header | failed: `a_dshot_board_carries_its_mot_pwm_type_in_defaults_parm`. Ruled at 1802 (`1802.measure.md:19`, row 4b): a firmware built from one engine's hwdef is refused by another's `check pinout`, naming both versions |
 
 - **Sentinel-03's package moves nothing committed.** It is not committed: CI writes and judges it on every change (`AET-WO-4424`). 0.3.0's bump moved `fab/sentinel-03/package`, which is gone.
+- **A guard the bump must pass:** `run::tests::a_release_admits_no_previous_set` (`AET-WO-5108`) fails a non-`-dev` version while `run::PREVIOUS_SETS` admits an earlier tool set. It passed on the trial, and `PREVIOUS_SETS` is empty at `5d835ea4` (`run.rs:309`) [measured]. A PR that moves the image before the bump would have to empty it again.
 - **`ci/expect/*` holds no version** [measured: none of the 20 files is under `ci/`].
 - **Not moved,** as at 0.3.0:
   - `crates/aethelgard-cli/src/rebind.rs:920`, a unit test that holds versions as data;
@@ -149,4 +150,4 @@ Each claim is marked **[measured]** (run here, today), **[read]** (read from the
 **Open for the architect:**
 1. **D2, D3 and D4** (§7), the architect's docs for this release. 0.4.0's notes do not claim them.
 2. **The bump** waits for the window. Its preconditions are met: #574 merged as `60875fc0`, and 4433 as #579 `5d835ea4`. `serde` 1.0.230 (§6) lands first.
-3. **The CI write dispatch on the bump branch.** It gives `fab/sentinel-01-bench/package`'s CI-side `verdict_sha256` (§4). At 0.3.0 it was run on the bump branch and its package committed unchanged. Whoever can dispatch it does that again.
+3. **The CI write dispatch on the bump's head** (`ci.yml`, `write: true`, which the work order says the architect runs). It gives `fab/sentinel-01-bench/package`'s CI-side `verdict_sha256` (§4). Its artifacts are committed unchanged, as at 0.3.0.
