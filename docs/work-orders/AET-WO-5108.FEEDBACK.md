@@ -63,7 +63,7 @@ Base: main `64622f5e` (Amendment 1, #568).
     `container/IMAGE` is `8fa6db49`, so PR 2 must empty it.
 - **`container/TOOLS-SOURCES.md`:** the SVD, its licence and the pack, in the list of parts not under the GPL or LGPL.
 - **Wording:** `run.rs` and the CLI README say the engine admits the previous image's set until the IMAGE bump.
-- **`spike/5108/`:** `STEP0.md` and its files; `rehearse-a.sh`, `rehearse-b.sh` and `rehearse/`.
+- **`spike/5108/`:** `STEP0.md` and its files; `rehearse-a.sh`, `rehearse-b.sh`, `plant-licence.sh` and `rehearse/`.
 
 ## The rehearsal (`spike/5108/rehearse/`, one hold of the suite lock, 2026-12-28 22:58Z)
 
@@ -74,6 +74,7 @@ All three containers ran the pinned image (`8fa6db49`) through `capped-run` (16 
 | A | pasta | the Dockerfile's own new `RUN`, read from the file (`run.txt` `aead817a…`), run as Docker runs it | rc 0. Both files land, root 0644, with their hashes. The pack and `/tmp/dfp` are gone |
 | A | | the same text with the pack's hash wrong | rc 1: `/tmp/stm32f4xx-dfp.pack: FAILED` |
 | A | | the same text with the SVD's hash wrong | rc 1: `/tmp/dfp/CMSIS/SVD/STM32F405.svd: FAILED` |
+| A′ | pasta | the same text with the licence's hash wrong (`plant-licence.sh`, 12-29, same `run.txt` `aead817a…`) | rc 1: the pack and SVD `OK`, `/tmp/dfp/LICENSE-Apache-2.0: FAILED`; neither file installed |
 | A | | `tool-manifest.sh write`, then `check` against the new `container/TOOLS` | `set renode 15f74329… 1972`, every other set unchanged. `TOOLS BOUND: 6 sets, 2976 files` |
 | A | | the CLI, `cargo build --locked --offline -p aethelgard-cli` (no `stand-ins`) | `d6ce728b…` |
 | B | none | the two files and A's manifest at their image paths, as the new image holds them: `doctor` | Renode bound (the new pin) |
@@ -94,6 +95,25 @@ All three containers ran the pinned image (`8fa6db49`) through `capped-run` (16 
   - M2, `admitted()` drops `PREVIOUS_SETS`: killed by `the_engine_admits_its_pins_and_the_previous_image_s`;
   - M3, `PREVIOUS_SETS` emptied: killed by `previous_sets_are_exactly_the_pinned_image_s`, which names
     `container/IMAGE`'s `8fa6db49`.
+- **The architect's review (2026-12-29T01:35Z): `PREVIOUS_SETS` was unbounded.** A scratch copy with
+  `("renode","1111…",7)` and `("kicad-cli","2222…",3)` added passed all three tests, and `bind(&admitted())` admitted
+  a third Renode pin. Fixed:
+  - `previous_sets_are_exactly_the_pinned_image_s` now asserts `PREVIOUS_SETS` equals exactly
+    `[("renode","9b527137…",1970)]` while `container/IMAGE` is `8fa6db49`, and is empty otherwise;
+  - `the_engine_refuses_a_set_it_does_not_admit`: for every tool in `admitted()`, `bind(…, &admitted())` refuses an
+    unknown planted set;
+  - `a_release_admits_no_previous_set`, the release check. A release's bump takes `-dev` off the version
+    (`docs/releasing.md`), so this fails on the bump's pull request while `PREVIOUS_SETS` is non-empty. It does not
+    stop a tag pushed by hand on a commit with no CI run; tags are the operator's. F4's rule stands beside it.
+  - Mutants, each kill read:
+    - M4, the reviewer's two entries added: killed by `previous_sets_are_exactly_the_pinned_image_s`, whose `left`
+      lists the three entries;
+    - M5, `bind` skips the match when a tool has more than one pin: killed by
+      `the_engine_refuses_a_set_it_does_not_admit` and `a_set_binds_to_any_of_its_tool_s_pins` (`unwrap_err` on `Ok`);
+    - M6, a planted release bump (`version = "0.4.0"`): killed by `a_release_admits_no_previous_set`.
+  - Nits: the test plant's `STM32F405.svd` file and the "ST's SVD" test text are now neutral. The licence plant is
+    run (row A′).
+  - `run::tests` 37/37, `rul23_ratchet` 10/10, `cargo fmt --check` clean.
 - **The adversarial pass** (a fresh agent; read-only; Opus, since this is admission logic). Nothing blocks. It
   recomputed `15f74329…` 1972 itself, and it expects both workflows green. Its findings:
   - F1, comments and the README still described one pin per tool: fixed.
@@ -102,8 +122,9 @@ All three containers ran the pinned image (`8fa6db49`) through `capped-run` (16 
     - nothing in tier 1 holds `bound()`'s wiring to `admitted()`. Engine-smoke and `ci.yml`'s tier 2 hold it on the
       old image, and container C did here;
     - `the_engine_admits…` is close to a tautology, but it is the test that kills M2;
-    - the licence plant wasn't run.
-  - F4, a release cut while `PREVIOUS_SETS` is non-empty would keep both pins: **no release tag until PR 2 merges.**
+    - the licence plant wasn't run: run on 12-29 (row A′);
+    - tier 1 now holds `bind` through `admitted()` (`the_engine_refuses_a_set_it_does_not_admit`).
+  - F4, a release cut while `PREVIOUS_SETS` is non-empty would keep both pins: **no release tag until PR 2 merges**; CI now refuses a release bump (above).
   - F5:
     - the first draft put the SVD in the GPL/LGPL table: moved to the list of other licences;
     - the hashes stand in both the Dockerfile and `TOOLS-SOURCES.md`, with no check that ties them, as for the

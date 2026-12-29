@@ -1,0 +1,10 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p157580-i230822021.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+aead817af3a06c0559a881bade07bcaca56a14b3724ae606e3c5336e6a04a19f  /w/out/run.txt
+== planted: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 -> 071d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 01:26:01Z
+rc=1
+/tmp/stm32f4xx-dfp.pack: OK
+/tmp/dfp/CMSIS/SVD/STM32F405.svd: OK
+/tmp/dfp/LICENSE-Apache-2.0: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+ls: cannot access '/opt/renode/platforms/cpus/STM32F405.svd*': No such file or directory
+== end 01:26:01Z

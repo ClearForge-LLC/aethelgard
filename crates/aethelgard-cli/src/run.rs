@@ -2601,8 +2601,7 @@ mod tests {
     /// `AET-WO-5108` R1 (b): a set binds to any of its tool's pins, and a set that matches none is refused naming each.
     #[test]
     fn a_set_binds_to_any_of_its_tool_s_pins() {
-        let (dir, m, pin, n) =
-            planted_set("renode", &[("renode", b"real"), ("STM32F405.svd", b"svd")]);
+        let (dir, m, pin, n) = planted_set("renode", &[("renode", b"real"), ("added", b"added")]);
         let other = "0".repeat(64);
         let either = [
             ("renode", other.as_str(), n + 1),
@@ -2632,20 +2631,25 @@ mod tests {
         assert_eq!(admitted(), want);
     }
 
-    /// `AET-WO-5108` R1 (b): a previous set is admitted exactly while `container/IMAGE` names the image that holds it,
-    /// `8fa6db49` (Renode before ST's SVD). The IMAGE bump empties `PREVIOUS_SETS`, or this fails. Each is an old pin
-    /// of a tool this engine pins, never its current one.
+    /// `AET-WO-5108` R1 (b): while `container/IMAGE` names `8fa6db49`, the image before the two files `AET-WO-5108`
+    /// adds, `PREVIOUS_SETS` is exactly that image's Renode set and nothing else (review, 2026-12-29T01:35Z); once it
+    /// names another, `PREVIOUS_SETS` is empty, so the IMAGE bump empties it or this fails. Each is an old pin of a
+    /// tool this engine pins, never its current one.
     #[test]
     fn previous_sets_are_exactly_the_pinned_image_s() {
         let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../container/IMAGE");
         let image = fs::read_to_string(&at).unwrap();
         let previous = "ghcr.io/clearforge-llc/aethelgard-tools@sha256:8fa6db499afb6997d318c8ea3433fc5dcce5521933227794209dca140e0b44d3";
-        assert_eq!(
-            image.trim() == previous,
-            !PREVIOUS_SETS.is_empty(),
-            "{}: {image}",
-            at.display()
-        );
+        let want: &[(&str, &str, usize)] = if image.trim() == previous {
+            &[(
+                "renode",
+                "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
+                1970,
+            )]
+        } else {
+            &[]
+        };
+        assert_eq!(PREVIOUS_SETS, want, "{}: {image}", at.display());
         for (tool, pin, count) in PREVIOUS_SETS {
             let now = TOOL_SETS
                 .iter()
@@ -2653,6 +2657,29 @@ mod tests {
                 .unwrap_or_else(|| panic!("{tool}: no current pin"));
             assert_ne!((now.1, now.2), (*pin, *count), "{tool}");
         }
+    }
+
+    /// `AET-WO-5108` review: through [`admitted`], a set that matches none of its tool's pins is refused, for every
+    /// tool the engine admits, the previous image's included.
+    #[test]
+    fn the_engine_refuses_a_set_it_does_not_admit() {
+        let pins = admitted();
+        for (tool, _, _) in &pins {
+            let (_, m, _, _) = planted_set(tool, &[(tool, b"unknown"), ("added", b"added")]);
+            let why = bind(tool, None, &m, &pins).unwrap_err();
+            assert!(why.ends_with("this engine pins"), "{tool}: {why}");
+        }
+    }
+
+    /// `AET-WO-5108` review (F4): a release's bump takes `-dev` off the version (`docs/releasing.md`), so while
+    /// `PREVIOUS_SETS` admits a set this fails on the bump's pull request, and no release admits two pins of a tool.
+    #[test]
+    fn a_release_admits_no_previous_set() {
+        let version = env!("CARGO_PKG_VERSION");
+        assert!(
+            PREVIOUS_SETS.is_empty() || version.ends_with("-dev"),
+            "{version}: a release while PREVIOUS_SETS holds {PREVIOUS_SETS:?}"
+        );
     }
 
     #[test]
