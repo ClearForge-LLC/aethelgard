@@ -12,7 +12,7 @@ A published release is a pinned snapshot with no promise of updates (`RUL-21`).
 - **Logging in:** run `cargo login` once. It reads the token from the terminal prompt, not from an argument.
 - **The token's scopes:**
   - `publish-update`, which every release needs;
-  - `publish-new`, only when the release brings a crate that crates.io has never seen. 0.3.0 does: `aethelgard-hwdef` answered 404 on 2026-11-26 (0.2.0 brought `aethelgard-evolve`, `aethelgard-pincheck` and `aethelgard-renode-models`).
+  - `publish-new`, only when the release brings a crate that crates.io has never seen. 0.4.0 brings none: all eleven answered 200 on 2026-12-29 (`AET-WO-1803`). 0.3.0 brought `aethelgard-hwdef`, and 0.2.0 brought `aethelgard-evolve`, `aethelgard-pincheck` and `aethelgard-renode-models`.
 - **Crate scopes:** limit the token to the eleven crate names below, or to the pattern `aethelgard-*`.
 - **Expiry:** give it a short expiry. Revoke it on crates.io when the last crate is up.
 
@@ -22,6 +22,7 @@ A published release is a pinned snapshot with no promise of updates (`RUL-21`).
 2. CI's packaging step was green on that commit.
 3. `[workspace.package] version` in `Cargo.toml` is the release's version, with no `-dev`, and so is the `version` on every path entry in `[workspace.dependencies]`. A `-dev` version is `main` between releases: stop.
 4. **`cargo publish --workspace --dry-run --locked` succeeds, run in a fresh cargo home and target directory:** `d=$(mktemp -d); CARGO_HOME="$d/home" CARGO_TARGET_DIR="$d/target" cargo publish --workspace --dry-run --locked; rm -rf "$d"`. Cargo treats a name and version as immutable. It reuses an earlier dry run's unpacked copy and compiled crates of the same version even when the code has changed since, which can make the dry run fail, or pass, for the wrong code (`AET-WO-1801` §9). It needs no token. It packages every crate, verifies each against the others' local packages (a version not yet on crates.io resolves to them), and stops before uploading. It prints `Uploading <crate> v<version>` and then `warning: aborting upload due to dry run` for each of the eleven.
+5. **The dry run's warnings name no yanked crate.** A line `package <name> v<version> in Cargo.lock is yanked in registry crates-io` means the lockfile pins a yanked version. The release still installs with `--locked`, warning each user, so move the pin to the next patch release before the bump, in its own PR, with `cargo update -p <name> --precise <version>` (0.4.0: `serde` 1.0.229, ruled 2026-12-29T16:30Z, `AET-WO-1803`).
 
 ## The order
 
