@@ -1493,6 +1493,110 @@ mod tests {
         (board, routed)
     }
 
+    /// `walled(false)` beside its own copy 20 mm to the right on `GND_PWR`
+    /// (its parts renamed, its sense branch the copy's), each pour on its
+    /// own half of `F.Cu` and each net's plane on its own layer: two pours
+    /// that each strand a piece.
+    fn twin() -> (Board, Routed) {
+        const MM: i64 = 1_000_000;
+        let (mut board, mut routed) = walled(false);
+        let (right, right_routed) = split(false);
+        let dx = 20 * MM;
+        let half = |x0| Rect {
+            x0,
+            y0: 0,
+            x1: x0 + dx,
+            y1: 20 * MM,
+        };
+        let shift = |p: (i64, i64)| (p.0 + dx, p.1);
+        for mut part in right.parts {
+            part.reference = format!("{}0", part.reference);
+            for pad in &mut part.pads {
+                pad.rect = Rect {
+                    x0: pad.rect.x0 + dx,
+                    x1: pad.rect.x1 + dx,
+                    ..pad.rect
+                };
+            }
+            board.parts.push(part);
+        }
+        let mut sense = board.stack.senses[0].clone();
+        for r in [&mut sense.monitor, &mut sense.bypass, &mut sense.part] {
+            r.push('0');
+        }
+        board.stack.senses.push(sense);
+        board.stack.planes.push(("In2.Cu".into(), "GND_PWR".into()));
+        board.stack.pours.push(("F.Cu".into(), "GND_PWR".into()));
+        board.outline = Rect {
+            x1: 2 * dx,
+            ..board.outline
+        };
+        routed
+            .segments
+            .extend(right_routed.segments.into_iter().map(|s| Segment {
+                start: shift(s.start),
+                end: shift(s.end),
+                ..s
+            }));
+        routed
+            .vias
+            .extend(right_routed.vias.into_iter().map(|v| crate::route::Via {
+                at: shift(v.at),
+                ..v
+            }));
+        routed.zones = vec![
+            Zone {
+                net: "GND".into(),
+                layer: "In1.Cu".into(),
+                region: vec![half(0)],
+            },
+            Zone {
+                net: "GND".into(),
+                layer: "F.Cu".into(),
+                region: vec![half(0)],
+            },
+            Zone {
+                net: "GND_PWR".into(),
+                layer: "In2.Cu".into(),
+                region: vec![half(dx)],
+            },
+            Zone {
+                net: "GND_PWR".into(),
+                layer: "F.Cu".into(),
+                region: vec![half(dx)],
+            },
+        ];
+        (board, routed)
+    }
+
+    /// `AET-WO-4433` (3): with two pours that each strand a piece, each is
+    /// stitched as alone; the second's finder is judged with the first's
+    /// stitch on the board and given, so the judges take both.
+    #[test]
+    fn two_f_cu_pours_each_stitch_their_own_piece() {
+        const MM: i64 = 1_000_000;
+        let (board, routed) = walled(false);
+        let one = super::stitching(&board, &routed, &[]);
+        let [v] = one.vias.as_slice() else {
+            panic!("{one:?}");
+        };
+        let (board, routed) = twin();
+        let two = super::stitching(&board, &routed, &[]);
+        let want = vec![
+            v.clone(),
+            crate::route::Via {
+                net: "GND_PWR".into(),
+                at: (v.at.0 + 20 * MM, v.at.1),
+            },
+        ];
+        assert_eq!(two.vias, want, "{two:?}");
+        assert!(two.left.is_empty(), "{two:?}");
+        let mut with = routed.clone();
+        with.vias.extend(two.vias.iter().cloned());
+        with.vias.sort();
+        assert_eq!(crate::route::connectivity(&board, &with).err(), None);
+    }
+
     /// `AET-WO-4433` (3): every `F.Cu` pour is stitched, each to its own
     /// net's plane: a split ground's `GND_PWR` piece the keep-out strands is
     /// stitched (and the judges take a `GND_PWR` stitch) or reported just as
