@@ -98,7 +98,7 @@ The probes are kept as reverted patches in the kit: `4431/probe-timing.patch` (t
 
 ### F5. Mutants, one per guard this change adds (`4431/mut/mut.py`, each on a fresh copy, against `placement_search_4431`)
 
-Run on `6127d998`, after the review's fixes (`4431/mut/mut3.log`). The two earlier runs, on `2437b8e6` and `3c411366` (`mut.log`, `mut2.log`), had the first seven with `Bounded` surviving: then no test had an unbounded board that fails.
+Run on the delta review's fixes (F11), with three mutants added (`4431/mut/mut4.log`); the run on `6127d998` (`mut3.log`) had the first eleven, all killed. The two earlier runs, on `2437b8e6` and `3c411366` (`mut.log`, `mut2.log`), had the first seven with `Bounded` surviving: then no test had an unbounded board that fails.
 
 | mutant | the change | verdict | killed by |
 |---|---|---|---|
@@ -113,8 +113,11 @@ Run on `6127d998`, after the review's fixes (`4431/mut/mut3.log`). The two earli
 | S1 | `necked`'s refusal on layout 1 returned bare, not a layout tried | KILLED | `a_refusal_before_routing_is_a_layout_tried_from_the_first` |
 | S2 | a seed refused while placing made the headline | KILLED | `a_later_seed_refused_while_placing…`, `a_search_s_refusal_names…` |
 | S3 | the ceiling `budget × 8`, not `× 9` | KILLED | `with_every_part_pinned…` (`seeds` 32), `a_refusal_before_routing…` |
+| L1 | layout 1's refusal of a non-`unrouted` kind wrapped as the search's (the delta review's mutant) | KILLED | `layout_1_routed_and_judged_is_refused_as_today_at_every_budget` |
+| After | an error after a later layout routed returned bare, not with the report | SURVIVED | none: no shipped or planted input makes the emission of a routed board fail (the ladder's record, the schematic, the notes). The wrap is labelled `belt-and-suspenders:` at the site |
+| Among | "among the layouts that did not route" dropped after `End::Refused` | KILLED | `a_later_layout_routed_and_judged…` |
 
-S2's mutant is in `Search::refusal`. The `next_layout` branch that records `End::Unplaced` has no plant end to end (B1).
+S2's mutant is in `Search::refusal`. The `next_layout` branch that records `End::Unplaced` has no plant end to end (B1, F11); it is labelled `belt-and-suspenders:` with the reason.
 
 ### F6. The adversarial pass (a fresh read-only subagent, `df4ca08b..2437b8e6`)
 
@@ -215,6 +218,51 @@ What was done, in `6127d998`:
 - **S4:** in F2, under `left`.
 - **Nits:** all taken (F2, F3).
 
+### F11. The delta review (12:55Z), and what it changed
+
+The architect's note "Architect → aet4415, 12-29 12:55Z: #574's delta review is clean; fold these into the merge round after #575": nothing blocking. B1 is fixed on every arm, budget 1 equals main on every path, S2 keeps layout 1 as the headline, and `Bounded` and S3 are killed. Then, in part:
+
+> **A test pinning budget-1 equality on a non-unrouted failure** … The review's mutant (arm `:1268` disabled, wrapping layout 1's non-unrouted errors) survives today. This test must kill it. … **`End::Unplaced` (`:1470`)** is reached only by a hand-built struct. Plant it if a real input reaches it; otherwise say in a code comment that no shipped or planted input does … **Nits:** "routed {n} distinct layout(s)": reword to match the success note; after `End::Refused`, "the nearest miss among the layouts that did not route"; errors after a success on layout ≥ 2 (`with_ladder_record`): wrap with the report, or one FEEDBACK line on why not.
+
+What was done, in `2b7bf2cb`:
+- **Budget-1 equality, the review's mutant:** `layout_1_routed_and_judged_is_refused_as_today_at_every_budget`. The judged plant without its keep-out routes at seed 0 and is judged. At no budget, budget 1 and budget 4 it is `CapacitanceOverBound` on `I2C_SDA`, not `Searched`, in main's exact words, which were taken from main's binary (`df4ca08b`) on the same board: "no rung of the capacitance ladder routes every bounded net within its bound; nearest: `I2C_SDA` 46517 fF over 1 fF". The mutant is F5's `L1`.
+- **One way a search ends on a refusal:** the loop's two end arms are now one function, `ended`. It returns the refusal bare when no layout was tried before it, else the search's with `End::Refused`.
+- **Errors after a later layout routed are wrapped too:** the emission after the loop (the ladder's record, the schematic, the BOM, the notes) is now `emitted`, and its error goes through `ended`. No shipped or planted input makes any of them fail, so F5's `After` mutant survives (see there).
+- **`End::Unplaced`:** no plant. A later seed's placement is refused only by:
+  - `GroundSplitRegionRefused`, which `lay` already labels belt-and-suspenders, unreached since h2;
+  - `CompactionUnbounded`, the compactor's check of its own termination argument, which only a test seam forces;
+  - an `Internal` that no seed decides, so seed 0 would have raised it first.
+  The branch is labelled `belt-and-suspenders:` with that reason; its report stays tested on a hand-built `Search` (B1).
+- **Wording:** "the placement search tried {n} distinct layout(s), which did not route or were refused before routing, of a budget of {b}, and placed seeds 0 to {s}". {n} now counts only those layouts. A layout that ended the search is named after them, as "layout {n+1} (seed …) was refused (…), which ends the search", where before it was counted in {n} as "routed". The unbounded text reads the same way ("tried 1 layout, which did not route or was refused before routing: …"). After `End::Refused` the nearest miss is "the nearest miss among the layouts that did not route".
+- **FEEDBACK only, as ruled:**
+  - **"placed seeds 0 to S"** counts every seed the search took, including a last seed refused while placing (`End::Unplaced`) and seeds passed over as missing the outline or repeating a layout. "Placed" is loose for those. The report names the refused seed, so nothing is hidden.
+  - **Dedupe compares footprints and outline, not the ground region.** The region follows from the footprints and outline (F6), so two layouts equal in both have the same region.
+  - **`laddered`'s `first_error`** (pre-existing, `rung_board`): every rung's error but `ReadBack` counts as "not routed", and only the first is kept. A later rung's `Internal` is swallowed, and the ladder refuses with the first rung's error, which the search may then retry. Backlog B5.
+
+### F12. CI on `a9c63969`: five shards red on test weights (architect, 13:10Z)
+
+- **What failed:** `tools-shard`s (5), (7), (11), (14) and (16) of run 52520616537, on the planner's guard alone. The plant tests had no row in `ci/test-weights.tsv`, and each emits a bounded board, most through several layouts. Like 4432's F10, I missed this before the push: the plan does not time the tests.
+- **The fix:** rows by REFIT RULE 5 for every plant test of 0.5 s or more, each at its in-shard time on that run: its `ok` less aethelgard-eda's `Running` in the shard that ran it, an upper bound. The guard's own readings were 11.649, 23.415 and 23.862 s, three tests past 60 s.
+  - `the_search_gives_the_same_bytes_twice` 84.98 s, (14) job 162494445965;
+  - `the_plant_routes_within_the_default_budget_and_says_so` 71.799 s, (11) 162494445796;
+  - `the_nets_left_are_the_net_given_up_on_then_those_queued` 63.263 s, (16) 162494445962;
+  - `with_every_part_pinned_the_search_places_every_seed_below_its_ceiling` 23.864 s and `the_plant_refuses_at_budget_1_by_today_s_refusal_with_the_report` 23.416 s, (7) 162494445707;
+  - `a_later_layout_routed_and_judged_ends_the_search_with_its_refusal` 11.65 s, (5) 162494445907;
+  - `an_unbounded_board_is_refused_at_its_one_layout_and_one_seed` 1.568 s, (17) 162494445970;
+  - `a_refusal_before_routing_is_a_layout_tried_from_the_first` 0.842 s, (6) 162494445744.
+  - The other three ran in 0.002 s.
+- **The new test, `layout_1_routed_and_judged_is_refused_as_today_at_every_budget` (F11), was added after that run, so its row is derived, not measured:** 7.68 s, its host debug time of 2.51 s at the larger of two CI-to-host ratios on the same host run (`a_later_layout…` 11.65/3.81 = 3.06; `the_plant_refuses_at_budget_1…` 23.42/20.24 = 1.16). The merged head's run measures it.
+- The rows are added after the merge of main, since #575's rows end the same file. `ci/test-shard.sh` passes on the merged head. The derived row is marked DERIVED in its comment. The architect accepted it at 13:42Z: CI measures it, and it is re-fitted if its next run is off by more than the REFIT RULE allows.
+
+### F13. The merge of main after #575 (ruled 12:47Z, 13:10Z, 13:42Z)
+
+- `origin/main` `f6c212a1` (#575, AET-WO-4432) merged into the branch as a merge commit, `0f89ab00`, on top of `2b7bf2cb`.
+- **One conflict**, the emission's notes in `schematic.rs` (now in `emitted`): both kept, `.chain(searched).chain(crate::pour::stitch_notes(&board, &stack).map_err(EmitError::ReadBack)?)` (accepted at 13:10Z). `pcb.rs` and `route.rs` merged clean. `route::pour_square_permille` is defined once, 4432's; this branch never touched it.
+- **What the merge means for the search:** `ReadBack` is not an `unrouted` kind, so a read-back refusal ends the search, as 4432's ladder ends on it. On layout 1 it is bare. After a later layout routed it goes through `ended`, including the stitch notes' refusal, which now sits inside `emitted`.
+- `target/main-src` was moved to `f6c212a1` for `final`, since Sentinel-03 gains its ruled via there.
+- **Host, on `0f89ab00`:** `cargo fmt --check` clean; clippy `-D warnings` on the workspace, all targets, clean; `ci/test-shard.sh` passes.
+- **Gates on the merged head:** @@MERGE_GATES@@
+
 ## Backlog
 
 - **B1 (tests; F6 F7):** two cases have no plant end to end:
@@ -224,3 +272,4 @@ What was done, in `6127d998`:
 - **B2:** ruled (06:4xZ, S1) and built.
 - **B3 (F4):** an all-rip-up refusal at the default, measured whole, and a shipped-size refusal's cost, when a plant exists.
 - **B4:** reading a KiCad `Edge.Cuts` outline into a spec goes with `RUL-24` (1)'s shaped-outline work order (ruled).
+- **B5 (F11, pre-existing):** `laddered`'s `rung_board` counts every rung error but `ReadBack` as a rung not routed and keeps only the first, so a later rung's `Internal` is swallowed and the ladder refuses by the first rung's error.
