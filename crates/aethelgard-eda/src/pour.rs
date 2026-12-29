@@ -414,8 +414,9 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 }
 
 /// `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: the stitch vias that join the
-/// `F.Cu` ground pour's pieces a sense branch's pour keep-out strands to the
-/// ground plane, one through via in each, found on the board as read.
+/// pieces of each `F.Cu` pour that a sense branch's pour keep-out strands to
+/// that pour net's plane, one through via in each, found on the board as
+/// read (every `F.Cu` pour since `AET-WO-4433` (3)).
 ///
 /// A piece is a component of the pour's `core` cells (clear by half the
 /// fill's minimum width more, as [`joined`] floods) that lies in a joined
@@ -447,7 +448,8 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
     stitching(board, routed, vias).vias
 }
 
-/// The judges' calls one board's finder may make: each is a whole-board
+/// The judges' calls the finder may make on one `F.Cu` pour of a board (the
+/// bound, like `MAX_ITEMS` placements, is each pour's, `AET-WO-4433`): each is a whole-board
 /// [`route::check`] and [`route::connectivity`], so they are counted apart
 /// from the placements tried.
 pub const MAX_JUDGED: usize = 64;
@@ -1595,6 +1597,44 @@ mod tests {
         with.vias.extend(two.vias.iter().cloned());
         with.vias.sort();
         assert_eq!(crate::route::connectivity(&board, &with).err(), None);
+    }
+
+    /// `AET-WO-4433` (3): on a board with two `F.Cu` pours, a one-layer via
+    /// of neither pour's net is refused naming both, and one of a pour's net
+    /// the finder did not derive is refused naming its own plane.
+    #[test]
+    fn a_two_pour_board_refuses_a_via_no_pour_derives() {
+        const MM: i64 = 1_000_000;
+        let (board, routed) = twin();
+        let stitched = super::stitching(&board, &routed, &[]);
+        let at = (32 * MM, 12 * MM);
+        for (net, want) in [
+            (
+                "SDA",
+                format!(
+                    "via {at:?} on `SDA` is joined on one layer: only a stitch of `GND` or `GND_PWR`, an F.Cu pour's net, may be"
+                ),
+            ),
+            (
+                "GND_PWR",
+                format!(
+                    "via {at:?} is joined on the `GND_PWR` plane alone and is not one of the board's stitches"
+                ),
+            ),
+        ] {
+            let mut one = routed.clone();
+            one.vias.extend(stitched.vias.iter().cloned());
+            one.vias.push(crate::route::Via {
+                net: net.into(),
+                at,
+            });
+            one.vias.sort();
+            assert_eq!(
+                crate::route::connectivity(&board, &one).err(),
+                Some(want),
+                "{net}"
+            );
+        }
     }
 
     /// `AET-WO-4433` (3): every `F.Cu` pour is stitched, each to its own

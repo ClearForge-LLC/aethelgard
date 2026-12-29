@@ -966,7 +966,8 @@ pub(crate) fn connectivity_given(
         ));
     }
     // `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: a via joined on one layer
-    // is refused unless it is a stitch: on the `F.Cu` pour's net, outside
+    // is refused unless it is a stitch: on an `F.Cu` pour's net (any of
+    // them, `AET-WO-4433` (3)), outside
     // every sense keep-out, joined on that net's plane and nothing else
     // here (a derived stitch touches no track, and the plane's flood has
     // reached it), and one of the stitches the board as read derives
