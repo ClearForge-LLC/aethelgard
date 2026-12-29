@@ -1,7 +1,7 @@
 (kicad_pcb
 	(version 20260206)
 	(generator "aethelgard")
-	(generator_version "0.4.0-dev")
+	(generator_version "0.4.0")
 	(general
 		(thickness 1.6)
 		(legacy_teardrops no)
