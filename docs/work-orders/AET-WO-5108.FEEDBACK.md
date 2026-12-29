@@ -17,6 +17,24 @@
   prints through Renode run directly in the same image, as in 5106. Posted 2026-12-28 23:0xZ, accepted 23:10Z, with
   the PR 1 / PR 2 split and the two `/opt/renode/platforms/cpus/` paths.
 
+## PR 2, 2026-12-29: the IMAGE bump
+
+- **`container/IMAGE`:** `8fa6db49…` → `b8420021…`, `main`'s publish from `18f66fcd` (#569's merge), in
+  `tools-image.yml` run 52439473025, read back from ghcr (tag `18f66fcd…`, 26 layers to `8fa6db49`'s 25, revision label `18f66fcd`). The publish job's log shows only `03cf1db8…`, which is the corresponding-source artifact, not the image.
+- **`run::PREVIOUS_SETS` is empty.** `previous_sets_are_exactly_the_pinned_image_s` demands it once IMAGE names
+  another image, and `a_release_admits_no_previous_set` lets a release through again.
+- **The bench package:** `fab/sentinel-01-bench/package/MANIFEST.json` is CI's dispatch `write`
+  (@@RUN@@), committed unchanged. Its state-sequence hashes move with Renode's recorded hash, `9244a0af…` →
+  `e27da62c…`.
+- **#569's branch** was deleted at its tip `2154bfb7`.
+- **P3, CI cost: right in kind, wrong in size.**
+  - The image job took 14.0 min in #569's first PR run, against 11.2 min at the previous `main` push. That
+    includes a 98 s build step. The two later PR runs took 10.1 min.
+  - The whole `tools-image.yml` run with its 20 shards took 59–65 min on each PR head.
+  - The image grows by 2,028,390 bytes, not 74 KB, because Amendment 1's file is the uncompressed v1.7 SVD plus
+    its licence.
+- **P5: right.** The IMAGE digest moves to `main`'s publish, as above.
+
 Base: main `64622f5e` (Amendment 1, #568).
 
 ## Architect, 2026-12-28: Amendment 1 and R1

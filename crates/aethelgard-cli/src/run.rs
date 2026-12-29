@@ -304,13 +304,9 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
 /// admitted beside its tool's current pin (`AET-WO-5108` R1 (b), ruled 2026-12-28T21:50Z). A new set can only be
 /// published from `main` once `TOOL_SETS` pins it, and until `container/IMAGE` names that image every job on the
 /// pinned image runs this engine against the old set. The IMAGE bump empties this, and
-/// `previous_sets_are_exactly_the_pinned_image_s` holds it to `container/IMAGE`. Here: Renode as `8fa6db49` holds it,
-/// before the two files `AET-WO-5108` adds (1970 files, now 1972).
-pub const PREVIOUS_SETS: &[(&str, &str, usize)] = &[(
-    "renode",
-    "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
-    1970,
-)];
+/// `previous_sets_are_exactly_the_pinned_image_s` holds it to `container/IMAGE`. Empty since `AET-WO-5108` PR 2, the
+/// IMAGE bump to the image with Renode's 1972-file set; it held `8fa6db49`'s 1970-file set until then.
+pub const PREVIOUS_SETS: &[(&str, &str, usize)] = &[];
 
 /// Every pin [`bound`] admits: [`TOOL_SETS`], then [`PREVIOUS_SETS`].
 pub fn admitted() -> Vec<(&'static str, &'static str, usize)> {
