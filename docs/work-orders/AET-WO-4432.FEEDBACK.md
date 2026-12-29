@@ -112,8 +112,19 @@ The bus note headed "Architect → aet1325, 12-29 08:05Z: 4432's stop ruled (a),
   - `d679e1b9`: `outline_tier1`, F8's stop;
   - `42182271`: `ci/expect/sentinel-03.json`'s supplies, a pin this change moves (F3).
 
+### F10. CI on `fea76ee2`: three shards red on test weights (architect, 12:45Z)
+
+- **What failed:** three `tools-shard`s, (18), (9) and (6), on the planner's guard. The three read-back tests (F2.3) had no row in `ci/test-weights.tsv`. Each emits Sentinel-03, and the ladder test routes every rung, so each took 10 s or more against the plan's 0.05 s. I missed this before the push: `prepush.sh`'s `shard.sh plan` does not time the tests.
+- **The fix:** three rows by REFIT RULE 5, each at its in-shard time on run 52516306540. That is its `ok` less aethelgard-eda's `Running` in the shard that ran it, an upper bound:
+  - `the_stitch_notes_read_back_refusal_refuses_the_board` 10.539 s, job 162478052114 (the guard read 10.513);
+  - `the_fan_out_s_read_back_refusal_refuses_the_board` 39.802 s, job 162478052036 (the guard read 39.770);
+  - `a_rung_s_read_back_refusal_refuses_the_ladder` 96.781 s, job 162478052054 (the guard read "over 60 s").
+- **The WO's other new tests** ran in 0.2 s or less on the same run's shards, so none is near the line.
+- `ci/test-shard.sh` passes. No re-gate (ruled): weights change the plan, not a test.
+
 ## Backlog
 
+- **AET-WO-4433 (S1 of #575's review, deferred by the architect):** `fill_joins` also excludes SMD relief pads and SMD pads with no `zone_connect`, beyond the ruling. Unreachable from emitted boards; mine after this WO.
 - **(a)'s full form, measure first:** solid pads joined by contact and thermal pads by gap and spokes, a smaller reach than today's `THERMAL_GAP + reach` for solid pads. It may strand more pieces; measure the pieces and KiCad's verdicts before any ruling.
 - An SMD pour-net pad with no `zone_connect` is read as `0` would be (the reader maps both to `None`), so the finder credits it nothing, where KiCad would join it by the zone's own setting. The emitter writes no such pad today (F1); a pad that ever has none errs toward a stitch or a note, never toward a wrong "joined".
 
