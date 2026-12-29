@@ -246,9 +246,13 @@ pub struct Pad {
     /// The engine writes the declared join there, because KiCad 10.0.7's
     /// refill takes it from the pad and not from a custom rule (measured,
     /// FEEDBACK B2); `check` requires exactly the declared one. An SMD pad
-    /// on a pour carries `Solid` (`zone_connect 2`) or `None` (`0`, a small
-    /// passive's, which the fill never joins: `pour`'s join test credits it
-    /// nothing, `AET-WO-4432` (a)).
+    /// on a pour carries `Solid` (`zone_connect 2`), `Relief` (`1`, or none
+    /// written: the zone's own connection, KiCad's default relief, which
+    /// joins the pad, measured, `AET-WO-4433` (1)) or `None` (`0`, a small
+    /// passive's, which the fill never joins). `pour`'s join test credits
+    /// only `Solid` (`AET-WO-4432` (a)): a relief joins along its spokes
+    /// only, and keeps no piece through a pad that joins nothing else
+    /// (`AET-WO-4433`, ruled (a)).
     pub join: Option<crate::stack::Join>,
 }
 
@@ -2020,6 +2024,20 @@ mod tests {
         for (token, join) in [("2", Join::Solid), ("1", Join::Relief)] {
             let read = part_of(&fp("1 2", &th(&format!("(zone_connect {token})")))).unwrap();
             assert_eq!(read.pads[0].join, Some(join));
+        }
+        // An SMD pad: `0` joins nothing; none written is the zone's own
+        // connection, KiCad's default relief (`AET-WO-4433` (1)).
+        let pad = |extra: &str| {
+            format!("(pad \"1\" smd rect (at 0 0) (size 1 1) (layers \"F.Cu\") {extra})")
+        };
+        for (extra, join) in [
+            ("", Some(Join::Relief)),
+            ("(zone_connect 0)", None),
+            ("(zone_connect 1)", Some(Join::Relief)),
+            ("(zone_connect 2)", Some(Join::Solid)),
+        ] {
+            let read = part_of(&fp("1 2", &pad(extra))).unwrap();
+            assert_eq!(read.pads[0].join, join, "{extra}");
         }
         for (pad, want) in [
             (th("(padstack (mode front_inner_back))"), "own `padstack`"),

@@ -161,6 +161,15 @@ fn nearest(p: (i64, i64), mine: (i64, i64), others: &[(i64, i64)]) -> bool {
 /// The cells of `layer` a fill of `fill_net` may hold, each clear of every
 /// obstacle the module's doc names grown by `extra` more (half the fill's
 /// minimum width for the flood's `core`, none for `full`).
+///
+/// Another `F.Cu` pour's zone is not drawn here as foreign copper, though
+/// the finder runs on every `F.Cu` pour (`AET-WO-4433` (3)). That holds
+/// because a stack pours only `GND` (`Stack::of`'s outer-layer pour) and,
+/// on a split ground, `GND` and the power ground (`stack::beside_gnd`),
+/// whose zones `route::read` holds to the split's regions exactly, and
+/// those lie apart by the clearance on every layer. A stack that pours two
+/// nets over one area would need that zone drawn here first (`#579`'s
+/// review, N1).
 fn raster(
     board: &Board,
     routed: &Routed,
@@ -414,15 +423,24 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 }
 
 /// `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: the stitch vias that join the
-/// `F.Cu` ground pour's pieces a sense branch's pour keep-out strands to the
-/// ground plane, one through via in each, found on the board as read.
+/// pieces of each `F.Cu` pour that a sense branch's pour keep-out strands to
+/// that pour net's plane, one through via in each, found on the board as
+/// read (every `F.Cu` pour since `AET-WO-4433` (3)).
 ///
 /// A piece is a component of the pour's `core` cells (clear by half the
 /// fill's minimum width more, as [`joined`] floods) that lies in a joined
 /// component of the same pour drawn without the keep-outs (the keep-out
 /// strands it) and that no copper of the pour's net on `F.Cu` reaches: no pad of that net, no track, no via, no
-/// thermal array. Every choice errs toward joined, so a piece the engine
-/// cannot see as stranded gets no via: fewer stitches, never a wrong one.
+/// thermal array. Only a drilled pad or an SMD pad joined solid reaches it
+/// (`AET-WO-4432` (a)); an SMD pad the fill meets by relief, written `1` or
+/// with none written (the zone's own connection), reaches none, though
+/// KiCad's fill joins the pad: a relief joins along its spokes only, and a
+/// pad that joins nothing else of its net keeps no piece (measured,
+/// `AET-WO-4433` P2, ruled (a) 2026-12-29T15:55Z). That errs toward
+/// stranded: a needless stitch or note, never a missing one. Every other
+/// choice errs toward joined, so a piece the engine cannot see as stranded
+/// gets no via: fewer stitches, never a wrong one. Every `F.Cu` pour is
+/// stitched so, each to its own net's plane (`AET-WO-4433` (3)).
 /// In each stranded piece, the via is put at the first of the router's grid
 /// points ([`route::PITCH_NM`]), in (y, x) order, that lies at least the
 /// via's radius inside it (depth is counted out to the radius only, so every
@@ -443,7 +461,8 @@ pub fn stitches(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Vec<rout
     stitching(board, routed, vias).vias
 }
 
-/// The judges' calls one board's finder may make: each is a whole-board
+/// The judges' calls the finder may make on one `F.Cu` pour of a board (the
+/// bound, like `MAX_ITEMS` placements, is each pour's, `AET-WO-4433`): each is a whole-board
 /// [`route::check`] and [`route::connectivity`], so they are counted apart
 /// from the placements tried.
 pub const MAX_JUDGED: usize = 64;
@@ -498,7 +517,7 @@ pub fn stitching(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Stitchi
 /// finder reports each piece the keep-outs strand there ([`Why::NoPlane`],
 /// `AET-WO-4432` (3)), so the two agree.
 pub fn may_stitch(stack: &crate::stack::Stack) -> bool {
-    !stack.senses.is_empty() && stack.pours.iter().any(|(l, _)| l == "F.Cu")
+    !stack.senses.is_empty() && f_cu_pours(stack).next().is_some()
 }
 
 /// `emit`'s notes on the stitching of the board it wrote, `text` (the
@@ -584,14 +603,46 @@ fn stitching_within(
     if !keep_outs.iter().any(|(_, l, _)| *l == route::Layer::F) {
         return Stitching::default();
     }
-    let Some(net) = stack
+    // every `F.Cu` pour, in the stack's order, each on its own net's plane
+    // (`AET-WO-4433` (3)): each sees the stitches put before it as the
+    // board's vias, which the judges are given with its own
+    let mut all = Stitching::default();
+    for net in f_cu_pours(stack) {
+        let mut seen = routed.clone();
+        seen.vias.extend(all.vias.iter().cloned());
+        seen.vias.sort();
+        let one = stitching_of(board, &seen, &keep_outs, net, &all.vias, trials, judged);
+        all.vias.extend(one.vias);
+        all.left.extend(one.left);
+    }
+    all.vias.sort_unstable_by_key(|v| (v.at.1, v.at.0));
+    all
+}
+
+/// The nets of the stack's `F.Cu` pours, in its order: the pours the finder
+/// stitches, and the nets a stitch may be on (`AET-WO-4433` (3)).
+pub fn f_cu_pours(stack: &crate::stack::Stack) -> impl Iterator<Item = &str> {
+    stack
         .pours
         .iter()
-        .find(|(l, _)| l == "F.Cu")
-        .map(|(_, n)| n.clone())
-    else {
-        return Stitching::default();
-    };
+        .filter(|(l, _)| l == "F.Cu")
+        .map(|(_, n)| n.as_str())
+}
+
+/// [`stitching_within`] on one `F.Cu` pour, `net`: `routed` holds the
+/// stitches of the pours before it, `earlier`, and the judges are given
+/// those with this pour's.
+fn stitching_of(
+    board: &Board,
+    routed: &Routed,
+    keep_outs: &[(route::sense::Branch, route::Layer, Vec<Rect>)],
+    net: &str,
+    earlier: &[route::Via],
+    trials: usize,
+    judged: usize,
+) -> Stitching {
+    let stack = &board.stack;
+    let net = net.to_string();
     // with no plane of the pour's net, no via can join a piece to one: each
     // stranded piece is reported as such (`AET-WO-4432` (3))
     let plane = stack
@@ -603,19 +654,24 @@ fn stitching_within(
     let core = raster(
         board,
         routed,
-        &keep_outs,
+        keep_outs,
         "F.Cu",
         &net,
         route::MIN_THICKNESS_NM / 2,
     );
-    let full = raster(board, routed, &keep_outs, "F.Cu", &net, 0);
+    let full = raster(board, routed, keep_outs, "F.Cu", &net, 0);
     let (w, h) = (core.w, core.h);
     let (label, pieces) = components(&core);
     // the copper of `net` on F.Cu, each grown by a cell more: erring joined.
-    // A pad counts only if KiCad's fill joins it (`AET-WO-4432` (a)): an
-    // SMD pad with no solid join is a small passive's, which the emitter
-    // writes `zone_connect 0` (`pcb::join`, `AET-WO-4300k`) and the fill
-    // never touches (measured on Sentinel-03: every such pad is `touch no`).
+    // A pad counts only if KiCad's fill joins it to the piece (`AET-WO-4432`
+    // (a)): a drilled pad, or an SMD pad joined solid. An SMD pad written
+    // `zone_connect 0` is a small passive's, which the emitter writes so
+    // (`pcb::join`, `AET-WO-4300k`) and the fill never touches (measured on
+    // Sentinel-03: every such pad is `touch no`). An SMD relief (`1`, or none
+    // written) counts for none either (`AET-WO-4433`, ruled (a)): KiCad's
+    // fill joins the pad, but along its spokes only, and a pad that joins
+    // nothing else of its net keeps no piece (P2 on Sentinel-03: C95.2 and
+    // C2.2 both `touch yes`, and both their islands stay).
     let reach = CELL_NM + CELL_NM * 3 / 4 + route::MIN_THICKNESS_NM / 2;
     let mut joins: Vec<Shape> = Vec::new();
     for p in board.parts.iter().flat_map(|p| &p.pads) {
@@ -676,10 +732,11 @@ fn stitching_within(
     // layer, another net's pad on `B.Cu`, a plane the via's hole cuts, such as
     // `In2.Cu`'s `VDD_3V3` around a ground stitch).
     let accepted = |out: &[(i64, i64)]| {
-        let given: Vec<route::Via> = out.iter().map(|&q| via(q)).collect();
+        let mine: Vec<route::Via> = out.iter().map(|&q| via(q)).collect();
         let mut one = routed.clone();
-        one.vias.extend(given.iter().cloned());
+        one.vias.extend(mine.iter().cloned());
         one.vias.sort();
+        let given: Vec<route::Via> = earlier.iter().cloned().chain(mine).collect();
         route::check(board, &one).is_ok()
             && route::connectivity_given(board, &one, Some(&given)).is_ok()
     };
@@ -795,7 +852,7 @@ fn stitching_within(
                 route::covers(
                     plane_region,
                     Rect::point(p.0, p.1).grow(r + c),
-                ) && route::sense::stands_in(&keep_outs, p, r).is_none()
+                ) && route::sense::stands_in(keep_outs, p, r).is_none()
                     && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
                     && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
                     && out.iter().all(|&q| clear(q, r))
@@ -1332,7 +1389,9 @@ mod tests {
     /// is neither stitched nor reported; one with no solid join (a small
     /// passive's, `zone_connect 0`) does not, so the piece is still the
     /// finder's (here reported, since the judges refuse a board whose planted
-    /// pad joins nothing).
+    /// pad joins nothing). Nor does an SMD relief, though the fill joins the
+    /// pad: along its spokes only, and the pad keeps no piece alone
+    /// (`AET-WO-4433`, ruled (a)).
     #[test]
     fn a_pad_joins_a_piece_only_if_the_fill_joins_the_pad() {
         let (board, routed) = walled(false);
@@ -1368,11 +1427,254 @@ mod tests {
             relief.vias.is_empty() && relief.left.is_empty(),
             "{relief:?}"
         );
+        // an SMD pad the fill meets by relief (`zone_connect 1`, or none
+        // written: the zone's own) does not: a relief joins along its spokes
+        // only, and this pad joins nothing else of `GND` (`AET-WO-4433`,
+        // ruled (a), measured by P2), so the piece is still the finder's
+        let smd_relief = planted(Some(crate::stack::Join::Relief), None);
+        assert!(
+            smd_relief.vias.is_empty() && smd_relief.left.len() == 1,
+            "{smd_relief:?}"
+        );
         let unjoined = planted(None, None);
         assert!(
             unjoined.vias.is_empty() && unjoined.left.len() == 1,
             "{unjoined:?}"
         );
+    }
+
+    /// `AET-WO-4433` (1), lean P1 (ruled 2026-12-29T13:42Z): a pad's absent
+    /// `zone_connect` is the zone's own connection, and a zone or footprint
+    /// that sets one is refused by the real reader, by name, rather than
+    /// guessed: so the zone's is KiCad's default on every board read.
+    #[test]
+    fn a_zone_s_own_connection_is_refused_by_the_reader() {
+        let stack = crate::stack::reference();
+        for (text, named) in [
+            (
+                "(kicad_pcb (version 20260206) (zone (net \"GND\") (layer \"F.Cu\") (connect_pads yes (clearance 0.5))))",
+                "zone has `connect_pads`, which the bound does not read",
+            ),
+            (
+                "(kicad_pcb (version 20260206) (zone (net \"GND\") (layer \"F.Cu\") (connect_pads (clearance 0.5))))",
+                "zone has `connect_pads`, which the bound does not read",
+            ),
+            (
+                "(kicad_pcb (version 20260206) (footprint \"x\" (property \"Reference\" \"C1\") (zone_connect 2)))",
+                "footprint C1 has `zone_connect`, which the bound does not read",
+            ),
+        ] {
+            let Err(r) = crate::extract::read(text, &stack) else {
+                panic!("{text} reads");
+            };
+            assert_eq!(
+                (r.kind, r.message.as_str()),
+                ("UnmodelledCopper", named),
+                "{text}"
+            );
+        }
+    }
+
+    /// `walled`, its ground renamed `GND_PWR`, behind a `GND` `F.Cu` pour
+    /// first in the stack's order whose corner no keep-out reaches: a split
+    /// ground (`stack::beside_gnd`) whose stranded piece is the second pour's.
+    fn split(leg: bool) -> (Board, Routed) {
+        const MM: i64 = 1_000_000;
+        let (mut board, mut routed) = walled(leg);
+        let pwr = |n: &mut String| {
+            if n == "GND" {
+                *n = "GND_PWR".into();
+            }
+        };
+        board
+            .parts
+            .iter_mut()
+            .flat_map(|p| p.pads.iter_mut())
+            .filter_map(|p| p.net.as_mut())
+            .for_each(pwr);
+        let stack = &mut board.stack;
+        stack
+            .planes
+            .iter_mut()
+            .chain(stack.pours.iter_mut())
+            .for_each(|(_, n)| pwr(n));
+        stack.pours.insert(0, ("F.Cu".into(), "GND".into()));
+        routed.segments.iter_mut().for_each(|s| pwr(&mut s.net));
+        routed.vias.iter_mut().for_each(|v| pwr(&mut v.net));
+        routed.zones.iter_mut().for_each(|z| pwr(&mut z.net));
+        routed.zones.push(Zone {
+            net: "GND".into(),
+            layer: "F.Cu".into(),
+            region: vec![Rect {
+                x0: 18 * MM,
+                y0: 17 * MM,
+                x1: 19 * MM,
+                y1: 19 * MM,
+            }],
+        });
+        (board, routed)
+    }
+
+    /// `walled(false)` beside its own copy 20 mm to the right on `GND_PWR`
+    /// (its parts renamed, its sense branch the copy's), each pour on its
+    /// own half of `F.Cu` and each net's plane on its own layer: two pours
+    /// that each strand a piece.
+    fn twin() -> (Board, Routed) {
+        const MM: i64 = 1_000_000;
+        let (mut board, mut routed) = walled(false);
+        let (right, right_routed) = split(false);
+        let dx = 20 * MM;
+        let half = |x0| Rect {
+            x0,
+            y0: 0,
+            x1: x0 + dx,
+            y1: 20 * MM,
+        };
+        let shift = |p: (i64, i64)| (p.0 + dx, p.1);
+        for mut part in right.parts {
+            part.reference = format!("{}0", part.reference);
+            for pad in &mut part.pads {
+                pad.rect = Rect {
+                    x0: pad.rect.x0 + dx,
+                    x1: pad.rect.x1 + dx,
+                    ..pad.rect
+                };
+            }
+            board.parts.push(part);
+        }
+        let mut sense = board.stack.senses[0].clone();
+        for r in [&mut sense.monitor, &mut sense.bypass, &mut sense.part] {
+            r.push('0');
+        }
+        board.stack.senses.push(sense);
+        board.stack.planes.push(("In2.Cu".into(), "GND_PWR".into()));
+        board.stack.pours.push(("F.Cu".into(), "GND_PWR".into()));
+        board.outline = Rect {
+            x1: 2 * dx,
+            ..board.outline
+        };
+        routed
+            .segments
+            .extend(right_routed.segments.into_iter().map(|s| Segment {
+                start: shift(s.start),
+                end: shift(s.end),
+                ..s
+            }));
+        routed
+            .vias
+            .extend(right_routed.vias.into_iter().map(|v| crate::route::Via {
+                at: shift(v.at),
+                ..v
+            }));
+        routed.zones = vec![
+            Zone {
+                net: "GND".into(),
+                layer: "In1.Cu".into(),
+                region: vec![half(0)],
+            },
+            Zone {
+                net: "GND".into(),
+                layer: "F.Cu".into(),
+                region: vec![half(0)],
+            },
+            Zone {
+                net: "GND_PWR".into(),
+                layer: "In2.Cu".into(),
+                region: vec![half(dx)],
+            },
+            Zone {
+                net: "GND_PWR".into(),
+                layer: "F.Cu".into(),
+                region: vec![half(dx)],
+            },
+        ];
+        (board, routed)
+    }
+
+    /// `AET-WO-4433` (3): with two pours that each strand a piece, each is
+    /// stitched as alone; the second's finder is judged with the first's
+    /// stitch on the board and given, so the judges take both.
+    #[test]
+    fn two_f_cu_pours_each_stitch_their_own_piece() {
+        const MM: i64 = 1_000_000;
+        let (board, routed) = walled(false);
+        let one = super::stitching(&board, &routed, &[]);
+        let [v] = one.vias.as_slice() else {
+            panic!("{one:?}");
+        };
+        let (board, routed) = twin();
+        let two = super::stitching(&board, &routed, &[]);
+        let want = vec![
+            v.clone(),
+            crate::route::Via {
+                net: "GND_PWR".into(),
+                at: (v.at.0 + 20 * MM, v.at.1),
+            },
+        ];
+        assert_eq!(two.vias, want, "{two:?}");
+        assert!(two.left.is_empty(), "{two:?}");
+        let mut with = routed.clone();
+        with.vias.extend(two.vias.iter().cloned());
+        with.vias.sort();
+        assert_eq!(crate::route::connectivity(&board, &with).err(), None);
+    }
+
+    /// `AET-WO-4433` (3): on a board with two `F.Cu` pours, a one-layer via
+    /// of neither pour's net is refused naming both, and one of a pour's net
+    /// the finder did not derive is refused naming its own plane.
+    #[test]
+    fn a_two_pour_board_refuses_a_via_no_pour_derives() {
+        const MM: i64 = 1_000_000;
+        let (board, routed) = twin();
+        let stitched = super::stitching(&board, &routed, &[]);
+        let at = (32 * MM, 12 * MM);
+        for (net, want) in [
+            (
+                "SDA",
+                format!(
+                    "via {at:?} on `SDA` is joined on one layer: only a stitch of `GND` or `GND_PWR`, an F.Cu pour's net, may be"
+                ),
+            ),
+            (
+                "GND_PWR",
+                format!(
+                    "via {at:?} is joined on the `GND_PWR` plane alone and is not one of the board's stitches"
+                ),
+            ),
+        ] {
+            let mut one = routed.clone();
+            one.vias.extend(stitched.vias.iter().cloned());
+            one.vias.push(crate::route::Via {
+                net: net.into(),
+                at,
+            });
+            one.vias.sort();
+            assert_eq!(
+                crate::route::connectivity(&board, &one).err(),
+                Some(want),
+                "{net}"
+            );
+        }
+    }
+
+    /// `AET-WO-4433` (3): every `F.Cu` pour is stitched, each to its own
+    /// net's plane: a split ground's `GND_PWR` piece the keep-out strands is
+    /// stitched (and the judges take a `GND_PWR` stitch) or reported just as
+    /// the same piece of `GND` is, though `GND` is the first pour.
+    #[test]
+    fn a_second_f_cu_pour_s_stranded_piece_is_stitched_or_reported() {
+        for leg in [false, true] {
+            let (board, routed) = walled(leg);
+            let one = super::stitching(&board, &routed, &[]);
+            assert!(!one.vias.is_empty() || !one.left.is_empty(), "{one:?}");
+            let (board, routed) = split(leg);
+            assert!(super::may_stitch(&board.stack));
+            let two = super::stitching(&board, &routed, &[]);
+            let at = |s: &super::Stitching| s.vias.iter().map(|v| v.at).collect::<Vec<_>>();
+            assert_eq!(at(&two), at(&one), "{two:?}");
+            assert!(two.vias.iter().all(|v| v.net == "GND_PWR"), "{two:?}");
+            assert_eq!(two.left, one.left, "{two:?}");
+        }
     }
 
     /// `AET-WO-4432` (3): a board whose read-back the reader refuses has

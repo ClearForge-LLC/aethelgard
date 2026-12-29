@@ -966,7 +966,8 @@ pub(crate) fn connectivity_given(
         ));
     }
     // `AET-WO-4427` (a), ruled 2026-12-26T15:10Z: a via joined on one layer
-    // is refused unless it is a stitch: on the `F.Cu` pour's net, outside
+    // is refused unless it is a stitch: on an `F.Cu` pour's net (any of
+    // them, `AET-WO-4433` (3)), outside
     // every sense keep-out, joined on that net's plane and nothing else
     // here (a derived stitch touches no track, and the plane's flood has
     // reached it), and one of the stitches the board as read derives
@@ -981,13 +982,12 @@ pub(crate) fn connectivity_given(
         .collect();
     if let Some(first) = ones.first() {
         let keep_outs = crate::route::sense::rects(board, routed);
-        let pour = board
-            .stack
-            .pours
-            .iter()
-            .find(|(l, _)| l == "F.Cu")
-            .map(|(_, n)| n.as_str());
-        let (Some(pour), true) = (pour, keep_outs.iter().any(|(_, l, _)| *l == Layer::F)) else {
+        // any `F.Cu` pour's net (`AET-WO-4433` (3))
+        let pours: Vec<&str> = crate::pour::f_cu_pours(&board.stack).collect();
+        let (false, true) = (
+            pours.is_empty(),
+            keep_outs.iter().any(|(_, l, _)| *l == Layer::F),
+        ) else {
             return Err(format!(
                 "via {:?} is not joined on two of the layers it crosses",
                 first.at
@@ -1001,10 +1001,18 @@ pub(crate) fn connectivity_given(
             }
         };
         for v in &ones {
-            if v.net != pour {
+            if !pours.contains(&v.net.as_str()) {
+                let named: Vec<String> = pours.iter().map(|n| format!("`{n}`")).collect();
+                let whose = if pours.len() == 1 {
+                    "the F.Cu pour's net"
+                } else {
+                    "an F.Cu pour's net"
+                };
                 return Err(format!(
-                    "via {:?} on `{}` is joined on one layer: only a stitch of `{pour}`, the F.Cu pour's net, may be",
-                    v.at, v.net
+                    "via {:?} on `{}` is joined on one layer: only a stitch of {}, {whose}, may be",
+                    v.at,
+                    v.net,
+                    named.join(" or ")
                 ));
             }
             let r = board.stack.rule(&v.net).via_nm / 2;
@@ -1016,8 +1024,8 @@ pub(crate) fn connectivity_given(
             }
             if !derived.contains(v) {
                 return Err(format!(
-                    "via {:?} is joined on the `{pour}` plane alone and is not one of the board's stitches",
-                    v.at
+                    "via {:?} is joined on the `{}` plane alone and is not one of the board's stitches",
+                    v.at, v.net
                 ));
             }
         }
