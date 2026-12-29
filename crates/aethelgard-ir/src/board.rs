@@ -106,7 +106,23 @@ pub struct Board {
         skip_serializing_if = "Option::is_none"
     )]
     pub envelope: Option<crate::envelope::Envelope>,
+    /// `AET-WO-4431` (`RUL-24` (2)), ruled 2026-12-29T02:45Z: how many
+    /// distinct layouts `emit` may route, when no rung of a layout routes,
+    /// before it refuses with what it searched; from 1 (the placer's own
+    /// layout alone) to [`MAX_PLACEMENT_BUDGET`]. Absent is the engine's
+    /// default, 4. It is searched only under a declared outline bound.
+    /// Optional, as `max_outline_um` is; an explicit `null` is refused.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub placement_budget: Option<u32>,
 }
+
+/// The largest `board.placement_budget` (`AET-WO-4431`): each layout may
+/// spend nine seeds, so at most 576 placements, each a few milliseconds.
+pub const MAX_PLACEMENT_BUDGET: u32 = 64;
 
 fn drawn() -> bool {
     true
@@ -799,6 +815,14 @@ impl Board {
         if let Some(e) = &self.envelope {
             e.validate(self.max_outline_um, self.copper_layers)
                 .map_err(E::Envelope)?;
+        }
+        if let Some(value) = self.placement_budget
+            && !(1..=MAX_PLACEMENT_BUDGET).contains(&value)
+        {
+            return Err(E::PlacementBudget {
+                value,
+                max: MAX_PLACEMENT_BUDGET,
+            });
         }
         Ok(())
     }

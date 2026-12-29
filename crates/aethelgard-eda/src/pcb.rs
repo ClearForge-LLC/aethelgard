@@ -2852,14 +2852,17 @@ const RESEEDS: u64 = 8;
 /// When no seed fits, the refusal names the least-over attempt (the larger
 /// overrun, then the sum, then the earlier seed): the placer's best outline.
 /// Any other refusal, on any attempt, is returned as it is.
-fn layout_of(
+///
+/// It returns the seed of the layout too (`AET-WO-4431`: the placement
+/// search goes on from the next).
+fn layout_seeded(
     items: &[Item<'_>],
     moves: &[Move],
     pairs: &[[String; 2]],
     bound: Option<OutlineBound>,
     power: Option<&str>,
     frame: Option<&Frame>,
-) -> Result<Layout, EmitError> {
+) -> Result<(Layout, u64), EmitError> {
     let over = |e: &EmitError| match *e {
         EmitError::OutlineUnreachable {
             over_um_w,
@@ -2875,7 +2878,7 @@ fn layout_of(
         |e: &EmitError| over(e).is_some() || matches!(e, EmitError::EnvelopeUnreachable { .. });
     let mut best = match attempt(items, moves, pairs, bound, 0, power, frame) {
         Err(e) if retry(&e) => e,
-        done => return done,
+        done => return done.map(|l| (l, 0)),
     };
     for seed in 1..=RESEEDS {
         match attempt(items, moves, pairs, bound, seed, power, frame) {
@@ -2884,10 +2887,23 @@ fn layout_of(
                     best = e;
                 }
             }
-            done => return done,
+            done => return done.map(|l| (l, seed)),
         }
     }
     Err(best)
+}
+
+/// [`layout_seeded`]'s layout alone: the tests' path.
+#[cfg(test)]
+fn layout_of(
+    items: &[Item<'_>],
+    moves: &[Move],
+    pairs: &[[String; 2]],
+    bound: Option<OutlineBound>,
+    power: Option<&str>,
+    frame: Option<&Frame>,
+) -> Result<Layout, EmitError> {
+    layout_seeded(items, moves, pairs, bound, power, frame).map(|(l, _)| l)
 }
 
 /// A declared power ground `net`'s group (`AET-WO-4415` h2, DESIGN §3): each
@@ -3748,18 +3764,36 @@ pub(crate) fn write_moved(
     moves: &[Move],
     bound: Option<OutlineBound>,
 ) -> Result<String, EmitError> {
-    let (footprints, outline, _) = placed(project, parts, stack, moves, bound, None)?;
+    let laid = placed(project, parts, stack, moves, bound, None, None)?;
     write_placed_at(
         project,
-        footprints,
-        outline,
+        laid.footprints,
+        laid.outline,
         stack,
         Some(route::Rung::TODAY),
     )
 }
 
+/// One layout of [`placed`]: the placed, netted footprints, the outline, a
+/// declared power ground's region, and the seed of the canonical rank it
+/// was placed at.
+pub(crate) struct Laid {
+    pub footprints: Vec<Sx>,
+    pub outline: Rect,
+    pub region: Vec<Rect>,
+    pub seed: u64,
+}
+
+/// How many seeds a layout of the placement search spends at most
+/// (`AET-WO-4431`, ruled 2026-12-29T02:45Z): the first and [`RESEEDS`]
+/// more, the placer's own search for one layout. A budget of `b` layouts
+/// places seeds below `b` times this.
+pub(crate) const SEEDS_PER_LAYOUT: u64 = RESEEDS + 1;
+
 /// The placed, netted footprints of [`write_moved`], the outline and a
 /// declared power ground's region, before routing: shared by every rung of the capacitance ladder (`AET-WO-1314`).
+/// With `seed` `None`, the placer's own search ([`layout_of`]); with
+/// `Some`, the one attempt at that seed (`AET-WO-4431`'s further layouts).
 pub(crate) fn placed(
     project: &str,
     parts: &[Part],
@@ -3767,12 +3801,19 @@ pub(crate) fn placed(
     moves: &[Move],
     bound: Option<OutlineBound>,
     envelope: Option<&aethelgard_ir::envelope::Envelope>,
-) -> Result<(Vec<Sx>, Rect, Vec<Rect>), EmitError> {
+    seed: Option<u64>,
+) -> Result<Laid, EmitError> {
     let items = items(parts)?;
     let pairs: Vec<[String; 2]> = stack.pairs.iter().map(|p| p.nets.clone()).collect();
     let power = stack.power_ground.as_deref();
     let frame = envelope.map(|e| frame(&items, e)).transpose()?;
-    let layout = layout_of(&items, moves, &pairs, bound, power, frame.as_ref())?;
+    let (layout, seed) = match seed {
+        None => layout_seeded(&items, moves, &pairs, bound, power, frame.as_ref())?,
+        Some(s) => (
+            attempt(&items, moves, &pairs, bound, s, power, frame.as_ref())?,
+            s,
+        ),
+    };
     let mut order: Vec<usize> = (0..items.len()).collect();
     order.sort_by(|&a, &b| items[a].part.reference.cmp(&items[b].part.reference));
     // `place` returns each item's placement at the item's index.
@@ -3781,7 +3822,12 @@ pub(crate) fn placed(
         let p = &layout.placed[i];
         footprints.push(footprint(project, &items[i], p.origin, p.rotation)?);
     }
-    Ok((footprints, layout.outline, layout.region))
+    Ok(Laid {
+        footprints,
+        outline: layout.outline,
+        region: layout.region,
+        seed,
+    })
 }
 
 /// The board of `footprints`, each already placed and netted, inside
@@ -4210,6 +4256,7 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
         return EmitError::RouterWorkExceeded {
             net: e.net,
             why: e.why,
+            left: e.left,
         };
     }
     if let Some((kind, id)) = e.neck.map(|n| *n) {
@@ -4219,12 +4266,13 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
             message: e.why,
         };
     }
-    match (e.exhausted, e.net.is_empty()) {
+    match (e.exhausted.map(|b| *b), e.net.is_empty()) {
         (Some((reference, pads)), _) => EmitError::PadEscapeExhausted { reference, pads },
         (None, true) => EmitError::BoardUnroutable(e.why),
         (None, false) => EmitError::Unroutable {
             net: e.net,
             why: e.why,
+            left: e.left,
         },
     }
 }
@@ -5858,9 +5906,13 @@ mod tests {
         let e = unroutable(route::Unroutable {
             net: "N".into(),
             why: "w".into(),
-            exhausted: Some(("U1".into(), vec!["7".into(), "8".into(), "9".into()])),
+            exhausted: Some(Box::new((
+                "U1".into(),
+                vec!["7".into(), "8".into(), "9".into()],
+            ))),
             work_bound: None,
             neck: None,
+            left: Vec::new(),
         });
         assert_eq!(e.kind(), "PadEscapeExhausted");
         assert_eq!(e.id(), Some("U1"));
@@ -5874,6 +5926,7 @@ mod tests {
             exhausted: None,
             work_bound: None,
             neck: None,
+            left: Vec::new(),
         });
         assert_eq!((e.kind(), e.id()), ("Unroutable", Some("N")));
         let e = unroutable(route::Unroutable {
@@ -5882,6 +5935,7 @@ mod tests {
             exhausted: None,
             work_bound: None,
             neck: None,
+            left: Vec::new(),
         });
         assert_eq!((e.kind(), e.id()), ("Unroutable", None));
         // `AET-WO-1323` D1: the work bound, by its own kind and the net.
@@ -5891,6 +5945,7 @@ mod tests {
             exhausted: None,
             work_bound: Some(route::WORK),
             neck: None,
+            left: Vec::new(),
         });
         assert_eq!((e.kind(), e.id()), ("RouterWorkExceeded", Some("N")));
         assert_eq!(e.to_string(), "the router gave up on net `N`: w");

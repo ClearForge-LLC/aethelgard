@@ -456,13 +456,20 @@ pub struct Unroutable {
     pub why: String,
     /// Set when the board is refused because a run of a part's pads has no
     /// escape (`AET-WO-1310` D1): the part's reference and the pads.
-    pub exhausted: Option<(String, Vec<String>)>,
+    /// Boxed (`AET-WO-4431`) so the refusal stays small beside `left`.
+    pub exhausted: Option<Box<(String, Vec<String>)>>,
     /// Set when the routing is refused for its work (`AET-WO-1323` D1): the
     /// bound it passed.
     pub work_bound: Option<u64>,
     /// Set when the board is refused for a declared neck (`AET-WO-4415c`
     /// c2): the refusal's kind and the class.
     pub neck: Option<Box<(&'static str, String)>>,
+    /// `AET-WO-4431`: where the router gave up on a net (its rip-up bound,
+    /// its work bound, or a net it cannot lay), every net it had not laid
+    /// then: that net and those still queued, in their order. Report-only:
+    /// filled as the router returns, never read by it. Empty for every
+    /// other refusal.
+    pub left: Vec<String>,
 }
 
 /// Routes `board`: every net with two or more pads, `unconnected-…` aside.
@@ -518,6 +525,7 @@ fn route_run(
         exhausted: None,
         work_bound: None,
         neck: None,
+        left: Vec::new(),
     };
     let over = |net: &str, work: u64| Unroutable {
         net: net.to_owned(),
@@ -527,6 +535,7 @@ fn route_run(
         exhausted: None,
         work_bound: Some(limit),
         neck: None,
+        left: Vec::new(),
     };
     let grid = Grid::new(board.outline).ok_or_else(|| {
         fail(
@@ -598,9 +607,10 @@ fn route_run(
                 "{reference} pads {} have no escape: no lane on which this run of adjacent connected pads reaches the grid at its width and clearance",
                 pads.join(", ")
             ),
-            exhausted: Some((reference, pads)),
+            exhausted: Some(Box::new((reference, pads))),
             work_bound: None,
             neck: None,
+            left: Vec::new(),
         });
     }
     // `AET-WO-4415c` c2, (A) as a check (ruled 2026-11-29T20:31Z): a pad of a
@@ -632,6 +642,7 @@ fn route_run(
                     exhausted: None,
                     work_bound: None,
                     neck: Some(Box::new(("NeckUndeclared", class.name.clone()))),
+                    left: Vec::new(),
                 });
             }
         }
@@ -785,19 +796,39 @@ fn route_run(
                 }
                 .and_then(|()| r.branches(net, !stitch));
                 r.fence = None;
+                // `AET-WO-4431`: at a give-up, the nets not laid (report-only)
+                let left = || {
+                    std::iter::once(net)
+                        .chain(queue.iter().copied())
+                        .map(|n| nets[n].clone())
+                        .collect::<Vec<_>>()
+                };
                 let by = match result {
                     Ok(()) => break,
-                    Err(Stuck::Unroutable(why)) => return Err(fail(&nets[net], why)),
-                    Err(Stuck::Work) => return Err(over(&nets[net], r.work)),
+                    Err(Stuck::Unroutable(why)) => {
+                        return Err(Unroutable {
+                            left: left(),
+                            ..fail(&nets[net], why)
+                        });
+                    }
+                    Err(Stuck::Work) => {
+                        return Err(Unroutable {
+                            left: left(),
+                            ..over(&nets[net], r.work)
+                        });
+                    }
                     Err(Stuck::By(by)) => by,
                 };
                 ripups += by.len();
                 if ripups > RIPUPS {
                     let names: Vec<&str> = by.iter().map(|&b| nets[b].as_str()).collect();
-                    return Err(fail(
-                        &nets[net],
-                        format!("still blocked by {names:?} after {RIPUPS} rip-ups"),
-                    ));
+                    return Err(Unroutable {
+                        left: left(),
+                        ..fail(
+                            &nets[net],
+                            format!("still blocked by {names:?} after {RIPUPS} rip-ups"),
+                        )
+                    });
                 }
                 // Take the net and its blockers up; route the net again now,
                 // then the blockers, in their order. The maps are rebuilt
@@ -905,6 +936,7 @@ fn route_run(
             exhausted: None,
             work_bound: Some(limit),
             neck: None,
+            left: Vec::new(),
         });
     }
     // belt-and-suspenders: the grid's margins already keep the copper clear
@@ -919,6 +951,7 @@ fn route_run(
         exhausted: None,
         work_bound: None,
         neck: Some(Box::new((kind, class))),
+        left: Vec::new(),
     })?;
     connectivity(board, &routed).map_err(|why| fail("", why))?;
     pairs(board, &routed).map_err(|why| fail("", why))?;

@@ -430,6 +430,7 @@ kinds!(ir: Ir, nested {
     RuleBelowFloor => plant,
     ClearanceNotBelowReliefGap => plant,
     OutlineBound => plant,
+    PlacementBudget => plant,
     UnsupportedViaRule => plant,
     ClassBelowMinimum => plant,
     ClassAboveMaximum => plant,

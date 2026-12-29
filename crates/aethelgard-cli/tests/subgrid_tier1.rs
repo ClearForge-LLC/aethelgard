@@ -429,7 +429,7 @@ fn a_run_with_no_escape_is_refused_by_name() {
     });
     let e = route::route(&b).unwrap_err();
     assert_eq!(
-        e.exhausted,
+        e.exhausted.as_deref().cloned(),
         Some((
             "U1".to_owned(),
             ["7", "8", "9", "10", "11", "12"].map(String::from).to_vec()
@@ -796,7 +796,7 @@ fn a_run_boxed_by_reached_pads_is_refused_by_name() {
     );
     let e = route::route(&b).unwrap_err();
     assert_eq!(
-        e.exhausted,
+        e.exhausted.as_deref().cloned(),
         Some((
             "U1".to_owned(),
             ["23", "22", "21", "20"].map(String::from).to_vec()
