@@ -47,8 +47,10 @@ fn capped(spec: &str, cap_um: u32) -> (PathBuf, Value) {
 /// board, whose file hashes to `b650df4d…` (`spike/4423/RESULTS.md` M2;
 /// `27e07879…` is T1's reading of this digest). Before `AET-WO-4423` A1 it
 /// was the unsplit board with the cap planted, `bb0745e6…`; before
-/// `AET-WO-4427` (a), the board without its stitch vias, `5e025b56…`.
-const COPPER: &str = "d42ed64b56e63b1955a617276c0015938db08db468414dfa2d5010eb8c80787d";
+/// `AET-WO-4427` (a), the board without its stitch vias, `5e025b56…`;
+/// before `AET-WO-4432` (a), ruled 2026-12-29T06:45Z, the board without its
+/// seventh stitch, at (88.625, 86.375), `d42ed64b…`.
+const COPPER: &str = "c0333c3667153ed1f0ee71037d5cb7a4a76473f6bfe981c24750f315f0e408d6";
 
 fn emit(dir: &Path) -> (i32, Value) {
     let out = Command::new(env!("CARGO_BIN_EXE_aethelgard"))
