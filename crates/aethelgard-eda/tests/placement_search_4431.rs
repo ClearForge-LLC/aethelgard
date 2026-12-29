@@ -207,3 +207,34 @@ fn the_nets_left_are_reported_and_never_read_by_the_router() {
     );
     assert_eq!(aethelgard_eda::route::route(&board).unwrap_err(), first);
 }
+
+/// The nearest miss is the layout that left fewest nets unrouted, the
+/// earlier on a tie, and the refusal is its own.
+#[test]
+fn the_nearest_miss_is_the_layout_that_left_fewest_nets() {
+    let tried = |seed: u64, left: &[&str]| Tried {
+        seed,
+        left: left.iter().map(|n| n.to_string()).collect(),
+        refusal: Box::new(EmitError::Unroutable {
+            net: left[0].into(),
+            why: "w".into(),
+            left: left.iter().map(|n| n.to_string()).collect(),
+        }),
+    };
+    let search = Search {
+        budget: 4,
+        bounded: true,
+        seeds: 6,
+        layouts: vec![
+            tried(0, &["A", "B", "C"]),
+            tried(2, &["D"]),
+            tried(5, &["E"]),
+        ],
+    };
+    assert!(
+        search
+            .to_string()
+            .ends_with("; the nearest miss is layout 2 (seed 2), with [\"D\"] left unrouted"),
+        "{search}"
+    );
+}
