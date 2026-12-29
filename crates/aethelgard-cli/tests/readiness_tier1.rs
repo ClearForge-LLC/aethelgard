@@ -1087,9 +1087,11 @@ fn the_bound_board_stitches_its_stranded_ground_and_a_planted_stitch_is_refused_
             with(&block.replace("(at 81.875 51)", "(at 82 51)")),
             "NetLabelsDisagree: via (82000000, 51000000) is joined on the `GND` plane alone and is not one of the board's stitches",
         ),
+        // the board's ground is split, so it has two F.Cu pours, and a stitch
+        // may be on either one's net (`AET-WO-4433` (3))
         (
             with(&on_supply),
-            "NetLabelsDisagree: via (81875000, 51000000) on `VDD_3V3` is joined on one layer: only a stitch of `GND`, the F.Cu pour's net, may be",
+            "NetLabelsDisagree: via (81875000, 51000000) on `VDD_3V3` is joined on one layer: only a stitch of `GND` or `GND_PWR`, an F.Cu pour's net, may be",
         ),
         (
             added("81.625", "60"),
