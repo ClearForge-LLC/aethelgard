@@ -261,7 +261,9 @@ What was done, in `2b7bf2cb`:
 - **What the merge means for the search:** `ReadBack` is not an `unrouted` kind, so a read-back refusal ends the search, as 4432's ladder ends on it. On layout 1 it is bare. After a later layout routed it goes through `ended`, including the stitch notes' refusal, which now sits inside `emitted`.
 - `target/main-src` was moved to `f6c212a1` for `final`, since Sentinel-03 gains its ruled via there.
 - **Host, on `0f89ab00`:** `cargo fmt --check` clean; clippy `-D warnings` on the workspace, all targets, clean; `ci/test-shard.sh` passes.
-- **Gates on the merged head:** @@MERGE_GATES@@
+- **Gates on the merged head:** on `6dc5a237` (the merge `0f89ab00` and this file), under the lock:
+  - **the whole suite** in the image (`4431/suite3.log`, 13:42–15:15Z): fmt 0, clippy 0; **3769 passed, 0 failed, 0 ignored, 209 binaries**;
+  - **`final`** against main `f6c212a1` built from `target/main-src` (`4431/final3.log`, 15:17–15:44Z): **hash diff 0 lines**; fill, expect, extract and verify 0; each example's exit code, kind and notes equal main's (none only on either side); the 4427 DRC plants refuse as before and the three DRC verdicts equal main's binary's. Sentinel-03 emitted in 105 s on main and 98 s on the head. Its first line, `fatal: not a git repository`, is the container's `git log`, as in F9; main's tree was checked at `f6c212a1` on the host.
 
 ## Backlog
 
