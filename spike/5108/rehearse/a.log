@@ -1,0 +1,40 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3776404-i230223779.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+aead817af3a06c0559a881bade07bcaca56a14b3724ae606e3c5336e6a04a19f  /w/out/run.txt
+== the RUN, as written 22:58:03Z
+/tmp/stm32f4xx-dfp.pack: OK
+/tmp/dfp/CMSIS/SVD/STM32F405.svd: OK
+/tmp/dfp/LICENSE-Apache-2.0: OK
+rc=0
+-rw-r--r-- 1 root root 2017033 Dec 28 22:58 /opt/renode/platforms/cpus/STM32F405.svd
+-rw-r--r-- 1 root root   11357 Dec 28 22:58 /opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0
+6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716  /opt/renode/platforms/cpus/STM32F405.svd
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  /opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0
+ls: cannot access '/tmp/stm32f4xx-dfp.pack': No such file or directory
+ls: cannot access '/tmp/dfp': No such file or directory
+== planted: 345231106fe697df24bbe9133aeeec1b0383d7891c4adf4f47bbb8b478e9f2f0 -> 045231106fe697df24bbe9133aeeec1b0383d7891c4adf4f47bbb8b478e9f2f0 22:58:03Z
+rc=1
+/tmp/stm32f4xx-dfp.pack: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+== planted: 6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716 -> 0e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716 22:58:04Z
+rc=1
+/tmp/dfp/CMSIS/SVD/STM32F405.svd: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+== the manifest, written as the build writes it 22:58:04Z
+set kicad-cli bb9ec40fbccec9b355366d4d1089c314faceff2eb767e4df1f46c8cdffe16a51 285
+set renode 15f74329e280f4af198313f6e3adb2e8198dab706af00431e329c6d8ce35951b 1972
+set cargo 6b46df4f825020128323a115a6a5ec34085e9faabe1e570c9714c3181aec5e5a 189
+set rustc a9f38ad0566ce1c8e178f76ce4e61be5ce84f8980122a83d94cce7dc398600d0 189
+set cargo-kani 9644c45cf00210a220bda9826dabc576efd220c4a07dc7a02b31757ebd5df4f9 327
+set ngspice-library 20a763b43e0e6f6c7a41e0753b50481715829adc72c33adf853500e025e0386a 14
+1972
+file renode 6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716 /opt/renode/platforms/cpus/STM32F405.svd
+file renode c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 /opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0
+== checked against the new container/TOOLS 22:58:08Z
+TOOLS BOUND: 6 sets, 2976 files, each equal to /repo/container/TOOLS
+rc=0
+== the CLI, plain 22:58:12Z
+   Compiling aethelgard-cli v0.4.0-dev (/repo/crates/aethelgard-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.25s
+-rwxr-xr-x 2 root root 134678192 Dec 28 22:58 /t/debug/aethelgard
+d6ce728baf53aa4ceb79bf1d8487fddadd7edb9ca4cfaabe483971615435444b  /t/debug/aethelgard
+== end 22:58:37Z

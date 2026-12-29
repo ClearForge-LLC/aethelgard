@@ -263,9 +263,10 @@ pub const TOOLS_MANIFEST: &str = "/TOOLS-MANIFEST";
 /// The manifest's cap (`RUL-13`): the pinned image's is 0.4 MiB.
 const MAX_TOOLS_MANIFEST: u64 = 4 * 1024 * 1024;
 
-/// Each tool's set as the image this engine is pinned to holds it (`container/IMAGE`): its sha256 and file count,
+/// Each tool's set as the image built from this commit's `container/Dockerfile` holds it: its sha256 and file count,
 /// `container/TOOLS`'s set lines, held to that file by `tool_sets_are_container_tools`. Any change to a tool in the
-/// image is an engine change (Q1 (a)), as `RENODE_BUILD` is.
+/// image is an engine change (Q1 (a)), as `RENODE_BUILD` is. Until `container/IMAGE` names that image,
+/// [`PREVIOUS_SETS`] holds the sets of the one it names (`AET-WO-5108` R1 (b)).
 pub const TOOL_SETS: [(&str, &str, usize); 6] = [
     (
         "kicad-cli",
@@ -274,8 +275,8 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
     ),
     (
         "renode",
-        "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
-        1970,
+        "15f74329e280f4af198313f6e3adb2e8198dab706af00431e329c6d8ce35951b",
+        1972,
     ),
     (
         "cargo",
@@ -299,10 +300,28 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
     ),
 ];
 
+/// The sets of the image `container/IMAGE` names until the IMAGE bump that follows a `TOOL_SETS` change, each still
+/// admitted beside its tool's current pin (`AET-WO-5108` R1 (b), ruled 2026-12-28T21:50Z). A new set can only be
+/// published from `main` once `TOOL_SETS` pins it, and until `container/IMAGE` names that image every job on the
+/// pinned image runs this engine against the old set. The IMAGE bump empties this, and
+/// `previous_sets_are_exactly_the_pinned_image_s` holds it to `container/IMAGE`. Here: Renode as `8fa6db49` holds it,
+/// before the two files `AET-WO-5108` adds (1970 files, now 1972).
+pub const PREVIOUS_SETS: &[(&str, &str, usize)] = &[(
+    "renode",
+    "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
+    1970,
+)];
+
+/// Every pin [`bound`] admits: [`TOOL_SETS`], then [`PREVIOUS_SETS`].
+pub fn admitted() -> Vec<(&'static str, &'static str, usize)> {
+    TOOL_SETS.iter().chain(PREVIOUS_SETS).copied().collect()
+}
+
 /// `tool` bound by what it is, or `ToolUnbound` (exit 4) naming it: `entry`, the path found on `PATH`, is one of its
-/// set's files, and the set's files, hashed now, are the pinned set ([`bind`]). A test build (the `stand-ins`
-/// feature, which only `cargo test` turns on) runs an unbound tool, so its stand-ins can plant what no real tool
-/// does; a release build never does (Q2 (a)). The hash to record: the set's ([`bind`]), or a stand-in's own file's.
+/// set's files, and the set's files, hashed now, are a set this engine admits ([`admitted`], [`bind`]). A test build
+/// (the `stand-ins` feature, which only `cargo test` turns on) runs an unbound tool, so its stand-ins can plant what
+/// no real tool does; a release build never does (Q2 (a)). The hash to record: the set's ([`bind`]), or a stand-in's
+/// own file's.
 pub fn admit(tool: &'static str, entry: Option<&Path>) -> Result<Option<String>, Stop> {
     match bound(tool, entry) {
         Ok(recorded) => Ok(Some(recorded)),
@@ -350,7 +369,7 @@ pub fn refuse_stand_ins(what: &str, stood: bool, allowed: bool) -> Result<(), St
     }
 }
 
-/// [`bind`] against [`TOOLS_MANIFEST`] and [`TOOL_SETS`], once per tool and entry in a process: a set is up to
+/// [`bind`] against [`TOOLS_MANIFEST`] and every [`admitted`] pin, once per tool and entry in a process: a set is up to
 /// 2.6 GiB, hashed in about a second.
 pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<String, String> {
     use std::collections::BTreeMap;
@@ -363,14 +382,15 @@ pub fn bound(tool: &'static str, entry: Option<&Path>) -> Result<String, String>
         .lock()
         .unwrap_or_else(|p| p.into_inner());
     seen.entry(key)
-        .or_insert_with(|| bind(tool, entry, Path::new(TOOLS_MANIFEST), &TOOL_SETS))
+        .or_insert_with(|| bind(tool, entry, Path::new(TOOLS_MANIFEST), &admitted()))
         .clone()
 }
 
 /// Whether `tool`'s set binds: `manifest` names its files (`file <tool> <sha256> <path>` lines, in the order they
-/// are hashed), `entry` (when given) is one of them, and their bytes now, as `sha256sum` lines, hash to the set line
-/// `pins` holds for `tool`. Only the paths are taken from the manifest; every hash is computed here. The reason,
-/// when it does not bind, names the first file that differs from the manifest, or the set.
+/// are hashed), `entry` (when given) is one of them, and their bytes now, as `sha256sum` lines, hash to a set line
+/// `pins` holds for `tool` (more than one only while [`PREVIOUS_SETS`] holds one). Only the paths are taken from the
+/// manifest; every hash is computed here. The reason, when it does not bind, names the first file that differs from
+/// the manifest, or the set and every pin it is not.
 ///
 /// What it returns is what a verdict records the tool as (`AET-WO-4420` B2, ruled BQ2): the same `sha256sum` lines
 /// less every `*.repl`, hashed. For every tool but Renode that is the set's own hash. For Renode it leaves out the
@@ -383,9 +403,14 @@ pub fn bind(
     pins: &[(&str, &str, usize)],
 ) -> Result<String, String> {
     use sha2::{Digest, Sha256};
-    let Some(&(_, pin, count)) = pins.iter().find(|(t, _, _)| *t == tool) else {
+    let wanted: Vec<(&str, usize)> = pins
+        .iter()
+        .filter(|(t, _, _)| *t == tool)
+        .map(|&(_, pin, count)| (pin, count))
+        .collect();
+    if wanted.is_empty() {
         return Err(format!("this engine pins no set for `{tool}`"));
-    };
+    }
     let text = read_capped(manifest, MAX_TOOLS_MANIFEST)
         .map_err(|e| format!("{}: {e}", manifest.display()))?;
     let mut lines = text.lines();
@@ -434,10 +459,15 @@ pub fn bind(
         }
     }
     let got = crate::input::hex(set.finalize());
-    if (got.as_str(), files.len()) != (pin, count) {
+    if !wanted.contains(&(got.as_str(), files.len())) {
+        let pinned: Vec<String> = wanted
+            .iter()
+            .map(|(pin, count)| format!("the {pin} ({count} files)"))
+            .collect();
         return Err(format!(
-            "the image's `{tool}` set is {got} ({} files), not the {pin} ({count} files) this engine pins",
-            files.len()
+            "the image's `{tool}` set is {got} ({} files), not {} this engine pins",
+            files.len(),
+            pinned.join(" or ")
         ));
     }
     Ok(crate::input::hex(recorded.finalize()))
@@ -2454,7 +2484,8 @@ where
 #[cfg(test)]
 mod tests {
     /// `AET-WO-4420` Q1 (a): the engine's pins are `container/TOOLS`'s set lines, in its order, so the engine binds
-    /// exactly the image `container/IMAGE` names (tools-image.yml holds that image to the same file).
+    /// exactly the image this commit's Dockerfile builds (tools-image.yml holds that image to the same file), and
+    /// `container/IMAGE`'s through [`PREVIOUS_SETS`] until the two are one.
     #[test]
     fn tool_sets_are_container_tools() {
         let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../container/TOOLS");
@@ -2565,6 +2596,90 @@ mod tests {
             let why = bind(tool, Some(&dir.join(tool)), &m, &TOOL_SETS).unwrap_err();
             assert!(why.contains(&format!("not the {pin}")), "{tool}: {why}");
         }
+    }
+
+    /// `AET-WO-5108` R1 (b): a set binds to any of its tool's pins, and a set that matches none is refused naming each.
+    #[test]
+    fn a_set_binds_to_any_of_its_tool_s_pins() {
+        let (dir, m, pin, n) = planted_set("renode", &[("renode", b"real"), ("added", b"added")]);
+        let other = "0".repeat(64);
+        let either = [
+            ("renode", other.as_str(), n + 1),
+            ("renode", pin.as_str(), n),
+        ];
+        assert_eq!(
+            bind("renode", Some(&dir.join("renode")), &m, &either),
+            Ok(pin.clone())
+        );
+        let neither = [
+            ("renode", other.as_str(), n),
+            ("renode", other.as_str(), n + 1),
+        ];
+        let why = bind("renode", None, &m, &neither).unwrap_err();
+        let want = format!(
+            "not the {other} ({n} files) or the {other} ({} files) this engine pins",
+            n + 1
+        );
+        assert!(why.ends_with(&want), "{why}");
+    }
+
+    /// `AET-WO-5108` R1 (b): the engine admits its own pins and the previous image's, and no other.
+    #[test]
+    fn the_engine_admits_its_pins_and_the_previous_image_s() {
+        let mut want = TOOL_SETS.to_vec();
+        want.extend_from_slice(PREVIOUS_SETS);
+        assert_eq!(admitted(), want);
+    }
+
+    /// `AET-WO-5108` R1 (b): while `container/IMAGE` names `8fa6db49`, the image before the two files `AET-WO-5108`
+    /// adds, `PREVIOUS_SETS` is exactly that image's Renode set and nothing else (review, 2026-12-29T01:35Z); once it
+    /// names another, `PREVIOUS_SETS` is empty, so the IMAGE bump empties it or this fails. Each is an old pin of a
+    /// tool this engine pins, never its current one.
+    #[test]
+    fn previous_sets_are_exactly_the_pinned_image_s() {
+        let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../container/IMAGE");
+        let image = fs::read_to_string(&at).unwrap();
+        let previous = "ghcr.io/clearforge-llc/aethelgard-tools@sha256:8fa6db499afb6997d318c8ea3433fc5dcce5521933227794209dca140e0b44d3";
+        let want: &[(&str, &str, usize)] = if image.trim() == previous {
+            &[(
+                "renode",
+                "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",
+                1970,
+            )]
+        } else {
+            &[]
+        };
+        assert_eq!(PREVIOUS_SETS, want, "{}: {image}", at.display());
+        for (tool, pin, count) in PREVIOUS_SETS {
+            let now = TOOL_SETS
+                .iter()
+                .find(|(t, _, _)| t == tool)
+                .unwrap_or_else(|| panic!("{tool}: no current pin"));
+            assert_ne!((now.1, now.2), (*pin, *count), "{tool}");
+        }
+    }
+
+    /// `AET-WO-5108` review: through [`admitted`], a set that matches none of its tool's pins is refused, for every
+    /// tool the engine admits, the previous image's included.
+    #[test]
+    fn the_engine_refuses_a_set_it_does_not_admit() {
+        let pins = admitted();
+        for (tool, _, _) in &pins {
+            let (_, m, _, _) = planted_set(tool, &[(tool, b"unknown"), ("added", b"added")]);
+            let why = bind(tool, None, &m, &pins).unwrap_err();
+            assert!(why.ends_with("this engine pins"), "{tool}: {why}");
+        }
+    }
+
+    /// `AET-WO-5108` review (F4): a release's bump takes `-dev` off the version (`docs/releasing.md`), so while
+    /// `PREVIOUS_SETS` admits a set this fails on the bump's pull request, and no release admits two pins of a tool.
+    #[test]
+    fn a_release_admits_no_previous_set() {
+        let version = env!("CARGO_PKG_VERSION");
+        assert!(
+            PREVIOUS_SETS.is_empty() || version.ends_with("-dev"),
+            "{version}: a release while PREVIOUS_SETS holds {PREVIOUS_SETS:?}"
+        );
     }
 
     #[test]

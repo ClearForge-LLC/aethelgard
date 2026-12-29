@@ -1,0 +1,38 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3738258-i230179557.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== network 22:31:28Z
+no name resolution (rc=2)
+== inputs 22:31:28Z
+d71b3e11c870ec83346eb994e98a57c5eacdf0082d2949ed495d7a3828bf41ec  /opt/renode/platforms/cpus/STM32F40x.svd.gz
+6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716  /opt/renode/platforms/cpus/STM32F405.svd
+9d7863eb9f1eeb1b03458f7ae6de1f2f1724e464dd7dea0b2b73af8ed57b5b9c  /w/hello.elf
+5fb7bd09f1e8c1b65bf26d7c8be44a69697d3b46096dc1c02f2097492def9ad6  /w/v15.repl
+6533b0c7414bb0110d64374336a271da573cb4e3e9ff0dca06e0d86d248f8559  /w/v17.repl
+== renode-direct v15 plain 22:31:28Z
+rc=0
+[22:31:30.2397] [INFO] sysbus: Loaded SVD: /tmp/renode-14/0ad1f049-2587-44de-a493-0a67c71e03de.tmp. Name: STM32F40x. Description: STM32F40x.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-v15-plain.txt
+== renode-direct v15 traced 22:31:32Z
+rc=0
+[22:31:33.7735] [INFO] sysbus: Loaded SVD: /tmp/renode-43/7e8fae02-4f51-45c7-971f-031a7ff3b66a.tmp. Name: STM32F40x. Description: STM32F40x.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-v15-traced.txt
+== renode-direct v17 plain 22:31:36Z
+rc=0
+[22:31:37.3292] [INFO] sysbus: Loaded SVD: /opt/renode/platforms/cpus/STM32F405.svd. Name: STM32F405. Description: STM32F405.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-v17-plain.txt
+== renode-direct v17 traced 22:31:39Z
+rc=0
+[22:31:40.8639] [INFO] sysbus: Loaded SVD: /opt/renode/platforms/cpus/STM32F405.svd. Name: STM32F405. Description: STM32F405.
+uart:
+AET-5103 F405 HELLO
+
+edfc7d18edb975393d037fbff4dba8f330013745de039445f52a1eaa887fe2df  /w/out/uart-v17-traced.txt
+== end 22:31:43Z

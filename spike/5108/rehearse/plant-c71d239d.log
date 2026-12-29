@@ -1,0 +1,4 @@
+/tmp/stm32f4xx-dfp.pack: OK
+/tmp/dfp/CMSIS/SVD/STM32F405.svd: OK
+/tmp/dfp/LICENSE-Apache-2.0: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match

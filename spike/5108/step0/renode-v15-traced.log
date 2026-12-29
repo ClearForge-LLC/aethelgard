@@ -1,0 +1,69 @@
+[22:31:33.2785] [INFO] Loaded monitor commands from: /opt/renode/scripts/monitor.py
+Renode, version 1.17.0 (1.17.0+20260907gitf1dd1b4af.aet1605)
+
+(monitor) mach create;  machine LoadPlatformDescription @/w/v15.repl;  sysbus LogAllPeripheralsAccess true;  sysbus LoadELF @/w/hello.elf;  usart1 CreateFileBackend @/w/out/uart-v15-traced.txt true;  start;  sleep 2;  pause;  quit
+[22:31:33.3013] [INFO] System bus created.
+[22:31:33.5992] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[22:31:33.7491] [INFO] sysbus: Detected gzipped file, ungzipping.
+[22:31:33.7513] [INFO] sysbus: Successfully ungzipped.
+[22:31:33.7735] [INFO] sysbus: Loaded SVD: /tmp/renode-43/7e8fae02-4f51-45c7-971f-031a7ff3b66a.tmp. Name: STM32F40x. Description: STM32F40x.
+[22:31:33.8057] [INFO] flash_controller: Logging is already enabled
+[22:31:33.8057] [INFO] flash_controller: Logging is already enabled
+[22:31:33.8066] [INFO] ethernet: Logging is already enabled
+[22:31:33.8066] [INFO] ethernet: Logging is already enabled
+[22:31:33.8072] [INFO] nvic: Logging is already enabled
+[22:31:33.8139] [INFO] sysbus: Loading block of 8 bytes length at 0x8000000.
+[22:31:33.8187] [INFO] sysbus: Loading block of 69 bytes length at 0x8000008.
+Starting emulation...
+[22:31:33.8493] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[22:31:33.8635] [INFO] flash: [cpu: 0x0] ReadUInt32 from 0x4 (unknown), returned 0x8000009
+[22:31:33.8636] [INFO] flash: [cpu: 0x0] ReadUInt32 from 0x0 (unknown), returned 0x20020000
+[22:31:33.8636] [INFO] cpu: Setting initial values: PC = 0x8000009, SP = 0x20020000.
+[22:31:33.8649] [INFO] machine-0: Machine started.
+[22:31:33.8774] [INFO] usart1: [cpu: 0x800001C] WriteUInt32 to 0xC (Control1), value 0x2008
+[22:31:33.8798] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8799] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x41
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x45
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x54
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x2D
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8802] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x35
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x31
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x30
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x33
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x20
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x46
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x34
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x30
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x35
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x20
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x48
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x45
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x4C
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x4C
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0x4F
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0xD
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000028] ReadUInt32 from 0x0 (Status), returned 0xC0
+[22:31:33.8803] [INFO] usart1: [cpu: 0x8000030] WriteUInt32 to 0x4 (Data), value 0xA
+Pausing emulation...
+[22:31:36.0106] [INFO] machine-0: Machine paused.
+Renode is quitting
+[22:31:36.0316] [INFO] machine-0: Disposed.

@@ -1,0 +1,15 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3801713-i230264012.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== network 22:58:44Z
+no name resolution (rc=2)
+== inputs 22:58:44Z
+1eb33d5f281c2f79cad32f407ca8a43ef67bf6b391f085b1649ba95836fa2df0  /TOOLS-MANIFEST
+d6ce728baf53aa4ceb79bf1d8487fddadd7edb9ca4cfaabe483971615435444b  /t/debug/aethelgard
+ls: cannot access '/opt/renode/platforms/cpus/STM32F405.svd*': No such file or directory
+== doctor 22:58:44Z
+rc=1
+kicad-cli bound True
+renode bound True
+aethelgard-bridge bound None
+cargo bound True
+cargo-kani bound True
+== end 22:58:46Z

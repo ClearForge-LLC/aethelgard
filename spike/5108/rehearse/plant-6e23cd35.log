@@ -1,0 +1,3 @@
+/tmp/stm32f4xx-dfp.pack: OK
+/tmp/dfp/CMSIS/SVD/STM32F405.svd: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match

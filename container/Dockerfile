@@ -222,6 +222,21 @@ RUN cargo install --locked kani-verifier --version 0.68.0 \
  && chown -R root:root /opt/rustup /opt/cargo /opt/kani \
  && chmod -R a+rX,go-w /opt/rustup /opt/cargo /opt/kani
 
+# ST's STM32F405 SVD, v1.7 (AET-WO-5108 Amendment 1, ruled by Scotty 2026-12-28): Apache-2.0, "Copyright (c) 2024
+# STMicroelectronics.", from ST's device family pack Keil.STM32F4xx_DFP 3.1.1, checked by the pack's sha256 and then
+# each member's. Only the SVD and the pack's licence text are taken, unchanged, and placed in Renode's tree beside each
+# other, where the engine's sandbox can read them. An F4 platform applies the SVD by this path, and it answers every
+# read no model or tag handles with the register's reset value (spike/5108/stm32f4-st-v17.repl). Both files are in
+# Renode's set (tool-manifest.sh), so the engine binds them. Here after Kani, so every layer above stays cached.
+RUN curl -fsSLo /tmp/stm32f4xx-dfp.pack https://keilpack.azureedge.net/pack/Keil.STM32F4xx_DFP.3.1.1.pack \
+ && echo "345231106fe697df24bbe9133aeeec1b0383d7891c4adf4f47bbb8b478e9f2f0  /tmp/stm32f4xx-dfp.pack" | sha256sum -c - \
+ && python3 -I -c "[__import__('zipfile').ZipFile(a[1]).extract(m, a[2]) for a in [__import__('sys').argv] for m in a[3:]]" /tmp/stm32f4xx-dfp.pack /tmp/dfp CMSIS/SVD/STM32F405.svd LICENSE-Apache-2.0 \
+ && echo "6e23cd354ca99a617a4e743566c93b130b42326474dc520aec939decf0a97716  /tmp/dfp/CMSIS/SVD/STM32F405.svd" | sha256sum -c - \
+ && echo "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  /tmp/dfp/LICENSE-Apache-2.0" | sha256sum -c - \
+ && install -o root -g root -m 0644 /tmp/dfp/CMSIS/SVD/STM32F405.svd /opt/renode/platforms/cpus/STM32F405.svd \
+ && install -o root -g root -m 0644 /tmp/dfp/LICENSE-Apache-2.0 /opt/renode/platforms/cpus/STM32F405.svd.LICENSE-Apache-2.0 \
+ && rm -r /tmp/stm32f4xx-dfp.pack /tmp/dfp
+
 # KiCad's library licence text (CC-BY-SA-4.0 with KiCad's design exception),
 # beside the libraries it covers. The file is byte-identical to the copy
 # vendored in aethelgard-kicad-lib (AET-WO-1300 D10, AET-WO-1900).
