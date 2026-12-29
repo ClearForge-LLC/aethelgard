@@ -1107,7 +1107,7 @@ pub fn emit_moved(
             .notes
             .iter()
             .cloned()
-            .chain(crate::pour::stitch_notes(&board, &stack))
+            .chain(crate::pour::stitch_notes(&board, &stack).map_err(EmitError::ReadBack)?)
             .collect(),
         board,
         ladder,
