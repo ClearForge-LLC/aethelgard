@@ -3897,17 +3897,7 @@ pub(crate) fn write_placed_at(
             let mut bare = out.clone();
             bare.extend(tail.iter().cloned());
             bare.push(Sx::node("embedded_fonts", &["no"]));
-            let read =
-                crate::extract::read(&sexpr::write(&Sx::List(bare)), stack).map_err(|r| {
-                    EmitError::Internal(format!(
-                        "the emitted board does not read back: {}",
-                        r.message
-                    ))
-                })?;
-            // every stitch the finder puts, the judges accept with the ones
-            // before it: it judges each itself (`pour::stitching`), since the
-            // judge derives the stitches by the finder and refuses any other
-            let kept = crate::pour::stitches(&read.board, &read.routed, &[]);
+            let kept = stitched_on_read_back(&sexpr::write(&Sx::List(bare)), stack)?;
             if !kept.is_empty() {
                 let mut stitched = routed.clone();
                 stitched.vias.extend(kept);
@@ -3922,12 +3912,9 @@ pub(crate) fn write_placed_at(
     // `AET-WO-4415b`: a declared fan-out cap, judged on the board as
     // written, by the gate's own walk; a rung that misses it is refused.
     if routed.is_some() && !stack.fanout.covered.is_empty() {
-        let read = crate::extract::read(&text, stack).map_err(|r| {
-            EmitError::Internal(format!(
-                "the emitted board does not read back: {}",
-                r.message
-            ))
-        })?;
+        // `AET-WO-4430` (2): refused by the reader's own reason, never an
+        // internal error a ladder rung would count as not routed
+        let read = crate::extract::read(&text, stack).map_err(EmitError::ReadBack)?;
         if let Some(r) =
             crate::supply::fanout_unmet(&read.board, &read.routed, &stack.fanout.covered)
                 .map_err(EmitError::Fanout)?
@@ -3957,6 +3944,20 @@ pub(crate) fn placed_board(
         parts,
         stack: stack.clone(),
     })
+}
+
+/// The stitches the finder puts on the board `text` as `extract` reads it
+/// back. Every stitch it puts, the judges accept with the ones before it:
+/// it judges each itself (`pour::stitching`), since the judge derives the
+/// stitches by the finder and refuses any other. A board that does not
+/// read back is refused by the reader's own reason ([`EmitError::ReadBack`],
+/// `AET-WO-4430` (2)).
+fn stitched_on_read_back(
+    text: &str,
+    stack: &crate::stack::Stack,
+) -> Result<Vec<route::Via>, EmitError> {
+    let read = crate::extract::read(text, stack).map_err(EmitError::ReadBack)?;
+    Ok(crate::pour::stitches(&read.board, &read.routed, &[]))
 }
 
 /// The declared join on each through-hole pad of a part that has one
@@ -4230,6 +4231,22 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
 
 #[cfg(test)]
 mod tests {
+    /// `AET-WO-4430` (2): a board the writer's read-back refuses is refused
+    /// by the reader's own reason (`ReadBack`), which the ladder refuses by,
+    /// never an internal error a ladder rung would count as not routed.
+    #[test]
+    fn a_board_that_does_not_read_back_is_refused_by_the_reader_s_reason() {
+        let stack = crate::stack::reference();
+        let text = "(kicad_pcb (version 20241229))";
+        let Err(refused) = crate::extract::read(text, &stack) else {
+            panic!("the planted board reads");
+        };
+        assert_eq!(
+            super::stitched_on_read_back(text, &stack),
+            Err(super::EmitError::ReadBack(refused))
+        );
+    }
+
     /// `AET-WO-4415` g1: a zone is written as its region's one boundary,
     /// the outline as its four corners as before; a region that is not one
     /// polygon is refused, never written.
