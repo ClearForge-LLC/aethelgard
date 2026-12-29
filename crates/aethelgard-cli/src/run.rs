@@ -305,7 +305,7 @@ pub const TOOL_SETS: [(&str, &str, usize); 6] = [
 /// published from `main` once `TOOL_SETS` pins it, and until `container/IMAGE` names that image every job on the
 /// pinned image runs this engine against the old set. The IMAGE bump empties this, and
 /// `previous_sets_are_exactly_the_pinned_image_s` holds it to `container/IMAGE`. Here: Renode as `8fa6db49` holds it,
-/// before ST's STM32F405 SVD and its licence (1970 files, now 1972).
+/// before the two files `AET-WO-5108` adds (1970 files, now 1972).
 pub const PREVIOUS_SETS: &[(&str, &str, usize)] = &[(
     "renode",
     "9b527137b13da6881d12348226439a1e834a4594fa5ab683d1233d47b4a0b1e0",

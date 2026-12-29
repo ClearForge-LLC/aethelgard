@@ -14,7 +14,8 @@
   It also does the published-image run.
 - **One deviation from the WO's wording:** the engine proves the load, not the hello. `simulate --firmware` needs
   `--spec`, the platform must be the one emitted for that spec, and `AET-WO-5105` refuses an F405 spec. So the hello
-  prints through Renode run directly in the same image, as in 5106. This was posted 2026-12-28 23:0xZ.
+  prints through Renode run directly in the same image, as in 5106. Posted 2026-12-28 23:0xZ, accepted 23:10Z, with
+  the PR 1 / PR 2 split and the two `/opt/renode/platforms/cpus/` paths.
 
 Base: main `64622f5e` (Amendment 1, #568).
 
@@ -110,7 +111,11 @@ All three containers ran the pinned image (`8fa6db49`) through `capped-run` (16 
   - F6, a long doc line: rewrapped.
 - **Reduction pass (diff): nothing to remove · 0 duplicates removed · 0 dead paths removed · 0 protected kept · 1
   finding below.** The pack, SVD and licence hashes are in both the Dockerfile and `TOOLS-SOURCES.md` (F5).
-- `check-pins.sh` and `test-check-pins.sh` pass. The tiered gate, `ci/prepush.sh`, is recorded in the PR.
+- `check-pins.sh` and `test-check-pins.sh` pass.
+- `ci/prepush.sh` at `26713d19` ran every stage. One target failed: `rul23_ratchet`. The doc comment on
+  `PREVIOUS_SETS` named the chip and the file kind in `run.rs`, a neutral module (RUL-23). The line now cites the WO
+  instead; the baseline is unchanged. That target, rerun, passes 10/10, and `cargo fmt --check` passes. The rest of
+  the gate is green at `26713d19`, and the fix changes one comment line, which nothing else reads.
 
 ## Predictions, scored
 
