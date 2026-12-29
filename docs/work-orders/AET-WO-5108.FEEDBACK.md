@@ -23,9 +23,9 @@
   `tools-image.yml` run 52439473025, read back from ghcr (tag `18f66fcd…`, 26 layers to `8fa6db49`'s 25, revision label `18f66fcd`). The publish job's log shows only `03cf1db8…`, which is the corresponding-source artifact, not the image.
 - **`run::PREVIOUS_SETS` is empty.** `previous_sets_are_exactly_the_pinned_image_s` demands it once IMAGE names
   another image, and `a_release_admits_no_previous_set` lets a release through again.
-- **The bench package:** `fab/sentinel-01-bench/package/MANIFEST.json` is CI's dispatch `write`
-  (@@RUN@@), committed unchanged. Its state-sequence hashes move with Renode's recorded hash, `9244a0af…` →
-  `e27da62c…`.
+- **The bench package:** `fab/sentinel-01-bench/package/MANIFEST.json` is CI's dispatch `write` (`ci.yml` run
+  52447875874, dispatched by the architect on `cd9ee56c`), committed unchanged. Only `verdict_sha256` moves, `abcd99a9…`
+  → `54a57df7…`: the state-sequence hashes it binds move with Renode's recorded hash, `9244a0af…` → `e27da62c…`.
 - **#569's branch** was deleted at its tip `2154bfb7`.
 - **P3, CI cost: right in kind, wrong in size.**
   - The image job took 14.0 min in #569's first PR run, against 11.2 min at the previous `main` push. That
