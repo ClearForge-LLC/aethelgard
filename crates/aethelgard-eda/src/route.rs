@@ -464,11 +464,11 @@ pub struct Unroutable {
     /// Set when the board is refused for a declared neck (`AET-WO-4415c`
     /// c2): the refusal's kind and the class.
     pub neck: Option<Box<(&'static str, String)>>,
-    /// `AET-WO-4431`: where the router gave up on a net (its rip-up bound,
-    /// its work bound, or a net it cannot lay), every net it had not laid
-    /// then: that net and those still queued, in their order. Report-only:
-    /// filled as the router returns, never read by it. Empty for every
-    /// other refusal.
+    /// `AET-WO-4431`: where the router gave up on a net in its rip-up loop
+    /// (its rip-up bound, its work bound, or a net it cannot lay), the nets
+    /// not yet laid, in queue order: that net, then those still queued.
+    /// Report-only: filled as the router returns, never read by it. Empty
+    /// for every other refusal, the fill stage's give-ups included.
     pub left: Vec<String>,
 }
 
