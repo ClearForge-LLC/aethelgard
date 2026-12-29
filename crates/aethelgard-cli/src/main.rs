@@ -4714,9 +4714,8 @@ fn emit_design(file: &Path, out: &Path) -> ExitCode {
                 // ladder's step and each buck's joined copper there
                 if let Some((step, areas)) = &l.pour {
                     v["pour_step"] = serde_json::json!(step);
-                    v["pour_square_permille"] = serde_json::json!(
-                        step.checked_sub(1).map(|k| aethelgard_eda::route::POUR_STEPS[k])
-                    );
+                    v["pour_square_permille"] =
+                        serde_json::json!(aethelgard_eda::route::pour_square_permille(*step));
                     v["buck_copper"] = areas
                         .iter()
                         .map(|(b, l, a, n)| {

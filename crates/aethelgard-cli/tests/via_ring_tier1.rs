@@ -120,7 +120,7 @@ fn sentinel_03_s_stitch_notes_are_the_pinned_ones() {
         .filter(|n| n.starts_with("Stitch"))
         .collect();
     let pinned = pinned_notes(STITCH_NOTES);
-    assert_eq!(pinned.len(), 4, "{pinned:?}");
+    assert_eq!(pinned.len(), 5, "{pinned:?}");
     assert_eq!(emitted, pinned);
 }
 
@@ -609,7 +609,7 @@ fn a_board_without_tolerances_is_routed_as_before() {
         "{emitted:?}"
     );
     let pinned = pinned_notes(PLAIN_STITCH_NOTES);
-    assert_eq!(pinned.len(), 5, "{pinned:?}");
+    assert_eq!(pinned.len(), 6, "{pinned:?}");
     assert_eq!(emitted, pinned);
     let sizes = vias(board.as_ref().unwrap());
     assert!(

@@ -7,15 +7,17 @@
 # not the retired plant:
 #   base    the same emitted board with the sense keep-outs it derives (`sense U32.1`) removed and nothing else,
 #           stripped by `--base-rows` from its own prepared copy: the fill the keep-out is judged against
-#   a3      the board as emitted (sha256 cc1fcd8d991f9c5e), its stitch vias in it (AET-WO-4427 (a)); the gate's run
+#   a3      the board as emitted (sha256 4965fb81c3716c55), its stitch vias in it (AET-WO-4427 (a); the seventh, at
+#           (88.625, 86.375), from AET-WO-4432 (a), ruled 2026-12-29T06:45Z: before it cc1fcd8d991f9c5e); the gate's run
 #           must reproduce its rows. Its one `sense` row is the ground sense branch the board derives, which `--rows`
 #           writes as `--expect` derives it (AET-WO-4425; until then `--rows` alone wrote none). Each sha256 is
 #           provenance, not gated
 # Islands KiCad drops (removal always against never), the exact sum of integer nm2 (each row's area is rounded to
-# three decimals, so the rows sum to 709.915 and 733.087):
+# three decimals, so the rows sum to 709.915 and 716.716):
 #   base    135 island(s), 709.913 mm2
-#   a3      141 island(s), 733.085 mm2 (AET-WO-4423's a3: 142, 685.059): the keep-out strands 12 GND F.Cu islands,
-#           383.000 mm2, of which 6 stitch vias join 6, 359.829 mm2 (AET-WO-4427 (a); before it, 147 and 1092.913), and
+#   a3      140 island(s), 716.714 mm2 (AET-WO-4423's a3: 142, 685.059): the keep-out strands 12 GND F.Cu islands,
+#           383.000 mm2, of which 7 stitch vias join 7, 376.200 mm2 (AET-WO-4427 (a); before it, 147 and 1092.913;
+#           AET-WO-4432 (a) adds the seventh, which joins (90.9, 89.6) 16.371 mm2: before it, 141 and 733.085), and
 #           takes one contact, U32.1 on GND F.Cu. AET-WO-4423's planted board: 8 islands, 203.007 mm2, against its
 #           margin board
 # Counts per net and layer are gated; areas are reported.
@@ -389,7 +391,6 @@ a3	island	GND	F.Cu	58.189	126.3	93.3
 a3	island	GND	F.Cu	0.622	93.8	94.5
 a3	island	GND	F.Cu	4.766	91.5	93.6
 a3	island	GND	F.Cu	9.367	118.4	92.3
-a3	island	GND	F.Cu	16.371	90.9	89.6
 a3	island	GND	F.Cu	0.529	83.6	92.7
 a3	island	GND	F.Cu	0.312	84.3	91.7
 a3	island	GND	F.Cu	2.974	99.9	91.0

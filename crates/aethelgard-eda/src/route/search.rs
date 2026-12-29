@@ -298,10 +298,7 @@ impl<'a> Router<'a> {
             exit_free[g] = true;
         }
         // step 0 prices nothing: today's routing
-        if let Some(ratio) = pour_step
-            .checked_sub(1)
-            .and_then(|k| POUR_STEPS.get(k).copied())
-        {
+        if let Some(ratio) = super::pour_square_permille(pour_step) {
             for (reference, number, need_mm2) in &board.stack.exits {
                 let Some(part) = board.parts.iter().find(|p| &p.reference == reference) else {
                     continue;

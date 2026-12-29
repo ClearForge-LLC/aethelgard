@@ -1,0 +1,17 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3620336-i234283249.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== build 05:29:59Z
+   Compiling aethelgard-cli v0.4.0-dev (/repo/crates/aethelgard-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.10s
+== emit s03 05:30:29Z
+rc=0
+cc1fcd8d991f9c5e5fb3f6f6b67f8d55265dbcf224c188a5593e2c59ea47b59f  /w/out/s03/sentinel-03.kicad_pcb
+== check fill, the re-saves kept 05:32:08Z
+rc=0
+total 5168
+drwxr-xr-x 2 root root    4096 Dec 29 05:32 .
+drwxr-xr-x 4 root root    4096 Dec 29 05:32 ..
+-rw-r--r-- 1 root root 2488714 Dec 29 05:32 always.kicad_pcb
+-rw-r--r-- 1 root root 2791891 Dec 29 05:32 never.kicad_pcb
+380227b2b69efaf948f3aaf940164ca22059364f3953760667a8c6d5f54dc38a  /w/out/dump/always.kicad_pcb
+ca89ee52364157ba9c9cf6a9ceacb1db2d2daac94b7fa98245229a1084629f38  /w/out/dump/never.kicad_pcb
+(stopped here: the first probe re-ran on every finder call; superseded by step0b.sh)

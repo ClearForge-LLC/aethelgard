@@ -132,6 +132,15 @@ fn pour_half_nm(need_mm2: i64, ratio_permille: i64) -> i64 {
 /// screen needs. Engine constants, as the capacitance ladder's rungs are.
 pub const POUR_STEPS: [i64; 4] = [1_000, 1_250, 1_500, 1_750];
 
+/// The square a pour ladder's step prices about each buck's thermal pad, in
+/// permille ([`Rung::pour_step`]): none at step 0, today's routing; step k at
+/// [`POUR_STEPS`]`[k - 1]`; none past the last step. The one statement of it,
+/// for `emit`'s report and `extract`'s (`AET-WO-4432`: `extract` read
+/// `POUR_STEPS[k]`, a step too far).
+pub fn pour_square_permille(step: usize) -> Option<i64> {
+    step.checked_sub(1).and_then(|k| POUR_STEPS.get(k).copied())
+}
+
 /// A track's cost per F.Cu node about a buck's thermal pad, against
 /// [`STEP_F`]'s 2 and [`STEP_B`]'s 6: through it is the dearest way across.
 const EXIT_COST: u32 = 40;
@@ -236,7 +245,10 @@ pub struct Pad {
     /// A through-hole pad's own `zone_connect`: how KiCad's fill meets it.
     /// The engine writes the declared join there, because KiCad 10.0.7's
     /// refill takes it from the pad and not from a custom rule (measured,
-    /// FEEDBACK B2); `check` requires exactly the declared one.
+    /// FEEDBACK B2); `check` requires exactly the declared one. An SMD pad
+    /// on a pour carries `Solid` (`zone_connect 2`) or `None` (`0`, a small
+    /// passive's, which the fill never joins: `pour`'s join test credits it
+    /// nothing, `AET-WO-4432` (a)).
     pub join: Option<crate::stack::Join>,
 }
 

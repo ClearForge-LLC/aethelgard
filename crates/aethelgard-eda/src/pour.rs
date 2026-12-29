@@ -470,14 +470,18 @@ pub struct Left {
 /// Why a stranded piece has no stitch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
-    /// No point in it is deep enough for the via and clear of what `fits`
-    /// tests.
+    /// No point in it is deep enough for the via, inside the plane, and
+    /// clear of other vias, tracks, plated holes, courtyards and keep-outs
+    /// (what `fits` tests; `AET-WO-4432` (5)).
     NoFit,
     /// The judges refused every point in it that fits.
     Refused,
     /// A work bound stopped the finder in it; `refused`, after the judges
     /// had refused a point in it.
     Capped { refused: bool },
+    /// The pour's net has no plane, so no via can join it to one
+    /// (`AET-WO-4432` (3)).
+    NoPlane,
 }
 
 /// [`stitches`], with what it left undone.
@@ -490,6 +494,9 @@ pub fn stitching(board: &Board, routed: &Routed, vias: &[(i64, i64)]) -> Stitchi
 /// (the finder puts none otherwise). The writer reads its board back to
 /// find the stitches only then, and `emit` takes its notes only then
 /// (AET-WO-4427, ruled 2026-12-28T16:20Z: the finder runs once per board).
+/// A board it admits whose pour's net has no plane is not passed over: the
+/// finder reports each piece the keep-outs strand there ([`Why::NoPlane`],
+/// `AET-WO-4432` (3)), so the two agree.
 pub fn may_stitch(stack: &crate::stack::Stack) -> bool {
     !stack.senses.is_empty() && stack.pours.iter().any(|(l, _)| l == "F.Cu")
 }
@@ -500,15 +507,19 @@ pub fn may_stitch(stack: &crate::stack::Stack) -> bool {
 /// it starts, its area and why. A board with no sense branch, or none
 /// left, has none. The board's stitches are read as the
 /// judge reads them, so the finder runs on the board as it did when writing.
-pub fn stitch_notes(text: &str, stack: &crate::stack::Stack) -> Vec<String> {
+/// A board that does not read back is refused by the reader's own reason,
+/// never passed with no notes (`AET-WO-4432` (3), as `AET-WO-4430` (2) for
+/// the fan-out); `emit` refuses it as `EmitError::ReadBack`.
+pub fn stitch_notes(
+    text: &str,
+    stack: &crate::stack::Stack,
+) -> Result<Vec<String>, crate::extract::Refused> {
     if !may_stitch(stack) {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    let Ok(read) = crate::extract::read(text, stack) else {
-        return Vec::new();
-    };
+    let read = crate::extract::read(text, stack)?;
     let at: Vec<(i64, i64)> = read.stitches.iter().map(|v| v.at).collect();
-    notes_of(&stitching(&read.board, &read.routed, &at))
+    Ok(notes_of(&stitching(&read.board, &read.routed, &at)))
 }
 
 /// [`stitch_notes`]' text, one line per piece left.
@@ -520,11 +531,15 @@ fn notes_of(s: &Stitching) -> Vec<String> {
             let (kind, why) = match l.why {
                 Why::NoFit => (
                     "StitchUnfit",
-                    "no point in it is deep enough for the via and clear of the copper and keep-outs around it".to_string(),
+                    "no point in it is deep enough for the via, inside the plane, and clear of other vias, tracks, plated holes, courtyards and keep-outs".to_string(),
                 ),
                 Why::Refused => (
                     "StitchRefused",
                     "the judges refuse every point in it that fits".to_string(),
+                ),
+                Why::NoPlane => (
+                    "StitchNoPlane",
+                    "the pour's net has no plane for a via to join it to".to_string(),
                 ),
                 Why::Capped { refused } => (
                     "StitchCapped",
@@ -577,14 +592,13 @@ fn stitching_within(
     else {
         return Stitching::default();
     };
-    let Some(plane) = stack
+    // with no plane of the pour's net, no via can join a piece to one: each
+    // stranded piece is reported as such (`AET-WO-4432` (3))
+    let plane = stack
         .planes
         .iter()
         .find(|(_, n)| *n == net)
-        .map(|(l, _)| l.clone())
-    else {
-        return Stitching::default();
-    };
+        .map(|(l, _)| l.clone());
     let o = board.outline;
     let core = raster(
         board,
@@ -597,11 +611,16 @@ fn stitching_within(
     let full = raster(board, routed, &keep_outs, "F.Cu", &net, 0);
     let (w, h) = (core.w, core.h);
     let (label, pieces) = components(&core);
-    // the copper of `net` on F.Cu, each grown by a cell more: erring joined
+    // the copper of `net` on F.Cu, each grown by a cell more: erring joined.
+    // A pad counts only if KiCad's fill joins it (`AET-WO-4432` (a)): an
+    // SMD pad with no solid join is a small passive's, which the emitter
+    // writes `zone_connect 0` (`pcb::join`, `AET-WO-4300k`) and the fill
+    // never touches (measured on Sentinel-03: every such pad is `touch no`).
     let reach = CELL_NM + CELL_NM * 3 / 4 + route::MIN_THICKNESS_NM / 2;
     let mut joins: Vec<Shape> = Vec::new();
     for p in board.parts.iter().flat_map(|p| &p.pads) {
-        if p.net.as_deref() == Some(net.as_str()) {
+        let fill_joins = p.drill_nm.is_some() || p.join == Some(crate::stack::Join::Solid);
+        if fill_joins && p.net.as_deref() == Some(net.as_str()) {
             joins.push(Shape::Rect(p.rect.grow(route::THERMAL_GAP_NM + reach)));
         }
     }
@@ -645,7 +664,7 @@ fn stitching_within(
     let rule = stack.rule(&net);
     let r = rule.via_nm / 2;
     let c = stack.clearance_nm;
-    let plane_region = routed.region_of(&net, &plane, o);
+    let plane_region = plane.as_ref().map(|p| routed.region_of(&net, p, o));
     let via = |at: (i64, i64)| route::Via {
         net: net.clone(),
         at,
@@ -696,6 +715,13 @@ fn stitching_within(
         // judge, deriving fewer, refuses the board's extra); its note says so.
         let mut trials = trials;
         let mut judged = judged;
+        // a piece left, by its first cell and its raster's area
+        let left_of = |cells: &[usize], why| Left {
+            at: core.centre(cells[0] % w, cells[0] / w),
+            um2: u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0)
+                * u64::try_from(cells.len()).unwrap_or(0),
+            why,
+        };
         for (k, cells) in pieces.iter().enumerate() {
             let stranded_by_keep_out = cells
                 .iter()
@@ -703,6 +729,10 @@ fn stitching_within(
             if joined[k] || !stranded_by_keep_out {
                 continue;
             }
+            let Some(plane_region) = &plane_region else {
+                left.push(left_of(cells, Why::NoPlane));
+                continue;
+            };
             // the piece grown back inside `full`, as `joined` counts it
             for &c in &set {
                 mine[c] = false;
@@ -763,7 +793,7 @@ fn stitching_within(
                     dx * dx + dy * dy >= d * d
                 };
                 route::covers(
-                    &plane_region,
+                    plane_region,
                     Rect::point(p.0, p.1).grow(r + c),
                 ) && route::sense::stands_in(&keep_outs, p, r).is_none()
                     && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
@@ -818,11 +848,9 @@ fn stitching_within(
                 break;
             }
             if !placed {
-                let cell = u64::try_from(CELL_NM / 1000 * (CELL_NM / 1000)).unwrap_or(0);
-                left.push(Left {
-                    at: core.centre(cells[0] % w, cells[0] / w),
-                    um2: cell * u64::try_from(cells.len()).unwrap_or(0),
-                    why: if cut {
+                left.push(left_of(
+                    cells,
+                    if cut {
                         Why::Capped {
                             refused: turned_away,
                         }
@@ -831,7 +859,7 @@ fn stitching_within(
                     } else {
                         Why::NoFit
                     },
-                });
+                ));
             }
         }
         out.sort_unstable_by_key(|&(x, y)| (y, x));
@@ -1108,7 +1136,9 @@ mod tests {
             },
             corner_nm: 0,
             drill_nm: None,
-            join: None,
+            // a pad the pour joins solid, as the emitter writes one that is
+            // not a small passive's (`AET-WO-4432` (a))
+            join: Some(crate::stack::Join::Solid),
         };
         let part = |r: &str, pads| Part {
             rotation: 0,
@@ -1292,6 +1322,92 @@ mod tests {
         assert_eq!(notes.len(), 1);
         assert!(
             notes[0].starts_with("StitchRefused: the F.Cu pour's piece from ("),
+            "{notes:?}"
+        );
+    }
+
+    /// `AET-WO-4432` (a): a pad of the pour's net in a stranded piece joins
+    /// it only if KiCad's fill joins the pad: a solid one or a through-hole
+    /// one does, so the piece
+    /// is neither stitched nor reported; one with no solid join (a small
+    /// passive's, `zone_connect 0`) does not, so the piece is still the
+    /// finder's (here reported, since the judges refuse a board whose planted
+    /// pad joins nothing).
+    #[test]
+    fn a_pad_joins_a_piece_only_if_the_fill_joins_the_pad() {
+        let (board, routed) = walled(false);
+        let with = super::stitching(&board, &routed, &[]);
+        let [v] = with.vias.as_slice() else {
+            panic!("{with:?}");
+        };
+        let planted = |join, drill_nm| {
+            let (mut board, routed) = walled(false);
+            let at = (v.at.0 + 1_500_000, v.at.1);
+            board.parts.push(Part {
+                rotation: 0,
+                reference: "C1".into(),
+                pads: vec![Pad {
+                    number: "2".into(),
+                    net: Some("GND".into()),
+                    rect: Rect::point(at.0, at.1).grow(250_000),
+                    corner_nm: 0,
+                    drill_nm,
+                    join,
+                }],
+                courtyard: Vec::new(),
+                keepouts: Vec::new(),
+                inner_keepouts: Vec::new(),
+            });
+            super::stitching(&board, &routed, &[])
+        };
+        let solid = planted(Some(crate::stack::Join::Solid), None);
+        assert!(solid.vias.is_empty() && solid.left.is_empty(), "{solid:?}");
+        // a through-hole pad the fill meets by relief joins it too
+        let relief = planted(Some(crate::stack::Join::Relief), Some(200_000));
+        assert!(
+            relief.vias.is_empty() && relief.left.is_empty(),
+            "{relief:?}"
+        );
+        let unjoined = planted(None, None);
+        assert!(
+            unjoined.vias.is_empty() && unjoined.left.len() == 1,
+            "{unjoined:?}"
+        );
+    }
+
+    /// `AET-WO-4432` (3): a board whose read-back the reader refuses has
+    /// its notes refused by the reader's own reason, never passed with none.
+    #[test]
+    fn a_board_that_does_not_read_back_has_its_notes_refused() {
+        let (board, _) = walled(false);
+        assert!(super::may_stitch(&board.stack));
+        let text = "(kicad_pcb (version 20241229))";
+        let Err(refused) = crate::extract::read(text, &board.stack) else {
+            panic!("the planted board reads");
+        };
+        assert_eq!(super::stitch_notes(text, &board.stack), Err(refused));
+    }
+
+    /// `AET-WO-4432` (3): a board `may_stitch` admits whose pour's net has
+    /// no plane reports each piece its keep-outs strand (`StitchNoPlane`):
+    /// the same pieces the finder stitches or reports with the plane.
+    #[test]
+    fn a_pour_whose_net_has_no_plane_reports_each_stranded_piece() {
+        let (board, routed) = walled(false);
+        let with = super::stitching(&board, &routed, &[]);
+        assert!(!with.vias.is_empty(), "{with:?}");
+        let (mut board, mut routed) = walled(false);
+        board.stack.planes.clear();
+        routed.zones.clear();
+        assert!(super::may_stitch(&board.stack));
+        let s = super::stitching(&board, &routed, &[]);
+        assert!(s.vias.is_empty(), "{s:?}");
+        assert_eq!(s.left.len(), with.vias.len() + with.left.len(), "{s:?}");
+        assert!(s.left.iter().all(|l| l.why == super::Why::NoPlane), "{s:?}");
+        let notes = super::notes_of(&s);
+        assert!(
+            notes.iter().all(|n| n.starts_with("StitchNoPlane: ")
+                && n.ends_with("no plane for a via to join it to")),
             "{notes:?}"
         );
     }

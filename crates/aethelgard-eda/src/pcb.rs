@@ -3955,6 +3955,10 @@ pub(crate) fn write_placed_at(
     out.extend(tail);
     out.push(Sx::node("embedded_fonts", &["no"]));
     let text = sexpr::write(&Sx::List(out));
+    // `AET-WO-4432` (4), ruled 2026-12-29T06:45Z: a test's board the strict
+    // reader refuses, so the read-back below is driven through its own call
+    #[cfg(test)]
+    let text = tests::unreadable(project, text);
     // `AET-WO-4415b`: a declared fan-out cap, judged on the board as
     // written, by the gate's own walk; a rung that misses it is refused.
     if routed.is_some() && !stack.fanout.covered.is_empty() {
@@ -4278,7 +4282,25 @@ pub(crate) fn unroutable(e: route::Unroutable) -> EmitError {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
+    /// `AET-WO-4432` (4): the project name whose board [`unreadable`] plants
+    /// an item the strict reader refuses. Test-only: no product path writes
+    /// it.
+    pub(crate) const UNREADABLE: &str = "aet-4432-unreadable";
+
+    /// The item [`unreadable`] plants, a head no board carries.
+    pub(crate) const PLANTED: &str = "aet_4432_planted";
+
+    /// `text`, with [`PLANTED`] put in last when `project` is
+    /// [`UNREADABLE`]; otherwise `text` as written.
+    pub(crate) fn unreadable(project: &str, text: String) -> String {
+        if project != UNREADABLE {
+            return text;
+        }
+        let end = text.rfind(')').expect("a board ends its list");
+        format!("{}({PLANTED}){}", &text[..end], &text[end..])
+    }
+
     /// `AET-WO-4430` (2): a board the writer's read-back refuses is refused
     /// by the reader's own reason (`ReadBack`), which the ladder refuses by,
     /// never an internal error a ladder rung would count as not routed.

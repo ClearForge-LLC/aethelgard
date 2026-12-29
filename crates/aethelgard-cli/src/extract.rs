@@ -575,7 +575,7 @@ pub fn extract(board_path: &Path, spec_path: &Path) -> ExitCode {
         (true, Some((rung, step))) => json!({
             "rung": rung,
             "pour_step": step,
-            "pour_square_permille": step.map(|s| aethelgard_eda::route::POUR_STEPS[s]),
+            "pour_square_permille": step.and_then(aethelgard_eda::route::pour_square_permille),
         }),
         (false, None) => json!("not_run"),
         (true, None) => {
