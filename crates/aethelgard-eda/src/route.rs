@@ -247,9 +247,12 @@ pub struct Pad {
     /// refill takes it from the pad and not from a custom rule (measured,
     /// FEEDBACK B2); `check` requires exactly the declared one. An SMD pad
     /// on a pour carries `Solid` (`zone_connect 2`), `Relief` (`1`, or none
-    /// written: the zone's own connection, KiCad's default relief,
-    /// `AET-WO-4433` (1)) or `None` (`0`, a small passive's, which the fill
-    /// never joins: `pour`'s join test credits it nothing, `AET-WO-4432` (a)).
+    /// written: the zone's own connection, KiCad's default relief, which
+    /// joins the pad, measured, `AET-WO-4433` (1)) or `None` (`0`, a small
+    /// passive's, which the fill never joins). `pour`'s join test credits
+    /// only `Solid` (`AET-WO-4432` (a)): a relief joins along its spokes
+    /// only, and keeps no piece through a pad that joins nothing else
+    /// (`AET-WO-4433`, ruled (a)).
     pub join: Option<crate::stack::Join>,
 }
 

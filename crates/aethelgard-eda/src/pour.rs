@@ -422,12 +422,16 @@ pub fn joined(board: &Board, routed: &Routed, pads: &[(String, String)]) -> Vec<
 /// fill's minimum width more, as [`joined`] floods) that lies in a joined
 /// component of the same pour drawn without the keep-outs (the keep-out
 /// strands it) and that no copper of the pour's net on `F.Cu` reaches: no pad of that net, no track, no via, no
-/// thermal array. A pad reaches it as KiCad's fill joins it: every pad but
-/// an SMD pad written `zone_connect 0`, which the fill never joins
-/// (`AET-WO-4432` (a), `AET-WO-4433` (2)). Every other choice errs toward
-/// joined, so a piece the engine cannot see as stranded gets no via: fewer
-/// stitches, never a wrong one. Every `F.Cu` pour is stitched so, each to
-/// its own net's plane (`AET-WO-4433` (3)).
+/// thermal array. Only a drilled pad or an SMD pad joined solid reaches it
+/// (`AET-WO-4432` (a)); an SMD pad the fill meets by relief, written `1` or
+/// with none written (the zone's own connection), reaches none, though
+/// KiCad's fill joins the pad: a relief joins along its spokes only, and a
+/// pad that joins nothing else of its net keeps no piece (measured,
+/// `AET-WO-4433` P2, ruled (a) 2026-12-29T15:55Z). That errs toward
+/// stranded: a needless stitch or note, never a missing one. Every other
+/// choice errs toward joined, so a piece the engine cannot see as stranded
+/// gets no via: fewer stitches, never a wrong one. Every `F.Cu` pour is
+/// stitched so, each to its own net's plane (`AET-WO-4433` (3)).
 /// In each stranded piece, the via is put at the first of the router's grid
 /// points ([`route::PITCH_NM`]), in (y, x) order, that lies at least the
 /// via's radius inside it (depth is counted out to the radius only, so every
@@ -650,16 +654,19 @@ fn stitching_of(
     let (w, h) = (core.w, core.h);
     let (label, pieces) = components(&core);
     // the copper of `net` on F.Cu, each grown by a cell more: erring joined.
-    // A pad counts only if KiCad's fill joins it (`AET-WO-4432` (a),
-    // `AET-WO-4433` (2)): a drilled pad, or an SMD pad joined solid, by
-    // relief, or by the zone's own connection. Only an SMD pad written
-    // `zone_connect 0` never joins: a small passive's, which the emitter
-    // writes so (`pcb::join`, `AET-WO-4300k`) and the fill never touches
-    // (measured on Sentinel-03: every such pad is `touch no`).
+    // A pad counts only if KiCad's fill joins it to the piece (`AET-WO-4432`
+    // (a)): a drilled pad, or an SMD pad joined solid. An SMD pad written
+    // `zone_connect 0` is a small passive's, which the emitter writes so
+    // (`pcb::join`, `AET-WO-4300k`) and the fill never touches (measured on
+    // Sentinel-03: every such pad is `touch no`). An SMD relief (`1`, or none
+    // written) counts for none either (`AET-WO-4433`, ruled (a)): KiCad's
+    // fill joins the pad, but along its spokes only, and a pad that joins
+    // nothing else of its net keeps no piece (P2 on Sentinel-03: C95.2 and
+    // C2.2 both `touch yes`, and both their islands stay).
     let reach = CELL_NM + CELL_NM * 3 / 4 + route::MIN_THICKNESS_NM / 2;
     let mut joins: Vec<Shape> = Vec::new();
     for p in board.parts.iter().flat_map(|p| &p.pads) {
-        let fill_joins = p.drill_nm.is_some() || p.join.is_some();
+        let fill_joins = p.drill_nm.is_some() || p.join == Some(crate::stack::Join::Solid);
         if fill_joins && p.net.as_deref() == Some(net.as_str()) {
             joins.push(Shape::Rect(p.rect.grow(route::THERMAL_GAP_NM + reach)));
         }
@@ -1373,7 +1380,9 @@ mod tests {
     /// is neither stitched nor reported; one with no solid join (a small
     /// passive's, `zone_connect 0`) does not, so the piece is still the
     /// finder's (here reported, since the judges refuse a board whose planted
-    /// pad joins nothing).
+    /// pad joins nothing). Nor does an SMD relief, though the fill joins the
+    /// pad: along its spokes only, and the pad keeps no piece alone
+    /// (`AET-WO-4433`, ruled (a)).
     #[test]
     fn a_pad_joins_a_piece_only_if_the_fill_joins_the_pad() {
         let (board, routed) = walled(false);
@@ -1410,10 +1419,12 @@ mod tests {
             "{relief:?}"
         );
         // an SMD pad the fill meets by relief (`zone_connect 1`, or none
-        // written: the zone's own, `AET-WO-4433` (2)) joins it as well
+        // written: the zone's own) does not: a relief joins along its spokes
+        // only, and this pad joins nothing else of `GND` (`AET-WO-4433`,
+        // ruled (a), measured by P2), so the piece is still the finder's
         let smd_relief = planted(Some(crate::stack::Join::Relief), None);
         assert!(
-            smd_relief.vias.is_empty() && smd_relief.left.is_empty(),
+            smd_relief.vias.is_empty() && smd_relief.left.len() == 1,
             "{smd_relief:?}"
         );
         let unjoined = planted(None, None);
