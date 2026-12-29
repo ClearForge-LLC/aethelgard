@@ -641,12 +641,12 @@ fn stitching_of(
     let core = raster(
         board,
         routed,
-        &keep_outs,
+        keep_outs,
         "F.Cu",
         &net,
         route::MIN_THICKNESS_NM / 2,
     );
-    let full = raster(board, routed, &keep_outs, "F.Cu", &net, 0);
+    let full = raster(board, routed, keep_outs, "F.Cu", &net, 0);
     let (w, h) = (core.w, core.h);
     let (label, pieces) = components(&core);
     // the copper of `net` on F.Cu, each grown by a cell more: erring joined.
@@ -836,7 +836,7 @@ fn stitching_of(
                 route::covers(
                     plane_region,
                     Rect::point(p.0, p.1).grow(r + c),
-                ) && route::sense::stands_in(&keep_outs, p, r).is_none()
+                ) && route::sense::stands_in(keep_outs, p, r).is_none()
                     && routed.vias.iter().all(|v| clear(v.at, stack.rule(&v.net).via_nm / 2))
                     && routed.arrays.iter().all(|a| a.at.iter().all(|&q| clear(q, a.via_nm / 2)))
                     && out.iter().all(|&q| clear(q, r))
