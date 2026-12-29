@@ -2729,6 +2729,71 @@ mod tests {
 
     use super::*;
 
+    /// `AET-WO-4432` (4): Sentinel-03, the one committed specification with
+    /// a fan-out cap (the writer reads its board back for the cap only
+    /// then), named [`crate::pcb::tests::UNREADABLE`], with `fab_tolerances`
+    /// (ruled: the capacitance ladder) or without, and with its fan-out cap
+    /// or without (then the writer's one read-back is the stitch finder's,
+    /// before the plant is put in, and `emit`'s stitch notes read it).
+    fn unreadable(ruled: bool, capped: bool) -> Result<Emission, EmitError> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/sentinel-03.json"
+        );
+        let mut v: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        v["project_name"] = crate::pcb::tests::UNREADABLE.into();
+        if !capped {
+            for d in v["voltage_domains"].as_array_mut().unwrap() {
+                d.as_object_mut().unwrap().remove("fanout_max_um");
+            }
+        }
+        if !ruled {
+            v["board"]["stackup"]
+                .as_object_mut()
+                .unwrap()
+                .remove("fab_tolerances")
+                .unwrap();
+        }
+        let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+        let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+        emit(&spec, &solved, &table)
+    }
+
+    /// The refusal `emit` must give a board carrying the planted item: the
+    /// reader's own, by its kind, naming the item.
+    fn refused_by_the_plant(e: &Result<Emission, EmitError>) -> bool {
+        matches!(e, Err(EmitError::ReadBack(r)) if r.message.contains(crate::pcb::tests::PLANTED))
+    }
+
+    /// `AET-WO-4432` (4): a board the fan-out's read-back refuses
+    /// (`write_placed_at`'s `map_err(EmitError::ReadBack)`, the unruled
+    /// path) is refused by the reader's reason.
+    #[test]
+    fn the_fan_out_s_read_back_refusal_refuses_the_board() {
+        let e = unreadable(false, true);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
+    /// `AET-WO-4432` (3): a board `emit`'s stitch notes cannot read back
+    /// (`emit_moved`'s `stitch_notes(..).map_err(EmitError::ReadBack)`) is
+    /// refused by the reader's reason, never passed with no notes.
+    #[test]
+    fn the_stitch_notes_read_back_refusal_refuses_the_board() {
+        let e = unreadable(false, false);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
+    /// `AET-WO-4432` (4): on the capacitance ladder, each rung's board the
+    /// fan-out's read-back refuses refuses the ladder by that reason
+    /// (`laddered`'s `rung_board(..)?`), never counted as not routed.
+    #[test]
+    fn a_rung_s_read_back_refusal_refuses_the_ladder() {
+        let e = unreadable(true, true);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
     /// `AET-WO-4430` (2): a rung whose board its own read-back refused
     /// refuses the ladder by that reason; a rung that did not route is kept
     /// aside as before, the ladder's refusal only if no rung routes.

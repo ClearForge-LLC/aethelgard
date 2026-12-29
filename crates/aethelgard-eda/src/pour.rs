@@ -1333,7 +1333,8 @@ mod tests {
     /// unfit. (With `fits` blind to the keep-out, the judges would refuse
     /// each point instead: another reason, so that mutant is caught too.)
     /// `AET-WO-4432` (a): a pad of the pour's net in a stranded piece joins
-    /// it only if KiCad's fill joins the pad: a solid one does, so the piece
+    /// it only if KiCad's fill joins the pad: a solid one or a through-hole
+    /// one does, so the piece
     /// is neither stitched nor reported; one with no solid join (a small
     /// passive's, `zone_connect 0`) does not, so the piece is still the
     /// finder's (here reported, since the judges refuse a board whose planted
@@ -1345,7 +1346,7 @@ mod tests {
         let [v] = with.vias.as_slice() else {
             panic!("{with:?}");
         };
-        let planted = |join| {
+        let planted = |join, drill_nm| {
             let (mut board, routed) = walled(false);
             let at = (v.at.0 + 1_500_000, v.at.1);
             board.parts.push(Part {
@@ -1356,7 +1357,7 @@ mod tests {
                     net: Some("GND".into()),
                     rect: Rect::point(at.0, at.1).grow(250_000),
                     corner_nm: 0,
-                    drill_nm: None,
+                    drill_nm,
                     join,
                 }],
                 courtyard: Vec::new(),
@@ -1365,9 +1366,15 @@ mod tests {
             });
             super::stitching(&board, &routed, &[])
         };
-        let solid = planted(Some(crate::stack::Join::Solid));
+        let solid = planted(Some(crate::stack::Join::Solid), None);
         assert!(solid.vias.is_empty() && solid.left.is_empty(), "{solid:?}");
-        let unjoined = planted(None);
+        // a through-hole pad the fill meets by relief joins it too
+        let relief = planted(Some(crate::stack::Join::Relief), Some(200_000));
+        assert!(
+            relief.vias.is_empty() && relief.left.is_empty(),
+            "{relief:?}"
+        );
+        let unjoined = planted(None, None);
         assert_eq!(unjoined.vias.len() + unjoined.left.len(), 1, "{unjoined:?}");
     }
 
