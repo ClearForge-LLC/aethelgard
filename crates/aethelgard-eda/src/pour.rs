@@ -1326,12 +1326,6 @@ mod tests {
         );
     }
 
-    /// `AET-WO-4430` (1), the second independent review's input: the walled
-    /// board with a leg of the sense branch snaking on B.Cu over the
-    /// stranded piece. The leg's keep-out covers every point of the piece,
-    /// so none fits: the piece gets no stitch, and the finder says so, as
-    /// unfit. (With `fits` blind to the keep-out, the judges would refuse
-    /// each point instead: another reason, so that mutant is caught too.)
     /// `AET-WO-4432` (a): a pad of the pour's net in a stranded piece joins
     /// it only if KiCad's fill joins the pad: a solid one or a through-hole
     /// one does, so the piece
@@ -1375,7 +1369,10 @@ mod tests {
             "{relief:?}"
         );
         let unjoined = planted(None, None);
-        assert_eq!(unjoined.vias.len() + unjoined.left.len(), 1, "{unjoined:?}");
+        assert!(
+            unjoined.vias.is_empty() && unjoined.left.len() == 1,
+            "{unjoined:?}"
+        );
     }
 
     /// `AET-WO-4432` (3): a board whose read-back the reader refuses has
@@ -1415,6 +1412,12 @@ mod tests {
         );
     }
 
+    /// `AET-WO-4430` (1), the second independent review's input: the walled
+    /// board with a leg of the sense branch snaking on B.Cu over the
+    /// stranded piece. The leg's keep-out covers every point of the piece,
+    /// so none fits: the piece gets no stitch, and the finder says so, as
+    /// unfit. (With `fits` blind to the keep-out, the judges would refuse
+    /// each point instead: another reason, so that mutant is caught too.)
     #[test]
     fn a_piece_no_point_fits_is_reported_as_unfit() {
         const UM: i64 = 1_000;

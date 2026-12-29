@@ -1,7 +1,8 @@
 # AET-WO-4430, ruled 2026-12-28T23:10Z (a): the stitch notes of Sentinel-03 with `fab_tolerances` removed, as `emit` writes
 # them, in order (via_ring_tier1's a_board_without_tolerances_is_routed_as_before holds its notes to these lines exactly, and
 # allows no note of any other kind). The variant's board is 818b75d7: main's e90797f3 with one stitch via
-# more at (75.75, 96.625), from AET-WO-4432 (a) (a pad the fill does not join joins no piece). Each line is a GND F.Cu
+# more at (75.75, 96.625), from AET-WO-4432 (a) (a pad the fill does not join joins no piece). The same
+# rule, the one change, names its first line: (90.025, 84.425), credited joined before to a small passive's pad. Each line is a GND F.Cu
 # piece the sense keep-out strands that no stitch joins, its start and its raster's area (the finder's core, 50 um cells).
 # Unlike s03-stitch-notes.txt, these are not matched to KiCad's fill, by design: the variant is not a shipped
 # specification, so no `a3` block measures it.
