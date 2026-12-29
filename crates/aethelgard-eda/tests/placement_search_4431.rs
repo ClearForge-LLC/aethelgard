@@ -60,9 +60,10 @@ fn the_plant_refuses_at_budget_1_by_today_s_refusal_with_the_report() {
         panic!("the plant routed at budget 1")
     };
     assert_eq!((e.kind(), e.id()), ("Unroutable", Some("/I2C_SDA")), "{e}");
-    let EmitError::Searched { refusal, search } = &e else {
+    let EmitError::Searched { search } = &e else {
         panic!("{e:?}")
     };
+    let refusal = search.refusal();
     // today's refusal, whole, then what was searched
     let today =
         "the router cannot complete net `/I2C_SDA`: still blocked by [\"GND\"] after 500 rip-ups";
@@ -151,10 +152,7 @@ fn a_search_s_refusal_names_what_it_searched_never_impossibility() {
                     refusal: Box::new(r.clone()),
                 }],
             };
-            let e = EmitError::Searched {
-                refusal: Box::new(r.clone()),
-                search,
-            };
+            let e = EmitError::Searched { search };
             assert_eq!((e.kind(), e.id()), (r.kind(), r.id()));
             let text = e.to_string().to_lowercase();
             for claim in [

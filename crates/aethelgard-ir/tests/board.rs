@@ -573,3 +573,44 @@ fn a_drawn_boards_spi_device_with_no_pin_bound_is_refused_by_name() {
     stand_in["board"]["drawn"] = json!(false);
     verdict(&stand_in).unwrap();
 }
+
+/// `AET-WO-4431`: `board.placement_budget` is optional (absent is the
+/// engine's default and is not written back); 1 to 64 layouts is valid and
+/// written back as declared; 0 and 65 are refused by name; an explicit
+/// `null` is refused as the wrong type.
+#[test]
+fn a_placement_budget_is_optional_and_refused_by_name_out_of_range() {
+    let spec: Specification = serde_json::from_value(reference()).unwrap();
+    assert_eq!(spec.board.placement_budget, None);
+    assert!(
+        serde_json::to_value(&spec).unwrap()["board"]
+            .get("placement_budget")
+            .is_none()
+    );
+    for value in [1, 64] {
+        let mut v = reference();
+        v["board"]["placement_budget"] = json!(value);
+        verdict(&v).unwrap();
+        let spec: Specification = serde_json::from_value(v).unwrap();
+        assert_eq!(
+            serde_json::to_value(&spec).unwrap()["board"]["placement_budget"],
+            json!(value)
+        );
+    }
+    for value in [0, 65] {
+        let e = refused(reference(), |v| {
+            v["board"]["placement_budget"] = json!(value)
+        });
+        assert_eq!(e.kind(), "PlacementBudget", "{value}");
+        assert_eq!(e.path(), Some("board.placement_budget"));
+        assert_eq!(
+            e.to_string(),
+            format!(
+                "`board.placement_budget` is {value}; a placement budget is from 1 to 64 layouts (`AET-WO-4431`)"
+            )
+        );
+    }
+    let mut v = reference();
+    v["board"]["placement_budget"] = Value::Null;
+    assert!(serde_json::from_value::<Specification>(v).is_err());
+}

@@ -120,8 +120,7 @@ pub struct Board {
     pub placement_budget: Option<u32>,
 }
 
-/// The largest `board.placement_budget` (`AET-WO-4431`): each layout may
-/// spend nine seeds, so at most 576 placements, each a few milliseconds.
+/// The largest `board.placement_budget` (`AET-WO-4431`).
 pub const MAX_PLACEMENT_BUDGET: u32 = 64;
 
 fn drawn() -> bool {
