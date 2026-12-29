@@ -509,11 +509,14 @@ pub fn parse_ladder_record(text: &str) -> Result<(usize, Option<usize>), String>
     let rung = num(r)
         .filter(|r| *r < crate::route::RUNGS.len())
         .ok_or_else(bad)?;
+    // the ladder's steps are 0 (today's routing) to `POUR_STEPS.len()`, step
+    // k pricing at `POUR_STEPS[k - 1]` (`route::Rung::pour_step`): each is a
+    // step a board may be recorded at (`AET-WO-4432`, the last was refused)
     let step = match s {
         "none" => None,
         n => Some(
             num(n)
-                .filter(|n| *n < crate::route::POUR_STEPS.len())
+                .filter(|n| *n <= crate::route::POUR_STEPS.len())
                 .ok_or_else(bad)?,
         ),
     };
@@ -1107,7 +1110,7 @@ pub fn emit_moved(
             .notes
             .iter()
             .cloned()
-            .chain(crate::pour::stitch_notes(&board, &stack))
+            .chain(crate::pour::stitch_notes(&board, &stack).map_err(EmitError::ReadBack)?)
             .collect(),
         board,
         ladder,
@@ -2729,6 +2732,71 @@ mod tests {
 
     use super::*;
 
+    /// `AET-WO-4432` (4): Sentinel-03, the one committed specification with
+    /// a fan-out cap (the writer reads its board back for the cap only
+    /// then), named [`crate::pcb::tests::UNREADABLE`], with `fab_tolerances`
+    /// (ruled: the capacitance ladder) or without, and with its fan-out cap
+    /// or without (then the writer's one read-back is the stitch finder's,
+    /// before the plant is put in, and `emit`'s stitch notes read it).
+    fn unreadable(ruled: bool, capped: bool) -> Result<Emission, EmitError> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/sentinel-03.json"
+        );
+        let mut v: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        v["project_name"] = crate::pcb::tests::UNREADABLE.into();
+        if !capped {
+            for d in v["voltage_domains"].as_array_mut().unwrap() {
+                d.as_object_mut().unwrap().remove("fanout_max_um");
+            }
+        }
+        if !ruled {
+            v["board"]["stackup"]
+                .as_object_mut()
+                .unwrap()
+                .remove("fab_tolerances")
+                .unwrap();
+        }
+        let spec: aethelgard_ir::Specification = serde_json::from_value(v).unwrap();
+        let table = aethelgard_svd_hal::pin_table(&spec.mcu.part).unwrap();
+        let solved = aethelgard_ir::solve(&spec, &table, &"0".repeat(64)).unwrap();
+        emit(&spec, &solved, &table)
+    }
+
+    /// The refusal `emit` must give a board carrying the planted item: the
+    /// reader's own, by its kind, naming the item.
+    fn refused_by_the_plant(e: &Result<Emission, EmitError>) -> bool {
+        matches!(e, Err(EmitError::ReadBack(r)) if r.message.contains(crate::pcb::tests::PLANTED))
+    }
+
+    /// `AET-WO-4432` (4): a board the fan-out's read-back refuses
+    /// (`write_placed_at`'s `map_err(EmitError::ReadBack)`, the unruled
+    /// path) is refused by the reader's reason.
+    #[test]
+    fn the_fan_out_s_read_back_refusal_refuses_the_board() {
+        let e = unreadable(false, true);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
+    /// `AET-WO-4432` (3): a board `emit`'s stitch notes cannot read back
+    /// (`emit_moved`'s `stitch_notes(..).map_err(EmitError::ReadBack)`) is
+    /// refused by the reader's reason, never passed with no notes.
+    #[test]
+    fn the_stitch_notes_read_back_refusal_refuses_the_board() {
+        let e = unreadable(false, false);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
+    /// `AET-WO-4432` (4): on the capacitance ladder, each rung's board the
+    /// fan-out's read-back refuses refuses the ladder by that reason
+    /// (`laddered`'s `rung_board(..)?`), never counted as not routed.
+    #[test]
+    fn a_rung_s_read_back_refusal_refuses_the_ladder() {
+        let e = unreadable(true, true);
+        assert!(refused_by_the_plant(&e), "{:?}", e.err());
+    }
+
     /// `AET-WO-4430` (2): a rung whose board its own read-back refused
     /// refuses the ladder by that reason; a rung that did not route is kept
     /// aside as before, the ladder's refusal only if no rung routes.
@@ -3146,10 +3214,30 @@ mod ladder_record_4310 {
             parse_ladder_record(&format!("{LADDER_RECORD} rung 0 pour_step none")),
             Ok((0, None))
         );
+        // the ladder's last step, which it tries and records, and the square
+        // each step prices, as `emit` and `extract` report it (`AET-WO-4432`)
+        let squares: Vec<_> = (0..=crate::route::POUR_STEPS.len() + 1)
+            .map(crate::route::pour_square_permille)
+            .collect();
+        assert_eq!(
+            squares,
+            [
+                None,
+                Some(1_000),
+                Some(1_250),
+                Some(1_500),
+                Some(1_750),
+                None
+            ]
+        );
+        assert_eq!(
+            parse_ladder_record(&format!("{LADDER_RECORD} rung 7 pour_step 4")),
+            Ok((7, Some(4)))
+        );
         for bad in [
             "".to_owned(),
             format!("{LADDER_RECORD} rung 8 pour_step 0"),
-            format!("{LADDER_RECORD} rung 7 pour_step 4"),
+            format!("{LADDER_RECORD} rung 7 pour_step 5"),
             format!("{LADDER_RECORD} rung 07 pour_step 1"),
             format!("{LADDER_RECORD} rung 7 pour_step 1 extra"),
             format!("{LADDER_RECORD} rung -1 pour_step 1"),

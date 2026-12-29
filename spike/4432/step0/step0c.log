@@ -1,0 +1,7 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p122106-i234979599.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.89s
+== emit 05:53:57Z
+rc=0
+cc1fcd8d991f9c5e5fb3f6f6b67f8d55265dbcf224c188a5593e2c59ea47b59f  /w/out/s03/sentinel-03.kicad_pcb
+4965fb81c3716c55908be674293d49332be8cf58468fcdba448592c8924759eb  /w/out/s03z/sentinel-03.kicad_pcb
+== end 05:55:46Z

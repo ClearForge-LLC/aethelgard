@@ -1,0 +1,11 @@
+capped-run: scope=/user.slice/user-1001.slice/user@1001.service/app.slice/run-p69105-i234922231.scope memory.max=17179869184 memory.swap.max=0 pids.max=8192
+== build 05:50:24Z
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.60s
+== emit 05:50:35Z
+rc=0
+BOARDS-EQUAL
+  189 /w/out/probe2.tsv
+  159 /w/out/probe2.tsv.fills
+  189 /w/out/probe2.tsv.pairs
+  537 total
+== end 05:52:24Z
