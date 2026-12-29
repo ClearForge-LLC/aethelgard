@@ -311,9 +311,10 @@ pub enum EmitError {
     EnvelopeUnsupported { what: String },
     #[error("{0}")]
     Internal(String),
-    /// `AET-WO-4431` (`RUL-24` (2)): no layout the placement search routed
-    /// routes. The nearest miss's own refusal, by its kind and path, with
-    /// what was searched: the layouts routed, the budget, and the nearest.
+    /// `AET-WO-4431` (`RUL-24` (2)): no layout the placement search tried
+    /// routes, or a refusal ended the search after one ([`End`]). That
+    /// refusal, else the nearest miss's, by its kind and path, with what was
+    /// searched: the layouts tried, the budget, and the nearest.
     #[error("{}; {search}", .search.refusal())]
     Searched { search: Search },
 }
@@ -347,8 +348,9 @@ pub struct Search {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum End {
     /// A later layout was refused by a kind the search does not answer
-    /// with another layout (a board routed and judged, or refused before
-    /// routing by its design): that refusal is the search's.
+    /// with another layout (a board routed and judged, refused before
+    /// routing by its design, or refused emitting after it routed): that
+    /// refusal is the search's.
     Refused { seed: u64, refusal: Box<EmitError> },
     /// A later seed's placement was refused other than by missing the
     /// outline: it is named, and the nearest miss stays the refusal.
@@ -393,16 +395,16 @@ impl Search {
 
 impl std::fmt::Display for Search {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let n = self.layouts.len() + usize::from(matches!(self.end, Some(End::Refused { .. })));
+        let n = self.layouts.len();
         if !self.bounded {
             return write!(
                 f,
-                "the placement search routed {n} layout: without a declared outline bound the placer has one layout"
+                "the placement search tried {n} layout, which did not route or was refused before routing: without a declared outline bound the placer has one layout"
             );
         }
         write!(
             f,
-            "the placement search routed {n} distinct layout(s) of a budget of {} and placed seeds 0 to {}",
+            "the placement search tried {n} distinct layout(s), which did not route or were refused before routing, of a budget of {}, and placed seeds 0 to {}",
             self.budget,
             self.seeds.saturating_sub(1)
         )?;
@@ -417,7 +419,8 @@ impl std::fmt::Display for Search {
         match &self.end {
             Some(End::Refused { seed, refusal }) => write!(
                 f,
-                "; layout {n} (seed {seed}) was refused ({}), which ends the search",
+                "; layout {} (seed {seed}) was refused ({}), which ends the search",
+                n + 1,
                 refusal.kind()
             )?,
             Some(End::Unplaced { seed, refusal }) => write!(
@@ -435,9 +438,14 @@ impl std::fmt::Display for Search {
         // a nearest miss is named only by the nets a layout left
         let k = self.nearest();
         if let Some(l) = self.layouts.get(k).filter(|l| !l.left.is_empty()) {
+            let among = if matches!(self.end, Some(End::Refused { .. })) {
+                " among the layouts that did not route"
+            } else {
+                ""
+            };
             write!(
                 f,
-                "; the nearest miss is layout {} (seed {}), with {:?} left unrouted",
+                "; the nearest miss{among} is layout {} (seed {}), with {:?} left unrouted",
                 k + 1,
                 l.seed,
                 l.left
@@ -1265,14 +1273,7 @@ pub fn emit_moved(
         let refusal = match routed {
             Ok((stack, board, ladder)) => break (placed, stack, board, ladder),
             Err(e) if unrouted(&e) => e,
-            Err(e) if search.layouts.is_empty() => return Err(e),
-            Err(e) => {
-                search.end = Some(End::Refused {
-                    seed: placed.seed,
-                    refusal: Box::new(e),
-                });
-                return Err(EmitError::Searched { search });
-            }
+            Err(e) => return Err(ended(search, placed.seed, e)),
         };
         search.layouts.push(Tried {
             seed: placed.seed,
@@ -1290,13 +1291,6 @@ pub fn emit_moved(
         };
         placed = next;
     };
-    // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board was
-    // built at, recorded in the board, where `extract` reads them.
-    let board = match &ladder {
-        Some(ladder) => with_ladder_record(&board, ladder)?,
-        None => board,
-    };
-    let Prepared { parts, rails, .. } = prepared;
     // a board the search routed at a later layout says so
     let searched = (!search.layouts.is_empty()).then(|| {
         format!(
@@ -1312,6 +1306,46 @@ pub fn emit_moved(
                 .join(", ")
         )
     });
+    // belt-and-suspenders: a refusal after a later layout routed says what
+    // was searched, as one in the search does (ruled 2026-12-29T12:55Z); no
+    // shipped or planted input makes the emission of a routed board fail,
+    // so its mutant survives (FEEDBACK F5, `After`)
+    let seed = placed.seed;
+    emitted(spec, prepared, stack, board, ladder, searched).map_err(|e| ended(search, seed, e))
+}
+
+/// A refusal that ends the search ([`emit_moved`]): bare when no layout
+/// was tried before it, as at a budget of 1 and on layout 1 at any budget,
+/// so it is today's; else the search's, with what was tried.
+fn ended(mut search: Search, seed: u64, refusal: EmitError) -> EmitError {
+    if search.layouts.is_empty() {
+        return refusal;
+    }
+    search.end = Some(End::Refused {
+        seed,
+        refusal: Box::new(refusal),
+    });
+    EmitError::Searched { search }
+}
+
+/// [`emit_moved`]'s emission of its routed `board`: the ladder's record
+/// in it, the schematic, the BOM, and the notes with `searched`, the
+/// search's.
+fn emitted(
+    spec: &Specification,
+    prepared: Prepared,
+    stack: crate::stack::Stack,
+    board: String,
+    ladder: Option<Ladder>,
+    searched: Option<String>,
+) -> Result<Emission, EmitError> {
+    // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board was
+    // built at, recorded in the board, where `extract` reads them.
+    let board = match &ladder {
+        Some(ladder) => with_ladder_record(&board, ladder)?,
+        None => board,
+    };
+    let Prepared { parts, rails, .. } = prepared;
     Ok(Emission {
         schematic: write_sheet(
             &spec.project_name,
@@ -1466,6 +1500,12 @@ fn next_layout(
             Ok(_)
             | Err(EmitError::OutlineUnreachable { .. } | EmitError::EnvelopeUnreachable { .. }) => {
             }
+            // belt-and-suspenders: no shipped or planted input reaches this
+            // (12:55Z review): a later seed's placement is refused only by
+            // `GroundSplitRegionRefused`, which no case reaches since h2
+            // (see `lay`), `CompactionUnbounded`, compaction's check of its
+            // own termination argument, or an `Internal` no seed decides; a
+            // hand-built `Search` tests the report
             Err(e) => {
                 search.end = Some(End::Unplaced {
                     seed,

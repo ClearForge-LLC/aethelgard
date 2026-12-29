@@ -71,7 +71,7 @@ fn the_plant_refuses_at_budget_1_by_today_s_refusal_with_the_report() {
     assert_eq!(
         e.to_string(),
         format!(
-            "{today}; the placement search routed 1 distinct layout(s) of a budget of 1 and placed seeds 0 to 0; layout 1 (seed 0): 3 net(s) left unrouted; the nearest miss is layout 1 (seed 0), with [\"/I2C_SDA\", \"/I2C_SCL\", \"VDD_3V3\"] left unrouted"
+            "{today}; the placement search tried 1 distinct layout(s), which did not route or were refused before routing, of a budget of 1, and placed seeds 0 to 0; layout 1 (seed 0): 3 net(s) left unrouted; the nearest miss is layout 1 (seed 0), with [\"/I2C_SDA\", \"/I2C_SCL\", \"VDD_3V3\"] left unrouted"
         )
     );
     assert_eq!((search.budget, search.seeds), (1, 1));
@@ -185,7 +185,7 @@ fn a_search_s_refusal_names_what_it_searched_never_impossibility() {
             ] {
                 assert!(!text.contains(claim), "{claim}: {text}");
             }
-            assert!(text.contains("the placement search routed "), "{text}");
+            assert!(text.contains("the placement search tried "), "{text}");
             if !bounded {
                 assert!(
                     text.contains("without a declared outline bound the placer has one layout"),
@@ -373,7 +373,7 @@ fn an_unbounded_board_is_refused_at_its_one_layout_and_one_seed() {
     );
     assert!(
         e.to_string().ends_with(
-            "; the placement search routed 1 layout: without a declared outline bound the placer has one layout"
+            "; the placement search tried 1 layout, which did not route or was refused before routing: without a declared outline bound the placer has one layout"
         ),
         "{e}"
     );
@@ -428,16 +428,53 @@ fn a_later_layout_routed_and_judged_ends_the_search_with_its_refusal() {
     assert_eq!(e.to_string(), format!("{refusal}; {}", search));
     assert!(
         e.to_string().contains(
-            "; the placement search routed 2 distinct layout(s) of a budget of 4 and placed seeds 0 to 1; layout 1 (seed 0): "
+            "; the placement search tried 1 distinct layout(s), which did not route or were refused before routing, of a budget of 4, and placed seeds 0 to 1; layout 1 (seed 0): "
         ) && e
             .to_string()
             .contains("; layout 2 (seed 1) was refused (CapacitanceOverBound), which ends the search"),
+        "{e}"
+    );
+    assert!(
+        e.to_string().contains(
+            "; the nearest miss among the layouts that did not route is layout 1 (seed 0), with "
+        ),
         "{e}"
     );
     let Err(one) = emission(&judged_plant(Some(1))) else {
         panic!("the judged plant was emitted at budget 1")
     };
     assert_eq!(one.kind(), "Unroutable", "{one}");
+}
+
+/// Layout 1 routed and judged is refused as today at every budget: not a
+/// search's refusal, and in main's words, as main's binary (`df4ca08b`)
+/// gives them for this board (ruled 2026-12-29T12:55Z). The plant is the
+/// judged plant without its keep-out, so seed 0 routes.
+#[test]
+fn layout_1_routed_and_judged_is_refused_as_today_at_every_budget() {
+    for budget in [None, Some(1), Some(4)] {
+        let mut v = judged_plant(budget);
+        v["board"]["envelope"]
+            .as_object_mut()
+            .unwrap()
+            .remove("keep_outs");
+        let Err(e) = emission(&v) else {
+            panic!("emitted at {budget:?}")
+        };
+        assert!(
+            !matches!(e, EmitError::Searched { .. }),
+            "{budget:?}: {e:?}"
+        );
+        assert_eq!(
+            (e.kind(), e.id(), e.to_string().as_str()),
+            (
+                "CapacitanceOverBound",
+                Some("I2C_SDA"),
+                "no rung of the capacitance ladder routes every bounded net within its bound; nearest: `I2C_SDA` 46517 fF over 1 fF"
+            ),
+            "{budget:?}"
+        );
+    }
 }
 
 /// A refusal of the board before routing, of a kind a layout decides (a
@@ -466,7 +503,7 @@ fn a_refusal_before_routing_is_a_layout_tried_from_the_first() {
     assert_eq!(
         one.to_string(),
         format!(
-            "{today}; the placement search routed 1 distinct layout(s) of a budget of 1 and placed seeds 0 to 0; layout 1 (seed 0): NeckPartOffClass"
+            "{today}; the placement search tried 1 distinct layout(s), which did not route or were refused before routing, of a budget of 1, and placed seeds 0 to 0; layout 1 (seed 0): NeckPartOffClass"
         )
     );
     let four = necked(4);
