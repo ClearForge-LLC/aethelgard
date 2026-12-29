@@ -966,6 +966,10 @@ pub struct ReadBoard {
     /// (`AET-WO-4310` (4), ruled D6), `None` with no record; the step `None`
     /// on a board with no buck.
     pub ladder: Option<(usize, Option<usize>)>,
+    /// The board's stitch vias, as [`route::connectivity`] accepted them
+    /// (`AET-WO-4427` (a)); kept so a caller need not judge the board again
+    /// to find them (`AET-WO-4430` (4)).
+    pub stitches: Vec<route::Via>,
 }
 
 /// Reads a `.kicad_pcb` text and refuses, before any estimate, a board the
@@ -1048,7 +1052,8 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
     }
     route::declared(tree, stack).map_err(|d| refused(d.kind, d.message))?;
     let (board, routed) = route::read(tree, stack).map_err(|e| refused("BoardUnreadable", e))?;
-    route::connectivity(&board, &routed).map_err(|e| refused("NetLabelsDisagree", e))?;
+    let stitches =
+        route::connectivity(&board, &routed).map_err(|e| refused("NetLabelsDisagree", e))?;
     route::check(&board, &routed).map_err(|e| refused("ClearanceViolated", e))?;
     route::necks(&board, &routed).map_err(|(kind, class, message)| Refused {
         kind,
@@ -1061,6 +1066,7 @@ pub fn read_tree(tree: &strict::Tree, stack: &Stack) -> Result<ReadBoard, Refuse
         footprints,
         unfitted,
         ladder,
+        stitches,
     })
 }
 
@@ -1784,6 +1790,7 @@ mod tests {
             footprints: BTreeMap::from([("J1".into(), ("fp".into(), "v".into()))]),
             unfitted: BTreeMap::new(),
             ladder: None,
+            stitches: Vec::new(),
         };
         let want = Line {
             net: "I2C_SCL".into(),

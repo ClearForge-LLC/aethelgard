@@ -192,6 +192,12 @@ pub enum EmitError {
     /// are `extract`'s.
     #[error("the capacitance ladder cannot judge the board: {}", .0.message)]
     LadderRefused(crate::extract::Refused),
+    /// `AET-WO-4430` (2): the writer's own read-back of the board it wrote
+    /// (to find its stitches, or to judge its fan-out cap) refused it by
+    /// name; its kind and path are `extract`'s. The ladder refuses by it,
+    /// never counting the rung as one that did not route.
+    #[error("the emitted board does not read back: {}", .0.message)]
+    ReadBack(crate::extract::Refused),
     /// `AET-WO-4415b`: a declared `fanout_max_um` the routed board does not
     /// meet (`FanoutUnmet`, judged as `extract`'s gate judges it), or whose
     /// covered pins the gate's own terminals refuse; its kind and id are the
@@ -326,7 +332,7 @@ impl EmitError {
             Self::ViaRingUnheld { .. } => "ViaRingUnheld",
             Self::CapacitanceOverBound { .. } => "CapacitanceOverBound",
             Self::BuckPourShort { .. } => "BuckPourShort",
-            Self::LadderRefused(r) | Self::Fanout(r) => r.kind,
+            Self::LadderRefused(r) | Self::ReadBack(r) | Self::Fanout(r) => r.kind,
             Self::Neck { kind, .. } => kind,
             Self::HseSourceNotDrawn => "HseSourceNotDrawn",
             Self::LoadCapacitorNoPart { .. } => "LoadCapacitorNoPart",
@@ -367,7 +373,7 @@ impl EmitError {
             Self::ViaRingUnheld { class, .. } => Some(class),
             Self::CapacitanceOverBound { over } => over.first().map(|(n, _, _)| n.as_str()),
             Self::BuckPourShort { short } => short.first().map(|(b, _, _, _)| b.as_str()),
-            Self::LadderRefused(r) | Self::Fanout(r) => r.id.as_deref(),
+            Self::LadderRefused(r) | Self::ReadBack(r) | Self::Fanout(r) => r.id.as_deref(),
             Self::Neck { id, .. } => Some(id),
             Self::OutlineTooSmall { reference, .. } => reference.as_deref(),
             Self::HseSourceNotDrawn => Some("mcu.hse"),
@@ -1298,6 +1304,24 @@ pub fn placement(
     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
 }
 
+/// A rung's board, or `None` where the rung did not route (its error kept
+/// in `first_error`, the ladder's refusal when no rung routes). A board its
+/// writer's read-back refused refuses the ladder by that reason
+/// ([`EmitError::ReadBack`]), never counted as a rung that did not route.
+fn rung_board(
+    result: Result<String, EmitError>,
+    first_error: &mut Option<EmitError>,
+) -> Result<Option<String>, EmitError> {
+    match result {
+        Ok(text) => Ok(Some(text)),
+        Err(e @ EmitError::ReadBack(_)) => Err(e),
+        Err(e) => {
+            first_error.get_or_insert(e);
+            Ok(None)
+        }
+    }
+}
+
 /// The capacitance ladder (`AET-WO-1314`, ruling 6982875594 D3): the board
 /// routed at each of [`crate::route::RUNGS`], each judged by `extract`'s
 /// own arithmetic on the emitted text ([`crate::extract::read`],
@@ -1408,13 +1432,9 @@ fn laddered(
         // where it did not route
         let mut judged: Vec<Option<Judged>> = Vec::new();
         for result in routed {
-            let text = match result {
-                Ok(t) => t,
-                Err(e) => {
-                    first_error.get_or_insert(e);
-                    judged.push(None);
-                    continue;
-                }
+            let Some(text) = rung_board(result, &mut first_error)? else {
+                judged.push(None);
+                continue;
             };
             let read = crate::extract::read(&text, stack).map_err(EmitError::LadderRefused)?;
             let figures: Vec<Figure> = crate::extract::bound(&read, &lines)
@@ -2708,6 +2728,28 @@ mod tests {
     }
 
     use super::*;
+
+    /// `AET-WO-4430` (2): a rung whose board its own read-back refused
+    /// refuses the ladder by that reason; a rung that did not route is kept
+    /// aside as before, the ladder's refusal only if no rung routes.
+    #[test]
+    fn a_rung_whose_board_does_not_read_back_refuses_the_ladder_by_its_reason() {
+        let refused = crate::extract::Refused {
+            kind: "BoardMalformed",
+            id: None,
+            message: "planted".into(),
+        };
+        let mut first = None;
+        assert_eq!(
+            rung_board(Err(EmitError::ReadBack(refused.clone())), &mut first),
+            Err(EmitError::ReadBack(refused))
+        );
+        assert_eq!(first, None);
+        let unrouted = EmitError::Internal("planted: not routed".into());
+        assert_eq!(rung_board(Err(unrouted.clone()), &mut first), Ok(None));
+        assert_eq!(first, Some(unrouted));
+        assert_eq!(rung_board(Ok("b".into()), &mut first), Ok(Some("b".into())));
+    }
 
     /// `AET-WO-4300j` D7: a part drawn but not fitted is `(dnp yes)` on the
     /// sheet and noted `DNP` in the BOM; a fitted one is `(dnp no)` with its
