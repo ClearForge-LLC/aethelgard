@@ -236,7 +236,10 @@ pub struct Pad {
     /// A through-hole pad's own `zone_connect`: how KiCad's fill meets it.
     /// The engine writes the declared join there, because KiCad 10.0.7's
     /// refill takes it from the pad and not from a custom rule (measured,
-    /// FEEDBACK B2); `check` requires exactly the declared one.
+    /// FEEDBACK B2); `check` requires exactly the declared one. An SMD pad
+    /// on a pour carries `Solid` (`zone_connect 2`) or `None` (`0`, a small
+    /// passive's, which the fill never joins: `pour`'s join test credits it
+    /// nothing, `AET-WO-4432` (a)).
     pub join: Option<crate::stack::Join>,
 }
 

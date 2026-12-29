@@ -470,8 +470,9 @@ pub struct Left {
 /// Why a stranded piece has no stitch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
-    /// No point in it is deep enough for the via and clear of what `fits`
-    /// tests.
+    /// No point in it is deep enough for the via, inside the plane, and
+    /// clear of other vias, tracks, plated holes, courtyards and keep-outs
+    /// (what `fits` tests; `AET-WO-4432` (5)).
     NoFit,
     /// The judges refused every point in it that fits.
     Refused,
@@ -530,7 +531,7 @@ fn notes_of(s: &Stitching) -> Vec<String> {
             let (kind, why) = match l.why {
                 Why::NoFit => (
                     "StitchUnfit",
-                    "no point in it is deep enough for the via and clear of the copper and keep-outs around it".to_string(),
+                    "no point in it is deep enough for the via, inside the plane, and clear of other vias, tracks, plated holes, courtyards and keep-outs".to_string(),
                 ),
                 Why::Refused => (
                     "StitchRefused",
