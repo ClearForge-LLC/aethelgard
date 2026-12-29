@@ -101,14 +101,24 @@ pub enum EmitError {
     DuplicateReference(String),
     #[error("`{reference}` of the power tree cannot be drawn: {why}")]
     PowerNotDrawable { reference: String, why: String },
+    /// `left`: the nets the router had not laid when it gave up
+    /// (`AET-WO-4431`, report-only), the placement search's nearest miss.
     #[error("the router cannot complete net `{net}`: {why}")]
-    Unroutable { net: String, why: String },
+    Unroutable {
+        net: String,
+        why: String,
+        left: Vec<String>,
+    },
     #[error("the router cannot complete the board: {0}")]
     BoardUnroutable(String),
     /// `AET-WO-1323` D1: a routing that did more work than
     /// [`crate::route::WORK`] allows, refused by name, never left to run.
     #[error("the router gave up on net `{net}`: {why}")]
-    RouterWorkExceeded { net: String, why: String },
+    RouterWorkExceeded {
+        net: String,
+        why: String,
+        left: Vec<String>,
+    },
     /// `AET-WO-1310` D1: a run of adjacent connected pads with no lane to the
     /// grid. Never left to chance.
     #[error("`{reference}` pads {} have no escape: no lane on which this run of adjacent connected pads reaches the grid at its width and clearance", pads.join(", "))]
@@ -301,6 +311,148 @@ pub enum EmitError {
     EnvelopeUnsupported { what: String },
     #[error("{0}")]
     Internal(String),
+    /// `AET-WO-4431` (`RUL-24` (2)): no layout the placement search tried
+    /// routes, or a refusal ended the search after one ([`End`]). That
+    /// refusal, else the nearest miss's, by its kind and path, with what was
+    /// searched: the layouts tried, the budget, and the nearest.
+    #[error("{}; {search}", .search.refusal())]
+    Searched { search: Search },
+}
+
+/// `AET-WO-4431`, ruled 2026-12-29T02:45Z: the default placement budget,
+/// in distinct layouts routed, where `board.placement_budget` is absent.
+pub const PLACEMENT_BUDGET: u32 = 4;
+
+/// What the placement search did (`AET-WO-4431`): each distinct layout it
+/// routed that did not route, in order, against its budget.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Search {
+    /// The budget, in distinct layouts routed.
+    pub budget: u32,
+    /// Whether the board declares an outline bound: without one the placer
+    /// has one layout (the seed reaches no rank), and the search tries no
+    /// other.
+    pub bounded: bool,
+    /// Every seed below this was placed (the first layout's own reseeds
+    /// included): a seed that missed the outline, or laid out a layout
+    /// already routed, was not routed.
+    pub seeds: u64,
+    pub layouts: Vec<Tried>,
+    /// What ended the search before its budget and its ceiling, if
+    /// anything did.
+    pub end: Option<End>,
+}
+
+/// What ended a placement search after a layout that did not route
+/// (`AET-WO-4431`, ruled 2026-12-29T06:4xZ).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum End {
+    /// A later layout was refused by a kind the search does not answer
+    /// with another layout (a board routed and judged, refused before
+    /// routing by its design, or refused emitting after it routed): that
+    /// refusal is the search's.
+    Refused { seed: u64, refusal: Box<EmitError> },
+    /// A later seed's placement was refused other than by missing the
+    /// outline: it is named, and the nearest miss stays the refusal.
+    Unplaced { seed: u64, refusal: Box<EmitError> },
+}
+
+/// One layout the search tried, which did not route: its routing, or its
+/// board before routing, was refused by a kind [`unrouted`] names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tried {
+    /// The seed of the canonical rank it was placed at.
+    pub seed: u64,
+    /// The nets left unrouted where the router gave up, at its rung that
+    /// left fewest (over every rung and pour step of a laddered board);
+    /// empty when its refusal names none.
+    pub left: Vec<String>,
+    /// Its refusal: the ladder's, of the first rung that did not route, for
+    /// a laddered board, which need not be the rung `left` is from.
+    pub refusal: Box<EmitError>,
+}
+
+impl Search {
+    /// The layout nearest to routing: the one that left fewest nets
+    /// unrouted, the earlier on a tie; with none naming any, the first.
+    fn nearest(&self) -> usize {
+        (0..self.layouts.len())
+            .filter(|&i| !self.layouts[i].left.is_empty())
+            .min_by_key(|&i| (self.layouts[i].left.len(), i))
+            .unwrap_or(0)
+    }
+
+    /// The search's refusal, by kind and path: a later layout's that ended
+    /// it ([`End::Refused`]), else the nearest miss's own. A search refuses
+    /// only after a layout, so there is one.
+    pub fn refusal(&self) -> &EmitError {
+        match &self.end {
+            Some(End::Refused { refusal, .. }) => refusal,
+            _ => &self.layouts[self.nearest()].refusal,
+        }
+    }
+}
+
+impl std::fmt::Display for Search {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let n = self.layouts.len();
+        if !self.bounded {
+            return write!(
+                f,
+                "the placement search tried {n} layout, which did not route or was refused before routing: without a declared outline bound the placer has one layout"
+            );
+        }
+        write!(
+            f,
+            "the placement search tried {n} distinct layout(s), which did not route or were refused before routing, of a budget of {}, and placed seeds 0 to {}",
+            self.budget,
+            self.seeds.saturating_sub(1)
+        )?;
+        for (i, l) in self.layouts.iter().enumerate() {
+            write!(f, "; layout {} (seed {}): ", i + 1, l.seed)?;
+            if l.left.is_empty() {
+                write!(f, "{}", l.refusal.kind())?;
+            } else {
+                write!(f, "{} net(s) left unrouted", l.left.len())?;
+            }
+        }
+        match &self.end {
+            Some(End::Refused { seed, refusal }) => write!(
+                f,
+                "; layout {} (seed {seed}) was refused ({}), which ends the search",
+                n + 1,
+                refusal.kind()
+            )?,
+            Some(End::Unplaced { seed, refusal }) => write!(
+                f,
+                "; seed {seed} was refused while placing ({}: {refusal}), which ends the search",
+                refusal.kind()
+            )?,
+            None if self.layouts.len() < self.budget as usize => write!(
+                f,
+                "; no other distinct layout was left below seed {}",
+                u64::from(self.budget) * crate::pcb::SEEDS_PER_LAYOUT
+            )?,
+            None => {}
+        }
+        // a nearest miss is named only by the nets a layout left
+        let k = self.nearest();
+        if let Some(l) = self.layouts.get(k).filter(|l| !l.left.is_empty()) {
+            let among = if matches!(self.end, Some(End::Refused { .. })) {
+                " among the layouts that did not route"
+            } else {
+                ""
+            };
+            write!(
+                f,
+                "; the nearest miss{among} is layout {} (seed {}), with {:?} left unrouted",
+                k + 1,
+                l.seed,
+                l.left
+            )?;
+        }
+        Ok(())
+    }
 }
 
 /// Micrometres as millimetres with three decimals, for a message.
@@ -321,6 +473,7 @@ impl EmitError {
             Self::UnknownPin { .. } => "UnknownPin",
             Self::ReservedName(_) => "ReservedName",
             Self::DuplicateReference(_) => "DuplicateReference",
+            Self::Searched { search } => search.refusal().kind(),
             Self::Unroutable { .. } | Self::BoardUnroutable(_) => "Unroutable",
             Self::PadEscapeExhausted { .. } => "PadEscapeExhausted",
             Self::RouterWorkExceeded { .. } => "RouterWorkExceeded",
@@ -384,6 +537,7 @@ impl EmitError {
             Self::FixedPartRefused { reference, .. } => Some(reference),
             Self::EnvelopeUnreachable { reference, .. } => reference.as_deref(),
             Self::EnvelopeUnsupported { .. } => Some("board.envelope"),
+            Self::Searched { search } => search.refusal().id(),
             Self::Library(_)
             | Self::BoardUnroutable(_)
             | Self::OutlineUnreachable { .. }
@@ -1065,31 +1219,136 @@ pub fn emit_moved(
     table: &PinTable,
     moves: &[crate::pcb::Move],
 ) -> Result<Emission, EmitError> {
-    let Placed {
-        parts,
-        rails,
-        stack,
-        ruled,
-        footprints,
-        outline,
-    } = place(spec, solved, table, moves)?;
-    necked(&stack, &footprints, outline)?;
-    let stack = fanned(spec, &parts, stack, &footprints, outline)?;
-    let (board, ladder) = if ruled {
-        let (board, ladder) = laddered(spec, solved, table, &stack, footprints, outline)?;
-        // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board
-        // was built at, recorded in the board, where `extract` reads them.
-        (with_ladder_record(&board, &ladder)?, Some(ladder))
-    } else {
-        let board = crate::pcb::write_placed_at(
-            &spec.project_name,
-            footprints,
-            outline,
-            &stack,
-            Some(crate::route::Rung::TODAY),
-        )?;
-        (board, None)
+    let prepared = prepare(spec, solved, table)?;
+    // `AET-WO-4431` (`RUL-24` (2)), ruled 2026-12-29T02:45Z: when no rung of
+    // a layout routes, the next distinct layout is routed, within the
+    // budget; the first is the placer's own, so a budget of 1 is today's
+    let budget = spec.board.placement_budget.unwrap_or(PLACEMENT_BUDGET);
+    let mut search = Search {
+        budget,
+        bounded: prepared.bound.is_some(),
+        seeds: 0,
+        layouts: Vec::new(),
+        end: None,
     };
+    let mut routed_layouts: Vec<(Vec<crate::sexpr::Sx>, crate::pcb::Rect)> = Vec::new();
+    let mut placed = lay(spec, &prepared, moves, None)?;
+    search.seeds = placed.seed + 1;
+    let (placed, stack, board, ladder) = loop {
+        let mut left = None;
+        // the board before routing, then routed; on every layout only a
+        // refusal of the kinds no rung's routing answers is a layout tried
+        // (ruled 2026-12-29T06:4xZ, B1 and S1)
+        let routed = necked(&placed.stack, &placed.footprints, placed.outline)
+            .and_then(|()| {
+                fanned(
+                    spec,
+                    &prepared.parts,
+                    placed.stack.clone(),
+                    &placed.footprints,
+                    placed.outline,
+                )
+            })
+            .and_then(|stack| {
+                if prepared.ruled {
+                    laddered(
+                        spec,
+                        solved,
+                        table,
+                        &stack,
+                        placed.footprints.clone(),
+                        placed.outline,
+                        &mut left,
+                    )
+                    .map(|(board, ladder)| (board, Some(ladder)))
+                } else {
+                    crate::pcb::write_placed_at(
+                        &spec.project_name,
+                        placed.footprints.clone(),
+                        placed.outline,
+                        &stack,
+                        Some(crate::route::Rung::TODAY),
+                    )
+                    .map(|board| (board, None))
+                }
+                .map(|(board, ladder)| (stack, board, ladder))
+            });
+        let refusal = match routed {
+            Ok((stack, board, ladder)) => break (placed, stack, board, ladder),
+            Err(e) if unrouted(&e) => e,
+            Err(e) => return Err(ended(search, placed.seed, e)),
+        };
+        search.layouts.push(Tried {
+            seed: placed.seed,
+            left: left.unwrap_or_else(|| left_of(&refusal).to_vec()),
+            refusal: Box::new(refusal),
+        });
+        routed_layouts.push((std::mem::take(&mut placed.footprints), placed.outline));
+        let next = if search.bounded && search.layouts.len() < budget as usize {
+            next_layout(spec, &prepared, moves, &mut search, &routed_layouts)
+        } else {
+            None
+        };
+        let Some(next) = next else {
+            return Err(EmitError::Searched { search });
+        };
+        placed = next;
+    };
+    // a board the search routed at a later layout says so
+    let searched = (!search.layouts.is_empty()).then(|| {
+        format!(
+            "PlacementSearched: layout {} (seed {}) routed, after {} distinct layout(s) that did not route or were refused before routing (seeds {}), of a budget of {budget}",
+            search.layouts.len() + 1,
+            placed.seed,
+            search.layouts.len(),
+            search
+                .layouts
+                .iter()
+                .map(|l| l.seed.to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    });
+    // belt-and-suspenders: a refusal after a later layout routed says what
+    // was searched, as one in the search does (ruled 2026-12-29T12:55Z); no
+    // shipped or planted input makes the emission of a routed board fail,
+    // so its mutant survives (FEEDBACK F5, `After`)
+    let seed = placed.seed;
+    emitted(spec, prepared, stack, board, ladder, searched).map_err(|e| ended(search, seed, e))
+}
+
+/// A refusal that ends the search ([`emit_moved`]): bare when no layout
+/// was tried before it, as at a budget of 1 and on layout 1 at any budget,
+/// so it is today's; else the search's, with what was tried.
+fn ended(mut search: Search, seed: u64, refusal: EmitError) -> EmitError {
+    if search.layouts.is_empty() {
+        return refusal;
+    }
+    search.end = Some(End::Refused {
+        seed,
+        refusal: Box::new(refusal),
+    });
+    EmitError::Searched { search }
+}
+
+/// [`emit_moved`]'s emission of its routed `board`: the ladder's record
+/// in it, the schematic, the BOM, and the notes with `searched`, the
+/// search's.
+fn emitted(
+    spec: &Specification,
+    prepared: Prepared,
+    stack: crate::stack::Stack,
+    board: String,
+    ladder: Option<Ladder>,
+    searched: Option<String>,
+) -> Result<Emission, EmitError> {
+    // `AET-WO-4310` (4), ruled D6: the rung and the pour step the board was
+    // built at, recorded in the board, where `extract` reads them.
+    let board = match &ladder {
+        Some(ladder) => with_ladder_record(&board, ladder)?,
+        None => board,
+    };
+    let Prepared { parts, rails, .. } = prepared;
     Ok(Emission {
         schematic: write_sheet(
             &spec.project_name,
@@ -1110,6 +1369,7 @@ pub fn emit_moved(
             .notes
             .iter()
             .cloned()
+            .chain(searched)
             .chain(crate::pour::stitch_notes(&board, &stack).map_err(EmitError::ReadBack)?)
             .collect(),
         board,
@@ -1168,21 +1428,104 @@ fn fanned(
 /// the router, and [`placement`] stops at (`AET-WO-1314`, ruling
 /// 6987450886).
 struct Placed {
+    stack: crate::stack::Stack,
+    footprints: Vec<crate::sexpr::Sx>,
+    outline: crate::pcb::Rect,
+    /// The seed of the canonical rank it was placed at (`AET-WO-4431`).
+    seed: u64,
+}
+
+/// The design before any placement: what every layout of the placement
+/// search shares (`AET-WO-4431`).
+struct Prepared {
     parts: Vec<Part>,
     rails: BTreeSet<String>,
     stack: crate::stack::Stack,
     /// Whether the via ring rule applies (the fabricator's tolerances are
     /// declared): the board is then routed by the capacitance ladder.
     ruled: bool,
-    footprints: Vec<crate::sexpr::Sx>,
-    outline: crate::pcb::Rect,
+    bound: Option<aethelgard_ir::board::OutlineBound>,
+}
+
+/// Whether `e` is a layout's refusal because no rung of it routes: the
+/// kinds [`crate::pcb::unroutable`] maps the router's refusals to, which
+/// the placement search answers with another layout (`AET-WO-4431`). They
+/// include the router's own final judges of what it laid (`check`,
+/// `connectivity`, `pairs`, a neck's length: `BoardUnroutable`, `Neck`),
+/// which a layout decides. A board that routed and was judged by the ladder
+/// (`CapacitanceOverBound`, `BuckPourShort`) is not one (ruled
+/// 2026-12-29T02:45Z).
+fn unrouted(e: &EmitError) -> bool {
+    matches!(
+        e,
+        EmitError::Unroutable { .. }
+            | EmitError::BoardUnroutable(_)
+            | EmitError::PadEscapeExhausted { .. }
+            | EmitError::RouterWorkExceeded { .. }
+            | EmitError::Neck { .. }
+    )
+}
+
+/// The nets a refusal says the router left unrouted (`AET-WO-4431`).
+fn left_of(e: &EmitError) -> &[String] {
+    match e {
+        EmitError::Unroutable { left, .. } | EmitError::RouterWorkExceeded { left, .. } => left,
+        _ => &[],
+    }
+}
+
+/// The next layout of the placement search (`AET-WO-4431`): the next seed,
+/// below the budget's ceiling, whose attempt places and whose footprints
+/// and outline differ from every layout already routed. Each seed placed is counted in
+/// `search.seeds`; `None` when the ceiling is reached. A seed that misses
+/// the outline is passed over, as the placer's own reseeding passes it
+/// over; any other refusal ends the search, named in it ([`End::Unplaced`],
+/// ruled 2026-12-29T06:4xZ, S2).
+fn next_layout(
+    spec: &Specification,
+    prepared: &Prepared,
+    moves: &[crate::pcb::Move],
+    search: &mut Search,
+    routed: &[(Vec<crate::sexpr::Sx>, crate::pcb::Rect)],
+) -> Option<Placed> {
+    let ceiling = u64::from(search.budget) * crate::pcb::SEEDS_PER_LAYOUT;
+    while search.seeds < ceiling {
+        let seed = search.seeds;
+        search.seeds += 1;
+        match lay(spec, prepared, moves, Some(seed)) {
+            Ok(placed)
+                if !routed
+                    .iter()
+                    .any(|(f, o)| *f == placed.footprints && *o == placed.outline) =>
+            {
+                return Some(placed);
+            }
+            Ok(_)
+            | Err(EmitError::OutlineUnreachable { .. } | EmitError::EnvelopeUnreachable { .. }) => {
+            }
+            // belt-and-suspenders: no shipped or planted input reaches this
+            // (12:55Z review): a later seed's placement is refused only by
+            // `GroundSplitRegionRefused`, which no case reaches since h2
+            // (see `lay`), `CompactionUnbounded`, compaction's check of its
+            // own termination argument, or an `Internal` no seed decides; a
+            // hand-built `Search` tests the report
+            Err(e) => {
+                search.end = Some(End::Unplaced {
+                    seed,
+                    refusal: Box::new(e),
+                });
+                return None;
+            }
+        }
+    }
+    None
 }
 
 /// Whether [`emit`] routes `spec` by the capacitance ladder (`AET-WO-1314b`):
-/// read from the specification alone, as [`place`] decides it (`ruled` is
+/// read from the specification alone, as [`prepare`] decides it (`ruled` is
 /// [`crate::stack::RingRule::of`]`(spec)` being `Some`), never from a board.
 /// Refused with the field a declared `fab_tolerances` block lacks, as
-/// [`place`] refuses it.
+/// [`prepare`] refuses it.
 pub fn ladder_runs(spec: &Specification) -> Result<bool, &'static str> {
     Ok(crate::stack::RingRule::of(spec)?.is_some())
 }
@@ -1225,18 +1568,18 @@ fn holes(spec: &Specification) -> Vec<Part> {
         .collect()
 }
 
-/// Validates, designs and places, refusing by name as [`emit`] does: the
-/// specification, the via ring rule's inputs and classes
-/// (`FabToleranceUndeclared`, `ViaRingUnheld`), the declared outline
-/// (`OutlineTooSmall`, `OutlineUnreachable`, `CompactionUnbounded`), and a
-/// declared power ground's region the placer lays out and the split refuses
+/// Validates and designs, before the placer, refusing by name as [`emit`]
+/// does: the specification, the via ring rule's inputs and classes
+/// (`FabToleranceUndeclared`, `ViaRingUnheld`), and a declared outline the
+/// parts cannot fit (`OutlineTooSmall`). [`lay`] refuses the rest: the
+/// outline (`OutlineUnreachable`, `CompactionUnbounded`), and a declared
+/// power ground's region the placer lays out and the split refuses
 /// (`GroundSplitRegionRefused`).
-fn place(
+fn prepare(
     spec: &Specification,
     solved: &SolvedTopology,
     table: &PinTable,
-    moves: &[crate::pcb::Move],
-) -> Result<Placed, EmitError> {
+) -> Result<Prepared, EmitError> {
     // `AET-WO-5105`: a part the emitter does not model computes nothing,
     // `validate` included.
     modelled(spec)?;
@@ -1262,16 +1605,40 @@ fn place(
     if let Some(b) = bound {
         crate::pcb::bound_holds(&parts, b)?;
     }
-    // `AET-WO-4415` h2: a declared power ground's region is the placer's
-    let (footprints, outline, region) = crate::pcb::placed(
-        &spec.project_name,
-        &parts,
-        &stack,
-        moves,
+    Ok(Prepared {
+        parts,
+        rails,
+        stack,
+        ruled: rule.is_some(),
         bound,
+    })
+}
+
+/// One layout of `prepared`: the placer's own (`seed` `None`, `emit`'s first) or
+/// the one attempt at `seed` (the placement search's further layouts), and
+/// a declared power ground's split on it.
+fn lay(
+    spec: &Specification,
+    prepared: &Prepared,
+    moves: &[crate::pcb::Move],
+    seed: Option<u64>,
+) -> Result<Placed, EmitError> {
+    // `AET-WO-4415` h2: a declared power ground's region is the placer's
+    let crate::pcb::Laid {
+        footprints,
+        outline,
+        region,
+        seed,
+    } = crate::pcb::placed(
+        &spec.project_name,
+        &prepared.parts,
+        &prepared.stack,
+        moves,
+        prepared.bound,
         spec.board.envelope.as_ref(),
+        seed,
     )?;
-    let mut stack = stack;
+    let mut stack = prepared.stack.clone();
     if let Some(net) = stack.power_ground.clone() {
         // belt-and-suspenders: the placer lays out only a region the split
         // admits (a strip on the west edge, the board's height and wider
@@ -1283,17 +1650,15 @@ fn place(
             .map_err(|why| EmitError::GroundSplitRegionRefused { net, why })?;
     }
     Ok(Placed {
-        parts,
-        rails,
         stack,
-        ruled: rule.is_some(),
         footprints,
         outline,
+        seed,
     })
 }
 
 /// The placed board, NOT a routed one (`AET-WO-1314`, ruling 6987450886):
-/// [`emit`]'s own placement ([`place`]) written as a `.kicad_pcb` with its
+/// [`emit`]'s own placement ([`lay`]) written as a `.kicad_pcb` with its
 /// footprints and outline and no track, via or zone. It refuses by name as
 /// [`emit`] does before routing. For a check of placement alone, which need
 /// not pay for routing (the capacitance ladder routes a board with the
@@ -1303,7 +1668,7 @@ pub fn placement(
     solved: &SolvedTopology,
     table: &PinTable,
 ) -> Result<String, EmitError> {
-    let p = place(spec, solved, table, &[])?;
+    let p = lay(spec, &prepare(spec, solved, table)?, &[], None)?;
     crate::pcb::write_placed_at(&spec.project_name, p.footprints, p.outline, &p.stack, None)
 }
 
@@ -1345,6 +1710,7 @@ fn laddered(
     stack: &crate::stack::Stack,
     footprints: Vec<crate::sexpr::Sx>,
     outline: crate::pcb::Rect,
+    nearest_left: &mut Option<Vec<String>>,
 ) -> Result<(String, Ladder), EmitError> {
     let lines = match crate::extract::lines(spec, solved, table) {
         Ok(lines) => lines,
@@ -1400,7 +1766,7 @@ fn laddered(
     let mut nearest: Option<((i128, i128), Vec<BuckCopper>)> = None;
     let mut today: Option<Choice> = None;
     for step in 0..=steps {
-        // placed once ([`place`]); each rung routed on its own thread, its
+        // placed once ([`lay`]); each rung routed on its own thread, its
         // result kept at its index, so the choice is the rungs' order whatever
         // the timing
         let routed: Vec<Result<String, EmitError>> = std::thread::scope(|scope| {
@@ -1435,6 +1801,14 @@ fn laddered(
         // where it did not route
         let mut judged: Vec<Option<Judged>> = Vec::new();
         for result in routed {
+            // `AET-WO-4431`: the rung that left fewest nets unrouted, the
+            // layout's own nearest miss (report-only)
+            if let Err(e) = &result {
+                let left = left_of(e);
+                if !left.is_empty() && nearest_left.as_ref().is_none_or(|n| left.len() < n.len()) {
+                    *nearest_left = Some(left.to_vec());
+                }
+            }
             let Some(text) = rung_board(result, &mut first_error)? else {
                 judged.push(None);
                 continue;

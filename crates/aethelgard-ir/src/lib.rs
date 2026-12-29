@@ -191,7 +191,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// Version 37 (`AET-WO-4415e`) adds `power.ground_split`, a power ground
 /// joined to `GND` by one declared tie, which `extract`'s supply gate reads
 /// as the power ground (`spike/4415/DESIGN.md` §1). `AET-WO-4423` B added
-/// `power.port_budgets` at 37 with no bump, optional and conservative.
+/// `power.port_budgets` at 37 with no bump, optional and conservative, and
+/// `AET-WO-4431` added `board.placement_budget` at 37 with no bump, as
+/// `AET-WO-1325` added `board.envelope`.
 /// Each version's changes are a row of [`versions::CHANGES`], which a bump
 /// writes by hand (`AET-WO-1215`); a test fails when the last row is not this.
 pub const SPECIFICATION_SCHEMA_VERSION: u32 = 37;
@@ -1668,6 +1670,10 @@ pub enum IrValidationError {
     ClearanceNotBelowReliefGap { path: String, value: u32, gap: u32 },
     #[error("`{path}` is {value} um; an outline bound is from 1 to {max} um (`AET-WO-1313`)")]
     OutlineBound { path: String, value: u32, max: u32 },
+    #[error(
+        "`board.placement_budget` is {value}; a placement budget is from 1 to {max} layouts (`AET-WO-4431`)"
+    )]
+    PlacementBudget { value: u32, max: u32 },
     #[error("`{path}` is {value} um; this engine builds only {required} um vias")]
     UnsupportedViaRule {
         path: String,
@@ -2666,6 +2672,7 @@ impl IrValidationError {
             Self::ClearanceNotBelowReliefGap { .. } => "ClearanceNotBelowReliefGap",
             Self::UnsupportedViaRule { .. } => "UnsupportedViaRule",
             Self::OutlineBound { .. } => "OutlineBound",
+            Self::PlacementBudget { .. } => "PlacementBudget",
             Self::ClassBelowMinimum { .. } => "ClassBelowMinimum",
             Self::ClassAboveMaximum { .. } => "ClassAboveMaximum",
             Self::ViaRingUnderRules { .. } => "ViaRingUnderRules",
@@ -2900,6 +2907,7 @@ impl IrValidationError {
             | Self::ClearanceNotBelowReliefGap { .. }
             | Self::UnsupportedViaRule { .. }
             | Self::OutlineBound { .. }
+            | Self::PlacementBudget { .. }
             | Self::ClassBelowMinimum { .. }
             | Self::ClassAboveMaximum { .. }
             | Self::InvalidIdentifier { .. }
@@ -3082,6 +3090,7 @@ impl IrValidationError {
     /// `i2c_buses[0].sda.net`.
     pub fn path(&self) -> Option<&str> {
         match self {
+            Self::PlacementBudget { .. } => Some("board.placement_budget"),
             Self::PartNotModelled(_) => Some("mcu.part"),
             Self::PinDevice(r) => Some(&r.path),
             Self::Radio(r) => Some(&r.path),
