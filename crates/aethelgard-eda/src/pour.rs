@@ -1135,7 +1135,9 @@ mod tests {
             },
             corner_nm: 0,
             drill_nm: None,
-            join: None,
+            // a pad the pour joins solid, as the emitter writes one that is
+            // not a small passive's (`AET-WO-4432` (a))
+            join: Some(crate::stack::Join::Solid),
         };
         let part = |r: &str, pads| Part {
             rotation: 0,
@@ -1329,6 +1331,45 @@ mod tests {
     /// so none fits: the piece gets no stitch, and the finder says so, as
     /// unfit. (With `fits` blind to the keep-out, the judges would refuse
     /// each point instead: another reason, so that mutant is caught too.)
+    /// `AET-WO-4432` (a): a pad of the pour's net in a stranded piece joins
+    /// it only if KiCad's fill joins the pad: a solid one does, so the piece
+    /// is neither stitched nor reported; one with no solid join (a small
+    /// passive's, `zone_connect 0`) does not, so the piece is still the
+    /// finder's (here reported, since the judges refuse a board whose planted
+    /// pad joins nothing).
+    #[test]
+    fn a_pad_joins_a_piece_only_if_the_fill_joins_the_pad() {
+        let (board, routed) = walled(false);
+        let with = super::stitching(&board, &routed, &[]);
+        let [v] = with.vias.as_slice() else {
+            panic!("{with:?}");
+        };
+        let planted = |join| {
+            let (mut board, routed) = walled(false);
+            let at = (v.at.0 + 1_500_000, v.at.1);
+            board.parts.push(Part {
+                rotation: 0,
+                reference: "C1".into(),
+                pads: vec![Pad {
+                    number: "2".into(),
+                    net: Some("GND".into()),
+                    rect: Rect::point(at.0, at.1).grow(250_000),
+                    corner_nm: 0,
+                    drill_nm: None,
+                    join,
+                }],
+                courtyard: Vec::new(),
+                keepouts: Vec::new(),
+                inner_keepouts: Vec::new(),
+            });
+            super::stitching(&board, &routed, &[])
+        };
+        let solid = planted(Some(crate::stack::Join::Solid));
+        assert!(solid.vias.is_empty() && solid.left.is_empty(), "{solid:?}");
+        let unjoined = planted(None);
+        assert_eq!(unjoined.vias.len() + unjoined.left.len(), 1, "{unjoined:?}");
+    }
+
     /// `AET-WO-4432` (3): a board whose read-back the reader refuses has
     /// its notes refused by the reader's own reason, never passed with none.
     #[test]
