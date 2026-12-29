@@ -509,11 +509,14 @@ pub fn parse_ladder_record(text: &str) -> Result<(usize, Option<usize>), String>
     let rung = num(r)
         .filter(|r| *r < crate::route::RUNGS.len())
         .ok_or_else(bad)?;
+    // the ladder's steps are 0 (today's routing) to `POUR_STEPS.len()`, step
+    // k pricing at `POUR_STEPS[k - 1]` (`route::Rung::pour_step`): each is a
+    // step a board may be recorded at (`AET-WO-4432`, the last was refused)
     let step = match s {
         "none" => None,
         n => Some(
             num(n)
-                .filter(|n| *n < crate::route::POUR_STEPS.len())
+                .filter(|n| *n <= crate::route::POUR_STEPS.len())
                 .ok_or_else(bad)?,
         ),
     };
@@ -3211,10 +3214,30 @@ mod ladder_record_4310 {
             parse_ladder_record(&format!("{LADDER_RECORD} rung 0 pour_step none")),
             Ok((0, None))
         );
+        // the ladder's last step, which it tries and records, and the square
+        // each step prices, as `emit` and `extract` report it (`AET-WO-4432`)
+        let squares: Vec<_> = (0..=crate::route::POUR_STEPS.len() + 1)
+            .map(crate::route::pour_square_permille)
+            .collect();
+        assert_eq!(
+            squares,
+            [
+                None,
+                Some(1_000),
+                Some(1_250),
+                Some(1_500),
+                Some(1_750),
+                None
+            ]
+        );
+        assert_eq!(
+            parse_ladder_record(&format!("{LADDER_RECORD} rung 7 pour_step 4")),
+            Ok((7, Some(4)))
+        );
         for bad in [
             "".to_owned(),
             format!("{LADDER_RECORD} rung 8 pour_step 0"),
-            format!("{LADDER_RECORD} rung 7 pour_step 4"),
+            format!("{LADDER_RECORD} rung 7 pour_step 5"),
             format!("{LADDER_RECORD} rung 07 pour_step 1"),
             format!("{LADDER_RECORD} rung 7 pour_step 1 extra"),
             format!("{LADDER_RECORD} rung -1 pour_step 1"),
