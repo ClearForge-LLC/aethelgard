@@ -123,10 +123,15 @@ pub fn part(fp: &strict::Node<'_>) -> Result<Part, String> {
                 // `AET-WO-4300k` (a): a pad on a thermal pour may carry its
                 // own solid join, which `pour` reads; nothing else judges it.
                 // `0`: a small passive the pour does not join at all. None:
-                // the zone's own connection (`AET-WO-4433` (1)), which is
-                // KiCad's default, a relief, on every board the bound reads,
-                // since `extract` refuses a zone's `connect_pads` and a
-                // footprint's `zone_connect` as `UnmodelledCopper`.
+                // the zone's own connection (`AET-WO-4433` (1)), read as
+                // KiCad's default, a relief. `extract` refuses a zone's
+                // `connect_pads` and a footprint's `zone_connect` as
+                // `UnmodelledCopper`, so on every board it reads that is
+                // exact. `check drc`'s direct reads of this reader (its
+                // stitches and its power gate) do not refuse them, so there an
+                // absent setting may stand for another connection; it is
+                // harmless, since `pour`'s join test credits only a solid
+                // SMD pad and a relief credits nothing (`#579`'s review, N2).
                 let join = match one(&pad, "zone_connect")?.map(|z| (z.arg(1), z.arg(2))) {
                     None => Some(crate::stack::Join::Relief),
                     Some((Some("0"), None)) => None,

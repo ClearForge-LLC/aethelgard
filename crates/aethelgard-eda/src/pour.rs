@@ -161,6 +161,15 @@ fn nearest(p: (i64, i64), mine: (i64, i64), others: &[(i64, i64)]) -> bool {
 /// The cells of `layer` a fill of `fill_net` may hold, each clear of every
 /// obstacle the module's doc names grown by `extra` more (half the fill's
 /// minimum width for the flood's `core`, none for `full`).
+///
+/// Another `F.Cu` pour's zone is not drawn here as foreign copper, though
+/// the finder runs on every `F.Cu` pour (`AET-WO-4433` (3)). That holds
+/// because a stack pours only `GND` (`Stack::of`'s outer-layer pour) and,
+/// on a split ground, `GND` and the power ground (`stack::beside_gnd`),
+/// whose zones `route::read` holds to the split's regions exactly, and
+/// those lie apart by the clearance on every layer. A stack that pours two
+/// nets over one area would need that zone drawn here first (`#579`'s
+/// review, N1).
 fn raster(
     board: &Board,
     routed: &Routed,
