@@ -199,6 +199,9 @@ pub fn read(bytes: &[u8]) -> Result<Gerber, String> {
     let (mut multi, mut region, mut contour) = (false, false, Vec::<Point>::new());
     let mut component: Option<String> = None;
     let (mut format, mut unit, mut polarity, mut ended) = (false, false, false, false);
+    // Whether the file defines KiCad's `RoundRect` macro, before any
+    // aperture that uses it (the review of #583, N2).
+    let mut macro_defined = false;
     let mut i = 0;
     while i < lines.len() {
         let (n, line) = (i + 1, lines[i]);
@@ -253,6 +256,7 @@ pub fn read(bytes: &[u8]) -> Result<Gerber, String> {
                 if lines.get(i..end) != Some(&ROUND_RECT[..]) {
                     return Err(bad("the RoundRect macro is not KiCad 10.0.7's"));
                 }
+                macro_defined = true;
                 i = end;
             }
             _ if line.starts_with("G04 ") && line.ends_with('*') => {}
@@ -262,6 +266,15 @@ pub fn read(bytes: &[u8]) -> Result<Gerber, String> {
                 }
                 if let Some(def) = line.strip_prefix("%ADD").and_then(|l| l.strip_suffix("*%")) {
                     let (d, ap) = aperture(def).map_err(|m| bad(&m))?;
+                    if !macro_defined
+                        && def
+                            .trim_start_matches(|c: char| c.is_ascii_digit())
+                            .starts_with("RoundRect,")
+                    {
+                        return Err(bad(
+                            "a RoundRect aperture, and the file defines no RoundRect macro before it",
+                        ));
+                    }
                     if aps.insert(d, ap).is_some() {
                         return Err(bad("an aperture defined twice"));
                     }
@@ -627,6 +640,16 @@ mod tests {
         unlike(whole.replace('\n', "\r\n"), "not ASCII lines");
         unlike(whole.trim_end().to_owned(), "not ASCII lines");
         unlike(whole.replacen("M02*\n", "", 1), "does not end with M02");
+        let defined = format!("%AMRoundRect*\n{}\n", ROUND_RECT.join("\n"));
+        assert_eq!(whole.matches(&defined).count(), 1);
+        unlike(
+            whole.replacen(&defined, "", 1).replacen(
+                "M02*\n",
+                "%ADD10RoundRect,0.100000X-0.500000X0.300000X-0.500000X-0.300000X0.500000X-0.300000X0.500000X0.300000X0*%\nM02*\n",
+                1,
+            ),
+            "defines no RoundRect macro before it",
+        );
         unlike(
             whole.replacen(ROUND_RECT[0], "0 changed*", 1),
             "not KiCad 10.0.7's",

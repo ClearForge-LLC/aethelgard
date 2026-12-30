@@ -303,7 +303,27 @@ fn without_new_judged(held: &str, manifest: &str) -> String {
         return manifest.to_owned();
     }
     let body = &lines[start + 1..end];
-    if body.iter().any(|l| !l.starts_with("    \"")) {
+    // Each line one `"file": "judge"` entry, as `to_vec_pretty` writes it,
+    // a comma after each but the last; any other value is no `judged` block
+    // (the review of #583, N1).
+    let entry = |k: usize, l: &str| {
+        let comma = k + 1 < body.len();
+        let Some(pair) = l.strip_prefix("    \"") else {
+            return false;
+        };
+        let pair = if comma {
+            pair.strip_suffix(',')
+        } else {
+            Some(pair)
+        };
+        pair.is_some_and(|p| {
+            serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&format!(
+                "{{\"{p}}}"
+            ))
+            .is_ok_and(|m| m.len() == 1 && m.values().all(serde_json::Value::is_string))
+        })
+    };
+    if body.is_empty() || !body.iter().enumerate().all(|(k, l)| entry(k, l)) {
         return manifest.to_owned();
     }
     let mut out: Vec<&str> = lines[..start - 1].to_vec();
@@ -816,6 +836,19 @@ mod tests {
         ] {
             assert_ne!(text, &derived, "{what}");
             assert!(!alike(&held, text), "{what}");
+        }
+        // Only strings, one to a line, a comma after each but the last
+        // (the review of #583, N1).
+        for body in [
+            "    \"b.drl\": 1\n",
+            "    \"b.drl\": null\n",
+            "    \"b.drl\": [\"x\"]\n",
+            "    \"b.drl\": \"x\", \"b.elf\": \"y\"\n",
+            "    \"b.drl\": \"x\"\n    \"b.elf\": \"y\"\n",
+            "    \"b.drl\": \"x\",\n",
+            "",
+        ] {
+            assert!(!alike(&held, &block("  },", body, "  }")), "{body:?}");
         }
         let nested = "    \"b.drl\": {\n      \"x\": \"y\"\n    }\n";
         assert!(

@@ -261,25 +261,26 @@ fn polarity(layer: &str) -> &'static str {
     }
 }
 
-fn function(layer: &str) -> &'static str {
+fn function(layer: &str) -> Result<&'static str, String> {
     match layer {
-        "F.Mask" => "Soldermask,Top",
-        "B.Mask" => "Soldermask,Bot",
-        "F.Paste" => "Paste,Top",
-        "B.Paste" => "Paste,Bot",
-        "F.SilkS" => "Legend,Top",
-        _ => "Legend,Bot",
+        "F.Mask" => Ok("Soldermask,Top"),
+        "B.Mask" => Ok("Soldermask,Bot"),
+        "F.Paste" => Ok("Paste,Top"),
+        "B.Paste" => Ok("Paste,Bot"),
+        "F.SilkS" => Ok("Legend,Top"),
+        "B.SilkS" => Ok("Legend,Bot"),
+        _ => Err(format!("no judge reads the {layer} Gerber")),
     }
 }
 
 /// The paste or mask judge for `layer` (`F.Mask`, `B.Paste`, …): every pad
 /// that carries it has its one opening and no other mark is on the file.
 pub fn openings(fps: &[Footprint], layer: &str, file: &Gerber) -> Result<(), String> {
-    if file.function != function(layer) {
+    let want = function(layer)?;
+    if file.function != want {
         return Err(format!(
-            "the {layer} Gerber is `{}`, not `{}`",
-            file.function,
-            function(layer)
+            "the {layer} Gerber is `{}`, not `{want}`",
+            file.function
         ));
     }
     if file.polarity != polarity(layer) {
@@ -476,11 +477,11 @@ fn within(p: Point, poly: &[Point]) -> bool {
 /// region clear of every opening `mask` holds (that side's mask file, which
 /// [`openings`] has matched to pads). One-way; see [the module](self).
 pub fn silk(layer: &str, file: &Gerber, mask: &[Flash]) -> Result<(), String> {
-    if file.function != function(layer) {
+    let want = function(layer)?;
+    if file.function != want {
         return Err(format!(
-            "the {layer} Gerber is `{}`, not `{}`",
-            file.function,
-            function(layer)
+            "the {layer} Gerber is `{}`, not `{want}`",
+            file.function
         ));
     }
     if file.polarity != polarity(layer) {
@@ -747,6 +748,19 @@ mod tests {
         refused(
             "G75*\nG03*\nX0Y-2000000D02*\nX0Y-2000000I0J1000000D01*\nG01*\n",
             &mm1,
+        );
+        // A layer no judge reads is refused, never taken for another
+        // (the review of #583, N2).
+        for layer in ["F.Cu", "B.Silkscreen", "Edge.Cuts"] {
+            let e = silk(layer, &legend(""), &mm1).unwrap_err();
+            assert_eq!(e, format!("no judge reads the {layer} Gerber"));
+            let e = openings(&[], layer, &legend("")).unwrap_err();
+            assert_eq!(e, format!("no judge reads the {layer} Gerber"));
+        }
+        passes("", &mm1);
+        assert_eq!(
+            silk("B.SilkS", &legend(""), &mm1).unwrap_err(),
+            "the B.SilkS Gerber is `Legend,Top`, not `Legend,Bot`"
         );
         // A region wholly inside a rectangular opening, off its centre.
         refused(
