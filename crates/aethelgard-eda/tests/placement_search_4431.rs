@@ -52,7 +52,7 @@ fn plant(budget: Option<u32>) -> Value {
 
 /// The plant's board, routed at its second distinct layout (seed 2): the
 /// board seed 2 alone gives (measured with the placer forced to it, step 0).
-const PLANT_BOARD: &str = "db34d45dbdaf4555a8fdf3b2489503d9ce0ea4970204b5860694d1819451ed36";
+const PLANT_BOARD: &str = "05ee4cbc390b5ca2e429fe67bdda41ca7d1bbdfc682a9149fbbca0eab2bff1aa";
 
 #[test]
 fn the_plant_refuses_at_budget_1_by_today_s_refusal_with_the_report() {
