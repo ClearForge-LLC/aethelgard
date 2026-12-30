@@ -27,17 +27,19 @@ Each is named by the 2026-11-30 audit's finding id, with the row that owns it. N
   - I6, radio modules into `SolvedTopology` (ir, cli); I11, the legacy `SolvedTopology` compatibility arms, `mcu.hse_hz` (ir);
   - V11, the panic hook located by the ELF's own symbol (cli foreign).
 - **V3's remainder, the guarded twin** (Tviburi): it is in the engine, and every Renode verdict names its twin, but no board opts into it yet, so every such verdict says `twin: stock` (`AET-WO-4417`, `AET-WO-4420` FEEDBACK).
+- **D2, the ordered board's verdict:** the verdict behind Sentinel-01's ordered package is not committed, and the committed ELF is not the ELF that was ordered (`fab/sentinel-01-bench/BENCH.md:5`). Owner: `AET-WO-1804`.
+- **D4, the quickstart stops short of `verify`:** the README's quickstart reaches ERC, DRC and a refused `solve`, but not `verify`, which is documented in `crates/aethelgard-cli/README.md`. Owner: `AET-WO-1804`.
 
-**Not yet published.** The snapshot is the merge commit of `AET-WO-1803`'s bump PR, so its hash is not known before that merge. Until this checklist names it, the checklist is not ready to run.
+**The snapshot is `0cba84609c59fb761b9993af60fcaded5a0b5c2d`**, the merge of `AET-WO-1803`'s bump (#582), where CI passed. This checklist is ready to run.
 
 Run this from your own workstation, never Furnace, with your own crates.io token. `docs/releasing.md` is the procedure behind each step, and `AET-WO-1803` prepared it. Each command is followed by what it should print.
 
 ## 0. Before you start
 
 - **The commit.**
-  0.4.0 is the snapshot `<snapshot>`, the merge of `AET-WO-1803`'s bump, where CI passed. Its hash is written here when that PR merges. `main` moves on past it, to `0.5.0-dev`, so publish from that commit, never from `main`. Read this checklist from `main`, but run every command below in a checkout of `<snapshot>`.
-  1. Run `git fetch origin && git checkout <snapshot> && git status`. It should say `HEAD detached at` the snapshot's short hash, then `nothing to commit, working tree clean`.
-  2. Run `git log -1 --format=%H`. It should print `<snapshot>` in full.
+  0.4.0 is the snapshot `0cba84609c59fb761b9993af60fcaded5a0b5c2d`, the merge of `AET-WO-1803`'s bump, where CI passed. Its hash is written here when that PR merges. `main` moves on past it, to `0.5.0-dev`, so publish from that commit, never from `main`. Read this checklist from `main`, but run every command below in a checkout of `0cba84609c59fb761b9993af60fcaded5a0b5c2d`.
+  1. Run `git fetch origin && git checkout 0cba84609c59fb761b9993af60fcaded5a0b5c2d && git status`. It should say `HEAD detached at` the snapshot's short hash, then `nothing to commit, working tree clean`.
+  2. Run `git log -1 --format=%H`. It should print `0cba84609c59fb761b9993af60fcaded5a0b5c2d` in full.
   3. Run `grep -m1 '^version' Cargo.toml`. It should print `version = "0.4.0"`. **If it prints anything else, `-dev` included, stop:** you are not on the snapshot, and a `-dev` version is never published (`docs/releasing.md`).
 - **The token,** made on crates.io under Account Settings, API Tokens:
   - scope `publish-update` only. **No crate is new in 0.4.0:** all eleven answered 200 on crates.io on 2026-12-29, so `publish-new` is not needed;
@@ -96,7 +98,7 @@ The second command should print `aethelgard 0.4.0 (commit unknown)`. A crates.io
 /tmp/aethelgard-0.4.0/bin/aethelgard validate < examples/sentinel-03.json; echo "exit $?"
 ```
 
-Run it in the `<snapshot>` checkout, whose `examples/sentinel-03.json` is specification 37, which 0.4.0 reads. It should print one JSON line starting `{"ok":true,"project_name":"sentinel-03",`, then `exit 0`.
+Run it in the `0cba84609c59fb761b9993af60fcaded5a0b5c2d` checkout, whose `examples/sentinel-03.json` is specification 37, which 0.4.0 reads. It should print one JSON line starting `{"ok":true,"project_name":"sentinel-03",`, then `exit 0`.
 
 Off the engine image, a command that runs no tool works, as `validate` does. Every tool subcommand (KiCad, ngspice, Renode, Kani) refuses a host whose tools do not hash, file for file, to the pinned image's, as `ToolUnbound`, exit 4 (`AET-WO-4420`). That is by design: use the engine image by its digest for those, as the README says.
 
