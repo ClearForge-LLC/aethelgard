@@ -904,7 +904,7 @@ fn csv_field(s: &str, always: bool) -> String {
 /// KiCad's rotation, in degrees as it prints them (`-90.000000`), normalised
 /// to 0 up to but not including 360, counter-clockwise as both KiCad and
 /// JLCPCB count it; whole degrees print without a fraction (`270`).
-fn rotation(kicad: &str) -> Option<String> {
+pub(crate) fn rotation(kicad: &str) -> Option<String> {
     const MICRO: i128 = 1_000_000;
     let (negative, digits) = match kicad.strip_prefix('-') {
         Some(d) => (true, d),

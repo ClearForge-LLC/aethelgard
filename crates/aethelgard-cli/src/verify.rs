@@ -2704,6 +2704,7 @@ pub fn verify(
         spec: &spec,
         spec_sha256: &spec_sha256,
         topology: &topology,
+        table: &table,
         board: root.join(&pcb),
         board_sha256: board_file(&pcb),
         elf: scratch.tool.join("firmware.elf"),
@@ -2728,6 +2729,9 @@ struct Tail<'a> {
     spec: &'a aethelgard_ir::Specification,
     spec_sha256: &'a str,
     topology: &'a aethelgard_ir::SolvedTopology,
+    /// The pin table it was solved against: `check speeds` reads it before a
+    /// package is written ([`speeds_precondition`]).
+    table: &'a aethelgard_ir::PinTable,
     /// The generated board and ELF in `verify`'s scratch, and the board's
     /// generated sha256.
     board: PathBuf,
@@ -2808,7 +2812,14 @@ fn conclude(report: &mut Report, fab_mode: Option<&FabMode>, t: &Tail<'_>) -> Re
         let outcome = report.outcome.clone();
         let short = coverage(t.spec, t.topology, t.seeded, Some(&outcome));
         let pre = preconditions(report, t.harnesses, short, t.ready_gap);
-        package(report, mode, &bound, &scenarios, &pre)?;
+        package(
+            report,
+            mode,
+            &bound,
+            (t.topology, t.table),
+            &scenarios,
+            &pre,
+        )?;
         if let Some(f) = report.fab.as_mut() {
             f.preconditions = pre;
         }
@@ -2918,6 +2929,49 @@ fn not_packaged(report: &mut Report, mode: &FabMode, gap: Option<&str>) {
     report.against_fab = against;
 }
 
+/// `check speeds`, a precondition of writing a package (`AET-WO-4434`, ruled
+/// (c), 2026-12-30T00:30Z): under `--fab-out` (with or without `--rebind`)
+/// a specification it fails, or cannot judge, writes no package. The
+/// refusal is `SpeedsFailed` under `fab`, naming each line, exit 2, as a
+/// stand-in's is; it is not a gate of [`GATES`], so the verdict line the
+/// manifest hashes does not move. `--against-fab` writes nothing and is not
+/// refused here.
+fn speeds_precondition(
+    mode: &FabMode,
+    failed: impl FnOnce() -> Result<Vec<String>, (crate::Refusal, u8)>,
+) -> Result<(), crate::run::Stop> {
+    if matches!(mode, FabMode::Compare(_)) {
+        return Ok(());
+    }
+    let stop = |code: u8, message: String| crate::run::Stop {
+        code,
+        kind: "SpeedsFailed",
+        id: Some("fab".to_owned()),
+        message,
+    };
+    // A table that does not load is the engine's fault, exit 70, and is
+    // given as `check speeds` gives it; a topology it cannot judge, exit 2.
+    let failed = failed().map_err(|(r, code)| {
+        stop(
+            code,
+            format!(
+                "no package: `check speeds` cannot judge the specification ({}: {})",
+                r.error.kind, r.error.message
+            ),
+        )
+    })?;
+    if failed.is_empty() {
+        return Ok(());
+    }
+    Err(stop(
+        EXIT_INVALID_SPEC,
+        format!(
+            "no package: `check speeds` fails on {}; run `aethelgard check speeds` on the specification for its figures",
+            failed.join(", ")
+        ),
+    ))
+}
+
 /// The package, once every gate has passed: derived, named in `report.fab`,
 /// then written into `--fab-out` (the manifest last) or compared with
 /// `--against-fab`. A failed run writes nothing and says so. A refusal
@@ -2926,6 +2980,7 @@ fn package(
     report: &mut Report,
     mode: &FabMode,
     bound: &fab::Bound<'_>,
+    solved: (&aethelgard_ir::SolvedTopology, &aethelgard_ir::PinTable),
     scenarios: &[fab::Scenario],
     preconditions: &[fab::Precondition],
 ) -> Result<(), ExitCode> {
@@ -2952,6 +3007,8 @@ fn package(
             EXIT_INTERNAL,
         ));
     }
+    speeds_precondition(mode, || crate::speeds::failed(solved.0, solved.1, None))
+        .map_err(crate::stopped)?;
     let exported = fab::derive(bound).map_err(crate::stopped)?;
     // The verdict as a call without the fab flags prints it.
     let line = serde_json::to_string(&*report).map_err(|e| {
@@ -2966,6 +3023,7 @@ fn package(
             scenarios,
             preconditions,
             verdict_line: &line,
+            judged: &exported.judged,
         },
         &exported.files,
     );
@@ -3560,6 +3618,106 @@ fn proof_and_boot_gates(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `AET-WO-4434`, `check speeds` ruled (c): every specification in
+    /// `examples/` that solves passes `check speeds` today, so the
+    /// precondition refuses none of them (`sentinel-02-bench-hse8` draws no
+    /// board, so `--fab-out` refuses it first, as `DrawsNoBoard`); a line planted above its speed's
+    /// `fmax` refuses `--fab-out`, written or re-bound, as `SpeedsFailed`
+    /// under `fab`, naming the line; `--against-fab` writes nothing and is not
+    /// refused; and `package` asks before it derives a byte.
+    #[test]
+    fn a_package_is_written_only_for_a_specification_check_speeds_passes() {
+        let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let mut passed = Vec::new();
+        let mut s01 = None;
+        for entry in std::fs::read_dir(&examples).unwrap() {
+            let path = entry.unwrap().path();
+            let Ok((spec, sha)) = crate::read_spec(Some(&path)) else {
+                continue;
+            };
+            let Ok((topology, table)) = crate::solve_spec(&spec, &sha) else {
+                continue;
+            };
+            assert_eq!(
+                crate::speeds::failed(&topology, &table, None).ok(),
+                Some(Vec::new()),
+                "{}",
+                path.display()
+            );
+            passed.push(path.file_name().unwrap().to_string_lossy().into_owned());
+            if spec.project_name == "sentinel-01-bench" {
+                s01 = Some((topology, table));
+            }
+        }
+        passed.sort();
+        assert_eq!(
+            passed,
+            [
+                "sentinel-01-ext-bmp581.json",
+                "sentinel-01-minimal.json",
+                "sentinel-01.json",
+                "sentinel-02-bench-hse8.json",
+                "sentinel-02-bench.json",
+                "sentinel-03.json",
+            ]
+        );
+        let (topology, table) = s01.unwrap();
+        let write = FabMode::Write("out".into());
+        let rebind = FabMode::Rebind {
+            out: "out".into(),
+            committed: "committed".into(),
+        };
+        let real = || crate::speeds::failed(&topology, &table, None);
+        speeds_precondition(&write, real).unwrap();
+        // The solve validates every stored speed against the table, so the
+        // plant is the table judged: SCK's pin listed as fed from VBAT, at
+        // note 2's limit lowered to 1 Hz.
+        let mut planted = aethelgard_ir::speeds::table().unwrap().clone();
+        let sck = topology
+            .assignments
+            .values()
+            .find(|a| a.signal == "SPI1_SCK")
+            .unwrap();
+        planted.vbat_pins.push(sck.pin.clone());
+        planted.vbat_fmax_hz = 1;
+        let lowered = || crate::speeds::failed(&topology, &table, Some(&planted));
+        for mode in [&write, &rebind] {
+            let e = speeds_precondition(mode, lowered).unwrap_err();
+            assert_eq!(
+                (e.kind, e.id.as_deref(), e.code),
+                ("SpeedsFailed", Some("fab"), EXIT_INVALID_SPEC)
+            );
+            assert!(
+                e.message.starts_with(&format!(
+                    "no package: `check speeds` fails on {} (SPI1_SCK on ",
+                    sck.pin
+                )),
+                "{}",
+                e.message
+            );
+        }
+        speeds_precondition(&FabMode::Compare("against".into()), lowered).unwrap();
+        // A table it cannot judge against refuses the same way, by its kind.
+        let unjudged = || {
+            Err((
+                crate::Refusal::new("Planted", None, "planted".to_owned()),
+                70,
+            ))
+        };
+        let e = speeds_precondition(&write, unjudged).unwrap_err();
+        assert_eq!((e.kind, e.code), ("SpeedsFailed", 70));
+        assert!(
+            e.message
+                .ends_with("cannot judge the specification (Planted: planted)"),
+            "{}",
+            e.message
+        );
+        let src = include_str!("verify.rs");
+        let body = &src[src.find("\nfn package(").unwrap()..];
+        let body = &body[..body.find("\n}\n").unwrap()];
+        assert!(body.find("speeds_precondition(").unwrap() < body.find("fab::derive(").unwrap());
+    }
 
     /// `AET-WO-4429` (review B1): `verify`'s own refusal keeps the exit-70
     /// contract through the real printer: its JSON on stdout and its own
@@ -5239,6 +5397,7 @@ mod tests {
             spec: &spec,
             spec_sha256: &spec_sha256,
             topology: &topology,
+            table: &table,
             board: scratch.join("board.kicad_pcb"),
             board_sha256: "",
             elf: scratch.join("firmware.elf"),
@@ -5322,6 +5481,32 @@ mod tests {
         assert!(
             !out.exists(),
             "a package without its built lines is never written"
+        );
+        // `AET-WO-4434`, `check speeds` ruled (c): a passing run whose
+        // specification `check speeds` cannot judge writes no package, and
+        // stops with `SpeedsFailed`'s code, 2, before the export's own.
+        let mut unjudged = topology.clone();
+        for c in unjudged.spi_controllers.values_mut() {
+            c.achieved_max_hz += 1;
+        }
+        let speeds = Tail {
+            topology: &unjudged,
+            board: tail.board.clone(),
+            elf: tail.elf.clone(),
+            ..tail
+        };
+        let mut gates = gate("pass");
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
+        let mut report = fresh(gates);
+        let refused = conclude(&mut report, Some(&FabMode::Write(out.clone())), &speeds)
+            .expect_err("refused before any package");
+        assert_eq!(
+            format!("{refused:?}"),
+            format!("{:?}", ExitCode::from(EXIT_INVALID_SPEC))
+        );
+        assert!(
+            !out.exists(),
+            "no package for a specification check speeds cannot judge"
         );
         // `AET-WO-4418` V4: under `--against-fab` readiness is judged and not
         // refused on; its first gap is the last precondition row and the

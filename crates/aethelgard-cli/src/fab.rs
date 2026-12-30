@@ -135,6 +135,9 @@ pub fn built_lines(built: &serde_json::Value) -> Vec<String> {
 pub struct Exported {
     /// Every file but the manifest, by its name in the package.
     pub files: BTreeMap<String, Vec<u8>>,
+    /// Each file a judge compared with the judged board, and by what
+    /// ([`judge`]): the manifest's `judged`.
+    pub judged: BTreeMap<String, &'static str>,
     pub tool_version: String,
     /// The hash `kicad-cli`'s set was bound by (`run::Tool::sha256`; `AET-WO-4420` B2).
     pub tool_sha256: Option<String>,
@@ -316,6 +319,8 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     files.insert(format!("{}-jlcpcb-bom.csv", b.project), jlcpcb_bom);
     files.insert(format!("{}-jlcpcb-cpl.csv", b.project), jlcpcb_cpl);
     files.insert(elf_name(b.project), elf);
+    let zoned: Vec<&str> = routed.zones.iter().map(|z| z.layer.as_str()).collect();
+    let judged = judge(&tree, b.project, &layers, &files, &zoned)?;
 
     let notes = notes(
         b.project,
@@ -336,10 +341,87 @@ pub fn derive(b: &Bound<'_>) -> Result<Exported, Stop> {
     files.insert(NOTES.to_owned(), notes.into_bytes());
     Ok(Exported {
         files,
+        judged,
         tool_version: version,
         tool_sha256: tool.sha256.clone(),
         sandbox: sandbox.expect("three exports ran"),
     })
+}
+
+/// What the manifest says the copper, the drill file and the ELF were
+/// judged by: the checks `derive` already made, named as they stand.
+pub const COPPER: &str = "each zone the board declares on this layer plotted as a region of its net; pads, tracks and vias not judged";
+pub const DRILL: &str = "each tool, its diameter and every hit the board's holes, and no other";
+pub const ELF: &str = "the firmware the gates judged: its sha256 the one build reported";
+
+/// The judges of the bytes KiCad exported (`AET-WO-4434`, audit V6; ruled
+/// 2026-12-30T00:30Z), on the board as `derive` read it: each side's paste
+/// and mask openings against the pads, each side's silkscreen against that
+/// mask's openings, and the position and JLCPCB placement files against the
+/// footprints ([`aethelgard_eda::fab_judge`]). Returns each judged file and
+/// its judge, the copper, drill file and ELF's checks above included.
+///
+/// A mismatch, or an input a judge does not model, refuses the package by
+/// name: `FabMismatch` under `fab`, exit 5, as `BindingMismatch` is (ruled
+/// R1). It is not a gate of `verify`'s table, so the verdict line the
+/// manifest hashes does not move.
+fn judge(
+    tree: &aethelgard_eda::strict::Tree,
+    project: &str,
+    layers: &[(String, String, usize, String)],
+    files: &BTreeMap<String, Vec<u8>>,
+    zoned: &[&str],
+) -> Result<BTreeMap<String, &'static str>, Stop> {
+    use aethelgard_eda::{fab_judge as j, gerber};
+    let refused = |judge: &str, m: String| Stop {
+        code: crate::EXIT_TOOL_ERROR,
+        kind: "FabMismatch",
+        id: Some("fab".to_owned()),
+        message: format!("the {judge} judge: {m}; no package is written"),
+    };
+    let fps = j::footprints(tree).map_err(|m| refused("board", m))?;
+    let name = |layer: &str| {
+        layers
+            .iter()
+            .find(|(l, ..)| l == layer)
+            .map(|(_, suffix, ..)| format!("{project}-{suffix}"))
+    };
+    let bytes = |file: &str| files.get(file).map(Vec::as_slice).unwrap_or_default();
+    let mut judged = BTreeMap::new();
+    for side in ["F", "B"] {
+        let mut mask = Vec::new();
+        for kind in ["Paste", "Mask"] {
+            let layer = format!("{side}.{kind}");
+            let file = name(&layer).expect("LAYERS names every paste and mask layer");
+            let read = gerber::read(bytes(&file))
+                .map_err(|m| refused("opening", format!("the {layer} Gerber: {m}")))?;
+            j::openings(&fps, &layer, &read).map_err(|m| refused("opening", m))?;
+            if kind == "Mask" {
+                mask = read.flashes;
+            }
+            judged.insert(file, j::OPENINGS);
+        }
+        let layer = format!("{side}.SilkS");
+        let file = name(&layer).expect("LAYERS names both silkscreens");
+        let read = gerber::read(bytes(&file))
+            .map_err(|m| refused("silk", format!("the {layer} Gerber: {m}")))?;
+        j::silk(&layer, &read, &mask).map_err(|m| refused("silk", m))?;
+        judged.insert(file, j::SILK);
+    }
+    let pos = format!("{project}-pos.csv");
+    j::position(&fps, bytes(&pos)).map_err(|m| refused("position", m))?;
+    judged.insert(pos, j::POSITION);
+    let cpl = format!("{project}-jlcpcb-cpl.csv");
+    j::placement(&fps, bytes(&cpl)).map_err(|m| refused("placement", m))?;
+    judged.insert(cpl, j::PLACEMENT);
+    for layer in zoned {
+        if let Some(file) = name(layer) {
+            judged.insert(file, COPPER);
+        }
+    }
+    judged.insert(format!("{project}.drl"), DRILL);
+    judged.insert(elf_name(project), ELF);
+    Ok(judged)
 }
 
 /// The Gerbers of the declared board (`AET-WO-4100`): today's nine, and each
@@ -723,6 +805,11 @@ struct Manifest<'a> {
     preconditions: &'a [Precondition],
     verdict_sha256: String,
     files: BTreeMap<&'a str, String>,
+    /// Each file a judge compared with the judged board, and its judge
+    /// (`AET-WO-4434`). Last, so a package written before it differs only
+    /// by this block (`rebind`).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    judged: BTreeMap<&'a str, &'a str>,
 }
 
 /// One precondition of a package: `met`, or `unmet` with what fails it.
@@ -772,6 +859,8 @@ pub struct Named<'a> {
     pub preconditions: &'a [Precondition],
     /// The verdict line the same call prints without the fab flags.
     pub verdict_line: &'a str,
+    /// [`Exported::judged`].
+    pub judged: &'a BTreeMap<String, &'static str>,
 }
 
 /// The manifest's bytes.
@@ -786,6 +875,11 @@ pub fn manifest(n: &Named<'_>, files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
         files: files
             .iter()
             .map(|(name, bytes)| (name.as_str(), tree::sha256(bytes)))
+            .collect(),
+        judged: n
+            .judged
+            .iter()
+            .map(|(name, judge)| (name.as_str(), *judge))
             .collect(),
     };
     let mut out = serde_json::to_vec_pretty(&m).expect("a manifest serializes");
@@ -1002,6 +1096,7 @@ mod tests {
                 Precondition::of("unmet_one", vec!["a".to_owned()]),
             ],
             verdict_line: "{\"ok\":true}",
+            judged: &BTreeMap::from([("a".to_owned(), DRILL)]),
         };
         let m = manifest(&named, &files);
         assert_eq!(m, manifest(&named, &files));
@@ -1021,7 +1116,11 @@ mod tests {
         );
         assert_eq!(v["files"]["a"], tree::sha256(b"1"));
         assert_eq!(v["files"].as_object().unwrap().len(), 2);
-        assert!(m.ends_with(b"}\n"));
+        // `AET-WO-4434`: each judged file and its judge, last.
+        assert_eq!(v["judged"], serde_json::json!({"a": DRILL}));
+        assert!(
+            m.ends_with(format!("  \"judged\": {{\n    \"a\": \"{DRILL}\"\n  }}\n}}\n").as_bytes())
+        );
     }
 
     /// `AET-WO-1604` §1.3, on KiCad 10.0.7's placement file and the
@@ -1436,5 +1535,711 @@ mod tests {
             e.message
         );
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// `AET-WO-4434`: Sentinel-01's committed package (`fab/sentinel-01-bench`,
+    /// the bytes ordered) and the board the gates judge for it, emitted again
+    /// from `examples/sentinel-01.json`: the board's text, its Gerber list,
+    /// the files the judges read, and the layers its zones are on.
+    type S01 = (
+        String,
+        Vec<(String, String, usize, String)>,
+        BTreeMap<String, Vec<u8>>,
+        Vec<String>,
+    );
+
+    fn s01() -> &'static S01 {
+        static S01: std::sync::OnceLock<S01> = std::sync::OnceLock::new();
+        S01.get_or_init(|| {
+            let path =
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel-01.json");
+            let (spec, sha) = crate::read_spec(Some(&path)).ok().unwrap();
+            let (topology, table) = crate::solve_spec(&spec, &sha).unwrap();
+            let generated = aethelgard_cli::generate::tree(&spec, &topology, &table)
+                .ok()
+                .unwrap();
+            let board = generated[&format!("kicad/{}.kicad_pcb", spec.project_name)].clone();
+            let stack = aethelgard_eda::stack::Stack::of(&spec).ok().unwrap();
+            let tree = aethelgard_eda::strict::board(&board).unwrap();
+            let (read, routed) = aethelgard_eda::route::read(&tree, &stack).unwrap();
+            let layers = gerbers(&read.stack);
+            let mut files = BTreeMap::new();
+            for suffix in [
+                "F_Paste.gtp",
+                "B_Paste.gbp",
+                "F_Mask.gts",
+                "B_Mask.gbs",
+                "F_Silkscreen.gto",
+                "B_Silkscreen.gbo",
+                "pos.csv",
+                "jlcpcb-cpl.csv",
+            ] {
+                let name = format!("sentinel-01-bench-{suffix}");
+                let text = repo_file(&format!("fab/sentinel-01-bench/package/{name}"));
+                files.insert(name, text.into_bytes());
+            }
+            let zoned = routed.zones.iter().map(|z| z.layer.clone()).collect();
+            (board, layers, files, zoned)
+        })
+    }
+
+    /// [`judge`] on `board` and the committed files after `edit`.
+    fn judged(
+        board: &str,
+        edit: impl Fn(&mut BTreeMap<String, Vec<u8>>),
+    ) -> Result<BTreeMap<String, &'static str>, Stop> {
+        let (_, layers, files, zoned) = s01();
+        let mut files = files.clone();
+        edit(&mut files);
+        let tree = aethelgard_eda::strict::board(board).unwrap();
+        let zoned: Vec<&str> = zoned.iter().map(String::as_str).collect();
+        judge(&tree, "sentinel-01-bench", layers, &files, &zoned)
+    }
+
+    /// One file's text, `from` replaced once by `to` (it must be there once).
+    fn swap(
+        name: &'static str,
+        from: &'static str,
+        to: &'static str,
+    ) -> impl Fn(&mut BTreeMap<String, Vec<u8>>) {
+        move |files| {
+            let key = format!("sentinel-01-bench-{name}");
+            let text = String::from_utf8(files[&key].clone()).unwrap();
+            assert_eq!(text.matches(from).count(), 1, "{name}: {from}");
+            files.insert(key, text.replacen(from, to, 1).into_bytes());
+        }
+    }
+
+    fn refused(r: Result<BTreeMap<String, &'static str>, Stop>, judge: &str, says: &str) {
+        let e = r.unwrap_err();
+        assert_eq!(
+            (e.kind, e.code, e.id.as_deref()),
+            ("FabMismatch", crate::EXIT_TOOL_ERROR, Some("fab"))
+        );
+        assert!(
+            e.message.starts_with(&format!("the {judge} judge: ")),
+            "{}",
+            e.message
+        );
+        assert!(e.message.contains(says), "{says}: {}", e.message);
+    }
+
+    /// `AET-WO-4434` (2): the committed package, the bytes ordered, passes every
+    /// judge, and the manifest's `judged` names each file and its judge.
+    #[test]
+    fn the_committed_package_passes_every_judge_and_names_each() {
+        let judged = judged(&s01().0, |_| {}).unwrap();
+        let name = |s: &str| format!("sentinel-01-bench-{s}");
+        let mut want = BTreeMap::from([
+            (name("F_Paste.gtp"), aethelgard_eda::fab_judge::OPENINGS),
+            (name("B_Paste.gbp"), aethelgard_eda::fab_judge::OPENINGS),
+            (name("F_Mask.gts"), aethelgard_eda::fab_judge::OPENINGS),
+            (name("B_Mask.gbs"), aethelgard_eda::fab_judge::OPENINGS),
+            (name("F_Silkscreen.gto"), aethelgard_eda::fab_judge::SILK),
+            (name("B_Silkscreen.gbo"), aethelgard_eda::fab_judge::SILK),
+            (name("pos.csv"), aethelgard_eda::fab_judge::POSITION),
+            (name("jlcpcb-cpl.csv"), aethelgard_eda::fab_judge::PLACEMENT),
+            ("sentinel-01-bench.drl".to_owned(), DRILL),
+            ("sentinel-01-bench.elf".to_owned(), ELF),
+        ]);
+        for layer in &s01().3 {
+            let suffix = &LAYERS.iter().find(|(l, ..)| l == layer).unwrap().1;
+            want.insert(name(suffix), COPPER);
+        }
+        assert!(!s01().3.is_empty(), "Sentinel-01 pours a zone");
+        assert_eq!(judged, want);
+        // The committed manifest's `judged` is what the judges say of its own
+        // files, each a file it names (`AET-WO-4434`: the bench write's
+        // artifact must equal it byte for byte).
+        let manifest: serde_json::Value =
+            serde_json::from_str(&repo_file("fab/sentinel-01-bench/package/MANIFEST.json"))
+                .unwrap();
+        assert_eq!(manifest["judged"], serde_json::json!(judged));
+        for file in judged.keys() {
+            assert!(manifest["files"].get(file).is_some(), "{file}");
+        }
+    }
+
+    /// `AET-WO-4434` (2): each planted mismatch in the exported bytes is
+    /// refused by its judge, by name.
+    #[test]
+    fn each_planted_mismatch_is_refused_by_its_judge() {
+        let board = &s01().0;
+        // A missing paste opening: C1 pad 1's.
+        refused(
+            judged(board, swap("F_Paste.gtp", "X87330000Y-99250000D03*\n", "")),
+            "opening",
+            "the F.Paste Gerber has no opening for C1 pad 1 at (87.33, 99.25) mm",
+        );
+        // An extra mask opening, inside C1's footprint.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Mask.gts",
+                    "X87330000Y-99250000D03*\n",
+                    "X87330000Y-99250000D03*\nX50000000Y-50000000D03*\n",
+                ),
+            ),
+            "opening",
+            "opening at (50, 50) mm, 0.56 × 0.62 mm, corner 0.14 mm in footprint C1 that matches no pad",
+        );
+        // A mask opening wider than its pad.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Mask.gts",
+                    "%ADD20R,1.050000X0.650000*%",
+                    "%ADD20R,1.100000X0.650000*%",
+                ),
+            ),
+            "opening",
+            "the F.Mask Gerber has no opening for SW1 pad",
+        );
+        // A CPL row turned, and one moved.
+        refused(
+            judged(
+                board,
+                swap(
+                    "jlcpcb-cpl.csv",
+                    "\"C1\",86.850000mm,-99.250000mm,T,180\r\n",
+                    "\"C1\",86.850000mm,-99.250000mm,T,0\r\n",
+                ),
+            ),
+            "placement",
+            "the JLCPCB placement file turns C1 0, the board 180",
+        );
+        refused(
+            judged(
+                board,
+                swap(
+                    "jlcpcb-cpl.csv",
+                    "\"C1\",86.850000mm,",
+                    "\"C1\",86.950000mm,",
+                ),
+            ),
+            "placement",
+            "puts C1 at (86.950000mm, -99.250000mm), the board at (86.85 mm, -99.25 mm)",
+        );
+        // The position file's row turned.
+        refused(
+            judged(
+                board,
+                swap(
+                    "pos.csv",
+                    "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top",
+                    "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,0.000000,top",
+                ),
+            ),
+            "position",
+            "the position file's C1 has rotation 0.000000, the board's 180",
+        );
+        // A silk stroke on a pad, and a long one across a test pad.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Silkscreen.gto",
+                    "D10*\n",
+                    "D10*\nX87330000Y-99000000D02*\nX87330000Y-99500000D01*\n",
+                ),
+            ),
+            "silk",
+            "the F.SilkS Gerber's a stroke from (87.33, 99) to (87.33, 99.5) mm meets the pad opening of C1",
+        );
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Silkscreen.gto",
+                    "D10*\n",
+                    "D10*\nX80000000Y-99250000D02*\nX95000000Y-99250000D01*\n",
+                ),
+            ),
+            "silk",
+            "from (80, 99.25) to (95, 99.25) mm meets the pad opening of",
+        );
+        // An arc whose chord clears C1's openings (a stroke along it passes)
+        // and whose bulge crosses pad 1: refused on the arc, not the chord.
+        judged(
+            board,
+            swap(
+                "F_Silkscreen.gto",
+                "D10*\n",
+                "D10*\nX86530000Y-98850000D02*\nX88130000Y-98850000D01*\n",
+            ),
+        )
+        .unwrap();
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Silkscreen.gto",
+                    "D10*\n",
+                    "D10*\nG75*\nG03*\nX86530000Y-98850000D02*\nX88130000Y-98850000I800000J600000D01*\nG01*\n",
+                ),
+            ),
+            "silk",
+            "the F.SilkS Gerber's an arc's chord from (",
+        );
+        // A region over C1 pad 1, its edges clear of every opening.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Silkscreen.gto",
+                    "D10*\n",
+                    "D10*\nG36*\nX86900000Y-98600000D02*\nX87800000Y-98600000D01*\nX87800000Y-99900000D01*\nX86900000Y-99900000D01*\nX86900000Y-98600000D01*\nG37*\n",
+                ),
+            ),
+            "silk",
+            "the F.SilkS Gerber has a region over the pad opening of C1 at (87.33, 99.25) mm",
+        );
+        // A contour around C1 pad 1 twice: even-odd leaves it unfilled, a
+        // nonzero viewer fills it, so it is refused as a region over it.
+        let square = "X87800000Y-98600000D01*\nX87800000Y-99900000D01*\nX86900000Y-99900000D01*\nX86900000Y-98600000D01*\n";
+        let twice = format!("D10*\nG36*\nX86900000Y-98600000D02*\n{square}{square}G37*\n");
+        let twice: &'static str = Box::leak(twice.into_boxed_str());
+        refused(
+            judged(board, swap("F_Silkscreen.gto", "D10*\n", twice)),
+            "silk",
+            "the F.SilkS Gerber has a region over the pad opening of C1 at (87.33, 99.25) mm",
+        );
+        // A mask file that states the other polarity.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Mask.gts",
+                    "%TF.FilePolarity,Negative*%",
+                    "%TF.FilePolarity,Positive*%",
+                ),
+            ),
+            "opening",
+            "the F.Mask Gerber's polarity is `Positive`, not `Negative`",
+        );
+        refused(
+            judged(
+                board,
+                swap(
+                    "B_Silkscreen.gbo",
+                    "%TF.FilePolarity,Positive*%",
+                    "%TF.FilePolarity,Negative*%",
+                ),
+            ),
+            "silk",
+            "the B.SilkS Gerber's polarity is `Negative`, not `Positive`",
+        );
+        // An aperture that is not C, R or RoundRect.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Mask.gts",
+                    "%ADD20R,1.050000X0.650000*%",
+                    "%ADD20O,1.050000X0.650000*%",
+                ),
+            ),
+            "opening",
+            "aperture D20 is `O`, not C, R or RoundRect: not judged",
+        );
+        // A file that is another layer's.
+        refused(
+            judged(
+                board,
+                swap(
+                    "B_Paste.gbp",
+                    "%TF.FileFunction,Paste,Bot*%",
+                    "%TF.FileFunction,Paste,Top*%",
+                ),
+            ),
+            "opening",
+            "the B.Paste Gerber is `Paste,Top`, not `Paste,Bot`",
+        );
+    }
+
+    /// The board read once more, with `edit` made to its text (it must hold
+    /// `from` once).
+    fn board_with(from: &str, to: &str) -> String {
+        let board = &s01().0;
+        assert_eq!(board.matches(from).count(), 1, "{from}");
+        board.replacen(from, to, 1)
+    }
+
+    /// `AET-WO-4434` R2: a margin, a pad off a right angle and a shape the
+    /// judges do not model refuse the package by name, never modelled.
+    #[test]
+    fn a_margin_a_turned_pad_and_an_unmodelled_shape_are_refused() {
+        let c1 = s01().0.find("(property \"Reference\" \"C1\"\n").unwrap();
+        let pad = c1 + s01().0[c1..].find("(pad \"1\" smd roundrect").unwrap();
+        let at = pad + s01().0[pad..].find("(at ").unwrap();
+        let end = at + s01().0[at..].find(')').unwrap();
+        let pad_at = s01().0[at..=end].to_owned();
+        let edited = |to: &str| {
+            let mut b = s01().0.clone();
+            b.replace_range(at..=end, to);
+            b
+        };
+        let turned = pad_at.replacen(" 180)", " 135)", 1);
+        assert_ne!(turned, pad_at, "{pad_at}");
+        refused(
+            judged(&edited(&turned), |_| {}),
+            "board",
+            "not judged: C1 pad 1 is at angle \"135\", not a multiple of 90 degrees",
+        );
+        refused(
+            judged(
+                &edited(&format!("{pad_at} (solder_mask_margin 0.05)")),
+                |_| {},
+            ),
+            "board",
+            "not judged: C1 pad 1 sets `solder_mask_margin` \"0.05\", and no margin is modelled",
+        );
+        refused(
+            judged(
+                &edited(&format!("{pad_at} (solder_paste_margin_ratio -0.1)")),
+                |_| {},
+            ),
+            "board",
+            "sets `solder_paste_margin_ratio`",
+        );
+        // A margin on the footprint, not its pad.
+        let attr = c1 + s01().0[c1..].find("(attr smd)").unwrap();
+        let mut footprint = s01().0.clone();
+        footprint.replace_range(
+            attr..attr + "(attr smd)".len(),
+            "(attr smd) (solder_paste_margin -0.02)",
+        );
+        refused(
+            judged(&footprint, |_| {}),
+            "board",
+            "not judged: C1 sets `solder_paste_margin` \"-0.02\", and no margin is modelled",
+        );
+        // A footprint whose reference is empty would match flashes that
+        // name no component.
+        refused(
+            judged(
+                &board_with(
+                    "(property \"Reference\" \"C1\"\n",
+                    "(property \"Reference\" \"\"\n",
+                ),
+                |_| {},
+            ),
+            "board",
+            "a footprint's reference is empty",
+        );
+        let shaped = s01().0[..pad].to_owned()
+            + &s01().0[pad..].replacen("(pad \"1\" smd roundrect", "(pad \"1\" smd oval", 1);
+        refused(
+            judged(&shaped, |_| {}),
+            "board",
+            "not judged: C1 pad 1 has shape \"oval\"",
+        );
+        refused(
+            judged(
+                &board_with(
+                    "(general",
+                    "(setup\n\t\t(pad_to_mask_clearance 0.05)\n\t)\n\t(general",
+                ),
+                |_| {},
+            ),
+            "board",
+            "not judged: the board's setup sets `pad_to_mask_clearance` \"0.05\"",
+        );
+        // `prepare`'s own setup, 0, is judged as KiCad plots it.
+        judged(
+            &board_with(
+                "(general",
+                "(setup\n\t\t(pad_to_mask_clearance 0)\n\t)\n\t(general",
+            ),
+            |_| {},
+        )
+        .unwrap();
+    }
+
+    /// `AET-WO-4434` (2): a part drawn but not fitted (`dnp`) keeps its
+    /// position row, as KiCad 10.0.7 writes it (measured, step 0), and has
+    /// no JLCPCB row, as `jlcpcb` writes none (`AET-WO-4300j` D7).
+    #[test]
+    fn a_dnp_part_has_a_position_row_and_no_jlcpcb_row() {
+        let r1 = s01().0.find("(property \"Reference\" \"R1\"\n").unwrap();
+        let attr = r1 + s01().0[r1..].find("(attr smd)").unwrap();
+        let mut board = s01().0.clone();
+        board.replace_range(attr..attr + "(attr smd)".len(), "(attr smd dnp)");
+        let row = |files: &BTreeMap<String, Vec<u8>>| {
+            let cpl = String::from_utf8(files["sentinel-01-bench-jlcpcb-cpl.csv"].clone()).unwrap();
+            cpl.lines()
+                .find(|l| l.starts_with("\"R1\","))
+                .unwrap()
+                .to_owned()
+                + "\r\n"
+        };
+        let line = row(&s01().2);
+        let without = move |files: &mut BTreeMap<String, Vec<u8>>| {
+            let key = "sentinel-01-bench-jlcpcb-cpl.csv".to_owned();
+            let cpl = String::from_utf8(files[&key].clone()).unwrap();
+            files.insert(key, cpl.replacen(&line, "", 1).into_bytes());
+        };
+        judged(&board, &without).unwrap();
+        refused(
+            judged(&board, |_| {}),
+            "placement",
+            "the JLCPCB placement file's R1 is no fitted footprint the board places",
+        );
+        // Unmarked, the same row is owed.
+        refused(
+            judged(&s01().0, &without),
+            "placement",
+            "the JLCPCB placement file has no row for R1",
+        );
+    }
+
+    /// The s01 board with `from` replaced by `to` inside C1's footprint
+    /// (it must be there once), C1's footprint starting at `(footprint`.
+    fn c1_with(from: &str, to: &str) -> String {
+        let board = &s01().0;
+        let r = board.find("(property \"Reference\" \"C1\"\n").unwrap();
+        let start = board[..r].rfind("(footprint").unwrap();
+        let end = r + board[r..].find("\n\t(footprint").unwrap();
+        assert_eq!(board[start..end].matches(from).count(), 1, "{from}");
+        let mut b = board.clone();
+        b.replace_range(start..end, &board[start..end].replacen(from, to, 1));
+        b
+    }
+
+    /// C1 pad 1's first three lines, as the emitter writes them.
+    const C1_PAD1: &str =
+        "(at -0.48 0 180)\n\t\t\t(size 0.56 0.62)\n\t\t\t(layers \"F.Cu\" \"F.Mask\" \"F.Paste\")";
+
+    /// `AET-WO-4434` R2, R3 (the mutation pass): each board the judges do not
+    /// model, and each margin at each level, refuses by its own words.
+    #[test]
+    fn every_footprint_and_margin_the_judges_do_not_model_is_refused() {
+        let board = |b: String, says: &str| refused(judged(&b, |_| {}), "board", says);
+        board(
+            c1_with("(property \"Reference\" \"C1\"", "(property \"Ref\" \"C1\""),
+            "a footprint has no reference",
+        );
+        board(
+            c1_with("(property \"Value\" \"100n\"", "(property \"Val\" \"100n\""),
+            "C1 has no value",
+        );
+        board(
+            c1_with("(layer \"F.Cu\")\n\t\t(uuid", "(layer \"B.Cu\")\n\t\t(uuid"),
+            "not judged: C1 is not on the front",
+        );
+        board(
+            c1_with("(at 86.85 99.25 180)", "(at 86.85 99.25 45)"),
+            "not judged: C1 is at angle \"45\"",
+        );
+        board(
+            c1_with(C1_PAD1, "(at -0.48 0 180)\n\t\t\t(size 0.56 0.62)"),
+            "C1 pad 1 names no layers",
+        );
+        board(
+            c1_with(
+                C1_PAD1,
+                &C1_PAD1.replace("\"F.Paste\"", "\"F.Paste\" \"F.SilkS\""),
+            ),
+            "not judged: C1 pad 1 is on a silkscreen",
+        );
+        for (form, key) in [
+            ("(padstack (mode front_inner_back))", "padstack"),
+            ("(chamfer top_left)", "chamfer"),
+            ("(chamfer_ratio 0.2)", "chamfer_ratio"),
+        ] {
+            board(
+                c1_with(C1_PAD1, &format!("{C1_PAD1}\n\t\t\t{form}")),
+                &format!("not judged: C1 pad 1 has `{key}`"),
+            );
+        }
+        let pad1 = format!("{C1_PAD1}\n\t\t\t(roundrect_rratio 0.25)");
+        board(c1_with(&pad1, C1_PAD1), "C1 pad 1: no `roundrect_rratio`");
+        board(
+            c1_with("(pad \"1\" smd roundrect", "(pad \"1\" smd circle"),
+            "not judged: C1 pad 1 has shape \"circle\"",
+        );
+        board(
+            c1_with(
+                "(footprint \"Capacitor_SMD:C_0402_1005Metric\"",
+                "(footprint",
+            ),
+            "C1 names no footprint",
+        );
+        // Every margin key, at the board's setup, the footprint and the pad,
+        // listed here and not taken from the judge's own lists.
+        for key in [
+            "pad_to_mask_clearance",
+            "pad_to_paste_clearance",
+            "pad_to_paste_clearance_ratio",
+            "solder_mask_min_width",
+        ] {
+            board(
+                board_with(
+                    "(general",
+                    &format!("(setup\n\t\t({key} 0.05)\n\t)\n\t(general"),
+                ),
+                &format!("the board's setup sets `{key}` \"0.05\""),
+            );
+        }
+        for key in [
+            "solder_mask_margin",
+            "solder_paste_margin",
+            "solder_paste_margin_ratio",
+            "solder_paste_ratio",
+        ] {
+            board(
+                c1_with("(attr smd)", &format!("(attr smd) ({key} 0.05)")),
+                &format!("C1 sets `{key}` \"0.05\""),
+            );
+            board(
+                c1_with(&pad1, &format!("{pad1}\n\t\t\t({key} 0.05)")),
+                &format!("C1 pad 1 sets `{key}` \"0.05\""),
+            );
+        }
+    }
+
+    /// One file of the committed package, its bytes edited by `edit`.
+    fn bytes_of(
+        name: &'static str,
+        edit: impl Fn(&mut Vec<u8>),
+    ) -> impl Fn(&mut BTreeMap<String, Vec<u8>>) {
+        move |files| {
+            let key = format!("sentinel-01-bench-{name}");
+            let mut b = files[&key].clone();
+            edit(&mut b);
+            files.insert(key, b);
+        }
+    }
+
+    /// `AET-WO-4434` (2), the mutation pass: each file a judge reads refuses,
+    /// by its own words, each way it can differ from the board.
+    #[test]
+    fn every_file_that_differs_from_the_board_is_refused_by_its_judge() {
+        let board = &s01().0;
+        let file =
+            |name: &'static str, from: &'static str, to: &'static str, judge: &str, says: &str| {
+                refused(judged(board, swap(name, from, to)), judge, says);
+            };
+        // Marks on a mask or paste file, which holds only openings.
+        let mark = |to: &'static str, says: &str| file("F_Mask.gts", "M02*\n", to, "opening", says);
+        mark(
+            "%ADD99C,0.100000*%\nD99*\nX0Y0D02*\nX100000Y0D01*\nM02*\n",
+            "draws 1 strokes, 0 arcs and 0 regions",
+        );
+        mark(
+            "%ADD99C,0.100000*%\nD99*\nG75*\nG03*\nX0Y0D02*\nX200000Y0I100000J0D01*\nG01*\nM02*\n",
+            "draws 0 strokes, 1 arcs and 0 regions",
+        );
+        mark(
+            "G36*\nX0Y0D02*\nX100000Y0D01*\nX100000Y100000D01*\nX0Y0D01*\nG37*\nM02*\n",
+            "draws 0 strokes, 0 arcs and 1 regions",
+        );
+        // Silk: another side's file, a flash, a line the reader refuses, and
+        // a region whose edge crosses C1 pad 1 while its centre is outside.
+        file(
+            "F_Silkscreen.gto",
+            "Legend,Top",
+            "Legend,Bot",
+            "silk",
+            "the F.SilkS Gerber is `Legend,Bot`, not `Legend,Top`",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nX0Y0D03*\n",
+            "silk",
+            "the F.SilkS Gerber flashes 1 apertures",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nJUNK*\n",
+            "silk",
+            "the F.SilkS Gerber: line",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nG36*\nX87400000Y-98600000D02*\nX88500000Y-98600000D01*\nX88500000Y-99900000D01*\nX87400000Y-99900000D01*\nX87400000Y-98600000D01*\nG37*\n",
+            "silk",
+            "the F.SilkS Gerber's a region's edge from (",
+        );
+        // The position file: unreadable, a row twice, missing, each field, a
+        // row for no footprint.
+        let row = "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n";
+        let pos = |to: &'static str, says: &str| file("pos.csv", row, to, "position", says);
+        pos(
+            "\"C1\",100n,\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file: ",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file names C1 twice",
+        );
+        pos("", "the position file has no row for C1");
+        pos(
+            "\"C1\",\"1u\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file's C1 has value 1u, the board's 100n",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0603_1608Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file's C1 has package C_0603_1608Metric",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.860000,-99.250000,180.000000,top\n",
+            "the position file's C1 has x 86.860000",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.260000,180.000000,top\n",
+            "the position file's C1 has y -99.260000",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,bottom\n",
+            "the position file's C1 has side bottom",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n\"X9\",\"1\",\"R\",1.000000,1.000000,0.000000,top\n",
+            "the position file's row X9 is no footprint the board places",
+        );
+        // The JLCPCB placement file: bytes, header, row shapes, layer, y.
+        let cpl = "\"C1\",86.850000mm,-99.250000mm,T,180\r\n";
+        let place =
+            |to: &'static str, says: &str| file("jlcpcb-cpl.csv", cpl, to, "placement", says);
+        place("C1\",86.850000mm,-99.250000mm,T,180\r\n", "is not `fab`'s");
+        place("\"C1\"86.850000mm,-99.250000mm,T,180\r\n", "is not `fab`'s");
+        place(
+            "\"C1\",86.850000mm,-99.250000mm,T,180,x\r\n",
+            "is not `fab`'s",
+        );
+        place(
+            "\"C\"1\",86.850000mm,-99.250000mm,T,180\r\n",
+            "is not `fab`'s",
+        );
+        place(
+            "\"C1\",86.850000mm,-99.250000mm,B,180\r\n",
+            "the JLCPCB placement file puts C1 on layer B",
+        );
+        place(
+            "\"C1\",86.850000mm,-99.260000mm,T,180\r\n",
+            "puts C1 at (86.850000mm, -99.260000mm)",
+        );
+        file(
+            "jlcpcb-cpl.csv",
+            "Designator,Mid X",
+            "Ref,Mid X",
+            "placement",
+            "header is not the one `fab` writes",
+        );
+        let cpl_bytes = |edit: fn(&mut Vec<u8>), says: &str| {
+            refused(
+                judged(board, bytes_of("jlcpcb-cpl.csv", edit)),
+                "placement",
+                says,
+            );
+        };
+        cpl_bytes(|b| b.push(0xff), "is not UTF-8");
+        cpl_bytes(|b| b.truncate(b.len() - 2), "last row has no CRLF");
     }
 }

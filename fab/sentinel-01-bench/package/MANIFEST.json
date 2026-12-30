@@ -74,5 +74,18 @@
     "sentinel-01-bench.bom.csv": "a0ff99dd7d61429f63d2f199cf3444d70c6cbc1b3a09771f3fa07621bc11747f",
     "sentinel-01-bench.drl": "099e9665d894813e1308cf755ab1afffdcd7b257a3e1a66ce2f4775be87ce2c8",
     "sentinel-01-bench.elf": "f309534a4362d8f55d20167ea156de7f4b43721369facce1821241617a65fedb"
+  },
+  "judged": {
+    "sentinel-01-bench-B_Cu.gbl": "each zone the board declares on this layer plotted as a region of its net; pads, tracks and vias not judged",
+    "sentinel-01-bench-B_Mask.gbs": "one opening per pad whose layers carry this layer, at the pad's centre, of its extent and corner radius, in its footprint; no other mark",
+    "sentinel-01-bench-B_Paste.gbp": "one opening per pad whose layers carry this layer, at the pad's centre, of its extent and corner radius, in its footprint; no other mark",
+    "sentinel-01-bench-B_Silkscreen.gbo": "silk clear of every pad opening",
+    "sentinel-01-bench-F_Mask.gts": "one opening per pad whose layers carry this layer, at the pad's centre, of its extent and corner radius, in its footprint; no other mark",
+    "sentinel-01-bench-F_Paste.gtp": "one opening per pad whose layers carry this layer, at the pad's centre, of its extent and corner radius, in its footprint; no other mark",
+    "sentinel-01-bench-F_Silkscreen.gto": "silk clear of every pad opening",
+    "sentinel-01-bench-jlcpcb-cpl.csv": "one row per footprint the position file places and the board fits (not dnp): position, layer and rotation the footprint's, in the board's frame (no library-frame offset)",
+    "sentinel-01-bench-pos.csv": "one row per footprint not excluded from position files: reference, value, package, position, rotation and side the footprint's",
+    "sentinel-01-bench.drl": "each tool, its diameter and every hit the board's holes, and no other",
+    "sentinel-01-bench.elf": "the firmware the gates judged: its sha256 the one build reported"
   }
 }

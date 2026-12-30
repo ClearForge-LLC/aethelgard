@@ -149,6 +149,10 @@ const MODULES: &[(&str, Role)] = &[
     ("aethelgard-eda/src/support.rs", Role::Gate),
     ("aethelgard-eda/src/bom.rs", Role::Other),
     ("aethelgard-eda/src/fab.rs", Role::Other),
+    // `AET-WO-4434`: the fabrication judges read the board only through the
+    // strict tree `fab` holds; the Gerber reader reads no KiCad s-expression.
+    ("aethelgard-eda/src/fab_judge.rs", Role::Gate),
+    ("aethelgard-eda/src/gerber.rs", Role::Other),
     ("aethelgard-eda/src/flow.rs", Role::Other),
     ("aethelgard-eda/src/loops.rs", Role::Other),
     ("aethelgard-eda/src/opening.rs", Role::Other),

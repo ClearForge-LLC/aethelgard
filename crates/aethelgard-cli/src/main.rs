@@ -662,7 +662,7 @@ fn main() -> ExitCode {
         }
         Command::Check {
             check: CheckCommand::Speeds { spec },
-        } => return speeds::speeds(&spec),
+        } => return speeds::check(&spec),
         Command::Prove {
             crate_dir,
             harness,
