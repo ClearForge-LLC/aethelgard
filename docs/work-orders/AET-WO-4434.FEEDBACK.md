@@ -183,7 +183,12 @@ Reduction pass (diff): âˆ’7 net in `3e8d8110`, plus three guards in `cd94b129` Â
 
 ## F10. Gates
 
-GATE-PENDING.
+- **Tier 1 (`ci/gates.sh run`, host, under the suite lock) at `f4194ca5`:** 160 targets, every one green but `rul23_ratchet`.
+  - The split of `check speeds` had moved its report's `OSPEEDR` line into a new item (`fn judge`), and `failed`'s doc named the datasheet, so RUL-23 refused both.
+  - Fixed in `3eafab36`, with the baseline unchanged: the shared judgement keeps the name `speeds`, the command's entry is `check`, and the doc names no datasheet.
+- **Tier 1 at `3eafab36`:** GATE-PENDING.
+- **The 16 tools-only targets of `aethelgard-cli`, fmt, clippy with and without `with-tools`, and the shard plan, in the pinned image at `3eafab36`:** GATE-PENDING.
+- **The route checks** (`ci/route.sh check ci/docs-tests.tsv`, `ci/test-route.sh`): pass.
 
 ## For the next release's notes
 
