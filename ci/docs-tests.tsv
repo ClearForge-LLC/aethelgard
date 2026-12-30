@@ -14,6 +14,10 @@ aethelgard-cli	mcp_tier1	README.md	1	cites
 aethelgard-cli	workspace_shape	LICENSE-APACHE	1	cites
 aethelgard-cli	workspace_shape	LICENSE-MIT	1	cites
 aethelgard-cli	workspace_shape	README.md	7	cites
+# bench_board_tier1.rs walks fab/sentinel-01-bench/as-ordered and holds its file set, so a docs-only change there runs it;
+# it names that directory's README.md in the set and never reads it (AET-WO-1804).
+aethelgard-cli	bench_board_tier1	README.md	1	cites
+aethelgard-cli	bench_board_tier1	fab/sentinel-01-bench/as-ordered	1	reads
 # readme_versions.rs reads crates/aethelgard-ir/README.md (concat! of CARGO_MANIFEST_DIR and "/README.md").
 aethelgard-ir	readme_versions	/README.md	1	cites
 # fab_tier1.rs names the route class `docs` (the `CLASS` the tools check reads, AET-WO-4300k 16:50Z), not the docs/ directory.

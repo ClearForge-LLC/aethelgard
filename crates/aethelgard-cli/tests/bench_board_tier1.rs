@@ -1182,3 +1182,79 @@ mod kit_binding {
         fs::remove_dir_all(&dir).unwrap();
     }
 }
+
+// ---- AET-WO-1804 (audit D2): the verdicts as ordered, and the package's own verdict ------------------------------
+
+/// The record of what the order's package bound (`AET-WO-1804` D2): the
+/// verdicts `MANIFEST.json` named on the order date, each recovered byte for
+/// byte from CI's log and named by its own sha256, and the package ELF of that
+/// date. Its `README.md` says which is which; every other byte here is frozen.
+const AS_ORDERED_DIR: &str = "fab/sentinel-01-bench/as-ordered";
+const AS_ORDERED_VERDICTS: [&str; 3] = [
+    "c93a5c2c9285a82056bfd94618800fd0fe9fc0315680b2371a50be74bd96c40f",
+    "3b585ef4074119a556649c90b992422731ce78f6d5c36051ef419298a845de2b",
+    "3e0bc749cf19c5cfc15b354dac30334397271fcd1db8c420905ef3589e5f5728",
+];
+const AS_ORDERED_ELF: &str = "008a2a59d46f9d496ec72acd83687cfc50e29ac7afdc2772721c5a3c58ba3c8e";
+/// The package's verdict, beside `package/` (which `verify --against-fab`
+/// compares whole): the line `MANIFEST.json`'s `verdict_sha256` hashes.
+const VERDICT: &str = "fab/sentinel-01-bench/VERDICT.json";
+
+/// A verdict as `MANIFEST.json` hashes it: one line, no newline, no fab keys.
+fn bare_verdict(bytes: &[u8], what: &str) -> Value {
+    assert!(
+        !bytes.contains(&b'\n'),
+        "{what} is not one line without a newline"
+    );
+    let v: Value = serde_json::from_slice(bytes).unwrap();
+    assert!(
+        v.get("fab").is_none() && v.get("against_fab").is_none(),
+        "{what} keeps a fab key: it is the line without the fab flags"
+    );
+    v
+}
+
+#[test]
+fn the_as_ordered_record_holds() {
+    let dir = root().join(AS_ORDERED_DIR);
+    let mut on_disk: Vec<String> = fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    on_disk.sort();
+    let mut expected: Vec<String> = AS_ORDERED_VERDICTS
+        .iter()
+        .map(|h| format!("{h}.json"))
+        .chain(["README.md".to_owned(), "sentinel-01-bench.elf".to_owned()])
+        .collect();
+    expected.sort();
+    assert_eq!(on_disk, expected, "{AS_ORDERED_DIR} holds another file set");
+    assert_eq!(
+        sha(&fs::read(dir.join("sentinel-01-bench.elf")).unwrap()),
+        AS_ORDERED_ELF,
+        "the ELF as ordered moved"
+    );
+    for h in AS_ORDERED_VERDICTS {
+        let bytes = fs::read(dir.join(format!("{h}.json"))).unwrap();
+        assert_eq!(sha(&bytes), h, "the verdict {h} moved");
+        let v = bare_verdict(&bytes, h);
+        assert_eq!(v["verdict"], "pass", "{h}");
+        assert_eq!(v["elf_sha256"], AS_ORDERED_ELF, "{h}");
+    }
+}
+
+/// The refresh rule (`AET-WO-1804` D2): `VERDICT.json` moves only with the
+/// manifest, so it is always the verdict `MANIFEST.json` names. `bench-package`
+/// holds the manifest to what main derives; this holds the verdict to the manifest.
+#[test]
+fn the_committed_verdict_is_the_one_the_manifest_names() {
+    let bytes = fs::read(root().join(VERDICT)).unwrap();
+    let manifest = manifest();
+    assert_eq!(
+        manifest["verdict_sha256"],
+        sha(&bytes),
+        "{VERDICT} is not the verdict MANIFEST.json names: commit the write dispatch's verdict with its package"
+    );
+    let v = bare_verdict(&bytes, VERDICT);
+    assert_eq!(v["elf_sha256"], manifest["files"]["sentinel-01-bench.elf"]);
+}
