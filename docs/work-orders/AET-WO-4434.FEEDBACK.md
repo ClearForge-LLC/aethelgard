@@ -189,8 +189,12 @@ Reduction pass (diff): âˆ’7 net in `3e8d8110`, plus three guards in `cd94b129` Â
   - The split of `check speeds` had moved its report's `OSPEEDR` line into a new item (`fn judge`), and `failed`'s doc named the datasheet, so RUL-23 refused both.
   - Fixed in `3eafab36`, with the baseline unchanged: the shared judgement keeps the name `speeds`, the command's entry is `check`, and the doc names no datasheet.
 - **Tier 1 at `58052ab7` (`3eafab36` plus FEEDBACK):** 160 targets, all green.
-- **The 16 tools-only targets of `aethelgard-cli`, fmt, clippy with and without `with-tools`, and the shard plan, in the pinned image at `3eafab36`:** GATE-PENDING.
-- **The route checks** (`ci/route.sh check ci/docs-tests.tsv`, `ci/test-route.sh`): pass.
+- **In the pinned image at `3eafab36`:**
+  - the 16 tools-only targets of `aethelgard-cli` (`ci/tools-only.tsv`; `aethelgard-eda` has none): all pass, 153 tests;
+  - fmt (workspace and bridge) and clippy (workspace with and without `with-tools`, and the bridge): clean;
+  - `ci/shard.sh build`, then `plan`: the guard holds, 4,029 test names in 20 shards.
+- **No new test needs a `ci/test-weights.tsv` row:** each runs under 2 s alone.
+- **The route checks** (`ci/route.sh check ci/docs-tests.tsv`, `ci/test-route.sh`): pass at `1d801089`.
 
 ## For the next release's notes
 
