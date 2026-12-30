@@ -212,6 +212,7 @@ Reduction pass (diff): âˆ’7 net in `3e8d8110`, plus three guards in `cd94b129` Â
   - fmt (workspace and bridge) and clippy (workspace with and without `with-tools`, and the bridge): clean;
   - `ci/shard.sh build`, then `plan`: the guard holds, 4,029 test names in 20 shards.
 - **No new test needs a `ci/test-weights.tsv` row:** each runs under 2 s alone.
+- **After the review's nits and the merge-up:** tier 1 at `9871e375`, 160 targets, all green. The nits' six mutants, one per new guard, all failed (F7b). fmt and clippy are clean.
 - **The route checks** (`ci/route.sh check ci/docs-tests.tsv`, `ci/test-route.sh`): pass at `1d801089`.
 
 ## For the next release's notes
