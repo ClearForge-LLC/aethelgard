@@ -45,12 +45,13 @@ With only Docker, `bash`, `curl` and `sha256sum`: this block fetches the pinned 
 ```bash
 (
 set -euo pipefail
-IMAGE=ghcr.io/clearforge-llc/aethelgard@sha256:59e9f0aa2e1ee6ab48aa12855b659fae7ca9a5e9a43046f9d1c1cede9ffdce62
-SPEC=https://raw.githubusercontent.com/ClearForge-LLC/aethelgard/10806528ce75ab9b17fdf09f5eda360ae78c7cf8/examples/sentinel-01-minimal.json
+# Aethelgard 0.4.0's engine (commit 0cba8460), which reads specification 37.
+IMAGE=ghcr.io/clearforge-llc/aethelgard@sha256:7db297fe508255201b9f79e0c77f76796449ade3e95f2bbcd24200579c56c404
+SPEC=https://raw.githubusercontent.com/ClearForge-LLC/aethelgard/0cba84609c59fb761b9993af60fcaded5a0b5c2d/examples/sentinel-01-minimal.json
 
 # The reference specification, checked against its hash.
 curl -fsSL -o spec.json "$SPEC"
-echo "03a82a043d459930e254adf5ef24bc5899efe2f5507d29e1c717f315c7bfe7ea  spec.json" | sha256sum -c -
+echo "f7f445a4b16c5938d26425702fb2f6a259f123ee8436b0a322e71774121f5747  spec.json" | sha256sum -c -
 
 docker pull -q "$IMAGE"
 # HOME is the run directory, so the CLI's scratch is private to you (AET-WO-1601).
