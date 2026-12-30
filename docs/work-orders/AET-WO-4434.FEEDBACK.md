@@ -139,6 +139,14 @@ The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) 
 - **`ORDERED.sha256` holds:** `sha256sum -c` passes every entry.
 - **The architect's bench dispatch must equal it byte for byte** (ruled 01:50Z). The cmp is posted on the bus after the push; if the two differ, a second push follows with the reason.
 
+## F6b. The merge-up after 0.4.0 (#582, `0cba8460`)
+
+#582 changed the committed s01 manifest's `verdict_sha256` and FAB-NOTES' hash, from the version bump. Merged as `aaf13f3e`, with no conflict. The manifest was then rebuilt, not resolved by hand:
+- Sentinel-01 was re-emitted with the merged tree. Its board differs from step 0's only by `generator_version` (`0.4.0-dev` to `0.4.0`).
+- `fab::derive`, judges included, on that board: every judge passes. The 15 exported files are byte-identical to the committed package's; FAB-NOTES differs only by the probe's empty stated fields.
+- **The rebuilt manifest:** #582's `MANIFEST.json`, which `json.dumps(indent=2)` reproduces byte for byte, plus the probe's `judged` map (11 entries) as the last key. It is byte-identical (`cmp`) to the merged file.
+- The tier-1 pin and the re-bind tests pass, `ORDERED.sha256` holds, and the route checks pass.
+
 ## F7. Adversarial pass
 
 A fresh reviewer, read-only, given the diff and the rulings. It verified each claim in a throwaway crate. Findings, all fixed in `0e38aca0` with a test each:
