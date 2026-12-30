@@ -174,6 +174,16 @@ It found nothing in the openings match, the rotation and Y flip, the integer rou
   - **r01, an unparsable held manifest, and r03, no `judged` line (`unwrap_or(0)`):** equivalent. The comparison refuses the first, and `start == 0` returns the second unchanged.
   - **s02, `speeds.rs`' out-of-scope `failed.push`:** unreachable through a validated topology, which holds every out-of-scope pin at 0. `ok = false` is set beside it either way.
 
+## F7b. The independent review of #583 (bus, 12-30 04:45Z)
+
+**Clean at `394c1249`: no B or S findings.** Two nits, fixed in `d09431e6`, each with a test and one mutant of its guard, which failed:
+- **N1:** `rebind::without_new_judged` admitted any body line that began `    "`. It now admits only `"file": "judge"` string entries, one to a line, a comma after each but the last. A number, `null`, an array, two entries on one line, a missing or extra comma, or an empty block is compared as it stands.
+- **N2:**
+  - `gerber::read` accepted a `RoundRect` aperture with no `RoundRect` macro before it. It now refuses it by name.
+  - `fab_judge::function`'s fallback took any unknown layer for `B.SilkS`. It now refuses: "no judge reads the … Gerber".
+
+Neither could make a false pass at `394c1249`. Both now fail closed.
+
 ## F9. Reduction pass
 
 Reduction pass (diff): −7 net in `3e8d8110`, plus three guards in `cd94b129` · 5 duplicates or redundancies removed:
