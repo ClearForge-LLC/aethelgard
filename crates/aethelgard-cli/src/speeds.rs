@@ -88,7 +88,7 @@ fn judge_line(
 }
 
 /// `aethelgard check speeds --spec <spec>`.
-pub fn speeds(spec_path: &Path) -> ExitCode {
+pub fn check(spec_path: &Path) -> ExitCode {
     let (spec, topology, table) = match crate::solved(spec_path) {
         Ok(s) => s,
         Err(code) => return code,
@@ -103,7 +103,7 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
         ),
     }
     };
-    match judge(&topology, &table, None, capacitance) {
+    match speeds(&topology, &table, None, capacitance) {
         Ok((report, _)) => crate::emit(&report, if report.ok { 0 } else { EXIT_FAIL }),
         Err((refusal, EXIT_INVALID_SPEC)) => crate::emit(&refusal, EXIT_INVALID_SPEC),
         Err((refusal, code)) => crate::refused(&refusal, code),
@@ -114,19 +114,19 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
 /// pin, signal and net, or why it cannot judge one and the exit code
 /// `check speeds` gives (`AET-WO-4434`, `check speeds` ruled (c): `verify
 /// --fab-out` writes no package for a specification that fails it).
-/// `speeds` is the table judged against: `None` for DS12117 Table 149, as
+/// `speeds` is the table judged against: `None` for the datasheet's, as
 /// `check speeds` reads it; a test plants another.
 pub(crate) fn failed(
     topology: &aethelgard_ir::SolvedTopology,
     table: &aethelgard_ir::PinTable,
     speeds: Option<&aethelgard_ir::speeds::OutputSpeeds>,
 ) -> Result<Vec<String>, (Refusal, u8)> {
-    judge(topology, table, speeds, String::new).map(|(_, failed)| failed)
+    self::speeds(topology, table, speeds, String::new).map(|(_, failed)| failed)
 }
 
 /// `check speeds`' report, and each line it fails, named; `capacitance`
 /// its note on the copper, asked only once the lines can be judged.
-fn judge(
+fn speeds(
     topology: &aethelgard_ir::SolvedTopology,
     table: &aethelgard_ir::PinTable,
     speeds: Option<&aethelgard_ir::speeds::OutputSpeeds>,
