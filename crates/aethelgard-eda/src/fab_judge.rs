@@ -92,17 +92,7 @@ impl Footprint {
     }
 }
 
-fn one<'a>(item: &strict::Node<'a>, head: &str) -> Result<Option<strict::Node<'a>>, String> {
-    item.one(head).map_err(|e| e.to_string())
-}
-
-fn xy(item: Option<strict::Node<'_>>, what: &str) -> Result<Point, String> {
-    let item = item.ok_or_else(|| format!("{what}: missing coordinates"))?;
-    match (strict::number(&item, 1), strict::number(&item, 2)) {
-        (Some(x), Some(y)) => Ok((x, y)),
-        _ => Err(format!("{what}: unreadable coordinates")),
-    }
-}
+use crate::route::{one, xy_of as xy};
 
 /// Refuses any of `keys` set to other than 0 on `node`.
 fn zero(node: &strict::Node<'_>, keys: &[&str], what: &str) -> Result<(), String> {

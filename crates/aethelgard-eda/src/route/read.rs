@@ -24,13 +24,16 @@ fn nm_at(item: &strict::Node<'_>, i: usize, what: &str) -> Result<i64, String> {
     strict::number(item, i).ok_or_else(|| format!("{what}: unreadable `{:?}`", item.head()))
 }
 
-fn xy_of(item: Option<strict::Node<'_>>, what: &str) -> Result<(i64, i64), String> {
+pub(crate) fn xy_of(item: Option<strict::Node<'_>>, what: &str) -> Result<(i64, i64), String> {
     let item = item.ok_or_else(|| format!("{what}: missing coordinates"))?;
     Ok((nm_at(&item, 1, what)?, nm_at(&item, 2, what)?))
 }
 
 /// The child `head` of `item`, read by [`strict::Node::one`]: two are refused.
-fn one<'a>(item: &strict::Node<'a>, head: &str) -> Result<Option<strict::Node<'a>>, String> {
+pub(crate) fn one<'a>(
+    item: &strict::Node<'a>,
+    head: &str,
+) -> Result<Option<strict::Node<'a>>, String> {
     item.one(head).map_err(|e| e.to_string())
 }
 
