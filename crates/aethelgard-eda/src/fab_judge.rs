@@ -147,6 +147,9 @@ fn footprint(fp: &strict::Node<'_>) -> Result<Footprint, String> {
         .map_err(|e| e.to_string())?
         .ok_or("a footprint has no reference")?
         .to_owned();
+    if reference.is_empty() {
+        return Err("a footprint's reference is empty".to_owned());
+    }
     let named = strict::shown(&reference).into_owned();
     let value = fp
         .field("Value")
@@ -258,6 +261,16 @@ fn shown(at: Point, s: Shape) -> String {
 }
 
 /// What each side's files are, by `%TF.FileFunction` (measured).
+/// The polarity KiCad 10.0.7 states for `layer`'s file (measured): the
+/// mask's openings are plotted negative, paste and silk positive.
+fn polarity(layer: &str) -> &'static str {
+    if layer.ends_with(".Mask") {
+        "Negative"
+    } else {
+        "Positive"
+    }
+}
+
 fn function(layer: &str) -> &'static str {
     match layer {
         "F.Mask" => "Soldermask,Top",
@@ -277,6 +290,13 @@ pub fn openings(fps: &[Footprint], layer: &str, file: &Gerber) -> Result<(), Str
             "the {layer} Gerber is `{}`, not `{}`",
             file.function,
             function(layer)
+        ));
+    }
+    if file.polarity != polarity(layer) {
+        return Err(format!(
+            "the {layer} Gerber's polarity is `{}`, not `{}`",
+            file.polarity,
+            polarity(layer)
         ));
     }
     if !(file.strokes.is_empty() && file.arcs.is_empty() && file.regions.is_empty()) {
@@ -439,21 +459,26 @@ fn meets((a, b, half): Mark, inner: (i64, i64, i64, i64), corner: i64) -> bool {
         || corners.iter().any(|c| near_segment(*c, a, b, reach))
 }
 
-/// Whether `p` is inside the closed contour `poly` (ray casting, exact).
+/// Whether `p` is inside the closed contour `poly` by its winding number,
+/// exact: nonzero is inside. That holds every point even-odd fills, and on
+/// a contour that overlaps itself, also those a nonzero viewer fills
+/// (adversarial pass), so the judge errs toward refusing.
 fn within(p: Point, poly: &[Point]) -> bool {
-    let mut inside = false;
+    let mut winding = 0i64;
     for w in poly.windows(2) {
         let (a, b) = (w[0], w[1]);
-        if (a.1 > p.1) != (b.1 > p.1) {
-            // p.0 < a.0 + (b.0 − a.0)(p.1 − a.1)/(b.1 − a.1), cleared of the division.
-            let lhs = (p.0 - a.0) as i128 * (b.1 - a.1) as i128;
-            let rhs = (b.0 - a.0) as i128 * (p.1 - a.1) as i128;
-            if (b.1 > a.1 && lhs < rhs) || (b.1 < a.1 && lhs > rhs) {
-                inside = !inside;
+        // Which side of a→b `p` is on: positive to the left.
+        let side =
+            (b.0 - a.0) as i128 * (p.1 - a.1) as i128 - (p.0 - a.0) as i128 * (b.1 - a.1) as i128;
+        if a.1 <= p.1 {
+            if b.1 > p.1 && side > 0 {
+                winding += 1;
             }
+        } else if b.1 <= p.1 && side < 0 {
+            winding -= 1;
         }
     }
-    inside
+    winding != 0
 }
 
 /// The silk judge for `layer` (`F.SilkS`, `B.SilkS`): every stroke, arc and
@@ -465,6 +490,13 @@ pub fn silk(layer: &str, file: &Gerber, mask: &[Flash]) -> Result<(), String> {
             "the {layer} Gerber is `{}`, not `{}`",
             file.function,
             function(layer)
+        ));
+    }
+    if file.polarity != polarity(layer) {
+        return Err(format!(
+            "the {layer} Gerber's polarity is `{}`, not `{}`",
+            file.polarity,
+            polarity(layer)
         ));
     }
     if !file.flashes.is_empty() {
@@ -479,7 +511,7 @@ pub fn silk(layer: &str, file: &Gerber, mask: &[Flash]) -> Result<(), String> {
         .map(|s| ((s.a, s.b, (s.width + 1) / 2), "a stroke"))
         .collect();
     for a in &file.arcs {
-        marks.extend(chords(a).into_iter().map(|m| (m, "an arc")));
+        marks.extend(chords(a).into_iter().map(|m| (m, "an arc's chord")));
     }
     for r in &file.regions {
         marks.extend(r.windows(2).map(|w| ((w[0], w[1], 0), "a region's edge")));

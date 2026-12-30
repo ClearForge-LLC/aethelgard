@@ -379,7 +379,7 @@ fn judge(
         id: Some("fab".to_owned()),
         message: format!("the {judge} judge: {m}; no package is written"),
     };
-    let fps = j::footprints(tree).map_err(|m| refused("board", format!("the board: {m}")))?;
+    let fps = j::footprints(tree).map_err(|m| refused("board", m))?;
     let name = |layer: &str| {
         layers
             .iter()
@@ -1781,7 +1781,7 @@ mod tests {
                 ),
             ),
             "silk",
-            "the F.SilkS Gerber's an arc from (",
+            "the F.SilkS Gerber's an arc's chord from (",
         );
         // A region over C1 pad 1, its edges clear of every opening.
         refused(
@@ -1795,6 +1795,41 @@ mod tests {
             ),
             "silk",
             "the F.SilkS Gerber has a region over the pad opening of C1 at (87.33, 99.25) mm",
+        );
+        // A contour around C1 pad 1 twice: even-odd leaves it unfilled, a
+        // nonzero viewer fills it, so it is refused as a region over it.
+        let square = "X87800000Y-98600000D01*\nX87800000Y-99900000D01*\nX86900000Y-99900000D01*\nX86900000Y-98600000D01*\n";
+        let twice = format!("D10*\nG36*\nX86900000Y-98600000D02*\n{square}{square}G37*\n");
+        let twice: &'static str = Box::leak(twice.into_boxed_str());
+        refused(
+            judged(board, swap("F_Silkscreen.gto", "D10*\n", twice)),
+            "silk",
+            "the F.SilkS Gerber has a region over the pad opening of C1 at (87.33, 99.25) mm",
+        );
+        // A mask file that states the other polarity.
+        refused(
+            judged(
+                board,
+                swap(
+                    "F_Mask.gts",
+                    "%TF.FilePolarity,Negative*%",
+                    "%TF.FilePolarity,Positive*%",
+                ),
+            ),
+            "opening",
+            "the F.Mask Gerber's polarity is `Positive`, not `Negative`",
+        );
+        refused(
+            judged(
+                board,
+                swap(
+                    "B_Silkscreen.gbo",
+                    "%TF.FilePolarity,Positive*%",
+                    "%TF.FilePolarity,Negative*%",
+                ),
+            ),
+            "silk",
+            "the B.SilkS Gerber's polarity is `Negative`, not `Positive`",
         );
         // An aperture that is not C, R or RoundRect.
         refused(
@@ -1880,6 +1915,19 @@ mod tests {
             judged(&footprint, |_| {}),
             "board",
             "not judged: C1 sets `solder_paste_margin` \"-0.02\", and no margin is modelled",
+        );
+        // A footprint whose reference is empty would match flashes that
+        // name no component.
+        refused(
+            judged(
+                &board_with(
+                    "(property \"Reference\" \"C1\"\n",
+                    "(property \"Reference\" \"\"\n",
+                ),
+                |_| {},
+            ),
+            "board",
+            "a footprint's reference is empty",
         );
         let shaped = s01().0[..pad].to_owned()
             + &s01().0[pad..].replacen("(pad \"1\" smd roundrect", "(pad \"1\" smd oval", 1);

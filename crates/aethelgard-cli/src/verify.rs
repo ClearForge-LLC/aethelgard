@@ -2943,25 +2943,33 @@ fn speeds_precondition(
     if matches!(mode, FabMode::Compare(_)) {
         return Ok(());
     }
-    let stop = |message: String| crate::run::Stop {
-        code: EXIT_INVALID_SPEC,
+    let stop = |code: u8, message: String| crate::run::Stop {
+        code,
         kind: "SpeedsFailed",
         id: Some("fab".to_owned()),
         message,
     };
-    let failed = failed().map_err(|(r, _)| {
-        stop(format!(
-            "no package: `check speeds` cannot judge the specification ({}: {})",
-            r.error.kind, r.error.message
-        ))
+    // A table that does not load is the engine's fault, exit 70, and is
+    // given as `check speeds` gives it; a topology it cannot judge, exit 2.
+    let failed = failed().map_err(|(r, code)| {
+        stop(
+            code,
+            format!(
+                "no package: `check speeds` cannot judge the specification ({}: {})",
+                r.error.kind, r.error.message
+            ),
+        )
     })?;
     if failed.is_empty() {
         return Ok(());
     }
-    Err(stop(format!(
-        "no package: `check speeds` fails on {}; run `aethelgard check speeds` on the specification for its figures",
-        failed.join(", ")
-    )))
+    Err(stop(
+        EXIT_INVALID_SPEC,
+        format!(
+            "no package: `check speeds` fails on {}; run `aethelgard check speeds` on the specification for its figures",
+            failed.join(", ")
+        ),
+    ))
 }
 
 /// The package, once every gate has passed: derived, named in `report.fab`,
@@ -3698,7 +3706,7 @@ mod tests {
             ))
         };
         let e = speeds_precondition(&write, unjudged).unwrap_err();
-        assert_eq!((e.kind, e.code), ("SpeedsFailed", EXIT_INVALID_SPEC));
+        assert_eq!((e.kind, e.code), ("SpeedsFailed", 70));
         assert!(
             e.message
                 .ends_with("cannot judge the specification (Planted: planted)"),

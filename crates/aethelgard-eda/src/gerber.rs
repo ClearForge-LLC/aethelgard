@@ -153,7 +153,16 @@ fn aperture(def: &str) -> Result<(u32, Ap), String> {
             corners.sort_unstable();
             let mut want = vec![(x0, y0), (x0, y1), (x1, y0), (x1, y1)];
             want.sort_unstable();
-            if corners != want || x0 != -x1 || y0 != -y1 {
+            // In drawing order, too: each corner one side of the box from the
+            // next, or the outline would cross itself (a bow-tie plots half).
+            let sides = (0..4).all(|k| {
+                let (p, q) = (
+                    (c[2 * k], c[2 * k + 1]),
+                    (c[(2 * k + 2) % 8], c[(2 * k + 3) % 8]),
+                );
+                (p.0 == q.0) != (p.1 == q.1)
+            });
+            if corners != want || !sides || x0 != -x1 || y0 != -y1 {
                 return Err(format!(
                     "aperture D{n}'s RoundRect corners are not an axis-aligned rectangle about its centre"
                 ));
@@ -197,6 +206,18 @@ pub fn read(bytes: &[u8]) -> Result<Gerber, String> {
         let bad = |what: &str| format!("line {n} `{line}`: {what}");
         if ended {
             return Err(bad("follows M02"));
+        }
+        // One command per line, as KiCad writes them: a `*` ends a command
+        // whatever line it is on, so a `*` or `%` inside a line would be a
+        // second command this reader never saw (adversarial pass). The
+        // macro's own lines are compared whole below.
+        let one = if line.starts_with('%') {
+            line.ends_with("*%") && line.matches('*').count() == 1 && line.matches('%').count() == 2
+        } else {
+            line.ends_with('*') && line.matches('*').count() == 1 && !line.contains('%')
+        };
+        if !one && line != "%AMRoundRect*" {
+            return Err(bad("not one command: a `*` or `%` inside the line"));
         }
         if let Some(attr) = line.strip_prefix("%TF.").and_then(|l| l.strip_suffix("*%")) {
             let (key, value) = attr.split_once(',').ok_or_else(|| bad("no value"))?;
@@ -248,6 +269,9 @@ pub fn read(bytes: &[u8]) -> Result<Gerber, String> {
                     .strip_prefix("%TO.C,")
                     .and_then(|l| l.strip_suffix("*%"))
                 {
+                    if r.is_empty() {
+                        return Err(bad("a component attribute naming no component"));
+                    }
                     component = Some(r.to_owned());
                 } else if let Some(d) = line.strip_prefix('D').and_then(|l| l.strip_suffix('*')) {
                     let d: u32 = d.parse().map_err(|_| bad("not a selection"))?;
@@ -363,10 +387,19 @@ fn operation(
             // The centre is the start plus (I, J) in Gerber's frame; its Y
             // negated like every other. Negating Y mirrors the turn, so
             // Gerber's clockwise `G02` is counter-clockwise in the board's.
+            let centre = (from.0 + i, from.1 - j);
+            // Both ends on one circle about the centre, to KiCad's 1 nm: with
+            // two radii, a viewer's sweep is its own (adversarial pass).
+            let r = |p: Point| ((p.0 - centre.0) as f64).hypot((p.1 - centre.1) as f64);
+            if (r(from) - r(to)).abs() > 1.0 {
+                return Err(bad(
+                    "an arc whose ends are not on one circle about its centre",
+                ));
+            }
             g.arcs.push(Arc {
                 a: from,
                 b: to,
-                centre: (from.0 + i, from.1 - j),
+                centre,
                 ccw: o.mode == "G02",
                 width: width(o.current)?,
             });
@@ -456,6 +489,28 @@ mod tests {
             ),
             ("%ADD10C,0.150000*%\n%ADD10C,0.150000*%\n", "defined twice"),
             ("D12*\n", "not defined"),
+            // From the adversarial pass: a second command hidden on a line
+            // (a `*` ends a command wherever it is), a component attribute
+            // naming none, corners that cross (a bow-tie plots half the
+            // box), and an arc whose ends are on two circles.
+            ("G04 x*X50000000Y-50000000D03*\n", "not one command"),
+            (
+                "%TF.ProjectId,x*%X50000000Y-50000000D03*%TF.SameCoordinates,y*%\n",
+                "not one command",
+            ),
+            (
+                "%TO.C,C1*%X50000000Y-50000000D03*%TD*%\n",
+                "not one command",
+            ),
+            ("%TO.C,*%\n", "naming no component"),
+            (
+                "%ADD11RoundRect,0.000000X0.500000X0.300000X-0.500000X-0.300000X-0.500000X0.300000X0.500000X-0.300000X0*%\n",
+                "not an axis-aligned rectangle",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG03*\nX1000000Y0D02*\nX2000000Y0I-1000000J0D01*\n",
+                "not on one circle",
+            ),
         ] {
             let e = read(&file(body)).unwrap_err();
             assert!(e.contains(says), "{body:?}: {e}");
