@@ -1994,4 +1994,234 @@ mod tests {
             "the JLCPCB placement file has no row for R1",
         );
     }
+
+    /// The s01 board with `from` replaced by `to` inside C1's footprint
+    /// (it must be there once), C1's footprint starting at `(footprint`.
+    fn c1_with(from: &str, to: &str) -> String {
+        let board = &s01().0;
+        let r = board.find("(property \"Reference\" \"C1\"\n").unwrap();
+        let start = board[..r].rfind("(footprint").unwrap();
+        let end = r + board[r..].find("\n\t(footprint").unwrap();
+        assert_eq!(board[start..end].matches(from).count(), 1, "{from}");
+        let mut b = board.clone();
+        b.replace_range(start..end, &board[start..end].replacen(from, to, 1));
+        b
+    }
+
+    /// C1 pad 1's first three lines, as the emitter writes them.
+    const C1_PAD1: &str =
+        "(at -0.48 0 180)\n\t\t\t(size 0.56 0.62)\n\t\t\t(layers \"F.Cu\" \"F.Mask\" \"F.Paste\")";
+
+    /// `AET-WO-4434` R2, R3 (the mutation pass): each board the judges do not
+    /// model, and each margin at each level, refuses by its own words.
+    #[test]
+    fn every_footprint_and_margin_the_judges_do_not_model_is_refused() {
+        let board = |b: String, says: &str| refused(judged(&b, |_| {}), "board", says);
+        board(
+            c1_with("(property \"Reference\" \"C1\"", "(property \"Ref\" \"C1\""),
+            "a footprint has no reference",
+        );
+        board(
+            c1_with("(property \"Value\" \"100n\"", "(property \"Val\" \"100n\""),
+            "C1 has no value",
+        );
+        board(
+            c1_with("(layer \"F.Cu\")\n\t\t(uuid", "(layer \"B.Cu\")\n\t\t(uuid"),
+            "not judged: C1 is not on the front",
+        );
+        board(
+            c1_with("(at 86.85 99.25 180)", "(at 86.85 99.25 45)"),
+            "not judged: C1 is at angle \"45\"",
+        );
+        board(
+            c1_with(C1_PAD1, "(at -0.48 0 180)\n\t\t\t(size 0.56 0.62)"),
+            "C1 pad 1 names no layers",
+        );
+        board(
+            c1_with(
+                C1_PAD1,
+                &C1_PAD1.replace("\"F.Paste\"", "\"F.Paste\" \"F.SilkS\""),
+            ),
+            "not judged: C1 pad 1 is on a silkscreen",
+        );
+        for (form, key) in [
+            ("(padstack (mode front_inner_back))", "padstack"),
+            ("(chamfer top_left)", "chamfer"),
+            ("(chamfer_ratio 0.2)", "chamfer_ratio"),
+        ] {
+            board(
+                c1_with(C1_PAD1, &format!("{C1_PAD1}\n\t\t\t{form}")),
+                &format!("not judged: C1 pad 1 has `{key}`"),
+            );
+        }
+        let pad1 = format!("{C1_PAD1}\n\t\t\t(roundrect_rratio 0.25)");
+        board(c1_with(&pad1, C1_PAD1), "C1 pad 1: no `roundrect_rratio`");
+        board(
+            c1_with("(pad \"1\" smd roundrect", "(pad \"1\" smd circle"),
+            "not judged: C1 pad 1 has shape \"circle\"",
+        );
+        // Every margin key, at the board's setup, the footprint and the pad.
+        for key in aethelgard_eda::fab_judge::SETUP {
+            board(
+                board_with(
+                    "(general",
+                    &format!("(setup\n\t\t({key} 0.05)\n\t)\n\t(general"),
+                ),
+                &format!("the board's setup sets `{key}` \"0.05\""),
+            );
+        }
+        for key in aethelgard_eda::fab_judge::MARGINS {
+            board(
+                c1_with("(attr smd)", &format!("(attr smd) ({key} 0.05)")),
+                &format!("C1 sets `{key}` \"0.05\""),
+            );
+            board(
+                c1_with(&pad1, &format!("{pad1}\n\t\t\t({key} 0.05)")),
+                &format!("C1 pad 1 sets `{key}` \"0.05\""),
+            );
+        }
+    }
+
+    /// One file of the committed package, its bytes edited by `edit`.
+    fn bytes_of(
+        name: &'static str,
+        edit: impl Fn(&mut Vec<u8>),
+    ) -> impl Fn(&mut BTreeMap<String, Vec<u8>>) {
+        move |files| {
+            let key = format!("sentinel-01-bench-{name}");
+            let mut b = files[&key].clone();
+            edit(&mut b);
+            files.insert(key, b);
+        }
+    }
+
+    /// `AET-WO-4434` (2), the mutation pass: each file a judge reads refuses,
+    /// by its own words, each way it can differ from the board.
+    #[test]
+    fn every_file_that_differs_from_the_board_is_refused_by_its_judge() {
+        let board = &s01().0;
+        let file =
+            |name: &'static str, from: &'static str, to: &'static str, judge: &str, says: &str| {
+                refused(judged(board, swap(name, from, to)), judge, says);
+            };
+        // Marks on a mask or paste file, which holds only openings.
+        let mark = |to: &'static str, says: &str| file("F_Mask.gts", "M02*\n", to, "opening", says);
+        mark(
+            "%ADD99C,0.100000*%\nD99*\nX0Y0D02*\nX100000Y0D01*\nM02*\n",
+            "draws 1 strokes, 0 arcs and 0 regions",
+        );
+        mark(
+            "%ADD99C,0.100000*%\nD99*\nG75*\nG03*\nX0Y0D02*\nX200000Y0I100000J0D01*\nG01*\nM02*\n",
+            "draws 0 strokes, 1 arcs and 0 regions",
+        );
+        mark(
+            "G36*\nX0Y0D02*\nX100000Y0D01*\nX100000Y100000D01*\nX0Y0D01*\nG37*\nM02*\n",
+            "draws 0 strokes, 0 arcs and 1 regions",
+        );
+        // Silk: another side's file, a flash, a line the reader refuses, and
+        // a region whose edge crosses C1 pad 1 while its centre is outside.
+        file(
+            "F_Silkscreen.gto",
+            "Legend,Top",
+            "Legend,Bot",
+            "silk",
+            "the F.SilkS Gerber is `Legend,Bot`, not `Legend,Top`",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nX0Y0D03*\n",
+            "silk",
+            "the F.SilkS Gerber flashes 1 apertures",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nJUNK*\n",
+            "silk",
+            "the F.SilkS Gerber: line",
+        );
+        file(
+            "F_Silkscreen.gto",
+            "D10*\n",
+            "D10*\nG36*\nX87400000Y-98600000D02*\nX88500000Y-98600000D01*\nX88500000Y-99900000D01*\nX87400000Y-99900000D01*\nX87400000Y-98600000D01*\nG37*\n",
+            "silk",
+            "the F.SilkS Gerber's a region's edge from (",
+        );
+        // The position file: unreadable, a row twice, missing, each field, a
+        // row for no footprint.
+        let row = "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n";
+        let pos = |to: &'static str, says: &str| file("pos.csv", row, to, "position", says);
+        pos(
+            "\"C1\",100n,\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file: ",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file names C1 twice",
+        );
+        pos("", "the position file has no row for C1");
+        pos(
+            "\"C1\",\"1u\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file's C1 has value 1u, the board's 100n",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0603_1608Metric\",86.850000,-99.250000,180.000000,top\n",
+            "the position file's C1 has package C_0603_1608Metric",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.860000,-99.250000,180.000000,top\n",
+            "the position file's C1 has x 86.860000",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.260000,180.000000,top\n",
+            "the position file's C1 has y -99.260000",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,bottom\n",
+            "the position file's C1 has side bottom",
+        );
+        pos(
+            "\"C1\",\"100n\",\"C_0402_1005Metric\",86.850000,-99.250000,180.000000,top\n\"X9\",\"1\",\"R\",1.000000,1.000000,0.000000,top\n",
+            "the position file's row X9 is no footprint the board places",
+        );
+        // The JLCPCB placement file: bytes, header, row shapes, layer, y.
+        let cpl = "\"C1\",86.850000mm,-99.250000mm,T,180\r\n";
+        let place =
+            |to: &'static str, says: &str| file("jlcpcb-cpl.csv", cpl, to, "placement", says);
+        place("C1\",86.850000mm,-99.250000mm,T,180\r\n", "is not `fab`'s");
+        place("\"C1\"86.850000mm,-99.250000mm,T,180\r\n", "is not `fab`'s");
+        place(
+            "\"C1\",86.850000mm,-99.250000mm,T,180,x\r\n",
+            "is not `fab`'s",
+        );
+        place(
+            "\"C\"1\",86.850000mm,-99.250000mm,T,180\r\n",
+            "is not `fab`'s",
+        );
+        place(
+            "\"C1\",86.850000mm,-99.250000mm,B,180\r\n",
+            "the JLCPCB placement file puts C1 on layer B",
+        );
+        place(
+            "\"C1\",86.850000mm,-99.260000mm,T,180\r\n",
+            "puts C1 at (86.850000mm, -99.260000mm)",
+        );
+        file(
+            "jlcpcb-cpl.csv",
+            "Designator,Mid X",
+            "Ref,Mid X",
+            "placement",
+            "header is not the one `fab` writes",
+        );
+        let cpl_bytes = |edit: fn(&mut Vec<u8>), says: &str| {
+            refused(
+                judged(board, bytes_of("jlcpcb-cpl.csv", edit)),
+                "placement",
+                says,
+            );
+        };
+        cpl_bytes(|b| b.push(0xff), "is not UTF-8");
+        cpl_bytes(|b| b.truncate(b.len() - 2), "last row has no CRLF");
+    }
 }

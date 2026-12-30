@@ -47,13 +47,13 @@ pub const PLACEMENT: &str = "one row per footprint the position file places and 
 /// The margins KiCad adds to an opening, by where they are set: any that is
 /// not 0 is refused, never modelled (R2). The setup's `solder_mask_min_width`
 /// merges openings closer than it, so it is refused with them.
-const SETUP: [&str; 4] = [
+pub const SETUP: [&str; 4] = [
     "pad_to_mask_clearance",
     "pad_to_paste_clearance",
     "pad_to_paste_clearance_ratio",
     "solder_mask_min_width",
 ];
-const MARGINS: [&str; 4] = [
+pub const MARGINS: [&str; 4] = [
     "solder_mask_margin",
     "solder_paste_margin",
     "solder_paste_margin_ratio",
@@ -441,8 +441,9 @@ fn meets((a, b, half): Mark, inner: (i64, i64, i64, i64), corner: i64) -> bool {
     let r2 = reach as i128 * reach as i128;
     let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
     let inside = |p: Point| x0 <= p.0 && p.0 <= x1 && y0 <= p.1 && p.1 <= y1;
-    inside(a)
-        || inside(b)
+    // An end inside the box (a region's edge, drawn 0 wide, has no reach
+    // to meet it by): each edge's start is the end of the one before.
+    inside(b)
         || (0..4).any(|i| crosses(a, b, corners[i], corners[(i + 1) % 4]))
         || to_box(a, inner) < r2
         || to_box(b, inner) < r2
@@ -673,4 +674,84 @@ pub fn placement(fps: &[Footprint], cpl: &[u8]) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gerber::{Flash, Shape};
+
+    /// A front silkscreen as KiCad 10.0.7 writes one, its pen 0.1 mm
+    /// (half 50 µm), around `body`.
+    fn legend(body: &str) -> crate::gerber::Gerber {
+        let text = format!(
+            "%TF.GenerationSoftware,KiCad,Pcbnew,10.0.7*%\n%TF.FileFunction,Legend,Top*%\n%TF.FilePolarity,Positive*%\n%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\nG01*\n%ADD10C,0.100000*%\nD10*\n{body}M02*\n"
+        );
+        crate::gerber::read(text.as_bytes()).unwrap()
+    }
+
+    /// One opening of U1, at the origin, `w` square, its corner `corner`.
+    fn opening(w: i64, corner: i64) -> [Flash; 1] {
+        [Flash {
+            at: (0, 0),
+            shape: Shape { w, h: w, corner },
+            component: Some("U1".to_owned()),
+        }]
+    }
+
+    /// `AET-WO-4434` R3: each way a silk mark meets an opening is found, in
+    /// exact integers, the arc's chord grown by its sagitta; in the board's
+    /// frame (each Gerber Y below is the board's negated).
+    #[test]
+    fn silk_meets_an_opening_by_every_side_corner_and_bulge() {
+        let mm1 = opening(1_000_000, 0);
+        let refused = |body: &str, mask: &[Flash]| {
+            let e = silk("F.SilkS", &legend(body), mask).unwrap_err();
+            assert!(
+                e.contains("meets the pad opening of U1") || e.contains("a region over"),
+                "{body}: {e}"
+            );
+        };
+        let passes = |body: &str, mask: &[Flash]| silk("F.SilkS", &legend(body), mask).unwrap();
+        // Across the box, both ends far from it.
+        refused("X-2000000Y0D02*\nX2000000Y0D01*\n", &mm1);
+        // Ending 40 µm above its top edge (y = -0.5 mm), either way round,
+        // and running along it 40 µm above.
+        refused("X0Y700000D02*\nX0Y540000D01*\n", &mm1);
+        refused("X0Y540000D02*\nX0Y700000D01*\n", &mm1);
+        refused("X-100000Y540000D02*\nX100000Y540000D01*\n", &mm1);
+        // 60 µm above: clear.
+        passes("X-100000Y560000D02*\nX100000Y560000D01*\n", &mm1);
+        // Passing 30 µm from a corner, on the diagonal x + y = 1.042426 mm.
+        refused("X-1000000Y-2042426D02*\nX2042426Y1000000D01*\n", &mm1);
+        // Over a rounded corner's flat side: within its corner of the box
+        // less the corner (0.3 mm), 0.22 mm off.
+        refused(
+            "X-100000Y520000D02*\nX100000Y520000D01*\n",
+            &opening(1_000_000, 200_000),
+        );
+        // An odd width's half rounds up: the box is ±500.001 µm, and a pen
+        // 50 µm off it at 550 µm overlaps the opening's true edge.
+        refused(
+            "X550000Y-2000000D02*\nX550000Y2000000D01*\n",
+            &opening(1_000_001, 0),
+        );
+        // An arc of 10 mm radius over 21.9° (one chord): its chord, 0.15 mm
+        // above the box, is clear; its bulge, 0.182 mm, is not.
+        passes("X-1900000Y650000D02*\nX1900000Y650000D01*\n", &mm1);
+        refused(
+            "G75*\nG03*\nX-1900000Y650000D02*\nX1900000Y650000I1900000J9817841D01*\nG01*\n",
+            &mm1,
+        );
+        // A whole circle (its ends one point, 2 mm off) through the box.
+        refused(
+            "G75*\nG03*\nX0Y-2000000D02*\nX0Y-2000000I0J1000000D01*\nG01*\n",
+            &mm1,
+        );
+        // A region wholly inside a rectangular opening, off its centre.
+        refused(
+            "G36*\nX100000Y-100000D02*\nX300000Y-100000D01*\nX300000Y-300000D01*\nX100000Y-100000D01*\nG37*\n",
+            &mm1,
+        );
+    }
 }

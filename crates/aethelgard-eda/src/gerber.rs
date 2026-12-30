@@ -503,6 +503,95 @@ mod tests {
                 "not one command",
             ),
             ("%TO.C,*%\n", "naming no component"),
+            // Each guard of the reader by its own words (the mutation pass).
+            ("%ADD5C,0.100000*%\n", "below D10"),
+            ("%ADD10C*%\n", "has no parameters"),
+            ("%ADD10C,abc*%\n", "are not decimals"),
+            ("%ADD10C,0.000000*%\n", "(C) has parameters"),
+            ("%ADD10C,0.100000X0.200000*%\n", "(C) has parameters"),
+            ("%ADD10R,0.000000X1.000000*%\n", "(R) has parameters"),
+            (
+                "%ADD10RoundRect,-0.100000X-0.500000X0.300000X-0.500000X-0.300000X0.500000X-0.300000X0.500000X0.300000X0*%\n",
+                "(RoundRect) has parameters",
+            ),
+            (
+                "%ADD10RoundRect,0.100000X-0.500000X0.300000X-0.500000X-0.300000X0.500000X-0.300000X0.400000X0.300000X0*%\n",
+                "not an axis-aligned rectangle",
+            ),
+            (
+                "%ADD10RoundRect,0.100000X-0.400000X0.300000X-0.400000X-0.300000X0.600000X-0.300000X0.600000X0.300000X0*%\n",
+                "not an axis-aligned rectangle",
+            ),
+            (
+                "%ADD10RoundRect,0.100000X-0.500000X0.400000X-0.500000X-0.200000X0.500000X-0.200000X0.500000X0.400000X0*%\n",
+                "not an axis-aligned rectangle",
+            ),
+            ("%TF.ProjectId*%\n", "no value"),
+            ("%TF.Unknown,x*%\n", "not judged, or given twice"),
+            (
+                "%TF.FileFunction,Paste,Top*%\n",
+                "not judged, or given twice",
+            ),
+            (
+                "%TF.FilePolarity,Positive*%\n",
+                "not judged, or given twice",
+            ),
+            ("%FSLAX46Y46*%\n", "`%FSLAX46Y46*%`: not a line"),
+            ("%MOMM*%\n", "`%MOMM*%`: not a line"),
+            ("%LPD*%\n", "`%LPD*%`: not a line"),
+            ("G37*\n", "`G37*`: not a line"),
+            ("Dab*\n", "not a selection"),
+            ("G36*\nG02*\n", "`G02*`: not a line"),
+            ("G36*\nG36*\n", "`G36*`: not a line"),
+            ("G36*\nX0Y0D02*\nM02*\n", "`M02*`: not a line"),
+            (
+                "G36*\nX0Y0D02*\nX1Y0D01*\nX1Y1D01*\nX0Y1D01*\nG37*\n",
+                "not closed",
+            ),
+            ("G36*\nX0Y0D02*\nX1Y0D01*\nX0Y0D01*\nG37*\n", "not closed"),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG36*\nX0Y0D03*\n",
+                "does not judge here",
+            ),
+            ("G36*\nX0Y0D02*\nX1Y0D01*\nX5Y5D02*\n", "second contour"),
+            ("X0Y0D02*\nG36*\nX1Y0D01*\n", "edge before its start"),
+            ("X1Y1*\n", "no D code"),
+            ("X1D02*\n", "no Y"),
+            ("X1.5Y0D02*\n", "X is not a whole number"),
+            ("X1Y0.5D02*\n", "Y is not a whole number"),
+            ("X0Y0D02*\nX1Y1D01*\n", "before any aperture is selected"),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nX0Y0D02*\nX1Y1D01*\n",
+                "does not judge here",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nX1Y1D01*\n",
+                "a draw from no point",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nX0Y0D02*\nX2Y0I1J0D01*\n",
+                "does not judge here",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nG36*\nX0Y0D02*\nX2Y0I1J0D01*\n",
+                "does not judge here",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nX2Y0I1J0D01*\n",
+                "an arc from no point",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nX0Y0D02*\nX2Y0I1D01*\n",
+                "an arc with no J",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nX0Y0D02*\nX2Y0I1.5J0D01*\n",
+                "I is not a whole number",
+            ),
+            (
+                "%ADD10C,0.150000*%\nD10*\nG75*\nG02*\nX0Y0D02*\nX2Y0I1J0.5D01*\n",
+                "J is not a whole number",
+            ),
             (
                 "%ADD11RoundRect,0.000000X0.500000X0.300000X-0.500000X-0.300000X-0.500000X0.300000X0.500000X-0.300000X0*%\n",
                 "not an axis-aligned rectangle",
@@ -518,5 +607,27 @@ mod tests {
         let mut late = file("");
         late.extend_from_slice(b"G04 after*\n");
         assert!(read(&late).unwrap_err().contains("follows M02"));
+        // The file as a whole: ASCII lines, `\n` only, a last newline, M02
+        // last, KiCad's macro as it is, the format before any aperture.
+        let whole = String::from_utf8(file("")).unwrap();
+        let unlike = |text: String, says: &str| {
+            let e = read(text.as_bytes()).unwrap_err();
+            assert!(e.contains(says), "{says}: {e}");
+        };
+        unlike(
+            whole.replacen("G04 Gerber", "G04 Gérber", 1),
+            "not ASCII lines",
+        );
+        unlike(whole.replace('\n', "\r\n"), "not ASCII lines");
+        unlike(whole.trim_end().to_owned(), "not ASCII lines");
+        unlike(whole.replacen("M02*\n", "", 1), "does not end with M02");
+        unlike(
+            whole.replacen(ROUND_RECT[0], "0 changed*", 1),
+            "not KiCad 10.0.7's",
+        );
+        unlike(
+            whole.replacen("%FSLAX46Y46*%\n", "%ADD10C,0.100000*%\n%FSLAX46Y46*%\n", 1),
+            "before the format, unit and polarity are set",
+        );
     }
 }

@@ -5482,6 +5482,32 @@ mod tests {
             !out.exists(),
             "a package without its built lines is never written"
         );
+        // `AET-WO-4434`, `check speeds` ruled (c): a passing run whose
+        // specification `check speeds` cannot judge writes no package, and
+        // stops with `SpeedsFailed`'s code, 2, before the export's own.
+        let mut unjudged = topology.clone();
+        for c in unjudged.spi_controllers.values_mut() {
+            c.achieved_max_hz += 1;
+        }
+        let speeds = Tail {
+            topology: &unjudged,
+            board: tail.board.clone(),
+            elf: tail.elf.clone(),
+            ..tail
+        };
+        let mut gates = gate("pass");
+        gates.push(line_gate("campaign", json!({"verdict": "pass"})));
+        let mut report = fresh(gates);
+        let refused = conclude(&mut report, Some(&FabMode::Write(out.clone())), &speeds)
+            .expect_err("refused before any package");
+        assert_eq!(
+            format!("{refused:?}"),
+            format!("{:?}", ExitCode::from(EXIT_INVALID_SPEC))
+        );
+        assert!(
+            !out.exists(),
+            "no package for a specification check speeds cannot judge"
+        );
         // `AET-WO-4418` V4: under `--against-fab` readiness is judged and not
         // refused on; its first gap is the last precondition row and the
         // verdict's line, on a failing run as on a passing one.

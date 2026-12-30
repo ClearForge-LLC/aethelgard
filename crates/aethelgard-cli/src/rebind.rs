@@ -292,13 +292,14 @@ fn without_new_judged(held: &str, manifest: &str) -> String {
     let Some(start) = lines.iter().position(|l| *l == "  \"judged\": {") else {
         return manifest.to_owned();
     };
-    // The block runs to its `  }`, which is the manifest's last key's close:
-    // only `}` and the final newline's empty line follow it.
+    // The block runs to its `  }`, which is the manifest's last key's close,
+    // two lines from the end (`}` and the final newline's empty line, which
+    // the comparison then holds to the committed manifest's own).
     if start == 0 || lines[start - 1] != "  }," || lines.len() < start + 4 {
         return manifest.to_owned();
     }
     let end = lines.len() - 3;
-    if lines[end] != "  }" || lines[end + 1] != "}" || !lines[end + 2].is_empty() {
+    if lines[end] != "  }" {
         return manifest.to_owned();
     }
     let body = &lines[start + 1..end];
@@ -774,6 +775,60 @@ mod tests {
         assert!(!alike(&held, &first));
         let trailing = format!("{}\n", derived);
         assert!(!alike(&held, &trailing));
+        // The mutation pass: each other shape is compared as it stands, and
+        // none indexes out of the manifest.
+        let entry = format!("    \"b.drl\": \"{}\"\n", fab::DRILL);
+        let block = |before: &str, body: &str, close: &str| {
+            format!(
+                "{}{before}\n  \"judged\": {{\n{body}{close}\n}}\n",
+                &held[..held.len() - 6]
+            )
+        };
+        assert_eq!(
+            block("  },", &entry, "  }"),
+            derived
+                .replacen(&format!("    \"b.elf\": \"{}\"\n", fab::ELF), "", 1)
+                .replacen(",\n  }\n}", "\n  }\n}", 1)
+        );
+        assert!(
+            !alike(&held, &block("  }", &entry, "  }")),
+            "after a close with no comma"
+        );
+        assert!(
+            !alike(&held, &block("  },", &entry, "  ]")),
+            "a block closed otherwise"
+        );
+        // Ruled 2026-12-30T01:50Z: it admits that one block and nothing
+        // with it: another key added, removed or changed beside it, or a
+        // second block, is refused.
+        let added = derived.replacen("{\n", "{\n  \"extra\": \"1\",\n", 1);
+        let removed = derived.replacen("  \"scenarios\": [],\n", "", 1);
+        let changed = derived.replacen("\"project\": \"b\"", "\"project\": \"c\"", 1);
+        let second = format!(
+            "{},\n  \"judged\": {{\n{entry}  }}\n}}\n",
+            &derived[..derived.len() - 3]
+        );
+        for (what, text) in [
+            ("added", &added),
+            ("removed", &removed),
+            ("changed", &changed),
+            ("a second block", &second),
+        ] {
+            assert_ne!(text, &derived, "{what}");
+            assert!(!alike(&held, text), "{what}");
+        }
+        let nested = "    \"b.drl\": {\n      \"x\": \"y\"\n    }\n";
+        assert!(
+            !alike(&held, &block("  },", nested, "  }")),
+            "a nested body"
+        );
+        for odd in [
+            held.clone(),
+            "  \"judged\": {\n  }\n}\n".to_owned(),
+            "  },\n  \"judged\": {".to_owned(),
+        ] {
+            assert_eq!(without_new_judged(&held, &odd), odd);
+        }
     }
 
     // ---- `AET-WO-3310` F25, ruled 2026-12-25T01:25Z: the judged ELF may move ----
