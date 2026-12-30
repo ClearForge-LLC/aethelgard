@@ -90,6 +90,7 @@ The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) 
 
 - **Run twice:** at `2d9fc789`, then after the adversarial fixes at `0e38aca0`. Both gave the same result.
 - **Against the committed s01 package:** every file is byte-identical, but `FAB-NOTES.md`, whose stated fields the probe leaves empty (as at step 0).
+- **MANIFEST:** the probe writes the exported files, not a manifest, and only Sentinel-01 commits one. Its manifest, rebuilt from the probe's `judged` map, differs from main's only by the appended block (F6). `Manifest` gains no other field.
 - **The shipped Gerbers carry the measured set only:**
   - no line holds a second command;
   - every RoundRect lists its corners in one of KiCad's four cyclic orders (360 apertures);
@@ -126,7 +127,8 @@ The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) 
 - `against_fab_tier2` 4/4 (500 s), including the re-bind of the package it wrote;
 - `four_layer_fab_tier2` 2/2 (429 s);
 - `verify_2k2_tier2` 2/2 (330 s);
-- `verify_47k_tier2`, `board_tier2` and `battery_sag_tier1`: GATE-PENDING.
+- `verify_47k_tier2` 2/2 (155 s), `board_tier2` 30/30 (3,116 s) and `battery_sag_tier1` 3/3 (116 s).
+- **Since `3e8d8110`:** two checks were removed (`meets`' `inside(a)` and two re-bind tail checks), `check speeds`' entry was renamed, and tests were added. CI's tier 2 on the head is the run that covers them.
 
 ## F6. The committed s01 manifest
 
@@ -186,7 +188,7 @@ Reduction pass (diff): âˆ’7 net in `3e8d8110`, plus three guards in `cd94b129` Â
 - **Tier 1 (`ci/gates.sh run`, host, under the suite lock) at `f4194ca5`:** 160 targets, every one green but `rul23_ratchet`.
   - The split of `check speeds` had moved its report's `OSPEEDR` line into a new item (`fn judge`), and `failed`'s doc named the datasheet, so RUL-23 refused both.
   - Fixed in `3eafab36`, with the baseline unchanged: the shared judgement keeps the name `speeds`, the command's entry is `check`, and the doc names no datasheet.
-- **Tier 1 at `3eafab36`:** GATE-PENDING.
+- **Tier 1 at `58052ab7` (`3eafab36` plus FEEDBACK):** 160 targets, all green.
 - **The 16 tools-only targets of `aethelgard-cli`, fmt, clippy with and without `with-tools`, and the shard plan, in the pinned image at `3eafab36`:** GATE-PENDING.
 - **The route checks** (`ci/route.sh check ci/docs-tests.tsv`, `ci/test-route.sh`): pass.
 
