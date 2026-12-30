@@ -2060,8 +2060,21 @@ mod tests {
             c1_with("(pad \"1\" smd roundrect", "(pad \"1\" smd circle"),
             "not judged: C1 pad 1 has shape \"circle\"",
         );
-        // Every margin key, at the board's setup, the footprint and the pad.
-        for key in aethelgard_eda::fab_judge::SETUP {
+        board(
+            c1_with(
+                "(footprint \"Capacitor_SMD:C_0402_1005Metric\"",
+                "(footprint",
+            ),
+            "C1 names no footprint",
+        );
+        // Every margin key, at the board's setup, the footprint and the pad,
+        // listed here and not taken from the judge's own lists.
+        for key in [
+            "pad_to_mask_clearance",
+            "pad_to_paste_clearance",
+            "pad_to_paste_clearance_ratio",
+            "solder_mask_min_width",
+        ] {
             board(
                 board_with(
                     "(general",
@@ -2070,7 +2083,12 @@ mod tests {
                 &format!("the board's setup sets `{key}` \"0.05\""),
             );
         }
-        for key in aethelgard_eda::fab_judge::MARGINS {
+        for key in [
+            "solder_mask_margin",
+            "solder_paste_margin",
+            "solder_paste_margin_ratio",
+            "solder_paste_ratio",
+        ] {
             board(
                 c1_with("(attr smd)", &format!("(attr smd) ({key} 0.05)")),
                 &format!("C1 sets `{key}` \"0.05\""),

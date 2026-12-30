@@ -526,6 +526,12 @@ mod tests {
                 "%ADD10RoundRect,0.100000X-0.500000X0.400000X-0.500000X-0.200000X0.500000X-0.200000X0.500000X0.400000X0*%\n",
                 "not an axis-aligned rectangle",
             ),
+            (
+                // A corner twice, a side drawn there and back: in drawing
+                // order and symmetric, and still no rectangle.
+                "%ADD10RoundRect,0.100000X-0.500000X-0.300000X0.500000X-0.300000X-0.500000X-0.300000X-0.500000X0.300000X0*%\n",
+                "not an axis-aligned rectangle",
+            ),
             ("%TF.ProjectId*%\n", "no value"),
             ("%TF.Unknown,x*%\n", "not judged, or given twice"),
             (

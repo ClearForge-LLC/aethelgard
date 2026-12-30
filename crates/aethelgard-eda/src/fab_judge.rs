@@ -47,13 +47,13 @@ pub const PLACEMENT: &str = "one row per footprint the position file places and 
 /// The margins KiCad adds to an opening, by where they are set: any that is
 /// not 0 is refused, never modelled (R2). The setup's `solder_mask_min_width`
 /// merges openings closer than it, so it is refused with them.
-pub const SETUP: [&str; 4] = [
+const SETUP: [&str; 4] = [
     "pad_to_mask_clearance",
     "pad_to_paste_clearance",
     "pad_to_paste_clearance_ratio",
     "solder_mask_min_width",
 ];
-pub const MARGINS: [&str; 4] = [
+const MARGINS: [&str; 4] = [
     "solder_mask_margin",
     "solder_paste_margin",
     "solder_paste_margin_ratio",
