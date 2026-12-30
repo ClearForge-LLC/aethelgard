@@ -5,6 +5,9 @@
 //! `fabrication_ready` precondition row says `met` or `unmet` with the first
 //! gap (`AET-WO-4418` V4, ruled 2026-12-01T17:47Z), and a committed manifest
 //! that predates the row admits it, added once as the last precondition.
+//! Likewise a committed manifest that predates the fabrication judges
+//! (`AET-WO-4434`) admits their `judged` block, once, as its last key, and
+//! nothing else with it.
 //! Instead of refusing on readiness, the package derived as
 //! `--fab-out` derives it must equal `COMMITTED` byte for byte, but for what
 //! binds it: in `MANIFEST.json`, the lines holding `specification_sha256`,
@@ -266,9 +269,46 @@ fn admitted(name: &str, held: &str, text: &str) -> String {
                     .any(|k| l.starts_with(k) && !held.lines().any(|h| h.starts_with(k)))
             })
             .collect(),
-        MANIFEST => without_new_scenarios(held, &without_new_ready(held, text)),
+        MANIFEST => without_new_judged(
+            held,
+            &without_new_scenarios(held, &without_new_ready(held, text)),
+        ),
         _ => text.to_owned(),
     }
+}
+
+/// `manifest` less its `judged` block when that is its last key, as
+/// `to_vec_pretty` writes it, and `held` has none (`AET-WO-4434`: a package
+/// committed before the judges admits them once); unchanged otherwise, and
+/// then compared as it stands.
+fn without_new_judged(held: &str, manifest: &str) -> String {
+    let Ok(h) = serde_json::from_str::<serde_json::Value>(held) else {
+        return manifest.to_owned();
+    };
+    if h.get("judged").is_some() {
+        return manifest.to_owned();
+    }
+    let lines: Vec<&str> = manifest.split('\n').collect();
+    let Some(start) = lines.iter().position(|l| *l == "  \"judged\": {") else {
+        return manifest.to_owned();
+    };
+    // The block runs to its `  }`, which is the manifest's last key's close:
+    // only `}` and the final newline's empty line follow it.
+    if start == 0 || lines[start - 1] != "  }," || lines.len() < start + 4 {
+        return manifest.to_owned();
+    }
+    let end = lines.len() - 3;
+    if lines[end] != "  }" || lines[end + 1] != "}" || !lines[end + 2].is_empty() {
+        return manifest.to_owned();
+    }
+    let body = &lines[start + 1..end];
+    if body.iter().any(|l| !l.starts_with("    \"")) {
+        return manifest.to_owned();
+    }
+    let mut out: Vec<&str> = lines[..start - 1].to_vec();
+    out.push("  }");
+    out.extend(&lines[end + 1..]);
+    out.join("\n")
 }
 
 /// `manifest` less its last precondition when that is the `fabrication_ready`
@@ -626,6 +666,7 @@ mod tests {
                 scenarios: &[],
                 preconditions: &rows,
                 verdict_line: "{}",
+                judged: &BTreeMap::new(),
             };
             String::from_utf8(fab::manifest(&named, &BTreeMap::new())).unwrap()
         };
@@ -681,6 +722,58 @@ mod tests {
         other[3] = Precondition::of("every_gate_passed", vec!["erc: fail".to_owned()]);
         other.push(ready(None));
         assert!(!alike(&held, &written(other)));
+    }
+
+    /// `AET-WO-4434`: a package committed before the fabrication judges
+    /// admits their `judged` block once, as the real writer puts it, last;
+    /// once the package states it, it is compared as every other line is,
+    /// and a block anywhere else, or beside any other moved line, is refused.
+    #[test]
+    fn a_rebind_admits_the_judged_block_once_at_the_end_and_nothing_else() {
+        use crate::fab;
+        let files = BTreeMap::from([("b.drl".to_owned(), b"d".to_vec())]);
+        let written = |judged: &[(&str, &'static str)], verdict: &str| {
+            let judged = judged.iter().map(|(f, j)| ((*f).to_owned(), *j)).collect();
+            let named = fab::Named {
+                project: "b",
+                specification_sha256: &"a".repeat(64),
+                topology_sha256: &"t".repeat(64),
+                scenarios: &[],
+                preconditions: &[],
+                verdict_line: verdict,
+                judged: &judged,
+            };
+            String::from_utf8(fab::manifest(&named, &files)).unwrap()
+        };
+        let alike = |held: &str, derived: &str| {
+            manifest_bound_alike(
+                &admitted(MANIFEST, held, held),
+                &admitted(MANIFEST, held, derived),
+                None,
+            )
+        };
+        let held = written(&[], "{}");
+        let derived = written(&[("b.drl", fab::DRILL), ("b.elf", fab::ELF)], "{}");
+        assert!(derived.ends_with(&format!(
+            "  }},\n  \"judged\": {{\n    \"b.drl\": \"{}\",\n    \"b.elf\": \"{}\"\n  }}\n}}\n",
+            fab::DRILL,
+            fab::ELF
+        )));
+        assert_eq!(admitted(MANIFEST, &held, &derived), held);
+        assert!(alike(&held, &derived));
+        // Stated, it is compared: another judge moves.
+        let other = written(&[("b.drl", fab::COPPER), ("b.elf", fab::ELF)], "{}");
+        assert!(alike(&derived, &derived));
+        assert!(!alike(&derived, &other));
+        // Beside a moved line no rule admits: refused.
+        let files_moved = derived.replace(&tree::sha256(b"d"), &tree::sha256(b"e"));
+        assert!(!alike(&held, &files_moved));
+        // Not last, or followed by anything: refused.
+        let block = derived[derived.find("  \"judged\"").unwrap()..derived.len() - 2].to_owned();
+        let first = held.replacen("{\n", &format!("{{\n{block},\n"), 1);
+        assert!(!alike(&held, &first));
+        let trailing = format!("{}\n", derived);
+        assert!(!alike(&held, &trailing));
     }
 
     // ---- `AET-WO-3310` F25, ruled 2026-12-25T01:25Z: the judged ELF may move ----

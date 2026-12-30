@@ -93,37 +93,67 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
         Ok(s) => s,
         Err(code) => return code,
     };
-    let pins = match board::pin_speeds(&topology, &table) {
-        Ok(p) => p,
-        Err(e) => {
-            return crate::emit(
-                &Refusal::new(e.kind(), None, e.to_string()),
-                EXIT_INVALID_SPEC,
-            );
-        }
-    };
-    let speeds_table = match aethelgard_ir::speeds::table() {
-        Ok(t) => t,
-        Err(e) => {
-            return crate::refused(
-                &Refusal::new(e.kind(), None, e.to_string()),
-                crate::EXIT_INTERNAL,
-            );
-        }
-    };
     // Nothing here bounds the copper: say so, and who does (adversarial 4).
-    let capacitance = match aethelgard_eda::schematic::emit(&spec, &topology, &table) {
+    let capacitance = || {
+        match aethelgard_eda::schematic::emit(&spec, &topology, &table) {
         Ok(_) => "declared (net_constraints), not bounded here: run extract, or verify's extract gate, on the routed board".to_owned(),
         Err(e) => format!(
             "declared (net_constraints), UNVERIFIED: no board can be drawn ({}: {e})",
             e.kind()
         ),
+    }
     };
+    match judge(&topology, &table, None, capacitance) {
+        Ok((report, _)) => crate::emit(&report, if report.ok { 0 } else { EXIT_FAIL }),
+        Err((refusal, EXIT_INVALID_SPEC)) => crate::emit(&refusal, EXIT_INVALID_SPEC),
+        Err((refusal, code)) => crate::refused(&refusal, code),
+    }
+}
+
+/// Each line `check speeds` fails on a solved specification, named by its
+/// pin, signal and net, or why it cannot judge one and the exit code
+/// `check speeds` gives (`AET-WO-4434`, `check speeds` ruled (c): `verify
+/// --fab-out` writes no package for a specification that fails it).
+/// `speeds` is the table judged against: `None` for DS12117 Table 149, as
+/// `check speeds` reads it; a test plants another.
+pub(crate) fn failed(
+    topology: &aethelgard_ir::SolvedTopology,
+    table: &aethelgard_ir::PinTable,
+    speeds: Option<&aethelgard_ir::speeds::OutputSpeeds>,
+) -> Result<Vec<String>, (Refusal, u8)> {
+    judge(topology, table, speeds, String::new).map(|(_, failed)| failed)
+}
+
+/// `check speeds`' report, and each line it fails, named; `capacitance`
+/// its note on the copper, asked only once the lines can be judged.
+fn judge(
+    topology: &aethelgard_ir::SolvedTopology,
+    table: &aethelgard_ir::PinTable,
+    speeds: Option<&aethelgard_ir::speeds::OutputSpeeds>,
+    capacitance: impl FnOnce() -> String,
+) -> Result<(Report, Vec<String>), (Refusal, u8)> {
+    let pins = board::pin_speeds(topology, table).map_err(|e| {
+        (
+            Refusal::new(e.kind(), None, e.to_string()),
+            EXIT_INVALID_SPEC,
+        )
+    })?;
+    let speeds_table = match speeds {
+        Some(t) => t,
+        None => aethelgard_ir::speeds::table().map_err(|e| {
+            (
+                Refusal::new(e.kind(), None, e.to_string()),
+                crate::EXIT_INTERNAL,
+            )
+        })?,
+    };
+    let capacitance = capacitance();
     let judged = pins
         .iter()
         .filter(|p| matches!(p.check, SpeedCheck::Judged { .. }))
         .count();
     let mut ok = true;
+    let mut failed = Vec::new();
     let lines = pins
         .into_iter()
         .map(|p| {
@@ -165,10 +195,13 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
                     });
                     // `SolvedTopology::validate` puts every solved SCK and
                     // MOSI on a solved controller; a line that is not fails.
-                    let (holds, rates) = judge_line(&topology, &p.net, fmax_hz)
+                    let (holds, rates) = judge_line(topology, &p.net, fmax_hz)
                         .unwrap_or_else(|| (false, json!({"verdict": "fail", "controller": null})));
                     let holds = holds && row_ok;
                     ok &= holds;
+                    if !holds {
+                        failed.push(format!("{} ({} on {})", p.pin, p.signal, p.net));
+                    }
                     v["judged"] = json!({
                         "vdd_min_millivolts": vdd_min_millivolts,
                         "band_millivolts": [row.vdd_min_millivolts, row.vdd_max_millivolts],
@@ -188,6 +221,10 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
                     if stored != Some(0) {
                         ok = false;
                         v["verdict"] = "fail".into();
+                        failed.push(format!(
+                            "{} ({} on {}, out of scope and not at the slowest speed)",
+                            p.pin, p.signal, p.net
+                        ));
                     }
                     v["out_of_scope"] = reason.into();
                 }
@@ -212,7 +249,7 @@ pub fn speeds(spec_path: &Path) -> ExitCode {
         scope: crate::verdict::Scope::of(judged as u64, NOTHING_IN_SCOPE),
         lines,
     };
-    crate::emit(&report, if ok { 0 } else { EXIT_FAIL })
+    Ok((report, failed))
 }
 
 #[cfg(test)]
