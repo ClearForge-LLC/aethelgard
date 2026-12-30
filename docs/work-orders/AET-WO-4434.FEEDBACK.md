@@ -14,7 +14,7 @@ Builder `aet1325`. Branch `wo/aet-4434-fab-judged` from main `3b692422`. A measu
 
 ## F1. Step 0 (posted 00:08Z, corrected 00:13Z)
 
-On the bus, `architect.md` 12-30 00:08Z and 00:13Z. No stop: every proposed judge passed both shipped boards and five more specifications. In short:
+Posted on the bus, 12-30 00:08Z and 00:13Z. No stop: every proposed judge passed both shipped boards and five more specifications. In short:
 - **The bytes `fab.rs` writes after the gates and nothing judged:**
   - the paste, mask and silk Gerbers;
   - the position file;
@@ -74,7 +74,7 @@ Shapes it cannot read are returned unchanged, without indexing out of the text. 
 
 ## F4. Every shipped and tested board passes; no exported byte moves
 
-The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) on seven boards through a scratch probe (`/scratch/forge/aet-4434-runs`, never committed):
+The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) on seven boards through a scratch probe, never committed:
 - Sentinel-01 as ordered (`sentinel-01-bench`) and Sentinel-03, the two shipped boards;
 - sentinel-01-minimal, sentinel-01-ext-bmp581, sentinel-02-bench, the four-layer fixture and the connectors fixture.
 
@@ -88,7 +88,7 @@ The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) 
 | sentinel-01-4l | 18 | 12 | identical |
 | connectors | 16 | 11 | identical |
 
-- **Run twice:** at `2d9fc789`, then after the adversarial fixes at `0e38aca0`. Both gave the same result.
+- **Run three times:** at `2d9fc789`, after the adversarial fixes at `0e38aca0`, and at `7df42fa3`, the head's code (after the reduction and the mutation pass). All three gave the same result. At the head, Sentinel-01's `judged` equals the committed block byte for byte.
 - **Against the committed s01 package:** every file is byte-identical, but `FAB-NOTES.md`, whose stated fields the probe leaves empty (as at step 0).
 - **MANIFEST:** the probe writes the exported files, not a manifest, and only Sentinel-01 commits one. Its manifest, rebuilt from the probe's `judged` map, differs from main's only by the appended block (F6). `Manifest` gains no other field.
 - **The shipped Gerbers carry the measured set only:**
@@ -137,7 +137,7 @@ The real `fab::derive`, judges included, ran in the pinned image (KiCad 10.0.7) 
   - Python's `json.dumps(indent=2)` reproduces the committed manifest byte for byte, so the only change is the appended block.
   - Every other line is unchanged: R1 adds no gate, so `verdict_sha256` holds.
 - **`ORDERED.sha256` holds:** `sha256sum -c` passes every entry.
-- **The architect's bench dispatch must equal it byte for byte** (ruled 01:50Z). DISPATCH-PENDING: the cmp is posted on the bus.
+- **The architect's bench dispatch must equal it byte for byte** (ruled 01:50Z). The cmp is posted on the bus after the push; if the two differ, a second push follows with the reason.
 
 ## F7. Adversarial pass
 
