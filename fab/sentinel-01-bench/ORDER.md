@@ -1,6 +1,6 @@
 # Sentinel-01 (`sentinel-01-bench`): what to order
 
-For Scotty, who orders (AET-WO-3401 §2.3). The board is `examples/sentinel-01.json`: V0, plus NRST and BOOT0 on the SWD header, the EXT I2C bus, a test point on every declared net, and a reset switch. The package that every gate judged is `package/` beside this file, written by CI's `bench-package` job. Its hashes are in `package/MANIFEST.json`.
+For Scotty, who orders (AET-WO-3401 §2.3). The board is `examples/sentinel-01.json`: V0, plus NRST and BOOT0 on the SWD header, the EXT I2C bus, a test point on every declared net, and a reset switch. The package that every gate judged is `package/` beside this file, written by CI's `bench-package` job. Its hashes are in `package/MANIFEST.json`, and the verdict it names is `VERDICT.json`. What the package bound on the order date, its verdicts and its ELF, is in `as-ordered/` (`AET-WO-1804`).
 
 > **EXT is 3.3 V on pin 1, not DS-009 5 V. Plug in only 3.3 V-tolerant I2C devices.** (J4: DS-009 I2C's pinout with `standard: null`; ruled on PR #190, Q3.)
 

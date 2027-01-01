@@ -86,6 +86,41 @@ echo "quickstart ok"
 ```
 <!-- quickstart:end -->
 
+**The promise end to end: `verify`.** This second block, run by CI the same way, gives the same reference specification one fault scenario (`pullup-2k2`) and runs `verify`. That covers every gate: ERC, DRC, `extract`, the Kani proofs, the firmware build, the twin's boot in Renode and the scenario's campaign under ngspice. It prints one verdict, `pass`. It takes a few minutes and needs only the engine image. It runs in a directory of its own made with `mkdir -m 700`, because `verify` refuses scratch that other users could write to (`ScratchUnsafe`).
+
+<!-- quickstart-verify:begin -->
+```bash
+(
+set -euo pipefail
+# Aethelgard 0.4.0's engine (commit 0cba8460), with that commit's reference specification and one scenario.
+IMAGE=ghcr.io/clearforge-llc/aethelgard@sha256:7db297fe508255201b9f79e0c77f76796449ade3e95f2bbcd24200579c56c404
+SPEC=https://raw.githubusercontent.com/ClearForge-LLC/aethelgard/0cba84609c59fb761b9993af60fcaded5a0b5c2d/examples/sentinel-01-minimal.json
+SCENARIO=https://raw.githubusercontent.com/ClearForge-LLC/aethelgard/0cba84609c59fb761b9993af60fcaded5a0b5c2d/scenarios/sentinel-01/pullup-2k2.json
+
+# A directory only you can write. The scenario names its specification by the path ../../examples/sentinel-01-minimal.json.
+[ ! -e verify-run ] || { echo "verify-run already exists: remove it, or run this in another directory" >&2; exit 1; }
+mkdir -m 700 verify-run
+cd verify-run
+mkdir -p examples scenarios/sentinel-01
+curl -fsSL -o examples/sentinel-01-minimal.json "$SPEC"
+echo "f7f445a4b16c5938d26425702fb2f6a259f123ee8436b0a322e71774121f5747  examples/sentinel-01-minimal.json" | sha256sum -c -
+curl -fsSL -o scenarios/sentinel-01/pullup-2k2.json "$SCENARIO"
+echo "4b12bee7c65595619858e35345580662dbd8d5037119a99933d65e851c5c0c6c  scenarios/sentinel-01/pullup-2k2.json" | sha256sum -c -
+
+docker pull -q "$IMAGE"
+ae() { docker run --rm --user "$(id -u):$(id -g)" -e HOME=/work -v "$PWD:/work" -w /work "$IMAGE" aethelgard "$@"; }
+
+# verify: every gate, then the scenario's campaign. Exit 0 and one verdict, pass; its first 200 bytes are shown.
+ae verify --spec examples/sentinel-01-minimal.json --scenarios scenarios/sentinel-01/pullup-2k2.json > verdict.json
+head -c 200 verdict.json; echo
+[ "$(wc -l < verdict.json)" -eq 1 ]
+grep -q '^{"ok":true,"verdict":"pass",' verdict.json
+grep -q '"scenario":"pullup-2k2"' verdict.json
+echo "verify ok"
+)
+```
+<!-- quickstart-verify:end -->
+
 ## Running it
 
 **From crates.io, with no image:** `cargo install aethelgard-cli --version 0.3.0 --locked`. `validate` and `solve` are pure Rust and need no external tool; the release reads specification 31:
